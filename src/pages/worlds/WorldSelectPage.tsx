@@ -6,7 +6,6 @@ import { GridLayout } from "components/Layout/GridLayout";
 
 import { pathConfig } from "pages/pathConfig";
 
-import { useAdvancedFeatureToggle } from "hooks/advancedFeatures/advancedFeatures";
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 import {
   PageCategory,
@@ -16,30 +15,16 @@ import {
 import { useLoadUsersWorlds, useUsersWorlds } from "stores/users.worlds.store";
 
 import { WorldCard } from "./WorldCard";
-import { WorldsComingSoonState } from "./WorldsComingSoonState";
 
 export default function WorldSelectPage() {
   const { t } = useTranslation();
   useDocumentTitle(t("worlds.title", "Worlds"));
   useSendPageViewEvent(PageCategory.WorldSelect);
 
-  const worldsEnabled = useAdvancedFeatureToggle("worlds");
-
   useLoadUsersWorlds();
   const worlds = useUsersWorlds((store) => store.worlds);
   const loading = useUsersWorlds((store) => store.loading);
   const error = useUsersWorlds((store) => store.error);
-
-  if (!worldsEnabled) {
-    return (
-      <>
-        <PageHeader label={t("worlds.title", "Worlds")} />
-        <PageContent>
-          <WorldsComingSoonState />
-        </PageContent>
-      </>
-    );
-  }
 
   return (
     <>

@@ -20,9 +20,7 @@ import { AuthStatus, useAuthStatus } from "stores/auth.store";
  *
  * They are deliberately not filtered by advanced feature toggles. A route
  * hidden from the nav is indistinguishable from one that does not exist, so
- * gating Worlds here would remove it entirely while Homebrew sat next to it
- * advertising itself as coming soon. Each page renders its own coming soon
- * state when its feature is off instead.
+ * a gated page renders its own coming soon state instead.
  */
 export function useAppNavItems(): NavItem[] {
   const { t } = useTranslation();

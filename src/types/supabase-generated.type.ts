@@ -767,18 +767,21 @@ export type Database = {
           created_at: string;
           display_name: string | null;
           id: string;
+          last_seen_version: string | null;
         };
         Insert: {
           color_scheme?: string | null;
           created_at?: string;
           display_name?: string | null;
           id: string;
+          last_seen_version?: string | null;
         };
         Update: {
           color_scheme?: string | null;
           created_at?: string;
           display_name?: string | null;
           id?: string;
+          last_seen_version?: string | null;
         };
         Relationships: [];
       };

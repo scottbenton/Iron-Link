@@ -5,7 +5,7 @@ import { ErrorBoundary } from "components/ErrorBoundary";
 import { useFillShell } from "components/Layout/useFillShell";
 
 import { Progress } from "ui/components/Progress";
-import { EmptyState, GameBanner, GamePageFrame, PageContent } from "ui/layout";
+import { EmptyState, GamePageFrame, PageContent } from "ui/layout";
 
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
 import { GameSettings } from "pages/games/gamePageLayout/GameSettings";
@@ -13,11 +13,9 @@ import { GameColumns } from "pages/games/gamePageLayout/components/GameColumns";
 import { GamePageNavBar } from "pages/games/gamePageLayout/components/GamePageNavBar";
 import { GameTabs } from "pages/games/gamePageLayout/components/GameTabs";
 import { PhoneGamePage } from "pages/games/gamePageLayout/components/PhoneGamePage";
-import { WorldsBetaBanner } from "pages/games/gamePageLayout/components/WorldsBetaBanner";
 import { useSyncGame } from "pages/games/gamePageLayout/hooks/useSyncGame";
 import { useSyncColorScheme } from "pages/games/hooks/useSyncColorScheme";
 
-import { useShowWorldsBetaBanner } from "hooks/advancedFeatures/worldsBetaBanner";
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
@@ -25,7 +23,6 @@ import { useGameStore } from "stores/game.store";
 import { useGameCharacter } from "stores/gameCharacters.store";
 import { useSyncSecondScreenSettingsIfActive } from "stores/secondScreen.store";
 
-import { useGameId } from "./hooks/useGameId";
 import { useGameKeybinds } from "./hooks/useGameKeybinds";
 import { useGamePageTier } from "./hooks/useGamePageTier";
 import { useIsOnCharacterCreatePage } from "./hooks/useIsOnCharacterCreatePage";
@@ -41,18 +38,9 @@ export default function GameLayout() {
   useSyncOpenNoteItem();
 
   const characterId = useCharacterIdOptional();
-  const gameId = useGameId();
   const isOnCreatePage = useIsOnCharacterCreatePage();
   const tier = useGamePageTier();
   const phone = tier === "phone";
-
-  const showWorldsBetaBanner = useShowWorldsBetaBanner(gameId);
-  const betaBanner = showWorldsBetaBanner ? (
-    <WorldsBetaBanner gameId={gameId} />
-  ) : undefined;
-  // GameColumns' layout frames its banner edge to edge; the phone page and
-  // character creation frame theirs the same way.
-  const framedBanner = betaBanner && <GameBanner>{betaBanner}</GameBanner>;
 
   const hasGame = useGameStore((state) => !!state.game);
   const error = useGameStore((state) => state.error);
@@ -111,7 +99,6 @@ export default function GameLayout() {
       <>
         <GamePageNavBar phone={phone} />
         <GameSettings />
-        {framedBanner}
         <GamePageFrame tabs={!phone && <GameTabs />}>
           <PageContent maxWidth="md">
             <ErrorBoundary>
@@ -131,14 +118,12 @@ export default function GameLayout() {
         <PhoneGamePage
           onCharacter={!!characterId}
           pageKey={characterId ?? "overview"}
-          banner={framedBanner}
         />
       ) : (
         <GameColumns
           tier={tier}
           onCharacter={!!characterId}
           tabs={<GameTabs />}
-          banner={betaBanner}
         />
       )}
     </>

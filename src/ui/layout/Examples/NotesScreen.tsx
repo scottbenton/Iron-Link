@@ -295,7 +295,7 @@ export function NotesScreen(props: {
                 onClick={stopEditing}
                 className={css({ flex: "none" })}
               >
-                Done editing
+                Done
               </Button>
             </div>
           )}

@@ -74,7 +74,7 @@ export const Notes: Story = { args: { section: "notes" } };
 
 /**
  * Editing a note: the formatting toolbar rides on the keyboard (drawn as a
- * hatched stand-in) and ends with Done editing; the bottom nav steps aside.
+ * hatched stand-in) and ends with Done; the bottom nav steps aside.
  * Escape also ends editing.
  */
 export const NotesEditing: Story = {

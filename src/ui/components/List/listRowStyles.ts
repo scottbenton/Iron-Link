@@ -7,12 +7,14 @@ import { css } from "styled-system/css";
  * The line that holds a row and its optional end control (View table).
  * Both sit in one grid cell: the row fills the line and the control lies
  * over its end, so the row's hover and selected colour run under the
- * control to the edge, as one row. The row keeps the control's width clear
- * with `--row-action-width` (one small icon button by default; set it on
- * the line for a wider control).
+ * control to the edge, as one row. The row keeps the control's width clear:
+ * `--row-action-width` where a wider control sets it on the line, else
+ * `--row-action-default`, one small icon button. The default has its own
+ * name so a line's `--row-action-width` never competes with it in the
+ * stylesheet's order.
  */
 export const listRowLineStyles = css({
-  "--row-action-width": "{sizes.control.sm}",
+  "--row-action-default": "{sizes.control.sm}",
   position: "relative",
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr)",
@@ -21,7 +23,7 @@ export const listRowLineStyles = css({
   margin: 0,
   padding: 0,
   listStyle: "none",
-  _touch: { "--row-action-width": "{sizes.control.md}" },
+  _touch: { "--row-action-default": "{sizes.control.md}" },
   "& > *": { gridArea: "1 / 1" },
   "& > [data-row-action]": {
     zIndex: 1,
@@ -62,7 +64,7 @@ export const listRowStyles = css({
   transition: "background-color token(durations.fast) linear",
   "[data-has-action] > &": {
     paddingInlineEnd:
-      "calc(var(--row-action-width) + token(spacing.1) + token(spacing.2))",
+      "calc(var(--row-action-width, var(--row-action-default)) + token(spacing.1) + token(spacing.2))",
   },
   _hoverable: {
     // The line, not the row, so hovering the end control keeps the row lit.
