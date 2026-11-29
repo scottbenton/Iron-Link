@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Text } from "ui/components/Text";
 import { Stack } from "ui/primitives";
 
+import { useCharacterRingColor } from "pages/games/hooks/useCharacterRingColor";
+
 import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
-
-import { ColorScheme } from "repositories/shared.types";
 
 import { SecondScreenCharacterCard } from "./SecondScreenCharacterCard";
 
@@ -15,6 +15,7 @@ export function CharacterSidebar() {
   const { t } = useTranslation();
 
   const gameColorScheme = useGameStore((store) => store.game?.colorScheme);
+  const ringColor = useCharacterRingColor(gameColorScheme);
 
   const characters = useGameCharactersStore((store) =>
     Object.values(store.characters).sort((c1, c2) =>
@@ -31,9 +32,7 @@ export function CharacterSidebar() {
         <SecondScreenCharacterCard
           key={character.id}
           character={character}
-          colorScheme={
-            character.colorScheme ?? gameColorScheme ?? ColorScheme.Default
-          }
+          colorScheme={ringColor(character.colorScheme)}
         />
       ))}
     </Stack>
