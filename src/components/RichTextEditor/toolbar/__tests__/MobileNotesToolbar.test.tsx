@@ -4,6 +4,7 @@ import { Editor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EDITOR_TEXT_ATTRIBUTE } from "components/RichTextEditor/editorText";
 import { ToolbarClearanceContext } from "components/RichTextEditor/toolbarClearance";
 
 import {
@@ -85,10 +86,18 @@ function renderToolbar() {
           Bold
         </button>
       </MobileNotesToolbar>
-      <EditorContent editor={current} />
+      <div {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }} tabIndex={-1}>
+        <EditorContent editor={current} />
+      </div>
     </ToolbarClearanceContext.Provider>,
   );
   return { ...view, editor: current, setClearance };
+}
+
+function textBox() {
+  const box = editor!.view.dom.closest(`[${EDITOR_TEXT_ATTRIBUTE}]`);
+  if (!(box instanceof HTMLElement)) throw new Error("no text box");
+  return box;
 }
 
 function bar() {
@@ -134,17 +143,17 @@ describe("MobileNotesToolbar", () => {
     expect(bar()).not.toBeVisible();
   });
 
-  it("puts itself and the keyboard away on Done", () => {
+  it("puts itself and the keyboard away on Done, leaving focus on the note", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
 
     const done = screen.getByRole("button", { name: "Done" });
     expect(bar()).toContainElement(done);
     act(() => done.click());
-    // The editor lets go of focus a frame on, and the bar a frame after.
+    expect(textBox()).toHaveFocus();
+    expect(bar()).not.toBeVisible();
     nextFrame();
-    expect(editor.view.dom).not.toHaveFocus();
-    nextFrame();
+    expect(textBox()).toHaveFocus();
     expect(bar()).not.toBeVisible();
   });
 
@@ -162,7 +171,7 @@ describe("MobileNotesToolbar", () => {
     act(() => bold.focus());
     nextFrame();
     expect(bar()).not.toBeVisible();
-    expect(bold).not.toHaveFocus();
+    expect(textBox()).toHaveFocus();
 
     // The editor itself brings it back.
     act(() => editor.view.dom.focus());

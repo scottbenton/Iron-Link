@@ -1,6 +1,8 @@
 import { Editor } from "@tiptap/react";
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 
+import { focusEditorText } from "../editorText";
+
 // A button in the bar whose menu or popup is open. Menus portal out of the
 // bar, so focus inside one is found through the button that opened it.
 const OPEN_POPUP_TRIGGER_SELECTOR = '[aria-expanded="true"]';
@@ -27,20 +29,26 @@ export interface KeyboardToolbarVisibility {
   /** Whether the bar shows. */
   editing: boolean;
   /**
-   * Ends editing: the bar hides and stays hidden until the editor itself
-   * has focus again, wherever focus lands meanwhile (a menu the bar opened
-   * hands focus back to its button as it closes).
+   * Ends editing: focus moves to the box around the note's text and the
+   * bar hides, staying hidden until the editor itself has focus again (a
+   * menu the bar opened hands focus back to its button as it closes).
    */
   endEditing: () => void;
 }
 
-// Lets go of focus held by the bar, or by a menu it opened, so nothing in a
-// hidden bar keeps it.
-function releaseFocus(editor: Editor, bar: HTMLElement | null) {
+// Moves focus held by the editor, the bar, or a menu the bar opened to the
+// box around the note's text, so a hidden bar keeps nothing and a screen
+// reader keeps its place, without the keyboard coming back. Focus anywhere
+// else is left alone.
+function parkFocus(editor: Editor, bar: HTMLElement | null) {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return;
-  if (bar?.contains(active) || active.closest('[role="menu"]')) active.blur();
-  if (!editor.isDestroyed && editor.view.dom.contains(active)) active.blur();
+  const held =
+    bar?.contains(active) ||
+    active.closest('[role="menu"]') !== null ||
+    (!editor.isDestroyed && editor.view.dom.contains(active));
+  if (!held) return;
+  if (!focusEditorText(editor)) active.blur();
 }
 
 // Whether a phone toolbar that shows only while editing shows: while focus is
@@ -80,7 +88,7 @@ export function useKeyboardToolbarVisibility(
       const current = editorRef.current;
       if (ended.current) {
         if (!editorHasFocus(current, document.activeElement)) {
-          releaseFocus(current, bar.current);
+          parkFocus(current, bar.current);
           return false;
         }
         ended.current = false;
@@ -117,8 +125,9 @@ export function useKeyboardToolbarVisibility(
   const endEditing = useCallback(() => {
     ended.current = true;
     setEditing(false);
+    parkFocus(editorRef.current, bar.current);
+    // Clears the text's selection too, so nothing calls the keyboard back.
     editorRef.current.commands.blur();
-    releaseFocus(editorRef.current, bar.current);
   }, [bar]);
 
   return { editing, endEditing };
