@@ -7,7 +7,7 @@ import { useHeadingComponent } from "components/HeadingLevel";
 import { Button } from "ui/components/Button";
 import { Text } from "ui/components/Text";
 import { RulesText } from "ui/game/RulesText";
-import { CheckIcon, DiceFiveIcon } from "ui/icons";
+import { CheckIcon, DiceFiveIcon, PencilSimpleIcon } from "ui/icons";
 import { Box, Grid, HStack } from "ui/primitives";
 
 import {
@@ -32,7 +32,9 @@ export interface WorldTruthSectionProps {
 
 // One truth. Players, and Guides once it is chosen, read it as a summary card
 // in the truths grid; a Guide choosing it sees every option across the whole
-// row, as many to a row as fit, each card as tall as its row.
+// row, as many to a row as fit, each card as tall as its row. Writing their
+// own truth is an action beside Roll, and a written truth, once chosen, sits
+// under the options.
 export function WorldTruthSection(props: WorldTruthSectionProps) {
   const { number, truth, choice, questStarter, canEdit, actions } = props;
   const { t } = useTranslation();
@@ -124,6 +126,14 @@ export function WorldTruthSection(props: WorldTruthSectionProps) {
         >
           {t("worlds.truths.roll", "Roll")}
         </Button>
+        {resolved?.kind !== "custom" && (
+          <Button
+            startIcon={<PencilSimpleIcon />}
+            onClick={() => setWriting(true)}
+          >
+            {t("worlds.truths.write", "Write your own truth")}
+          </Button>
+        )}
         {resolved && (
           <Button
             ref={doneRef}
@@ -173,15 +183,14 @@ export function WorldTruthSection(props: WorldTruthSectionProps) {
             />
           );
         })}
-        <WorldCustomTruthCard
-          selected={resolved?.kind === "custom"}
-          description={
-            resolved?.kind === "custom" ? resolved.description : undefined
-          }
-          questStarter={questStarter}
-          onWrite={() => setWriting(true)}
-        />
       </Grid>
+      {resolved?.kind === "custom" && (
+        <WorldCustomTruthCard
+          description={resolved.description}
+          questStarter={questStarter}
+          onEdit={() => setWriting(true)}
+        />
+      )}
       {dialog}
     </Box>
   );
