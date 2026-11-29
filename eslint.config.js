@@ -104,6 +104,7 @@ export default tseslint.config(
       "src/components/worlds/entries/WorldEntryHoverCard.tsx",
       "src/pages/games/characterSheet/components/NotesSection/**/*.{ts,tsx}",
       "src/components/permissions/**/*.{ts,tsx}",
+      "src/components/ReleaseNotes/**/*.{ts,tsx}",
     ],
     ignores: [
       "src/ui/**/__stories__/**",

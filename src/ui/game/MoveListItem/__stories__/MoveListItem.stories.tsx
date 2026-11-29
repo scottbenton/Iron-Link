@@ -16,7 +16,10 @@ const meta: Meta<typeof MoveListItem> = {
 export default meta;
 type Story = StoryObj<typeof MoveListItem>;
 
-/** A sidebar panel: 16px padding, a heading, rows 2px apart. */
+/**
+ * A sidebar panel on the sidebar's muted colour: 16px padding, a heading,
+ * rows 2px apart.
+ */
 function Panel(props: { width: string; label: string; children: ReactNode }) {
   return (
     <Box
@@ -25,7 +28,7 @@ function Panel(props: { width: string; label: string; children: ReactNode }) {
       borderWidth="1px"
       borderColor="border.default"
       borderRadius="lg"
-      background="bg.surface"
+      background="bg.muted"
     >
       <Stack gap="1">
         <Text variant="h4" as="h3">
