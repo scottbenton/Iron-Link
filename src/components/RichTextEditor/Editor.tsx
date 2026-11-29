@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "ui/components/Button";
 import { Box } from "ui/primitives";
 
+import { EDITOR_TEXT_ATTRIBUTE } from "./editorText";
 import type {
   RichTextToolbarProps,
   SecretsToolbarState,
@@ -80,6 +81,9 @@ const textStyles = {
   flexGrow: 1,
   overflowY: "auto",
   "--editor-block-pad": "token(spacing.4)",
+  // Focused only by script, as the place focus rests once editing ends; it
+  // is not a control, so it draws no ring.
+  "&:focus": { outline: "none" },
   "&[data-outlined]:not([data-editable])": { "--editor-block-pad": "0px" },
   "&[data-fill]": { display: "flex", flexDirection: "column" },
   "& > div": { height: "100%", overflowX: "hidden" },
@@ -270,6 +274,8 @@ export function Editor(props: EditorProps) {
           data-fill={flag(fill)}
           data-inset={flag(inset)}
           data-clearance={flag(clearance > 0)}
+          {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }}
+          tabIndex={editable ? -1 : undefined}
           css={textStyles}
           style={
             {
