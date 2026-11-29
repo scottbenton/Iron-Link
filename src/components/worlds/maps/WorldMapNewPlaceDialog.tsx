@@ -1,17 +1,15 @@
-import CasinoIcon from "@mui/icons-material/Casino";
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button } from "ui/components/Button";
 import {
-  Button,
   Dialog,
   DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  InputAdornment,
-  TextField,
-  Tooltip,
-} from "@mui/material";
-import { FormEvent, useState } from "react";
-import { useTranslation } from "react-i18next";
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { TextField } from "ui/components/TextField";
+import { OracleTextField } from "ui/game/OracleTextField";
 
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 
@@ -22,25 +20,24 @@ import {
 
 import { useWorldOracleRoller } from "../entries/useWorldOracleRoller";
 
-// Names a new place before it is made and pinned where the map was tapped.
-// Where the world's rules have names for the chosen Location Type, dice roll
-// one, as on the entry's own page.
-export function WorldMapNewPlaceDialog({
-  worldId,
-  categoryId,
-  locationType,
-  onCreate,
-  onClose,
-}: {
+export interface WorldMapNewPlaceDialogProps {
   worldId: string;
   categoryId: string;
   locationType: string | null;
+  /** Resolves once the place is made; rejects to keep the dialog open. */
   onCreate: (name: string) => Promise<void>;
   onClose: () => void;
-}) {
+}
+
+// Names a new place before it is made and pinned where the map was tapped.
+// Where the world's rules have names for the chosen Location Type, dice roll
+// one, as on the entry's own page.
+export function WorldMapNewPlaceDialog(props: WorldMapNewPlaceDialogProps) {
+  const { worldId, categoryId, locationType, onCreate, onClose } = props;
   const { t } = useTranslation();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
   const trimmed = name.trim();
   const { lookup } = useWorldOracleRoller(worldId);
   const fieldKeys = useWorldCategoriesStore((store) =>
@@ -54,10 +51,8 @@ export function WorldMapNewPlaceDialog({
     (key) => (key === "locationType" ? (locationType ?? undefined) : undefined),
     lookup,
   );
-  const rollLabel = t("worlds.entries.roll-name", "Roll a name");
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const submit = () => {
     if (!trimmed || busy) return;
     setBusy(true);
     onCreate(trimmed)
@@ -65,67 +60,61 @@ export function WorldMapNewPlaceDialog({
       .catch(() => setBusy(false));
   };
 
+  const nameLabel = t("worlds.maps.pins.name", "Name");
+
   return (
     <Dialog
       open
-      fullWidth
-      maxWidth="xs"
+      size="xs"
       onClose={() => !busy && onClose()}
-      aria-labelledby="world-map-new-place-title"
+      onSubmit={submit}
+      initialFocus={nameRef}
     >
-      <form onSubmit={submit}>
-        <DialogTitle id="world-map-new-place-title">
-          {locationType
-            ? t("worlds.maps.pins.new-of-type", "New {{type}}", {
+      <DialogHeader
+        title={
+          locationType
+            ? t("worlds.maps.pins.new-place-of-type", "New {{type}}", {
                 type: locationType,
               })
-            : t("worlds.maps.pins.new", "New place")}
-        </DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            fullWidth
-            margin="dense"
-            label={t("worlds.maps.pins.name", "Name")}
+            : t("worlds.maps.pins.new", "New place")
+        }
+      />
+      <DialogBody>
+        {nameGenerator ? (
+          <OracleTextField
+            ref={nameRef}
+            label={nameLabel}
+            oracleName={nameLabel}
+            rollLabel={t("worlds.entries.roll-name", "Roll a name")}
+            onRoll={() => rollWorldEntryName(nameGenerator, lookup)}
             value={name}
+            onValueChange={setName}
             disabled={busy}
-            onChange={(event) => setName(event.target.value)}
-            slotProps={{
-              input: {
-                endAdornment: nameGenerator && (
-                  <InputAdornment position="end">
-                    <Tooltip title={rollLabel}>
-                      <IconButton
-                        aria-label={rollLabel}
-                        disabled={busy}
-                        onClick={() => {
-                          const rolled = rollWorldEntryName(
-                            nameGenerator,
-                            lookup,
-                          );
-                          if (rolled) setName(rolled);
-                        }}
-                      >
-                        <CasinoIcon />
-                      </IconButton>
-                    </Tooltip>
-                  </InputAdornment>
-                ),
-              },
-            }}
           />
-        </DialogContent>
-        <DialogActions>
-          <Button disabled={busy} onClick={onClose}>
-            {t("common.cancel", "Cancel")}
-          </Button>
-          <Button type="submit" variant="contained" disabled={busy || !trimmed}>
-            {busy
-              ? t("worlds.maps.pins.adding", "Adding place")
-              : t("worlds.maps.pins.add", "Add place")}
-          </Button>
-        </DialogActions>
-      </form>
+        ) : (
+          <TextField
+            ref={nameRef}
+            label={nameLabel}
+            value={name}
+            onValueChange={setName}
+            disabled={busy}
+          />
+        )}
+      </DialogBody>
+      <DialogActions>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>
+          {t("common.cancel", "Cancel")}
+        </Button>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!trimmed}
+          loading={busy}
+          loadingLabel={t("worlds.maps.pins.adding", "Adding place")}
+        >
+          {t("worlds.maps.pins.add", "Add place")}
+        </Button>
+      </DialogActions>
     </Dialog>
   );
 }

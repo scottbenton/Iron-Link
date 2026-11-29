@@ -18,6 +18,13 @@ export interface MenuContentProps {
   className?: string;
   /** Where focus goes when the menu closes; the trigger by default. */
   finalFocus?: ComponentProps<typeof BaseMenu.Popup>["finalFocus"];
+  /**
+   * What the menu is placed against, for a menu opened without a
+   * MenuTrigger; the trigger by default.
+   */
+  anchor?: ComponentProps<typeof BaseMenu.Positioner>["anchor"];
+  /** Keep the menu's items in the DOM while it is closed. */
+  keepMounted?: boolean;
 }
 
 /** The menu's card, placed against the trigger and portalled to the body. */
@@ -30,11 +37,14 @@ export function MenuContent(props: MenuContentProps) {
     alignOffset,
     className,
     finalFocus,
+    anchor,
+    keepMounted,
   } = props;
   return (
-    <BaseMenu.Portal>
+    <BaseMenu.Portal keepMounted={keepMounted}>
       <BaseMenu.Positioner
         className={popupPositionerStyles}
+        anchor={anchor}
         side={side}
         align={align}
         sideOffset={sideOffset}

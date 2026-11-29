@@ -1,6 +1,3 @@
-import CenterFocusStrongIcon from "@mui/icons-material/CenterFocusStrong";
-import MapOutlinedIcon from "@mui/icons-material/MapOutlined";
-import { Box, Button, IconButton, Tooltip, useTheme } from "@mui/material";
 import {
   KeyboardEvent,
   ReactNode,
@@ -12,6 +9,13 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Button } from "ui/components/Button";
+import { IconButton } from "ui/components/IconButton";
+import { FrameCornersIcon, Icon, MapTrifoldIcon } from "ui/icons";
+import { Box } from "ui/primitives";
+
+import { useEffectiveColorScheme } from "stores/appTheme.store";
 
 import {
   Camera,
@@ -93,13 +97,9 @@ export interface WorldMapViewportProps<T> {
   renderPin: (placement: WorldMapPinPlacement<T>) => ReactNode;
   // Extra controls over the map, top left.
   overlay?: ReactNode;
-  // A toolbar sits on the map's top edge, so that edge is square.
-  attachedTop?: boolean;
   // Spots whose cells are outlined in the accent colour, such as the
   // selected pin's.
   selectedPoints?: Point[];
-  // 44px controls over the map, for phones.
-  touch?: boolean;
   // Fits everything again whenever the content grows or shrinks, for a
   // screen nobody steers (the second screen).
   autoFit?: boolean;
@@ -166,9 +166,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     onPinDrop,
     renderPin,
     overlay,
-    attachedTop = false,
     selectedPoints,
-    touch = false,
     autoFit = false,
     controls = true,
     height = "min(70vh, 640px)",
@@ -188,7 +186,9 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     placementId: string;
     point: Point;
   }>();
-  const theme = useTheme();
+  // The selection is drawn in the accent colour, read from the page, so
+  // the map redraws when the colour scheme changes.
+  const colorScheme = useEffectiveColorScheme();
   const selectedKey = selectedPoints
     ?.map((point) => `${point.x},${point.y}`)
     .join(";");
@@ -331,7 +331,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
                 ? highlight
                 : undefined,
           selected: selectedCells
-            ? { cells: selectedCells, color: theme.palette.primary.main }
+            ? { cells: selectedCells, color: getComputedStyle(canvas).color }
             : undefined,
         },
         cacheRef.current,
@@ -349,7 +349,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     toolActive,
     draggedPin,
     selectedCells,
-    theme.palette.primary.main,
+    colorScheme,
   ]);
 
   // Pointers: one uses the tool (or pans), two pan and pinch.
@@ -702,29 +702,31 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
         event.stopPropagation();
       }}
       onPointerLeave={() => !pointers.current.size && setHighlight(undefined)}
-      sx={{
-        position: "relative",
-        height,
-        minHeight: 320,
-        overflow: "hidden",
-        borderRadius: 1,
-        ...(attachedTop && { borderTopLeftRadius: 0, borderTopRightRadius: 0 }),
-        bgcolor: "grey.900",
-        touchAction: "none",
-        userSelect: "none",
-        cursor: toolActive ? toolCursor : "grab",
-        "&:focus-visible": {
-          outline: (theme) => `2px solid ${theme.palette.primary.main}`,
-          outlineOffset: 2,
-        },
+      position="relative"
+      minHeight="320px"
+      overflow="hidden"
+      borderRadius="md"
+      // The map's ground is dark in either colour scheme, under terrain
+      // colours chosen for it.
+      background="gray.900"
+      touchAction="none"
+      userSelect="none"
+      _focusVisible={{
+        outlineWidth: "2px",
+        outlineStyle: "solid",
+        outlineColor: "accent.solid",
+        outlineOffset: "2px",
       }}
+      style={{ height, cursor: toolActive ? toolCursor : "grab" }}
     >
-      <Box
-        component="canvas"
-        ref={canvasRef}
-        aria-hidden="true"
-        sx={{ display: "block", width: "100%", height: "100%" }}
-      />
+      {/* Its colour is the accent, which the selection is drawn in. */}
+      <Box color="accent.solid" width="100%" height="100%">
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          style={{ display: "block", width: "100%", height: "100%" }}
+        />
+      </Box>
       {view.width > 0 &&
         pins.map((placement) => {
           const dragged =
@@ -744,33 +746,25 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
           });
         })}
       <Box
-        sx={{
-          position: "absolute",
-          top: 8,
-          left: 8,
-          right: 8,
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "flex-start",
-          gap: 1,
-          pointerEvents: "none",
-          "& > *": { pointerEvents: "auto" },
-        }}
+        position="absolute"
+        top="2"
+        left="2"
+        right="2"
+        display="flex"
+        flexWrap="wrap"
+        alignItems="flex-start"
+        gap="2"
+        pointerEvents="none"
+        css={{ "& > *": { pointerEvents: "auto" } }}
       >
         {overlay}
         {controls && offScreen && (
           <Button
-            size="small"
-            variant="contained"
-            color="inherit"
-            startIcon={<CenterFocusStrongIcon />}
+            size="sm"
+            variant="outline"
+            startIcon={<Icon icon={FrameCornersIcon} />}
             onClick={fit}
-            sx={{
-              ml: "auto",
-              minHeight: touch ? 44 : undefined,
-              bgcolor: "background.paper",
-              color: "text.primary",
-            }}
+            css={{ marginInlineStart: "auto" }}
           >
             {t("worlds.maps.back-to-map", "Back to the map")}
           </Button>
@@ -778,29 +772,22 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       </Box>
       {controls && bounds && (
         <Box
-          sx={{
-            position: "absolute",
-            right: 8,
-            bottom: 8,
-            display: { xs: "none", sm: "flex" },
-            flexDirection: "column",
-            alignItems: "flex-end",
-            gap: 1,
-            pointerEvents: "none",
-          }}
+          position="absolute"
+          right="2"
+          bottom="2"
+          display={{ base: "none", sm: "flex" }}
+          flexDirection="column"
+          alignItems="flex-end"
+          gap="2"
+          pointerEvents="none"
         >
           <Box
             aria-hidden={!minimapShown}
-            sx={{
-              opacity: minimapShown ? 1 : 0,
-              transition: (theme) =>
-                theme.transitions.create("opacity", {
-                  duration: minimapShown
-                    ? theme.transitions.duration.shortest
-                    : theme.transitions.duration.standard,
-                }),
-              pointerEvents: minimapShown ? "auto" : "none",
-            }}
+            opacity={minimapShown ? 1 : 0}
+            pointerEvents={minimapShown ? "auto" : "none"}
+            transitionProperty="opacity"
+            transitionTimingFunction="out"
+            transitionDuration={minimapShown ? "fast" : "normal"}
           >
             <WorldMapMinimap
               grid={grid}
@@ -815,37 +802,22 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
               }}
             />
           </Box>
-          <Tooltip
-            title={
+          <IconButton
+            label={
               minimapKept
                 ? t("worlds.maps.minimap-hide", "Hide the minimap")
                 : t("worlds.maps.minimap-keep", "Keep the minimap open")
             }
+            variant={minimapKept ? "primary" : "outline"}
+            aria-pressed={minimapKept}
+            onClick={() => {
+              setMinimapKept(!minimapKept);
+              writeMinimapKept(!minimapKept);
+            }}
+            css={{ pointerEvents: "auto", boxShadow: "popover" }}
           >
-            <IconButton
-              size="small"
-              aria-label={t(
-                "worlds.maps.minimap-keep",
-                "Keep the minimap open",
-              )}
-              aria-pressed={minimapKept}
-              onClick={() => {
-                setMinimapKept(!minimapKept);
-                writeMinimapKept(!minimapKept);
-              }}
-              sx={{
-                pointerEvents: "auto",
-                bgcolor: minimapKept ? "primary.main" : "background.paper",
-                color: minimapKept ? "primary.contrastText" : "text.primary",
-                boxShadow: 2,
-                "&:hover": {
-                  bgcolor: minimapKept ? "primary.dark" : "background.paper",
-                },
-              }}
-            >
-              <MapOutlinedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
+            <Icon icon={MapTrifoldIcon} />
+          </IconButton>
         </Box>
       )}
     </Box>

@@ -85,7 +85,7 @@ export default tseslint.config(
       "src/components/ImageCropper/**/*.{ts,tsx}",
       "src/components/datasworn/OracleTextField/**/*.{ts,tsx}",
       "src/components/worlds/{CreateWorldForm,DeleteWorldButton,WorldBreadcrumbs,WorldGameRulesNotice,WorldGeneralSettings,WorldNameField,WorldOracleChangeWarning,WorldPanel,WorldSettingsSection,WorldViewLayout,WorldWorkspace,useWorldViewHeaderAction,worldBreadcrumb,worldViewHeaderActionContext}.{ts,tsx}",
-      "src/components/worlds/{notes,reference,truths}/**/*.{ts,tsx}",
+      "src/components/worlds/{maps,notes,reference,truths}/**/*.{ts,tsx}",
       "src/components/worlds/categories/WorldCategoryManager.tsx",
       "src/pages/worlds/**/*.{ts,tsx}",
       "src/pages/games/characterSheet/components/CharacterSidebarContents.tsx",

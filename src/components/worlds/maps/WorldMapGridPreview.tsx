@@ -1,5 +1,6 @@
-import { Box } from "@mui/material";
 import { useMemo } from "react";
+
+import { Box } from "ui/primitives";
 
 import {
   Cell,
@@ -35,58 +36,63 @@ function points(corners: { x: number; y: number }[]): string {
 
 // A small drawing of a grid for the grid picker. A map without a grid is an
 // image with pins on it.
-export function WorldMapGridPreview({ grid }: { grid: WorldMapGrid }) {
+export function WorldMapGridPreview(props: { grid: WorldMapGrid }) {
+  const { grid } = props;
   const cells = useMemo(
     () => (grid === "none" ? [] : cellsInBounds(grid, VIEW)),
     [grid],
   );
   return (
-    <Box
-      component="svg"
-      aria-hidden
-      viewBox={`${VIEW.minX} ${VIEW.minY} ${VIEW.maxX - VIEW.minX} ${VIEW.maxY - VIEW.minY}`}
-      preserveAspectRatio="xMidYMid slice"
-      sx={{
-        display: "block",
-        width: "100%",
-        height: 88,
-        mt: 1.5,
-        borderRadius: 1,
-        bgcolor: WORLD_MAP_BACKGROUND,
-      }}
-    >
-      {grid === "none" ? (
-        <NoGridPreview />
-      ) : (
-        <>
-          {cells.map((cell) => {
-            const terrain = paintedTerrain(grid, cell);
-            return (
-              <polygon
-                key={`${cell.x},${cell.y}`}
-                points={points(cellCorners(grid, cell))}
-                fill={getTerrainColor(terrain)}
-                stroke="rgba(0, 0, 0, 0.35)"
-                strokeWidth={1}
-              />
-            );
-          })}
-          <polyline
-            points={points(
-              cellLine(
-                grid,
-                cellAt(grid, { x: -90, y: -14 }),
-                cellAt(grid, { x: 90, y: 12 }),
-              ).map((cell) => cellCenter(grid, cell)),
-            )}
-            fill="none"
-            stroke={WORLD_MAP_PATH_COLOR}
-            strokeWidth={5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      )}
+    <Box marginTop="3" borderRadius="md" overflow="hidden">
+      <svg
+        aria-hidden
+        viewBox={`${VIEW.minX} ${VIEW.minY} ${VIEW.maxX - VIEW.minX} ${VIEW.maxY - VIEW.minY}`}
+        preserveAspectRatio="xMidYMid slice"
+        width="100%"
+        height="88"
+        style={{ display: "block" }}
+      >
+        {/* The map's own colour, the same in light and dark. */}
+        <rect
+          x={VIEW.minX}
+          y={VIEW.minY}
+          width={VIEW.maxX - VIEW.minX}
+          height={VIEW.maxY - VIEW.minY}
+          fill={WORLD_MAP_BACKGROUND}
+        />
+        {grid === "none" ? (
+          <NoGridPreview />
+        ) : (
+          <>
+            {cells.map((cell) => {
+              const terrain = paintedTerrain(grid, cell);
+              return (
+                <polygon
+                  key={`${cell.x},${cell.y}`}
+                  points={points(cellCorners(grid, cell))}
+                  fill={getTerrainColor(terrain)}
+                  stroke="rgba(0, 0, 0, 0.35)"
+                  strokeWidth={1}
+                />
+              );
+            })}
+            <polyline
+              points={points(
+                cellLine(
+                  grid,
+                  cellAt(grid, { x: -90, y: -14 }),
+                  cellAt(grid, { x: 90, y: 12 }),
+                ).map((cell) => cellCenter(grid, cell)),
+              )}
+              fill="none"
+              stroke={WORLD_MAP_PATH_COLOR}
+              strokeWidth={5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </>
+        )}
+      </svg>
     </Box>
   );
 }
