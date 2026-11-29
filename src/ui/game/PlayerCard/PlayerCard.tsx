@@ -236,7 +236,12 @@ export function PlayerCard(props: PlayerCardProps) {
         <ul data-characters="" aria-label={charactersLabel}>
           {characters.map(({ id, ...character }) => (
             <li key={id}>
-              <CharacterPortrait {...character} size="xs" decorative />
+              <CharacterPortrait
+                {...character}
+                size="xs"
+                shape="rounded"
+                decorative
+              />
               <Text as="span" variant="bodySm" truncate>
                 {character.name}
               </Text>

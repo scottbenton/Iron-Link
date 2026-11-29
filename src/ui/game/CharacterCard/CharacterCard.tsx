@@ -105,6 +105,7 @@ export function CharacterCard(props: CharacterCardProps) {
           crop={portraitCrop}
           colorScheme={colorScheme}
           size="lg"
+          shape="rounded"
           decorative
         />
         <div data-titles="">

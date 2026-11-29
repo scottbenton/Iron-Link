@@ -1,7 +1,5 @@
 import { useTranslation } from "react-i18next";
 
-import { uiSchemeNames } from "providers/ThemeProvider/uiSchemeNames";
-
 import { LinkComponent } from "components/LinkComponent";
 
 import { Button } from "ui/components/Button";
@@ -24,6 +22,7 @@ import { GameType } from "repositories/game.repository";
 import { ICharacter } from "services/character.service";
 
 import { useGamePermissions } from "../gamePageLayout/hooks/usePermissions";
+import { useCharacterRingScheme } from "./useCharacterRingScheme";
 
 export interface CharacterCardProps {
   gameId: string;
@@ -40,6 +39,7 @@ export function CharacterCard(props: CharacterCardProps) {
 
   const playerName = useUserName(character.uid);
   const { gameType } = useGamePermissions();
+  const ringScheme = useCharacterRingScheme();
 
   const portraitSettings = character.profileImage ?? undefined;
   useLoadCharacterPortrait(character.id, portraitSettings?.filename);
@@ -76,9 +76,7 @@ export function CharacterCard(props: CharacterCardProps) {
             }
           : undefined
       }
-      colorScheme={
-        character.colorScheme ? uiSchemeNames[character.colorScheme] : undefined
-      }
+      colorScheme={ringScheme(character.colorScheme)}
       headingAs="h4"
       render={
         <LinkComponent href={pathConfig.gameCharacter(gameId, character.id)} />

@@ -11,6 +11,7 @@ import { useSecondScreenStore } from "stores/secondScreen.store";
 import { useUsersStore } from "stores/users.store";
 
 import { GameType } from "repositories/game.repository";
+import { ColorScheme } from "repositories/shared.types";
 
 import { ICharacter } from "services/character.service";
 import { GamePlayerRole, IGame, IGamePlayer } from "services/game.service";
@@ -115,6 +116,28 @@ describe("overview Characters tab", () => {
       "href",
       "/games/game/c/rook",
     );
+  });
+
+  it("rings a character without a colour in the game's colour", () => {
+    setGame(GameType.Solo, GamePermission.Player);
+    useGameStore.setState((state) => ({
+      game: { ...state.game, colorScheme: ColorScheme.Cinder } as IGame,
+    }));
+    useGameCharactersStore.setState({
+      characters: {
+        kira: { ...character("kira", "Kira", "me"), colorScheme: null },
+        rook: {
+          ...character("rook", "Rook", "vex"),
+          colorScheme: ColorScheme.Orchid,
+        },
+      },
+    });
+    const { container } = renderTab();
+
+    const schemes = [
+      ...container.querySelectorAll("article [data-scheme]"),
+    ].map((portrait) => portrait.getAttribute("data-scheme"));
+    expect(schemes).toEqual(["cinder", "orchid"]);
   });
 
   it("offers Add Character to everyone but viewers", () => {
