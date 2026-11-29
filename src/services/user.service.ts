@@ -18,6 +18,19 @@ export class UserService {
     return UserRepository.updateUser(userId, { display_name: displayName });
   }
 
+  // The app version this person last saw release notes for, or null for an
+  // account that has never recorded one.
+  public static getLastSeenVersion(userId: string): Promise<string | null> {
+    return UserRepository.getLastSeenVersion(userId);
+  }
+
+  public static setLastSeenVersion(
+    userId: string,
+    version: string,
+  ): Promise<void> {
+    return UserRepository.updateLastSeenVersion(userId, version);
+  }
+
   private static convertUserDTOToUser(userDTO: UserDTO): IUser {
     return {
       id: userDTO.id,
