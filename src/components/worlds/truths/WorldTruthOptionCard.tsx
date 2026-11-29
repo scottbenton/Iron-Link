@@ -48,7 +48,8 @@ export function WorldTruthOptionCard(props: WorldTruthOptionCardProps) {
 
   const body = (
     <Stack gap="2">
-      <HStack gap="2" alignItems="flex-start">
+      {/* As tall as the Chosen mark, so choosing never moves the text. */}
+      <HStack gap="2" minHeight="6">
         <Text variant="label" color="muted" css={{ flexGrow: 1 }}>
           {range}
         </Text>
@@ -80,7 +81,19 @@ export function WorldTruthOptionCard(props: WorldTruthOptionCardProps) {
     : "";
 
   return (
-    <Card selected={selected} css={{ height: "100%", gridAutoRows: "auto" }}>
+    // The quest starter's row takes the height a card stretched to its
+    // row's tallest has spare, and the inlay sits at its bottom.
+    <Card
+      selected={selected}
+      css={{
+        height: "100%",
+        gridTemplateRows: !canEdit
+          ? undefined
+          : subTable
+            ? "auto auto 1fr"
+            : "auto 1fr",
+      }}
+    >
       {canEdit && onSelect ? (
         <CardActionArea
           aria-pressed={selected}

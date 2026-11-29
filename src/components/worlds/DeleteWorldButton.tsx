@@ -88,6 +88,8 @@ export function DeleteWorldButton(props: DeleteWorldButtonProps) {
       startIcon={<TrashIcon />}
       disabled={deleting}
       onClick={handleDelete}
+      // Its own width, not the settings column's.
+      css={{ alignSelf: "flex-start" }}
     >
       {t("worlds.panel.delete-world", "Delete World")}
     </Button>
