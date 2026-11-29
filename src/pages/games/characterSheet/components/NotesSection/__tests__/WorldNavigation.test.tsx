@@ -17,7 +17,6 @@ import { GameWorldView } from "../WorldView/GameWorldView";
 const confirm = vi.hoisted(() => vi.fn());
 const context = vi.hoisted(() => ({
   worldId: "world-a",
-  worldsEnabled: true,
   noteViewThrows: false,
   world: { id: "world-a", name: "Ironlands" },
   worldPermission: "guide" as string | null,
@@ -67,9 +66,6 @@ vi.mock("stores/worldCategories.store", () => ({
 vi.mock("stores/game.store", () => ({
   GamePermission: { Guide: "guide" },
   useGameStore: (select: (value: typeof context) => unknown) => select(context),
-}));
-vi.mock("hooks/advancedFeatures/advancedFeatures", () => ({
-  useAdvancedFeatureToggle: () => context.worldsEnabled,
 }));
 vi.mock("material-ui-confirm", () => ({ useConfirm: () => confirm }));
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
@@ -138,7 +134,6 @@ beforeEach(() => {
     },
   });
   context.worldId = "world-a";
-  context.worldsEnabled = true;
   context.noteViewThrows = false;
   context.world.name = "Ironlands";
   context.worldPermission = "guide";
@@ -324,16 +319,6 @@ describe("World Notes navigation", () => {
     expect(
       screen.queryByRole("link", { name: "Open Locations" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("says worlds are off when a link opens a world tab without them", () => {
-    context.worldsEnabled = false;
-    render(
-      <MemoryRouter>
-        <GameWorldView worldId="world-a" />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText("Worlds are turned off")).toBeInTheDocument();
   });
 
   it("explains a folder tab this person cannot read", () => {
