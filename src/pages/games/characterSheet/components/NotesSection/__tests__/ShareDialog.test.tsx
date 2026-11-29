@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { translate } from "components/worlds/categories/__tests__/fixtures";
 
+import { GamePermission } from "stores/game.store";
 import { useNotesStore } from "stores/notes.store";
 
 import { GameType } from "repositories/game.repository";
@@ -20,9 +21,16 @@ vi.mock("react-i18next", async (original) => ({
   ...(await original<typeof import("react-i18next")>()),
   useTranslation: () => ({ t: translate }),
 }));
-vi.mock("stores/auth.store", () => ({ useUID: () => "author" }));
+const session = vi.hoisted(() => ({
+  uid: "author",
+  gamePermission: "player",
+}));
+vi.mock("stores/auth.store", () => ({ useUID: () => session.uid }));
 vi.mock("pages/games/gamePageLayout/hooks/usePermissions", () => ({
-  useGamePermissions: () => ({ gameType: GameType.Guided }),
+  useGamePermissions: () => ({
+    gameType: GameType.Guided,
+    gamePermission: session.gamePermission,
+  }),
 }));
 
 const folder = (overrides: Partial<INoteFolder>) =>
@@ -61,13 +69,16 @@ const editOptions = ["Only You", "You and the Guide(s)", "All Players"];
 const isDisabled = (element: HTMLElement) =>
   element.hasAttribute("disabled") ||
   element.getAttribute("aria-disabled") === "true";
-const disabledEditOptions = () =>
-  editOptions.filter((name) =>
-    isDisabled(within(group("Who can edit?")).getByRole("radio", { name })),
+const disabledOptions = (groupName: string, names: string[]) =>
+  names.filter((name) =>
+    isDisabled(within(group(groupName)).getByRole("radio", { name })),
   );
+const disabledEditOptions = () => disabledOptions("Who can edit?", editOptions);
 
 beforeEach(() => {
   useNotesStore.getState().reset();
+  session.uid = "author";
+  session.gamePermission = GamePermission.Player;
 });
 
 describe("ShareDialog", () => {
@@ -98,5 +109,68 @@ describe("ShareDialog", () => {
       "You and the Guide(s)",
       "All Players",
     ]);
+  });
+
+  it("offers another Guide the Guides' audiences on an item kept for the Guides", async () => {
+    const user = userEvent.setup();
+    session.uid = "other-guide";
+    session.gamePermission = GamePermission.Guide;
+    renderDialog(ReadPermissions.OnlyGuides, EditPermissions.OnlyGuides);
+
+    const audiences = [
+      "Only the Guide(s)",
+      "The Author and the Guide(s)",
+      "All Players",
+    ];
+    for (const name of audiences) {
+      expect(
+        within(group("Who can view?")).getByRole("radio", { name }),
+      ).toBeInTheDocument();
+    }
+    expect(
+      within(group("Who can view?")).queryByRole("radio", { name: "Only You" }),
+    ).toBeNull();
+    expect(
+      within(group("Who can view?")).getByRole("radio", {
+        name: "Only the Guide(s)",
+      }),
+    ).toBeChecked();
+
+    await user.click(
+      within(group("Who can view?")).getByRole("radio", {
+        name: "All Players",
+      }),
+    );
+    expect(disabledOptions("Who can edit?", audiences)).toEqual([]);
+  });
+
+  it("shows the author who is a Guide their item kept for the Guides", async () => {
+    const user = userEvent.setup();
+    session.gamePermission = GamePermission.Guide;
+    renderDialog(ReadPermissions.OnlyGuides, EditPermissions.OnlyGuides);
+    expect(
+      within(group("Who can edit?")).getByRole("radio", {
+        name: "Only the Guide(s)",
+      }),
+    ).toBeChecked();
+    expect(
+      disabledOptions("Who can edit?", [
+        "Only You",
+        "Only the Guide(s)",
+        "You and the Guide(s)",
+        "All Players",
+      ]),
+    ).toEqual(["All Players"]);
+
+    await user.click(
+      within(group("Who can view?")).getByRole("radio", { name: "Only You" }),
+    );
+    expect(
+      disabledOptions("Who can edit?", [
+        "Only the Guide(s)",
+        "You and the Guide(s)",
+        "All Players",
+      ]),
+    ).toHaveLength(3);
   });
 });
