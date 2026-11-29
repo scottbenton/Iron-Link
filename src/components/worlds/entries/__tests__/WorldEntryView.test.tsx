@@ -431,6 +431,24 @@ describe("entry images", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
+  it("leaves the portrait alone when the crop is cancelled", async () => {
+    const user = userEvent.setup();
+    loadEntries([worldEntry({ imageFilename: "old.png" })]);
+    vi.spyOn(WorldEntriesService, "getWorldEntryImageUrl").mockReturnValue(
+      "https://x/old.png",
+    );
+    const update = vi.spyOn(WorldEntriesService, "updateWorldEntry");
+    renderStrip();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitem", { name: "Crop image" }));
+    const dialog = await screen.findByRole("dialog", { name: "Crop image" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("offers Add image in More when there is no portrait", async () => {
     const user = userEvent.setup();
     loadEntries([worldEntry()]);
@@ -573,10 +591,14 @@ describe("entry header icon", () => {
     });
     renderView();
     await user.click(await screen.findByRole("button", { name: "View image" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", { name: "Hollowmere" });
     expect(within(dialog).getByRole("img")).toHaveAttribute(
       "src",
       expect.stringContaining("map.png"),
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
 

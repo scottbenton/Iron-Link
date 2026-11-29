@@ -18,7 +18,7 @@ import { useWorldEntryBondsStore } from "stores/worldEntryBonds.store";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
 
-import { ICharacter } from "services/character.service";
+import { CharacterService, ICharacter } from "services/character.service";
 import {
   IWorldEntryBond,
   WorldEntryBondsService,
@@ -139,5 +139,37 @@ describe("Ironlands bonds on the Tracks tab", () => {
       "true",
     );
     expect(screen.getByText("Ada")).toBeVisible();
+  });
+
+  it("clears a bond from its row, and links each bond to its entry", async () => {
+    loaded = [bond("Ada")];
+    const remove = vi
+      .spyOn(WorldEntryBondsService, "removeBond")
+      .mockResolvedValue();
+    vi.spyOn(CharacterService, "updateSpecialTracks").mockResolvedValue();
+    const user = userEvent.setup();
+    renderBonds();
+
+    expect(screen.getByRole("link", { name: "Ada" })).toHaveAttribute("href");
+    await user.click(
+      screen.getByRole("button", { name: "Clear bond with Ada" }),
+    );
+    expect(remove).toHaveBeenCalledWith({
+      entryId: "Ada",
+      characterId: "kira",
+      worldId: category.worldId,
+    });
+  });
+
+  it("offers no Clear to someone who cannot edit the character", () => {
+    loaded = [bond("Ada")];
+    useGameCharactersStore.setState((state) => {
+      state.characters.kira = { ...state.characters.kira, uid: "someone else" };
+    });
+    renderBonds();
+    expect(screen.getByRole("link", { name: "Ada" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Clear bond with Ada" }),
+    ).not.toBeInTheDocument();
   });
 });

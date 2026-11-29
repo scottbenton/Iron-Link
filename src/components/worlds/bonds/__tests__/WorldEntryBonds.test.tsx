@@ -434,4 +434,39 @@ describe("world entry bonds", () => {
       }),
     );
   });
+
+  it("changes a connection's rank, and asks before removing one with progress", async () => {
+    useConnectionRules();
+    loadedConnections = [connection("a", { ticks: 4 })];
+    const update = vi
+      .spyOn(WorldEntryBondsService, "updateConnection")
+      .mockImplementation(async (id, changes) => ({
+        ...connection(id, { ticks: 4 }),
+        ...changes,
+      }));
+    const remove = vi
+      .spyOn(WorldEntryBondsService, "removeConnection")
+      .mockResolvedValue();
+    const user = userEvent.setup();
+    renderBonds();
+
+    await user.click(
+      screen.getByRole("button", { name: "Connection options: Kira" }),
+    );
+    await user.click(screen.getByRole("menuitemradio", { name: "Epic" }));
+    expect(update).toHaveBeenCalledWith("a", { rank: Difficulty.Epic });
+
+    await user.click(
+      screen.getByRole("button", { name: "Connection options: Kira" }),
+    );
+    await user.click(
+      screen.getByRole("menuitem", { name: "Remove connection" }),
+    );
+    const confirm = await screen.findByRole("alertdialog");
+    expect(confirm).toHaveTextContent(
+      "This removes the connection with Captain and its progress.",
+    );
+    await user.click(within(confirm).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("a"));
+  });
 });
