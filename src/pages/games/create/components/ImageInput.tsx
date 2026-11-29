@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
@@ -12,6 +12,7 @@ import { Stack } from "ui/primitives";
 import { CharacterPortraitSettings } from "stores/createCharacter.store";
 
 import { PortraitUploaderDialog } from "./PortraitUploaderDialog";
+import { readPortraitFile } from "./readPortraitFile";
 
 export interface ImageInputProps {
   characterName: string;
@@ -19,21 +20,33 @@ export interface ImageInputProps {
   onChange: (value: CharacterPortraitSettings) => void;
 }
 
-// The new character's portrait: an empty portrait to press for adding one,
-// or the chosen portrait with a button to change it.
+// The new character's portrait: an empty portrait that opens the file
+// picker and then the cropper, or the chosen portrait with a button that
+// reopens the cropper on it.
 export function ImageInput(props: ImageInputProps) {
   const { characterName, value, onChange } = props;
   const { t } = useTranslation();
 
+  const file = value.image ?? undefined;
+  const inputRef = useRef<HTMLInputElement>(null);
+
   const [dialogOpen, setDialogOpen] = useState(false);
-  // Each opening starts the dialog from the current portrait.
+  // An image picked from Add Portrait, waiting in the cropper. Nothing is
+  // kept until the dialog's Upload.
+  const [pickedFile, setPickedFile] = useState<File>();
+  // Each opening starts the dialog afresh from the image it is given.
   const [dialogKey, setDialogKey] = useState(0);
-  const openDialog = () => {
+  const openDialog = (picked?: File) => {
+    setPickedFile(picked);
     setDialogKey((key) => key + 1);
     setDialogOpen(true);
   };
 
-  const file = value.image ?? undefined;
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = readPortraitFile(event, t);
+    if (chosen) openDialog(chosen);
+  };
+
   const [imageUrl, setImageUrl] = useState<string>();
   useEffect(() => {
     if (!file) {
@@ -52,6 +65,13 @@ export function ImageInput(props: ImageInputProps) {
 
   return (
     <>
+      <input
+        ref={inputRef}
+        hidden
+        accept="image/*"
+        type="file"
+        onChange={handleFileChange}
+      />
       {imageUrl ? (
         <Stack alignItems="center" gap="1">
           <CharacterPortrait
@@ -59,13 +79,14 @@ export function ImageInput(props: ImageInputProps) {
             portraitUrl={imageUrl}
             crop={crop}
             size="xl"
+            shape="rounded"
             decorative
           />
           <Button
             size="sm"
             variant="ghost"
             startIcon={<CameraIcon />}
-            onClick={openDialog}
+            onClick={() => openDialog()}
           >
             {t("character.create.change-portrait", "Change Portrait")}
           </Button>
@@ -73,8 +94,9 @@ export function ImageInput(props: ImageInputProps) {
       ) : (
         <PortraitPlaceholder
           size="xl"
+          shape="rounded"
           label={t("character.create.add-portrait", "Add Portrait")}
-          onClick={openDialog}
+          onClick={() => inputRef.current?.click()}
         />
       )}
       <PortraitUploaderDialog
@@ -88,8 +110,8 @@ export function ImageInput(props: ImageInputProps) {
             position: nextCrop.position,
           })
         }
-        initialImage={file}
-        initialCrop={crop}
+        initialImage={pickedFile ?? file}
+        initialCrop={pickedFile ? undefined : crop}
       />
     </>
   );

@@ -48,9 +48,11 @@ afterEach(() => {
 });
 
 async function renderSection(element: React.ReactElement) {
+  let result!: ReturnType<typeof render>;
   await act(async () => {
-    render(element, { wrapper: TestWrapper });
+    result = render(element, { wrapper: TestWrapper });
   });
+  return result;
 }
 
 describe("character details", () => {
@@ -65,16 +67,21 @@ describe("character details", () => {
     expect(useCreateCharacterStore.getState().characterName).toBe("Kira");
   });
 
-  it("uploads a portrait through its dialog", async () => {
+  it("opens the file picker from Add Portrait, then crops the chosen image", async () => {
     const user = userEvent.setup();
-    await renderSection(<CharacterDetails />);
+    const { container } = await renderSection(<CharacterDetails />);
 
-    await user.click(screen.getByRole("button", { name: /portrait/i }));
-    const dialog = await screen.findByRole("dialog", { name: /portrait/i });
-    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]');
     if (!input) throw new Error("No file input");
+    const pick = vi.spyOn(input, "click");
+    await user.click(screen.getByRole("button", { name: "Add Portrait" }));
+    expect(pick).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
     const file = new File(["portrait"], "kira.png", { type: "image/png" });
     await user.upload(input, file);
+    const dialog = await screen.findByRole("dialog", { name: /portrait/i });
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
 
     await waitFor(() =>
@@ -90,11 +97,10 @@ describe("character details", () => {
 
   it("refuses a portrait over the size limit", async () => {
     const user = userEvent.setup();
-    await renderSection(<CharacterDetails />);
+    const { container } = await renderSection(<CharacterDetails />);
 
-    await user.click(screen.getByRole("button", { name: /portrait/i }));
-    const dialog = await screen.findByRole("dialog", { name: /portrait/i });
-    const input = dialog.querySelector<HTMLInputElement>('input[type="file"]');
+    const input =
+      container.querySelector<HTMLInputElement>('input[type="file"]');
     if (!input) throw new Error("No file input");
     const file = new File(["x"], "huge.png", { type: "image/png" });
     Object.defineProperty(file, "size", { value: 3 * 1024 * 1024 });
@@ -103,7 +109,7 @@ describe("character details", () => {
     expect(mocks.error).toHaveBeenCalledWith(
       "File is too large. The max file size is 2 MB.",
     );
-    await user.click(within(dialog).getByRole("button", { name: "Upload" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(useCreateCharacterStore.getState().portrait.image).toBeNull();
   });
 });

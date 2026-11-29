@@ -10,16 +10,12 @@ import {
   DialogBody,
   DialogHeader,
 } from "ui/components/Dialog";
-import { toast } from "ui/components/Toast";
 import { ImageSquareIcon } from "ui/icons";
 import { Stack } from "ui/primitives";
 
 import { DEFAULT_IMAGE_CROP, ImageCrop } from "lib/imageCrop.lib";
 
-import {
-  MAX_FILE_SIZE,
-  MAX_FILE_SIZE_LABEL,
-} from "repositories/storage.repository";
+import { readPortraitFile } from "./readPortraitFile";
 
 export interface PortraitUploaderDialogProps {
   open: boolean;
@@ -43,19 +39,8 @@ export function PortraitUploaderDialog(props: PortraitUploaderDialogProps) {
   );
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const chosen = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
+    const chosen = readPortraitFile(event, t);
     if (!chosen) return;
-    if (chosen.size > MAX_FILE_SIZE) {
-      toast.error(
-        t(
-          "character.portrait-upload.too-large",
-          "File is too large. The max file size is {{size}}.",
-          { size: MAX_FILE_SIZE_LABEL },
-        ),
-      );
-      return;
-    }
     setFile(chosen);
     setCrop(DEFAULT_IMAGE_CROP);
   };
