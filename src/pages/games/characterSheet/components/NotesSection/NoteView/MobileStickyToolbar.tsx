@@ -11,12 +11,10 @@ import { useIsMobile } from "ui/hooks/useIsMobile";
 
 import { useNotesStore } from "stores/notes.store";
 
-import { NotePermissions } from "./useNotePermission";
-
 export interface MobileStickyNoteToolbarProps {
   openNoteId: string;
   editor: Editor;
-  permissions: NotePermissions;
+  canEdit: boolean;
   secrets?: SecretsToolbarState;
 }
 
@@ -24,14 +22,14 @@ export interface MobileStickyNoteToolbarProps {
 // edited. The note's breadcrumbs and its own actions are at the top of the
 // note, as on larger screens.
 export function MobileStickyNoteToolbar(props: MobileStickyNoteToolbarProps) {
-  const { openNoteId, editor, permissions, secrets } = props;
+  const { openNoteId, editor, canEdit, secrets } = props;
 
   const { t } = useTranslation();
   const uploadNoteImage = useNotesStore((store) => store.uploadNoteImage);
 
   const isMobile = useIsMobile();
 
-  if (!isMobile || !permissions.canEdit) {
+  if (!isMobile || !canEdit) {
     return null;
   }
   return (

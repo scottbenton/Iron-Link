@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestWrapper } from "tests/TestWrapper";
 
 import { MobileStickyNoteToolbar } from "../MobileStickyToolbar";
-import { NotePermissions } from "../useNotePermission";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 vi.mock("ui/hooks/useIsMobile", () => ({ useIsMobile: () => true }));
@@ -18,13 +17,7 @@ afterEach(() => {
   editor = undefined;
 });
 
-const editorPermissions: NotePermissions = {
-  canChangePermissions: true,
-  canEdit: true,
-  canDelete: true,
-};
-
-function renderToolbar(permissions = editorPermissions) {
+function renderToolbar(canEdit = true) {
   editor = new Editor({ extensions: [StarterKit], content: "<p>Notes</p>" });
   const current = editor;
   render(
@@ -32,7 +25,7 @@ function renderToolbar(permissions = editorPermissions) {
       <MobileStickyNoteToolbar
         openNoteId="n1"
         editor={current}
-        permissions={permissions}
+        canEdit={canEdit}
       />
       <EditorContent editor={current} />
     </TestWrapper>,
@@ -56,11 +49,7 @@ describe("MobileStickyNoteToolbar", () => {
   });
 
   it("isn't there for someone who can't edit the note", () => {
-    const current = renderToolbar({
-      canChangePermissions: false,
-      canEdit: false,
-      canDelete: false,
-    });
+    const current = renderToolbar(false);
     act(() => current.view.dom.focus());
     expect(
       screen.queryByRole("button", { name: "Done" }),
