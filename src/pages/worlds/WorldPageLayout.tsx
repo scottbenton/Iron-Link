@@ -17,6 +17,7 @@ import { SectionTab, SectionTabList, TabPanel, Tabs } from "ui/components/Tabs";
 import { useElementWidth } from "ui/hooks/useElementWidth";
 import { useIsMobile } from "ui/hooks/useIsMobile";
 import { BookOpenIcon, XIcon } from "ui/icons";
+import { GamePageFrame } from "ui/layout";
 import { Box, Flex } from "ui/primitives";
 
 import {
@@ -51,8 +52,9 @@ const tabPanelCss = {
 // The Worlds page: the world in a Notes-like pane with Reference beside it.
 // Reference is docked whenever the page has room for it; when it does not, a
 // Reference button at the end of the breadcrumb row opens it over the world.
-// That reads the page's own width, not the window's. Phones get World and
-// Reference tabs instead.
+// That reads the page's own width, not the window's. Like a game page, the
+// world sits on a sheet no wider than 1440px. Phones get World and Reference
+// tabs instead.
 export function WorldPageLayout(props: WorldPageLayoutProps) {
   const { world, reference } = props;
   const { t } = useTranslation();
@@ -138,90 +140,91 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
   );
 
   return (
-    <Box
-      ref={pageRef}
-      position="relative"
-      flexGrow="1"
-      minHeight="0"
-      display="grid"
-      // The docked column's width is a constant shared with the placement
-      // rule, so it is set as a variable rather than a literal.
-      style={
-        {
-          "--world-reference-width": `${WORLD_REFERENCE_WIDTH}px`,
-        } as CSSProperties
-      }
-      gridTemplateColumns={
-        docked
-          ? "minmax(0, 1fr) var(--world-reference-width)"
-          : "minmax(0, 1fr)"
-      }
-    >
-      <Flex
-        direction="column"
-        minWidth="0"
-        minHeight="0"
-        borderInlineWidth="1px"
-        borderStyle="solid"
-        borderColor="border.default"
-        borderBlockWidth="0"
-      >
-        <WorldViewHeaderActionContext.Provider value={toggle}>
-          {world}
-        </WorldViewHeaderActionContext.Provider>
-      </Flex>
-
+    <GamePageFrame fill>
       <Box
-        id={panelId}
-        role={docked ? undefined : "region"}
-        aria-labelledby={headingId}
-        hidden={!docked && !referenceOpen}
-        onKeyDown={(event) => {
-          if (!docked && event.key === "Escape") {
-            event.stopPropagation();
-            closeReference();
-          }
-        }}
-        display="flex"
-        flexDirection="column"
+        ref={pageRef}
+        position="relative"
+        flexGrow="1"
         minHeight="0"
-        overflow="hidden"
-        bg="bg.muted"
-        borderInlineEndWidth="1px"
-        borderStyle="solid"
-        borderColor="border.default"
-        borderBlockWidth="0"
-        borderInlineStartWidth="0"
-        // Panda reads these at build time, so each is a literal.
-        css={{
-          "&[hidden]": { display: "none" },
-          gridColumn: docked ? "2" : undefined,
-          gridRow: docked ? "1" : undefined,
-          position: docked ? undefined : "absolute",
-          insetBlock: docked ? undefined : "0",
-          insetInlineEnd: docked ? undefined : "0",
-          width: docked ? undefined : "var(--world-reference-width)",
-          maxWidth: docked ? undefined : "100%",
-          zIndex: docked ? undefined : "calc(token(zIndex.sticky) + 1)",
-          borderInlineStartWidth: docked ? undefined : "1px",
-          borderColor: docked ? undefined : "border.control",
-          boxShadow: docked ? undefined : "float",
-        }}
+        display="grid"
+        // The docked column's width is a constant shared with the placement
+        // rule, so it is set as a variable rather than a literal.
+        style={
+          {
+            "--world-reference-width": `${WORLD_REFERENCE_WIDTH}px`,
+          } as CSSProperties
+        }
+        gridTemplateColumns={
+          docked
+            ? "minmax(0, 1fr) var(--world-reference-width)"
+            : "minmax(0, 1fr)"
+        }
       >
-        {reference({
-          headingId,
-          headingAction: docked ? undefined : (
-            <IconButton
-              ref={closeButtonRef}
-              label={t("worlds.page.hide-reference", "Hide Reference")}
-              size="sm"
-              onClick={closeReference}
-            >
-              <XIcon />
-            </IconButton>
-          ),
-        })}
+        <Flex
+          direction="column"
+          minWidth="0"
+          minHeight="0"
+          // The frame draws the sheet's outer edges; a docked Reference gets
+          // a line between it and the world.
+          css={{
+            borderInlineEnd: docked
+              ? "1px solid token(colors.border.default)"
+              : undefined,
+          }}
+        >
+          <WorldViewHeaderActionContext.Provider value={toggle}>
+            {world}
+          </WorldViewHeaderActionContext.Provider>
+        </Flex>
+
+        <Box
+          id={panelId}
+          role={docked ? undefined : "region"}
+          aria-labelledby={headingId}
+          hidden={!docked && !referenceOpen}
+          onKeyDown={(event) => {
+            if (!docked && event.key === "Escape") {
+              event.stopPropagation();
+              closeReference();
+            }
+          }}
+          display="flex"
+          flexDirection="column"
+          minHeight="0"
+          overflow="hidden"
+          bg="bg.muted"
+          // Panda reads these at build time, so each is a literal.
+          css={{
+            "&[hidden]": { display: "none" },
+            gridColumn: docked ? "2" : undefined,
+            gridRow: docked ? "1" : undefined,
+            position: docked ? undefined : "absolute",
+            insetBlock: docked ? undefined : "0",
+            insetInlineEnd: docked ? undefined : "0",
+            width: docked ? undefined : "var(--world-reference-width)",
+            maxWidth: docked ? undefined : "100%",
+            zIndex: docked ? undefined : "calc(token(zIndex.sticky) + 1)",
+            borderInlineStart: docked
+              ? undefined
+              : "1px solid token(colors.border.control)",
+            boxShadow: docked ? undefined : "float",
+          }}
+        >
+          {reference({
+            headingId,
+            headingAction: docked ? undefined : (
+              <IconButton
+                ref={closeButtonRef}
+                label={t("worlds.page.hide-reference", "Hide Reference")}
+                size="sm"
+                onClick={closeReference}
+              >
+                <XIcon />
+              </IconButton>
+            ),
+          })}
+        </Box>
       </Box>
-    </Box>
+    </GamePageFrame>
   );
 }
