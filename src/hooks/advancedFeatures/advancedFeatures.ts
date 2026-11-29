@@ -12,7 +12,7 @@ interface AdvancedFeature {
   requiresGuideRole?: boolean;
 }
 
-export type FeatureKey = "secondScreen" | "worlds";
+export type FeatureKey = "secondScreen";
 
 export const advancedFeaturesLocalStorageKey =
   "iron-link-advanced-feature-toggles";
@@ -26,18 +26,10 @@ export const advancedFeatures: Record<FeatureKey, AdvancedFeature> = {
     ),
     requiresGuideRole: true,
   },
-  worlds: {
-    name: i18n.t("advanced-features.worlds", "Worlds (Beta)"),
-    description: i18n.t(
-      "advanced-features.worlds-description",
-      "Enables in-progress worldbuilding features: creating worlds and linking them to your games.",
-    ),
-  },
 };
 
 const defaultToggles: Record<FeatureKey, boolean> = {
   secondScreen: false,
-  worlds: false,
 };
 
 export const useAdvancedFeatureToggles = create<{

@@ -3,6 +3,7 @@ import { Outlet } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
 import { LinkComponent } from "components/LinkComponent";
+import { ReleaseNotes } from "components/ReleaseNotes";
 import { RecentRolls } from "components/characters/rolls/RecentRolls";
 import { RecentRollsInDialog } from "components/characters/rolls/RecentRollsInDialog";
 import { DataswornDialog } from "components/datasworn/DataswornDialog";
@@ -48,6 +49,7 @@ export function BaseLayout() {
             </AppShell>
           </ShellFillContext.Provider>
           <DataswornDialog />
+          {authStatus === AuthStatus.Authenticated && <ReleaseNotes />}
         </RecentRolls>
       </LinkComponentProvider>
     </DialogExtrasContext.Provider>

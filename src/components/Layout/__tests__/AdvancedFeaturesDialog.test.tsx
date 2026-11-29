@@ -25,7 +25,7 @@ function renderDialog(onClose: () => void = () => {}) {
 
 beforeEach(() => {
   useAdvancedFeatureToggles.setState({
-    toggles: { secondScreen: false, worlds: true },
+    toggles: { secondScreen: false },
   });
 });
 
@@ -38,11 +38,7 @@ describe("AdvancedFeaturesDialog", () => {
     const secondScreen = within(dialog).getByRole("checkbox", {
       name: "Second Screen Options",
     });
-    const worlds = within(dialog).getByRole("checkbox", {
-      name: "Worlds (Beta)",
-    });
     expect(secondScreen).not.toBeChecked();
-    expect(worlds).toBeChecked();
     expect(
       within(dialog).getByText(/Adds toggles for guide-level players/),
     ).toBeInTheDocument();
@@ -52,8 +48,6 @@ describe("AdvancedFeaturesDialog", () => {
     expect(useAdvancedFeatureToggles.getState().toggles.secondScreen).toBe(
       true,
     );
-    await user.click(within(dialog).getByText("Worlds (Beta)"));
-    expect(useAdvancedFeatureToggles.getState().toggles.worlds).toBe(false);
   });
 
   it("closes from Done in the footer", async () => {

@@ -14,16 +14,12 @@ const state = vi.hoisted(() => ({
   },
   world: { id: "world-a" },
   worldDeleted: false,
-  enabled: true,
   listenWorld: vi.fn(),
   listenConfiguration: vi.fn(),
   listenOracles: vi.fn(),
   listenEntries: vi.fn(),
 }));
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
-vi.mock("hooks/advancedFeatures/advancedFeatures", () => ({
-  useAdvancedFeatureToggle: () => state.enabled,
-}));
 vi.mock("stores/world.store", () => ({
   useListenToWorld: state.listenWorld,
   useWorldStore: (select: (value: typeof state) => unknown) => select(state),
@@ -48,7 +44,6 @@ beforeEach(() => {
   state.game.worldId = "world-a";
   state.world = { id: "world-a" };
   state.worldDeleted = false;
-  state.enabled = true;
   const open = useNotesStore.getState().openItemTab;
   open({
     type: "world",

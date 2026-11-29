@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
 
-import { useAdvancedFeatureToggle } from "hooks/advancedFeatures/advancedFeatures";
-
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useNotesStore } from "stores/notes.store";
 import { useListenToWorld, useWorldStore } from "stores/world.store";
@@ -9,13 +7,9 @@ import { useListenToWorldConfiguration } from "stores/worldCategories.store";
 import { useListenToWorldEntries } from "stores/worldEntries.store";
 import { useListenToWorldOracles } from "stores/worldOracles.store";
 
-// The world linked to the current game, or undefined when the worlds feature
-// is turned off or the game has no world.
+// The world linked to the current game, or undefined when it has none.
 export function useGameWorldId(): string | undefined {
-  const worldsEnabled = useAdvancedFeatureToggle("worlds");
-  const worldId = useGameStore((store) => store.game?.worldId ?? undefined);
-
-  return worldsEnabled ? worldId : undefined;
+  return useGameStore((store) => store.game?.worldId ?? undefined);
 }
 
 // The single owner of the world, its configuration, its oracles, and its
@@ -61,10 +55,9 @@ export function useListenToGameWorld(): void {
 // who cannot link would otherwise see an inert advertisement.
 export function useShowWorldItem(): boolean {
   const worldId = useGameWorldId();
-  const worldsEnabled = useAdvancedFeatureToggle("worlds");
   const isGuide = useGameStore(
     (store) => store.gamePermissions === GamePermission.Guide,
   );
 
-  return worldsEnabled && (!!worldId || isGuide);
+  return !!worldId || isGuide;
 }

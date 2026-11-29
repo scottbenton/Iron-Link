@@ -123,7 +123,7 @@ export interface GameLayoutProps {
    */
   tabs?: ReactNode;
   /**
-   * A notice above the tabs, such as the Worlds beta banner (an `Alert`).
+   * A notice above the tabs, such as an `Alert`.
    * It runs edge to edge, with its radius and side borders removed.
    */
   banner?: ReactNode;

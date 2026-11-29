@@ -16,10 +16,10 @@ import GameLayout from "../GameLayout";
 import { GAME_TAB_ID } from "../hooks/useGameKeybinds";
 
 // Pins what the game page's frame shows at each width: its tabs, heading,
-// columns, phone sections, loading and error states, document titles and
-// the worlds beta banner. The pages inside it (overview, character sheet,
-// character creation), the notes and the reference column are stand-ins,
-// so this covers only the frame around them.
+// columns, phone sections, loading and error states and document titles.
+// The pages inside it (overview, character sheet, character creation), the
+// notes and the reference column are stand-ins, so this covers only the
+// frame around them.
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
@@ -57,12 +57,6 @@ vi.mock("../../characterSheet/components/GameLog", () => ({
   GameLog: (props: { open: boolean }) => (
     <p>{props.open ? "Game log, open" : "Game log, closed"}</p>
   ),
-}));
-
-const banner = vi.hoisted(() => ({ show: false }));
-vi.mock("hooks/advancedFeatures/worldsBetaBanner", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  useShowWorldsBetaBanner: () => banner.show,
 }));
 
 const GAME_ID = "game-1";
@@ -140,7 +134,6 @@ function atWidth(width: number) {
 beforeEach(() => {
   // jsdom has no scrollBy; the page tabs scroll the current one into view.
   Element.prototype.scrollBy ??= () => {};
-  banner.show = false;
   useAppState.getState().resetReference();
   useAuthStore.setState({ uid: "me" });
   useDataswornTreeStore.setState({ rulesError: null });
@@ -413,23 +406,5 @@ describe("GameLayout at 375px", () => {
       screen.queryByRole("navigation", { name: "Game Sections" }),
     ).toBeNull();
     expect(screen.getByText("Create page")).toBeVisible();
-  });
-});
-
-describe("GameLayout worlds beta banner", () => {
-  it("shows above the page when the game has a world", () => {
-    atWidth(1280);
-    banner.show = true;
-    renderGamePage(`/games/${GAME_ID}`);
-    expect(screen.getByText("This game has a world")).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Turn on the beta" }),
-    ).toBeVisible();
-  });
-
-  it("is absent otherwise", () => {
-    atWidth(1280);
-    renderGamePage(`/games/${GAME_ID}`);
-    expect(screen.queryByText("This game has a world")).toBeNull();
   });
 });
