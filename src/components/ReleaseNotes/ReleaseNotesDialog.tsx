@@ -4,12 +4,12 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  Link,
   Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import { MarkdownRenderer } from "components/MarkdownRenderer";
 
 import { useUnseenReleaseNotes } from "./useUnseenReleaseNotes";
 
@@ -35,22 +35,11 @@ export function ReleaseNotesDialog() {
                 version: note.version,
               })}
             </Typography>
-            {note.paragraphs.map((paragraph, index) => (
-              <Typography key={index} mt={1}>
-                {paragraph}
-              </Typography>
-            ))}
-            {note.link && (
-              <Typography mt={1}>
-                <Link
-                  href={note.link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {note.link.label}
-                </Link>
-              </Typography>
-            )}
+            <MarkdownRenderer
+              markdown={note.body}
+              typographyVariant="body1"
+              openLinksInNewTab
+            />
           </Box>
         ))}
       </DialogContent>

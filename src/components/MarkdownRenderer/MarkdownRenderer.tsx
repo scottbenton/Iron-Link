@@ -27,6 +27,8 @@ export interface MarkdownRendererProps {
   markdown: string;
   inheritColor?: boolean;
   disableLinks?: boolean;
+  // Web links open in a new tab, for text shown over the app (release notes).
+  openLinksInNewTab?: boolean;
   typographyVariant?: TypographyProps["variant"];
   sx?: SxProps<Theme>;
 }
@@ -37,6 +39,7 @@ export function MarkdownRenderer(props: MarkdownRendererProps) {
     markdown,
     inheritColor,
     disableLinks,
+    openLinksInNewTab,
     typographyVariant,
     sx,
   } = props;
@@ -242,7 +245,11 @@ export function MarkdownRenderer(props: MarkdownRendererProps) {
             // Empty - if url is undefined we will continue parsing
           }
           if (url) {
-            return <a {...linkProps} />;
+            return openLinksInNewTab ? (
+              <a {...linkProps} target="_blank" rel="noopener noreferrer" />
+            ) : (
+              <a {...linkProps} />
+            );
           } else {
             return <>{linkProps.children}</>;
           }

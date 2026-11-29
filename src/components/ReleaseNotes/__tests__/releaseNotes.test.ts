@@ -8,7 +8,7 @@ import { ReleaseNote, getUnseenReleaseNotes } from "../releaseNotes";
 const note = (version: string): ReleaseNote => ({
   version,
   title: version,
-  paragraphs: [],
+  body: "",
 });
 
 describe("compareVersions", () => {

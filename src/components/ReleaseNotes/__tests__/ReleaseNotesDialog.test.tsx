@@ -26,7 +26,11 @@ vi.mock("stores/auth.store", () => ({ useUID: () => "reader" }));
 vi.mock("../releaseNotes", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../releaseNotes")>()),
   getReleaseNotes: () => [
-    { version: "0.3.0", title: "Worlds", paragraphs: ["Build worlds."] },
+    {
+      version: "0.3.0",
+      title: "Worlds",
+      body: "Build worlds. [Read more](https://example.com/0-3)",
+    },
   ],
 }));
 
@@ -51,7 +55,11 @@ describe("ReleaseNotesDialog", () => {
     expect(
       await screen.findByRole("dialog", { name: "What's New" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Build worlds.")).toBeInTheDocument();
+    expect(screen.getByText(/Build worlds\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Read more" })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(service.setLastSeenVersion).toHaveBeenCalledWith("reader", "0.3.0");
