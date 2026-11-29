@@ -23,7 +23,7 @@ export function DoneEditingButton(props: DoneEditingButtonProps) {
       startIcon={<CheckIcon />}
       onClick={() => editor.commands.blur()}
     >
-      {t("note.editor-toolbar.done-editing", "Done editing")}
+      {t("note.editor-toolbar.done", "Done")}
     </Button>
   );
 }

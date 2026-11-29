@@ -49,7 +49,7 @@ export const Playground: Story = {
 
 /**
  * `end` stays in reach after the scrolling row, like the phone editor's
- * Done editing, which ends editing and puts the keyboard away.
+ * Done, which ends editing and puts the keyboard away.
  */
 export const WithEnd: Story = {
   render: (args) => (
@@ -57,7 +57,7 @@ export const WithEnd: Story = {
       {...args}
       end={
         <Button variant="primary" size="sm" startIcon={<CheckIcon />}>
-          Done editing
+          Done
         </Button>
       }
     >
