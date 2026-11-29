@@ -5,9 +5,7 @@ import { PageContent, PageHeader } from "components/Layout";
 import { CreateWorldForm } from "components/worlds/CreateWorldForm";
 
 import { pathConfig } from "pages/pathConfig";
-import { WorldsComingSoonState } from "pages/worlds/WorldsComingSoonState";
 
-import { useAdvancedFeatureToggle } from "hooks/advancedFeatures/advancedFeatures";
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 import {
   PageCategory,
@@ -23,18 +21,6 @@ export default function CreateWorldPage() {
 
   const navigate = useNavigate();
   const uid = useUID();
-  const worldsEnabled = useAdvancedFeatureToggle("worlds");
-
-  if (!worldsEnabled) {
-    return (
-      <>
-        <PageHeader label={t("worlds.title", "Worlds")} />
-        <PageContent>
-          <WorldsComingSoonState />
-        </PageContent>
-      </>
-    );
-  }
 
   if (!uid) {
     return null;

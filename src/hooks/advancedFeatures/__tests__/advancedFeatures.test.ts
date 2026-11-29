@@ -18,13 +18,18 @@ describe("useAdvancedFeatureToggles persistence", () => {
   });
 
   it("defaults every feature to disabled", async () => {
-    expect(await loadToggles()).toEqual({
-      secondScreen: false,
-      worlds: false,
-    });
+    expect(await loadToggles()).toEqual({ secondScreen: false });
   });
 
   it("fills in features missing from older persisted toggles", async () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ state: { toggles: {} }, version: 0 }),
+    );
+    expect(await loadToggles()).toEqual({ secondScreen: false });
+  });
+
+  it("keeps persisted values for known features", async () => {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -32,51 +37,29 @@ describe("useAdvancedFeatureToggles persistence", () => {
         version: 0,
       }),
     );
-    expect(await loadToggles()).toEqual({
-      secondScreen: true,
-      worlds: false,
-    });
-  });
-
-  it("keeps persisted values for known features", async () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        state: { toggles: { worlds: true } },
-        version: 0,
-      }),
-    );
-    expect(await loadToggles()).toEqual({
-      secondScreen: false,
-      worlds: true,
-    });
+    expect(await loadToggles()).toEqual({ secondScreen: true });
   });
 
   it("drops toggles for features that no longer exist", async () => {
+    // Worlds was a toggle until it shipped to everyone.
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        state: { toggles: { worlds: true, socialLogin: true } },
+        state: { toggles: { worlds: false, secondScreen: true } },
         version: 0,
       }),
     );
-    expect(await loadToggles()).toEqual({
-      secondScreen: false,
-      worlds: true,
-    });
+    expect(await loadToggles()).toEqual({ secondScreen: true });
   });
 
   it("ignores non-boolean persisted values", async () => {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        state: { toggles: { worlds: "yes" } },
+        state: { toggles: { secondScreen: "yes" } },
         version: 0,
       }),
     );
-    expect(await loadToggles()).toEqual({
-      secondScreen: false,
-      worlds: false,
-    });
+    expect(await loadToggles()).toEqual({ secondScreen: false });
   });
 });
