@@ -134,11 +134,11 @@ describe("MobileNotesToolbar", () => {
     expect(bar()).not.toBeVisible();
   });
 
-  it("puts itself and the keyboard away on Done editing", () => {
+  it("puts itself and the keyboard away on Done", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
 
-    const done = screen.getByRole("button", { name: "Done editing" });
+    const done = screen.getByRole("button", { name: "Done" });
     expect(bar()).toContainElement(done);
     act(() => done.click());
     // The editor lets go of focus a frame on, and the bar a frame after.

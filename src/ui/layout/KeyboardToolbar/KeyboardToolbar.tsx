@@ -17,22 +17,29 @@ const barStyles = css({
   transformOrigin: "left bottom",
   background: "bg.surface",
   borderTop: "1px solid token(colors.border.subtle)",
-  // With the keyboard closed the bar sits on the home indicator's edge, so
-  // it keeps clear of it; on the keyboard there is no such edge.
-  paddingBottom: "env(safe-area-inset-bottom, 0px)",
-  "&[data-keyboard-open]": { paddingBottom: 0 },
   // The strip scrolls; whatever is at its end stays put.
   display: "flex",
   alignItems: "center",
+  gap: "2",
+  paddingInline: "2",
+  paddingBlockStart: "1.5",
+  // With the keyboard closed the bar sits on the home indicator's edge, so
+  // it keeps clear of it; on the keyboard there is no such edge.
+  "&:not([data-keyboard-open])": {
+    paddingBlockEnd:
+      "max(token(spacing.1.5), env(safe-area-inset-bottom, 0px))",
+  },
+  "&[data-keyboard-open]": { paddingBlockEnd: "1.5" },
 });
 
-const endStyles = css({ flex: "none", paddingInlineEnd: "2" });
+const endStyles = css({
+  flex: "none",
+  "& button": { minHeight: "touch" },
+});
 
 const stripStyles = css({
   flex: "1 1 auto",
   minWidth: 0,
-  flexWrap: "nowrap",
-  paddingInline: "2",
   overflowX: "auto",
   scrollbarWidth: "none",
   "&::-webkit-scrollbar": { display: "none" },
@@ -44,6 +51,8 @@ const stripStyles = css({
   "&[data-overflow-end]": {
     maskImage: "linear-gradient(to right, #000 calc(100% - 24px), transparent)",
   },
+  // 44px targets whatever the pointer: the bar is only ever on a phone.
+  "& button": { minWidth: "touch", minHeight: "touch" },
   "&[data-overflow-start][data-overflow-end]": {
     maskImage:
       "linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent)",
@@ -62,7 +71,7 @@ export interface KeyboardToolbarProps {
   children?: ReactNode;
   /**
    * Shown after the toolbar, outside its scrolling strip, so it is always
-   * in reach, such as a "Done editing" button.
+   * in reach, such as a "Done" button.
    */
   end?: ReactNode;
   /**
@@ -99,6 +108,7 @@ export const KeyboardToolbar = forwardRef<HTMLDivElement, KeyboardToolbarProps>(
         <Toolbar
           ref={strip}
           variant="plain"
+          wrap={false}
           aria-label={label}
           className={stripStyles}
         >
