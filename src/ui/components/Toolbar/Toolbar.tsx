@@ -8,7 +8,6 @@ import { cva, cx } from "styled-system/css";
 const rootStyles = cva({
   base: {
     display: "flex",
-    flexWrap: "wrap",
     alignItems: "center",
     gap: "0.5",
     boxSizing: "border-box",
@@ -30,8 +29,14 @@ const rootStyles = cva({
       /** Just the controls, for a toolbar inside something else. */
       plain: {},
     },
+    // A variant, not a class from the caller: Panda's stylesheet order, not
+    // the order of classes, decides which of two flexWrap rules wins.
+    wrap: {
+      true: { flexWrap: "wrap" },
+      false: { flexWrap: "nowrap" },
+    },
   },
-  defaultVariants: { variant: "bar" },
+  defaultVariants: { variant: "bar", wrap: true },
 });
 
 export interface ToolbarProps
@@ -40,6 +45,11 @@ export interface ToolbarProps
   /** Names the toolbar, such as "Formatting". */
   "aria-label": string;
   variant?: "bar" | "plain";
+  /**
+   * Whether controls that don't fit wrap onto another row (the default).
+   * Off for a strip that scrolls sideways instead, such as KeyboardToolbar.
+   */
+  wrap?: boolean;
   className?: string;
 }
 
@@ -50,11 +60,11 @@ export interface ToolbarProps
  */
 export const Toolbar = forwardRef<HTMLDivElement, ToolbarProps>(
   function Toolbar(props, ref) {
-    const { variant, className, ...rest } = withCssProp(props);
+    const { variant, wrap, className, ...rest } = withCssProp(props);
     return (
       <BaseToolbar.Root
         ref={ref}
-        className={cx(rootStyles({ variant }), className)}
+        className={cx(rootStyles({ variant, wrap }), className)}
         {...rest}
       />
     );

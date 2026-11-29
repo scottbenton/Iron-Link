@@ -15,7 +15,7 @@
  *   card that opens a dialog.
  * - Notes: the open note's name and a square count that lists the open
  *   notes in a sheet; the formatting toolbar shows only while the text has
- *   focus, ending with Done editing.
+ *   focus, ending with Done.
  * - Game overview: chosen from the character switcher (or `page`), the
  *   first nav item becomes Overview, with Characters, Assets and Tracks
  *   tabs: the game's characters and players, its shared assets and tracks.

@@ -1,7 +1,7 @@
 import { Toolbar as BaseToolbar } from "@base-ui/react/toolbar";
 import { ComponentProps, ReactElement, ReactNode, forwardRef } from "react";
 
-import { cx } from "styled-system/css";
+import { css, cx } from "styled-system/css";
 
 import { Tooltip } from "../Tooltip";
 import { buttonStyles } from "./buttonStyles";
@@ -21,6 +21,12 @@ export interface ToolbarButtonProps
   /** Show the label beside the icon. */
   showLabel?: boolean;
   /**
+   * Every label a shown label can change to, such as each text type. The
+   * button keeps the width of the widest, so it doesn't resize, and move
+   * the controls after it, as its label changes.
+   */
+  labelOptions?: readonly string[];
+  /**
    * A toggle's state, such as Bold being on: `aria-pressed` and a neutral
    * fill. Leave it out for plain actions. For a set of toggles, a
    * `ToggleGroup` with `variant="ghost"` and `tone="neutral"` looks the
@@ -37,6 +43,16 @@ export interface ToolbarButtonProps
   className?: string;
 }
 
+// Every label option sits in one grid cell, so the cell is as wide as the
+// widest. Only the current label shows; the rest are hidden from sight and
+// from screen readers.
+const labelStackStyles = css({
+  display: "inline-grid",
+  textAlign: "start",
+  "& > *": { gridArea: "1 / 1" },
+});
+const sizerStyles = css({ visibility: "hidden" });
+
 /** A toolbar control: an icon button with a tooltip, a toggle, or text. */
 export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   function ToolbarButton(props, ref) {
@@ -44,6 +60,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
       label,
       icon,
       showLabel,
+      labelOptions,
       pressed,
       shortcut,
       render,
@@ -62,7 +79,19 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         {...rest}
       >
         {icon}
-        {!iconOnly && label}
+        {!iconOnly &&
+          (labelOptions?.length ? (
+            <span className={labelStackStyles}>
+              <span>{label}</span>
+              {labelOptions.map((option) => (
+                <span key={option} aria-hidden className={sizerStyles}>
+                  {option}
+                </span>
+              ))}
+            </span>
+          ) : (
+            label
+          ))}
       </BaseToolbar.Button>
     );
     if (!iconOnly) return button;

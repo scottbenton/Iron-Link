@@ -4,6 +4,7 @@ import { Editor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EDITOR_TEXT_ATTRIBUTE } from "components/RichTextEditor/editorText";
 import { ToolbarClearanceContext } from "components/RichTextEditor/toolbarClearance";
 
 import {
@@ -73,10 +74,11 @@ function renderToolbar() {
   const view = render(
     <ToolbarClearanceContext.Provider value={setClearance}>
       <button type="button">Elsewhere</button>
-      <div className="MuiPopover-root">
+      {/* A menu the bar opened, portalled out of it. */}
+      <div role="menu">
         <button type="button">Menu item</button>
       </div>
-      <MobileNotesToolbar editor={current}>
+      <MobileNotesToolbar editor={current} label="Formatting">
         <button
           type="button"
           onClick={() => current.chain().focus().toggleBold().run()}
@@ -84,10 +86,18 @@ function renderToolbar() {
           Bold
         </button>
       </MobileNotesToolbar>
-      <EditorContent editor={current} />
+      <div {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }} tabIndex={-1}>
+        <EditorContent editor={current} />
+      </div>
     </ToolbarClearanceContext.Provider>,
   );
   return { ...view, editor: current, setClearance };
+}
+
+function textBox() {
+  const box = editor!.view.dom.closest(`[${EDITOR_TEXT_ATTRIBUTE}]`);
+  if (!(box instanceof HTMLElement)) throw new Error("no text box");
+  return box;
 }
 
 function bar() {
@@ -133,9 +143,53 @@ describe("MobileNotesToolbar", () => {
     expect(bar()).not.toBeVisible();
   });
 
+  it("puts itself and the keyboard away on Done, leaving focus on the note", () => {
+    const { editor } = renderToolbar();
+    act(() => editor.view.dom.focus());
+
+    const done = screen.getByRole("button", { name: "Done" });
+    expect(bar()).toContainElement(done);
+    act(() => done.click());
+    expect(textBox()).toHaveFocus();
+    expect(bar()).not.toBeVisible();
+    nextFrame();
+    expect(textBox()).toHaveFocus();
+    expect(bar()).not.toBeVisible();
+  });
+
+  it("puts itself away on Done after a menu it opened had focus", () => {
+    const { editor } = renderToolbar();
+    act(() => editor.view.dom.focus());
+    const bold = screen.getByText("Bold");
+    bold.setAttribute("aria-expanded", "true");
+    act(() => screen.getByRole("button", { name: "Menu item" }).focus());
+    nextFrame();
+
+    act(() => screen.getByRole("button", { name: "Done" }).click());
+    // The menu closes and hands focus back to the button that opened it.
+    bold.setAttribute("aria-expanded", "false");
+    act(() => bold.focus());
+    nextFrame();
+    expect(bar()).not.toBeVisible();
+    expect(textBox()).toHaveFocus();
+
+    // The editor itself brings it back.
+    act(() => editor.view.dom.focus());
+    expect(bar()).toBeVisible();
+  });
+
+  it("marks itself while it shows, so the bottom nav steps aside", () => {
+    const { editor } = renderToolbar();
+    expect(bar()).not.toHaveAttribute("data-keyboard-toolbar-shown");
+    act(() => editor.view.dom.focus());
+    expect(bar()).toHaveAttribute("data-keyboard-toolbar-shown");
+  });
+
   it("stays up while a menu it opened has focus", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
+    // The button that opened the menu says so.
+    screen.getByText("Bold").setAttribute("aria-expanded", "true");
     act(() => screen.getByRole("button", { name: "Menu item" }).focus());
     nextFrame();
     expect(bar()).toBeVisible();
