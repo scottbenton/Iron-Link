@@ -51,6 +51,6 @@ describe("MobileStickyNoteToolbar", () => {
   it("isn't there for someone who can't edit the note", () => {
     const current = renderToolbar(false);
     act(() => current.view.dom.focus());
-    expect(screen.queryByText("Back to Folder")).not.toBeInTheDocument();
+    expect(screen.queryByText("Done editing")).not.toBeInTheDocument();
   });
 });

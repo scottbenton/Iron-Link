@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { SecretsToolbarState } from "components/RichTextEditor";
 import {
   EditorToolbarControls,
+  MobileEditorControls,
   MobileNotesToolbar,
 } from "components/RichTextEditor/toolbar";
 
@@ -35,11 +36,10 @@ export function WorldNotesToolbar(props: WorldNotesToolbarProps) {
   if (isMobile) {
     return (
       <MobileNotesToolbar editor={editor} label={label}>
-        <EditorToolbarControls
+        <MobileEditorControls
           editor={editor}
           upload={upload}
           secrets={secrets}
-          compact
         />
       </MobileNotesToolbar>
     );

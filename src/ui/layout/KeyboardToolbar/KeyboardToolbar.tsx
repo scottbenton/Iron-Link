@@ -21,9 +21,16 @@ const barStyles = css({
   // it keeps clear of it; on the keyboard there is no such edge.
   paddingBottom: "env(safe-area-inset-bottom, 0px)",
   "&[data-keyboard-open]": { paddingBottom: 0 },
+  // The strip scrolls; whatever is at its end stays put.
+  display: "flex",
+  alignItems: "center",
 });
 
+const endStyles = css({ flex: "none", paddingInlineEnd: "2" });
+
 const stripStyles = css({
+  flex: "1 1 auto",
+  minWidth: 0,
   flexWrap: "nowrap",
   paddingInline: "2",
   overflowX: "auto",
@@ -54,6 +61,11 @@ export interface KeyboardToolbarProps {
   /** Toolbar controls, which are 44px on a touch screen. */
   children?: ReactNode;
   /**
+   * Shown after the toolbar, outside its scrolling strip, so it is always
+   * in reach, such as a "Done editing" button.
+   */
+  end?: ReactNode;
+  /**
    * Called for a press anywhere on the bar, such as to keep an editor's
    * focus (and the keyboard) by preventing the default.
    */
@@ -72,7 +84,7 @@ export interface KeyboardToolbarProps {
  */
 export const KeyboardToolbar = forwardRef<HTMLDivElement, KeyboardToolbarProps>(
   function KeyboardToolbar(props, ref) {
-    const { "aria-label": label, hidden, onMouseDown, children } = props;
+    const { "aria-label": label, hidden, onMouseDown, children, end } = props;
     const strip = useRef<HTMLDivElement>(null);
     useScrollFade(strip);
 
@@ -92,6 +104,7 @@ export const KeyboardToolbar = forwardRef<HTMLDivElement, KeyboardToolbarProps>(
         >
           {children}
         </Toolbar>
+        {end && <div className={endStyles}>{end}</div>}
       </div>,
       document.body,
     );

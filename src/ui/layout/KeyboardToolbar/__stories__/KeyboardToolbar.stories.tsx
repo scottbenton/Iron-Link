@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { Button } from "../../../components/Button";
 import { ToolbarButton, ToolbarSeparator } from "../../../components/Toolbar";
 import {
+  CheckIcon,
   ImageSquareIcon,
   ListBulletsIcon,
   ListNumbersIcon,
@@ -41,6 +43,29 @@ export const Playground: Story = {
       <ToolbarSeparator />
       <ToolbarButton label="Upload Image" icon={<ImageSquareIcon />} />
       <ToolbarButton label="Insert secret" icon={<LockIcon />} />
+    </KeyboardToolbar>
+  ),
+};
+
+/**
+ * `end` stays in reach after the scrolling row, like the phone editor's
+ * Done editing, which ends editing and puts the keyboard away.
+ */
+export const WithEnd: Story = {
+  render: (args) => (
+    <KeyboardToolbar
+      {...args}
+      end={
+        <Button variant="primary" size="sm" startIcon={<CheckIcon />}>
+          Done editing
+        </Button>
+      }
+    >
+      <ToolbarButton label="Bold" icon={<TextBIcon />} />
+      <ToolbarButton label="Italic" icon={<TextItalicIcon />} />
+      <ToolbarSeparator />
+      <ToolbarButton label="Bulleted List" icon={<ListBulletsIcon />} />
+      <ToolbarButton label="Upload Image" icon={<ImageSquareIcon />} />
     </KeyboardToolbar>
   ),
 };

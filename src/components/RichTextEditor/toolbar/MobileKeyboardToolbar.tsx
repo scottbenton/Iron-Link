@@ -1,6 +1,7 @@
 import {
   MouseEventHandler,
   PropsWithChildren,
+  ReactNode,
   Ref,
   useImperativeHandle,
   useLayoutEffect,
@@ -28,6 +29,8 @@ export interface MobileKeyboardToolbarProps extends PropsWithChildren {
   /** The bar element, which the bar's own controls are inside. */
   ref?: Ref<HTMLDivElement>;
   onMouseDown?: MouseEventHandler<HTMLDivElement>;
+  /** Kept in reach after the scrolling controls; see KeyboardToolbar. */
+  end?: ReactNode;
 }
 
 // The phone editor toolbar, raised by the keyboard's height so it rides on
@@ -35,7 +38,7 @@ export interface MobileKeyboardToolbarProps extends PropsWithChildren {
 // tells the editor whose toolbar it is how much of the window's bottom it
 // covers, keyboard included.
 export function MobileKeyboardToolbar(props: MobileKeyboardToolbarProps) {
-  const { label, hidden, ref, onMouseDown, children } = props;
+  const { label, hidden, ref, onMouseDown, end, children } = props;
 
   const bar = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => bar.current!, []);
@@ -81,6 +84,7 @@ export function MobileKeyboardToolbar(props: MobileKeyboardToolbarProps) {
       aria-label={label}
       hidden={hidden}
       onMouseDown={onMouseDown}
+      end={end}
     >
       {children}
     </KeyboardToolbar>

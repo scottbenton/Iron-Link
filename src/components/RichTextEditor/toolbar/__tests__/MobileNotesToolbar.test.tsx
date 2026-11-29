@@ -134,6 +134,20 @@ describe("MobileNotesToolbar", () => {
     expect(bar()).not.toBeVisible();
   });
 
+  it("puts itself and the keyboard away on Done editing", () => {
+    const { editor } = renderToolbar();
+    act(() => editor.view.dom.focus());
+
+    const done = screen.getByRole("button", { name: "Done editing" });
+    expect(bar()).toContainElement(done);
+    act(() => done.click());
+    // The editor lets go of focus a frame on, and the bar a frame after.
+    nextFrame();
+    expect(editor.view.dom).not.toHaveFocus();
+    nextFrame();
+    expect(bar()).not.toBeVisible();
+  });
+
   it("marks itself while it shows, so the bottom nav steps aside", () => {
     const { editor } = renderToolbar();
     expect(bar()).not.toHaveAttribute("data-keyboard-toolbar-shown");

@@ -21,8 +21,6 @@ import {
 
 export interface TextTypeMenuProps {
   editor: Editor;
-  /** Just the icon, for the phone's keyboard bar. */
-  compact?: boolean;
 }
 
 /**
@@ -30,7 +28,7 @@ export interface TextTypeMenuProps {
  * the current type, and its name says it too.
  */
 export function TextTypeMenu(props: TextTypeMenuProps) {
-  const { editor, compact } = props;
+  const { editor } = props;
   const { t } = useTranslation();
 
   // The toolbar re-renders on every transaction, so this follows the caret.
@@ -53,10 +51,10 @@ export function TextTypeMenu(props: TextTypeMenuProps) {
     >
       <ToolbarMenuButton
         ref={button}
-        label={compact ? name : currentLabel}
+        label={currentLabel}
         aria-label={name}
         icon={<TextAaIcon />}
-        showLabel={!compact}
+        showLabel
         labelOptions={TEXT_TYPES.map((type) => getTextTypeLabel(t, type))}
       />
       <MenuContent finalFocus={finalFocus}>
