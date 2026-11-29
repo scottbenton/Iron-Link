@@ -99,6 +99,7 @@ export default tseslint.config(
       "src/components/datasworn/MoveTree/**/*.{ts,tsx}",
       "src/components/datasworn/OracleTree/**/*.{ts,tsx}",
       "src/pages/games/characterSheet/components/GameLog/**/*.{ts,tsx}",
+      "src/components/ReleaseNotes/**/*.{ts,tsx}",
     ],
     ignores: [
       "src/ui/**/__stories__/**",
