@@ -12,25 +12,23 @@ export interface EditorToolbarControlsProps {
   /** Stores an image where the note's owner keeps them; see UploadImageButton. */
   upload: (file: File) => Promise<string>;
   secrets?: SecretsToolbarState;
-  /** Shows the text type as an icon, for a phone's bar. */
-  compact?: boolean;
 }
 
 /**
  * The rich text editor's controls: text type, formatting, then images and
  * secrets. They have no toolbar of their own, so they join whichever one
- * holds them (a strip on the page, or the phone's keyboard bar). Formatting
+ * holds them; a phone's keyboard bar has MobileEditorControls. Formatting
  * acts on the caret, so a reader's note offers only what secrets allow.
  */
 export function EditorToolbarControls(props: EditorToolbarControlsProps) {
-  const { editor, upload, secrets, compact } = props;
+  const { editor, upload, secrets } = props;
   const formatting = editor.isEditable;
 
   return (
     <>
       {formatting && (
         <>
-          <TextTypeMenu editor={editor} compact={compact} />
+          <TextTypeMenu editor={editor} />
           <ToolbarSeparator />
           <FormattingControls editor={editor} />
           <ToolbarSeparator />

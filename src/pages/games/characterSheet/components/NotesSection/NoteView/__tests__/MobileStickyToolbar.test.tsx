@@ -62,6 +62,6 @@ describe("MobileStickyNoteToolbar", () => {
       canDelete: false,
     });
     act(() => current.view.dom.focus());
-    expect(screen.queryByText("Back to Folder")).not.toBeInTheDocument();
+    expect(screen.queryByText("Done editing")).not.toBeInTheDocument();
   });
 });
