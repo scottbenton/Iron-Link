@@ -145,7 +145,7 @@ describe("WorldOracleBindingPicker", () => {
     ).not.toBeChecked();
 
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Find an oracle" }),
+      within(dialog).getByRole("searchbox", { name: "Find an oracle" }),
       "fam",
     );
     const item = await within(dialog).findByRole("treeitem", {
@@ -174,7 +174,7 @@ describe("WorldOracleBindingPicker", () => {
     await user.click(screen.getByRole("button", { name: "Choose oracle" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Find an oracle" }),
+      within(dialog).getByRole("searchbox", { name: "Find an oracle" }),
       "zzz",
     );
     expect(

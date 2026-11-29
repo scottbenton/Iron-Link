@@ -1,5 +1,6 @@
-import { TextField } from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { TextArea } from "ui/components/TextArea";
 
 import type { OracleBinding } from "services/worldFieldDefinitions.service";
 
@@ -8,20 +9,17 @@ import { WorldSettingCheckbox } from "../WorldSettingCheckbox";
 import { WorldEditorSection } from "./WorldEditorSection";
 import type { FieldDraft } from "./WorldFieldEditor";
 
-export function WorldFieldFallbackEditor({
-  worldId,
-  draft,
-  allowOracleBinding,
-  disabled,
-  onChange,
-}: {
+export interface WorldFieldFallbackEditorProps {
   worldId: string;
   draft: FieldDraft;
   // Only Text and option lists can roll from an oracle.
   allowOracleBinding: boolean;
   disabled: boolean;
   onChange: (draft: FieldDraft) => void;
-}) {
+}
+
+export function WorldFieldFallbackEditor(props: WorldFieldFallbackEditorProps) {
+  const { worldId, draft, allowOracleBinding, disabled, onChange } = props;
   const { t } = useTranslation();
   const configuration = (changes: Partial<FieldDraft["configuration"]>) =>
     onChange({
@@ -42,16 +40,16 @@ export function WorldFieldFallbackEditor({
         disabled={disabled}
         onChange={(checked) => configuration({ visible: checked })}
       />
-      <TextField
+      <TextArea
         label={t("worlds.fields.help-text", "Help text")}
         value={draft.configuration.helpText}
-        multiline
+        minRows={1}
         disabled={disabled}
-        helperText={t(
+        description={t(
           "worlds.fields.help-text-description",
           "Guidance shown beneath this field on entries.",
         )}
-        onChange={(event) => configuration({ helpText: event.target.value })}
+        onValueChange={(helpText) => configuration({ helpText })}
       />
       {allowOracleBinding && (
         <WorldOracleBindingPicker

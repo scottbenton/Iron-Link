@@ -1,60 +1,35 @@
-import FolderIcon from "@mui/icons-material/Folder";
-import { Card, CardActionArea, Typography } from "@mui/material";
-
 import { LinkComponent } from "components/LinkComponent";
+
+import { NoteCard } from "ui/game/NoteCard";
+import { FolderIcon } from "ui/icons";
 
 import { IWorldCategory } from "services/worldCategories.service";
 
 import type { WorldLinkProps } from "../worldNavigation";
 import { WorldCategoryIcon } from "./WorldCategoryIcon";
 
-// Matches the Notes FolderItem card so categories read as folders.
-export function WorldCategoryFolder({
-  category,
-  linkProps,
-  subtitle,
-}: {
+export interface WorldCategoryFolderProps {
   category: IWorldCategory;
   linkProps: WorldLinkProps;
   subtitle?: string;
-}) {
+}
+
+// A category as a Notes folder card, so categories read as folders.
+export function WorldCategoryFolder(props: WorldCategoryFolderProps) {
+  const { category, linkProps, subtitle } = props;
+  const { href, ...handlers } = linkProps;
   return (
-    <Card
-      variant="outlined"
-      sx={{ bgcolor: "background.default", height: "100%" }}
-    >
-      <CardActionArea
-        LinkComponent={LinkComponent}
-        {...linkProps}
-        sx={{
-          py: 1.5,
-          px: 2,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-start",
-          gap: 1,
-          height: "100%",
-        }}
-      >
-        {category.icon?.key ? (
+    <NoteCard
+      icon={
+        category.icon?.key ? (
           <WorldCategoryIcon icon={category.icon} size="small" />
         ) : (
-          <FolderIcon color="action" />
-        )}
-        <Typography sx={{ flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" }}>
-          {category.name}
-          {subtitle && (
-            <Typography
-              component="span"
-              variant="caption"
-              color="text.secondary"
-              display="block"
-            >
-              {subtitle}
-            </Typography>
-          )}
-        </Typography>
-      </CardActionArea>
-    </Card>
+          <FolderIcon />
+        )
+      }
+      title={category.name}
+      subtitle={subtitle}
+      link={{ ...handlers, render: <LinkComponent href={href} /> }}
+    />
   );
 }

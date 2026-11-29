@@ -1,52 +1,33 @@
-import { Box, Stack, Typography } from "@mui/material";
-import { PropsWithChildren, ReactNode } from "react";
+import { PropsWithChildren, ReactNode, useId } from "react";
 
-import { useHeadingComponent } from "components/HeadingLevel";
+import { useHeadingComponent } from "ui/components/HeadingOffset";
+import { SectionHeading } from "ui/layout";
+import { Box, Stack } from "ui/primitives";
 
-// Heading for a group of controls inside an editor dialog or a category's
-// settings.
-export function WorldEditorSection({
-  title,
-  description,
-  action,
-  children,
-}: PropsWithChildren<{
+export interface WorldEditorSectionProps extends PropsWithChildren {
   title: string;
   description?: ReactNode;
   action?: ReactNode;
-}>) {
+}
+
+// Heading for a group of controls inside an editor dialog or a category's
+// settings.
+export function WorldEditorSection(props: WorldEditorSectionProps) {
+  const { title, description, action, children } = props;
   const headingComponent = useHeadingComponent(3);
+  const headingId = useId();
   return (
-    <Stack component="section" aria-label={title} spacing={2} useFlexGap>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: 1,
-          flexWrap: "wrap",
-          borderBottom: 1,
-          borderColor: "divider",
-          pb: 0.5,
-        }}
-      >
-        <Box>
-          <Typography
-            variant="h6"
-            component={headingComponent}
-            fontFamily={(theme) => theme.typography.fontFamilyTitle}
-          >
-            {title}
-          </Typography>
-          {description && (
-            <Typography variant="body2" color="text.secondary">
-              {description}
-            </Typography>
-          )}
-        </Box>
-        {action}
-      </Box>
-      {children}
-    </Stack>
+    <Box as="section" aria-labelledby={headingId}>
+      <SectionHeading
+        id={headingId}
+        as={headingComponent}
+        title={title}
+        description={description}
+        actions={action}
+      />
+      <Stack gap="4" paddingBlockStart="3">
+        {children}
+      </Stack>
+    </Box>
   );
 }

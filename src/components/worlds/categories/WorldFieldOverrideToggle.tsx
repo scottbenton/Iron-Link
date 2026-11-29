@@ -1,24 +1,23 @@
-import { Box } from "@mui/material";
 import type { ReactNode } from "react";
+
+import { Box } from "ui/primitives";
 
 import {
   WORLD_SETTING_INDENT,
   WorldSettingCheckbox,
 } from "../WorldSettingCheckbox";
 
-export function WorldFieldOverrideToggle({
-  label,
-  checked,
-  disabled,
-  onToggle,
-  children,
-}: {
+export interface WorldFieldOverrideToggleProps {
   label: string;
   checked: boolean;
   disabled: boolean;
   onToggle: (checked: boolean) => void;
   children: ReactNode;
-}) {
+}
+
+/** A rule's override: a checkbox, and its setting indented under it while on. */
+export function WorldFieldOverrideToggle(props: WorldFieldOverrideToggleProps) {
+  const { label, checked, disabled, onToggle, children } = props;
   return (
     <Box>
       <WorldSettingCheckbox
@@ -28,7 +27,9 @@ export function WorldFieldOverrideToggle({
         onChange={onToggle}
       />
       {checked && (
-        <Box sx={{ pl: WORLD_SETTING_INDENT, pt: 1 }}>{children}</Box>
+        <Box paddingInlineStart={WORLD_SETTING_INDENT} paddingBlockStart="2">
+          {children}
+        </Box>
       )}
     </Box>
   );

@@ -46,6 +46,11 @@ describe("WorldCategoryReorderDialog", () => {
         };
       },
     );
+    // The dialog moves focus into itself just after opening; wait for it so
+    // that move does not take focus back from the handle.
+    await waitFor(() =>
+      expect(dialog).toContainElement(document.activeElement as HTMLElement),
+    );
     within(dialog).getByRole("button", { name: "Reorder People" }).focus();
     await user.keyboard("[Space]");
     await user.keyboard("[ArrowUp]");

@@ -1,6 +1,5 @@
 import {
   DndContext,
-  KeyboardSensor,
   PointerSensor,
   closestCenter,
   useSensor,
@@ -15,12 +14,9 @@ import {
 import { ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-export function WorldConfigurationSortList<T extends { id: string }>({
-  items,
-  getLabel,
-  onReorder,
-  renderItem,
-}: {
+import { WorldSortKeyboardSensor } from "./WorldSortKeyboardSensor";
+
+export interface WorldConfigurationSortListProps<T extends { id: string }> {
   items: T[];
   getLabel: (item: T) => string;
   // While a returned promise is pending, the dropped order stays on screen.
@@ -28,11 +24,16 @@ export function WorldConfigurationSortList<T extends { id: string }>({
   // if saving failed.
   onReorder: (ids: string[]) => Promise<unknown> | void;
   renderItem: (item: T, index: number) => ReactNode;
-}) {
+}
+
+export function WorldConfigurationSortList<T extends { id: string }>(
+  props: WorldConfigurationSortListProps<T>,
+) {
+  const { items, getLabel, onReorder, renderItem } = props;
   const { t } = useTranslation();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, {
+    useSensor(WorldSortKeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );

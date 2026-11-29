@@ -154,7 +154,7 @@ describe("WorldCategoryBrowser routes", () => {
       screen.queryByRole("button", { name: "Frosthaven" }),
     ).not.toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Filter Locations" }),
+      screen.getByRole("searchbox", { name: "Filter Locations" }),
       "FROST",
     );
     expect(screen.getByText("Frosthaven")).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe("WorldCategoryBrowser routes", () => {
       `/worlds/${category.worldId}`,
     );
     expect(
-      screen.queryByRole("textbox", { name: "Filter Locations" }),
+      screen.queryByRole("searchbox", { name: "Filter Locations" }),
     ).not.toBeInTheDocument();
   });
   it("keeps add disabled during unavailable editor configuration and hides it for readers", () => {

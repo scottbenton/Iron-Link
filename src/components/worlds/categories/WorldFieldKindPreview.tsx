@@ -1,5 +1,9 @@
-import { Box, Chip, TextField, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { Chip } from "ui/components/Chip";
+import { Text } from "ui/components/Text";
+import { TextField } from "ui/components/TextField";
+import { Box, HStack, Stack } from "ui/primitives";
 
 import { IconColors, type IconDefinition } from "types/Icon.type";
 
@@ -13,71 +17,63 @@ const PREVIEW_CATEGORY_ICON: IconDefinition = {
   color: IconColors.Green,
 };
 
+export interface WorldFieldKindPreviewProps {
+  kind: WorldFieldKind;
+}
+
 // A small sample of the control an entry gets for this kind of field. It is
 // built from the real components so it follows the theme and translation, and
 // it is inert: the card around it is the only thing to interact with.
-export function WorldFieldKindPreview({ kind }: { kind: WorldFieldKind }) {
+export function WorldFieldKindPreview(props: WorldFieldKindPreviewProps) {
+  const { kind } = props;
   const { t } = useTranslation();
   let preview;
   switch (kind) {
     case "text":
       preview = (
         <TextField
-          size="small"
-          fullWidth
+          size="sm"
+          readOnly
+          tabIndex={-1}
           value={t("worlds.fields.preview-text", "Brinehold")}
-          slotProps={{ htmlInput: { readOnly: true, tabIndex: -1 } }}
         />
       );
       break;
     case "optionList":
       preview = (
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-          <Chip
-            size="small"
-            color="primary"
-            label={t("worlds.fields.preview-option-1", "Settlement")}
-          />
-          <Chip
-            size="small"
-            variant="outlined"
-            label={t("worlds.fields.preview-option-2", "Ruin")}
-          />
-          <Chip
-            size="small"
-            variant="outlined"
-            label={t("worlds.fields.preview-option-3", "Wilds")}
-          />
-        </Box>
+        <HStack flexWrap="wrap" gap="1">
+          <Chip size="sm" variant="soft" tone="accent">
+            {t("worlds.fields.preview-option-1", "Settlement")}
+          </Chip>
+          <Chip size="sm">{t("worlds.fields.preview-option-2", "Ruin")}</Chip>
+          <Chip size="sm">{t("worlds.fields.preview-option-3", "Wilds")}</Chip>
+        </HStack>
       );
       break;
     case "linkedEntry":
       // An entry from another category, not a text box: the category's icon,
       // the entry's name, and where it lives.
       preview = (
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-            px: 1,
-            py: 0.75,
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 1,
-            bgcolor: "background.paper",
-          }}
+        <HStack
+          gap="2"
+          paddingInline="2"
+          paddingBlock="1.5"
+          borderWidth="1px"
+          borderStyle="solid"
+          borderColor="border.default"
+          borderRadius="md"
+          background="bg.surface"
         >
           <WorldCategoryIcon icon={PREVIEW_CATEGORY_ICON} />
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+          <Stack gap="0" minWidth="0">
+            <Text variant="bodySm" weight="semibold" truncate>
               {t("worlds.fields.preview-entry", "Thornwatch")}
-            </Typography>
-            <Typography variant="caption" color="text.secondary" noWrap>
+            </Text>
+            <Text variant="caption" color="muted" truncate>
               {t("worlds.fields.preview-entry-category", "Locations")}
-            </Typography>
-          </Box>
-        </Box>
+            </Text>
+          </Stack>
+        </HStack>
       );
       break;
   }
@@ -85,7 +81,9 @@ export function WorldFieldKindPreview({ kind }: { kind: WorldFieldKind }) {
     <Box
       inert
       aria-hidden
-      sx={{ width: "100%", mt: 1.5, pointerEvents: "none" }}
+      width="100%"
+      marginBlockStart="3"
+      pointerEvents="none"
     >
       {preview}
     </Box>

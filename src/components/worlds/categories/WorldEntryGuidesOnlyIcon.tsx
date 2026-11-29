@@ -1,8 +1,12 @@
-import LockIcon from "@mui/icons-material/Lock";
-import { Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-// The lock on an entry only Guides can see, in a guided world.
+import { Tooltip } from "ui/components/Tooltip";
+import { Icon, LockIcon } from "ui/icons";
+import { Box } from "ui/primitives";
+
+// The lock on an entry only Guides can see, in a guided world. Raised above
+// a card's link overlay (`data-card-raised`) so hovering it shows the
+// tooltip; it still sits inside the link, so a click opens the entry.
 export function WorldEntryGuidesOnlyIcon() {
   const { t } = useTranslation();
   const label = t(
@@ -11,13 +15,9 @@ export function WorldEntryGuidesOnlyIcon() {
   );
   return (
     <Tooltip title={label}>
-      <LockIcon
-        role="img"
-        aria-label={label}
-        aria-hidden={false}
-        fontSize="small"
-        sx={{ color: "text.disabled", fontSize: 16 }}
-      />
+      <Box as="span" display="inline-flex" flex="none" data-card-raised="">
+        <Icon icon={LockIcon} label={label} color="subtle" size="sm" />
+      </Box>
     </Tooltip>
   );
 }

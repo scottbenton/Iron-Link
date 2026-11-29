@@ -279,7 +279,9 @@ describe("WorldCategoryContents", () => {
       renderList();
       expect(
         screen.getAllByRole("link").map((link) => link.textContent),
-      ).toEqual(["The Ironlands1 place", "The Havens"]);
+      ).toEqual(["The Ironlands", "The Havens"]);
+      // A card's link is its title; the subtitle sits under it.
+      expect(screen.getByText("1 place")).toBeInTheDocument();
       expect(row("The Ironlands")).toHaveAttribute(
         "href",
         `/worlds/${category.worldId}/categories/${category.id}/entries/ironlands/places`,

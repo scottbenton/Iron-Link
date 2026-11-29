@@ -650,7 +650,7 @@ describe("entry Places", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       [
-        "Kingsmark1 place",
+        "Kingsmark",
         `/worlds/${category.worldId}/categories/${category.id}/entries/town/places`,
       ],
       [

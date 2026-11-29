@@ -1,21 +1,18 @@
-import ClearIcon from "@mui/icons-material/Clear";
-import SearchIcon from "@mui/icons-material/Search";
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  IconButton,
-  InputAdornment,
-  Stack,
-  TextField,
-  Tooltip,
-} from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import { Alert } from "ui/components/Alert";
+import { Button } from "ui/components/Button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { IconButton } from "ui/components/IconButton";
+import { TextField } from "ui/components/TextField";
+import { Icon, MagnifyingGlassIcon, XIcon } from "ui/icons";
+import { HStack, Stack } from "ui/primitives";
 
 import { useWorldOracles } from "hooks/useWorldOracles";
 
@@ -29,21 +26,20 @@ import type { OracleBinding } from "services/worldFieldDefinitions.service";
 import { WorldOracleTreePicker } from "./WorldOracleTreePicker";
 import { WorldSettingCheckbox } from "./WorldSettingCheckbox";
 
-// A read-only field showing the bound oracle. Choosing opens a searchable
-// dialog; the clear button removes the binding (and so the roll button).
-export function WorldOracleBindingPicker({
-  worldId,
-  value,
-  onChange,
-  label,
-  disabled = false,
-}: {
+export interface WorldOracleBindingPickerProps {
   worldId: string;
   value: OracleBinding | null;
   onChange: (value: OracleBinding | null) => void;
   label?: string;
   disabled?: boolean;
-}) {
+}
+
+/**
+ * A read-only field naming the bound oracle. Choosing opens a searchable
+ * dialog; the clear button removes the binding (and so the roll button).
+ */
+export function WorldOracleBindingPicker(props: WorldOracleBindingPickerProps) {
+  const { worldId, value, onChange, label, disabled = false } = props;
   const { t } = useTranslation();
   const oracles = useWorldOracles(worldId);
   const { catalog } = oracles;
@@ -57,10 +53,11 @@ export function WorldOracleBindingPicker({
   const fieldLabel = label ?? t("worlds.fields.oracle", "Oracle");
   const chooseLabel = t("worlds.fields.choose-oracle", "Choose oracle");
   const removeLabel = t("worlds.fields.remove-binding", "Remove oracle");
+  const close = () => setChoosing(false);
   return (
-    <Stack spacing={1} useFlexGap>
+    <Stack gap="2">
       <TextField
-        fullWidth
+        readOnly
         label={fieldLabel}
         value={
           selected?.label ??
@@ -70,48 +67,36 @@ export function WorldOracleBindingPicker({
         }
         placeholder={t("worlds.fields.no-oracle", "No oracle (no roll button)")}
         disabled={disabled}
-        error={!oracles.loading && !!catalog && !!value && !selected}
+        invalid={!oracles.loading && !!catalog && !!value && !selected}
         onClick={() => !unavailable && setChoosing(true)}
-        slotProps={{
-          inputLabel: { shrink: true },
-          input: {
-            readOnly: true,
-            sx: { cursor: unavailable ? undefined : "pointer" },
-            endAdornment: (
-              <InputAdornment position="end">
-                {value && !disabled && (
-                  <Tooltip title={removeLabel}>
-                    <IconButton
-                      aria-label={removeLabel}
-                      edge="end"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onChange(null);
-                      }}
-                    >
-                      <ClearIcon />
-                    </IconButton>
-                  </Tooltip>
-                )}
-                <Tooltip title={chooseLabel}>
-                  <span>
-                    <IconButton
-                      aria-label={chooseLabel}
-                      edge="end"
-                      disabled={unavailable}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setChoosing(true);
-                      }}
-                    >
-                      <SearchIcon />
-                    </IconButton>
-                  </span>
-                </Tooltip>
-              </InputAdornment>
-            ),
-          },
-        }}
+        css={{ "& input": { cursor: unavailable ? undefined : "pointer" } }}
+        endAdornment={
+          <HStack gap="0">
+            {value && !disabled && (
+              <IconButton
+                size="sm"
+                label={removeLabel}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onChange(null);
+                }}
+              >
+                <Icon icon={XIcon} />
+              </IconButton>
+            )}
+            <IconButton
+              size="sm"
+              label={chooseLabel}
+              disabled={unavailable}
+              onClick={(event) => {
+                event.stopPropagation();
+                setChoosing(true);
+              }}
+            >
+              <Icon icon={MagnifyingGlassIcon} />
+            </IconButton>
+          </HStack>
+        }
       />
       {value && (
         <WorldSettingCheckbox
@@ -136,9 +121,9 @@ export function WorldOracleBindingPicker({
       )}
       {oracles.error && (
         <Alert
-          severity="error"
+          tone="danger"
           action={
-            <Button color="inherit" onClick={oracles.retry}>
+            <Button size="sm" onClick={oracles.retry}>
               {t("common.retry", "Retry")}
             </Button>
           }
@@ -150,7 +135,7 @@ export function WorldOracleBindingPicker({
         catalog &&
         value &&
         (!selected || frozen?.missing) && (
-          <Alert severity="error">
+          <Alert tone="danger">
             {t(
               "worlds.fields.missing-binding",
               "This stored oracle is unavailable. Choose another oracle to repair the binding.",
@@ -158,7 +143,7 @@ export function WorldOracleBindingPicker({
           </Alert>
         )}
       {!oracles.loading && frozen?.divergence && (
-        <Alert severity="warning">
+        <Alert tone="warning">
           {t(
             "worlds.fields.pending-binding",
             "The linked games' rules replace this oracle, so this field rolls the replacement. Check Use this exact oracle to keep rolling this one.",
@@ -166,12 +151,10 @@ export function WorldOracleBindingPicker({
         </Alert>
       )}
       {choosing && catalog && (
-        <Dialog open fullWidth maxWidth="sm" onClose={() => setChoosing(false)}>
-          <DialogTitleWithCloseButton onClose={() => setChoosing(false)}>
-            {chooseLabel}
-          </DialogTitleWithCloseButton>
-          <DialogContent>
-            <Stack spacing={1.5} useFlexGap sx={{ pt: 1 }}>
+        <Dialog open onClose={close} size="sm">
+          <DialogHeader title={chooseLabel} />
+          <DialogBody>
+            <Stack gap="3">
               <WorldOracleTreePicker
                 catalog={catalog}
                 allPackages={oracles.allPackages}
@@ -180,7 +163,7 @@ export function WorldOracleBindingPicker({
                 disabled={unavailable}
                 onSelect={(choice) => {
                   onChange(pinWorldOracleChoice(choice, value?.exact));
-                  setChoosing(false);
+                  close();
                 }}
               />
               <WorldSettingCheckbox
@@ -192,7 +175,7 @@ export function WorldOracleBindingPicker({
                 onChange={(checked) => oracles.setAllPackages(checked)}
               />
               {!!catalog.missingPackageIds.length && (
-                <Alert severity="warning">
+                <Alert tone="warning">
                   {t(
                     "worlds.fields.missing-packages",
                     "Unavailable packages: {{packages}}",
@@ -201,7 +184,7 @@ export function WorldOracleBindingPicker({
                 </Alert>
               )}
               {Object.entries(catalog.collisions).map(([id, candidates]) => (
-                <Alert key={id} severity="warning">
+                <Alert key={id} tone="warning">
                   {t(
                     "worlds.fields.replacement-collision",
                     "Multiple oracles replace {{id}}. The deterministic choice is {{choice}}.",
@@ -218,9 +201,9 @@ export function WorldOracleBindingPicker({
                 </Alert>
               ))}
             </Stack>
-          </DialogContent>
+          </DialogBody>
           <DialogActions>
-            <Button color="inherit" onClick={() => setChoosing(false)}>
+            <Button variant="ghost" onClick={close}>
               {t("common.cancel", "Cancel")}
             </Button>
           </DialogActions>

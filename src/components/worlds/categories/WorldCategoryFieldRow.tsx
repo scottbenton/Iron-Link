@@ -1,37 +1,30 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
-import {
-  IconButton,
-  ListItem,
-  ListItemButton,
-  ListItemText,
-} from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { IconButton } from "ui/components/IconButton";
+import { ListItem, ListItemButton, ListItemText } from "ui/components/List";
+import { DotsSixVerticalIcon } from "ui/icons";
+import { Box } from "ui/primitives";
 
 import { IWorldFieldDefinition } from "services/worldFieldDefinitions.service";
 
 import { getFieldTypeLabel } from "./categoryEditor.utils";
 
-export function WorldCategoryFieldRow({
-  field,
-  label,
-  subtitle,
-  canEdit,
-  disabled,
-  busy,
-  divider,
-  onEdit,
-}: {
+export interface WorldCategoryFieldRowProps {
   field: IWorldFieldDefinition;
   label: string;
   subtitle: boolean;
   canEdit: boolean;
   disabled: boolean;
   busy: boolean;
-  divider: boolean;
   onEdit: () => void;
-}) {
+}
+
+// A field in a category's field list. The row opens the field editor; for
+// editors, the handle at its end drags it, or moves it by keyboard.
+export function WorldCategoryFieldRow(props: WorldCategoryFieldRowProps) {
+  const { field, label, subtitle, canEdit, disabled, busy, onEdit } = props;
   const { t } = useTranslation();
   const {
     attributes,
@@ -62,43 +55,53 @@ export function WorldCategoryFieldRow({
   return (
     <ListItem
       ref={setNodeRef}
-      disablePadding
-      divider={divider}
       aria-label={t("worlds.fields.field-group", "{{label}} field", { label })}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      sx={{
-        position: "relative",
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
         zIndex: isDragging ? 1 : undefined,
-        bgcolor: isDragging ? "background.paper" : undefined,
-        boxShadow: isDragging ? 4 : undefined,
       }}
+      endAction={
+        canEdit && (
+          <IconButton
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            size="sm"
+            label={dragLabel}
+            disabled={disabled}
+            css={{ cursor: "grab", touchAction: "none" }}
+          >
+            <DotsSixVerticalIcon />
+          </IconButton>
+        )
+      }
     >
-      {canEdit && (
-        <IconButton
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          size="small"
-          aria-label={dragLabel}
-          title={dragLabel}
-          disabled={disabled}
-          sx={{ ml: 1, cursor: "grab", touchAction: "none" }}
-        >
-          <DragIndicatorIcon fontSize="small" />
-        </IconButton>
+      {/* Lifts the row off the list while it is dragged. */}
+      {isDragging && (
+        <Box
+          as="span"
+          aria-hidden
+          position="absolute"
+          inset="0"
+          zIndex="-1"
+          bg="bg.surface"
+          boxShadow="popover"
+          borderRadius="inherit"
+        />
       )}
       <ListItemButton
         aria-label={editLabel}
         disabled={busy || (canEdit && disabled)}
         onClick={onEdit}
-        sx={{ py: 0.75, pl: canEdit ? 1 : 2 }}
       >
         <ListItemText
-          primary={label}
+          primary={
+            <Box as="span" overflowWrap="anywhere">
+              {label}
+            </Box>
+          }
           secondary={details.join(" · ")}
-          slotProps={{
-            primary: { sx: { overflowWrap: "anywhere" } },
-          }}
         />
       </ListItemButton>
     </ListItem>
