@@ -25,20 +25,26 @@ const wrapperStyles = css({
   margin: 0,
   padding: 0,
   minWidth: 0,
-  borderRadius: "md",
+  borderRadius: "lg",
   transitionProperty: "background-color, box-shadow",
   transitionDuration: "fast",
   transitionTimingFunction: "linear",
-  // Open, the row and its move read as one inset card: one frame around
-  // both, the move's text starting under the move's name.
+  // Open, the row and its move read as one flat card on the sidebar: the
+  // surface colour and one frame around both, the move's text starting
+  // under the move's name. Wells inside it, such as the roll options, sit
+  // darker and a radius step smaller (md), 12px in from the card's edge.
   "&[data-expanded]": {
-    background: "bg.muted",
-    boxShadow: "inset 0 0 0 1px token(colors.border.subtle)",
+    background: "bg.surface",
+    boxShadow: "inset 0 0 0 1px token(colors.border.default)",
   },
 });
 
+// The open row's top corners follow the card's, so its hover fills the
+// corner.
 const rowStyles = css({
   "&[aria-expanded=true]": {
+    borderTopLeftRadius: "lg",
+    borderTopRightRadius: "lg",
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
   },

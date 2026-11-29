@@ -21,6 +21,7 @@ import { useRulesTextOptions } from "./useRulesTextOptions";
 
 const DATASWORN_SCHEME = "datasworn:";
 const TABLE_MACROS = new Set(["table"]);
+const NEW_TAB_LINK_PROPS = { target: "_blank", rel: "noopener noreferrer" };
 
 export interface RulesTextProps
   extends CssProp,
@@ -37,6 +38,8 @@ export interface RulesTextProps
    * inside a control of its own (a roll result, a selectable option).
    */
   disableLinks?: boolean;
+  /** Opens web links in a new tab, for text shown over the app (release notes). */
+  openWebLinksInNewTab?: boolean;
   className?: string;
 }
 
@@ -52,6 +55,7 @@ export function RulesText(props: RulesTextProps) {
     size,
     color,
     disableLinks,
+    openWebLinksInNewTab,
     className,
     onLinkClick,
     canOpenLink,
@@ -68,7 +72,12 @@ export function RulesText(props: RulesTextProps) {
     renderMacro,
   });
 
-  const components = getComponents(options, size ?? "md", !!disableLinks);
+  const components = getComponents(
+    options,
+    size ?? "md",
+    !!disableLinks,
+    !!openWebLinksInNewTab,
+  );
 
   return (
     <div className={cx(rulesTextStyles({ size, color }), className)} {...rest}>
@@ -119,6 +128,7 @@ function getComponents(
   options: RulesTextOptions,
   size: "sm" | "md",
   disableLinks: boolean,
+  openWebLinksInNewTab: boolean,
 ): Components {
   return {
     p: ({ node, children }) => {
@@ -164,7 +174,13 @@ function getComponents(
 
       if (/^(https?:|mailto:)/i.test(url)) {
         return (
-          <a href={url} className={rulesLinkStyles}>
+          <a
+            href={url}
+            className={rulesLinkStyles}
+            {...(openWebLinksInNewTab && /^https?:/i.test(url)
+              ? NEW_TAB_LINK_PROPS
+              : {})}
+          >
             {children}
           </a>
         );

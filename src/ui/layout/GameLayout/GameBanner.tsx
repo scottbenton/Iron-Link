@@ -20,7 +20,7 @@ const bannerStyles = css({
 });
 
 export interface GameBannerProps {
-  /** A notice such as the Worlds beta banner (an `Alert`). */
+  /** A notice such as an `Alert`. */
   children: ReactNode;
 }
 

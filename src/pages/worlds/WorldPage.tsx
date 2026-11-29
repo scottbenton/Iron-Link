@@ -1,7 +1,6 @@
-import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 
-import { PageContent, PageHeader } from "components/Layout";
+import { PageContent } from "components/Layout";
 import { WorldPanel } from "components/worlds/WorldPanel";
 import { WorldReferenceSidebar } from "components/worlds/reference/WorldReferenceSidebar";
 import {
@@ -14,7 +13,6 @@ import {
 import { Page404 } from "pages/404Page/404Page";
 import { pathConfig } from "pages/pathConfig";
 
-import { useAdvancedFeatureToggle } from "hooks/advancedFeatures/advancedFeatures";
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 import {
   PageCategory,
@@ -24,7 +22,6 @@ import {
 import { useWorldStore } from "stores/world.store";
 
 import { WorldPageLayout } from "./WorldPageLayout";
-import { WorldsComingSoonState } from "./WorldsComingSoonState";
 
 // One catchall route renders every world destination; the path is read only
 // by parseWorldViewPath, and one it does not know is a 404.
@@ -36,15 +33,13 @@ export default function WorldPage() {
 function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
   const { parsed } = props;
   const { worldId } = parsed;
-  const { t } = useTranslation();
   useSendPageViewEvent(PageCategory.World);
 
   const navigate = useNavigate();
-  const worldsEnabled = useAdvancedFeatureToggle("worlds");
   const worldName = useWorldStore((store) =>
     store.worldId === worldId ? store.world?.name : undefined,
   );
-  useDocumentTitle(worldsEnabled ? worldName : t("worlds.title", "Worlds"));
+  useDocumentTitle(worldName);
 
   const navigation: WorldNavigation = {
     view: parsed.view,
@@ -53,17 +48,6 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
     }),
     navigate: (target) => navigate(getWorldViewPath(worldId, target)),
   };
-
-  if (!worldsEnabled) {
-    return (
-      <>
-        <PageHeader label={t("worlds.title", "Worlds")} />
-        <PageContent>
-          <WorldsComingSoonState />
-        </PageContent>
-      </>
-    );
-  }
 
   const view = parsed.view;
   const categoryId =

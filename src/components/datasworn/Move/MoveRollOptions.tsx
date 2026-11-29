@@ -105,9 +105,10 @@ export function MoveRollOptions(props: MoveRollOptions) {
   if (!hasOptions) return null;
 
   // Every way to roll the move sits in one well above its text: the tracks
-  // it rolls, what assets add, and each character's stats.
+  // it rolls, what assets add, and each character's stats. The well is a
+  // radius step under the open move's card (lg), so it nests inside it.
   return (
-    <Surface tone="inset" radius="lg" padding="md">
+    <Surface tone="inset" radius="md" padding="md">
       <Stack gap="4">
         {rollOptions.visibleProgressTrack && (
           <ProgressRolls

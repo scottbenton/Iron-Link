@@ -8,8 +8,11 @@ import { css } from "styled-system/css";
 
 import { useAnnounce } from "../../components/Announcer";
 import { SearchField } from "../../components/SearchField";
+import { Surface } from "../../components/Surface";
 import { Text } from "../../components/Text";
 import { classicRules } from "../../docs/fixtures/datasworn";
+import { AddsControl } from "../../game/ConditionMeter";
+import { MoveCard, MoveRollGroup } from "../../game/MoveCard";
 import { MoveListItem } from "../../game/MoveListItem";
 import { ReferenceCategory } from "../../game/ReferenceCategory";
 import { usePreviewRolls } from "./previewRolls";
@@ -47,8 +50,9 @@ function filterCategories(search: string) {
 }
 
 /**
- * A sidebar at its usual width on the left, bordered as in the app, and
- * hatching for the rest so it reads as the space the game would fill.
+ * A sidebar at its usual width on the left, bordered and coloured as in the
+ * app (the library `Sidebar`'s muted background), and hatching for the rest
+ * so it reads as the space the game would fill.
  */
 const page = css({
   display: "grid",
@@ -62,7 +66,7 @@ const frame = css({
   minWidth: 0,
   overflowY: "auto",
   borderInlineEnd: "1px solid token(colors.border.default)",
-  background: "bg.surface",
+  background: "bg.muted",
 });
 
 const filler = css({
@@ -76,7 +80,7 @@ const searchRow = css({
   zIndex: 1,
   paddingInline: "4",
   paddingBlock: "3",
-  background: "bg.surface",
+  background: "bg.muted",
 });
 
 const listStyles = css({
@@ -89,8 +93,14 @@ const listStyles = css({
 
 function MovesPanel() {
   const [search, setSearch] = useState("");
-  const { roll, moveRollOptions, rolledOracleRows, rollMoveOracle } =
-    usePreviewRolls();
+  const {
+    adds,
+    setAdds,
+    roll,
+    moveRollOptions,
+    rolledOracleRows,
+    rollMoveOracle,
+  } = usePreviewRolls();
   const visible = useMemo(() => filterCategories(search), [search]);
   const total = visible.reduce((n, c) => n + c.moves.length, 0);
   const searching = search.trim() !== "";
@@ -125,19 +135,44 @@ function MovesPanel() {
             countLabel={moveCountLabel}
             defaultOpen={searching || category._id.endsWith("/adventure")}
           >
-            {category.moves.map((move) => (
-              <MoveListItem
-                key={move._id}
-                move={move}
-                moveCardProps={{
-                  rollOptions: moveRollOptions(move),
-                  onRoll: (option) =>
-                    roll(option.label, option.value ?? 0, move.name),
-                  onRollOracle: (oracle) => rollMoveOracle(move, oracle),
-                  rolledOracleRows,
-                }}
-              />
-            ))}
+            {category.moves.map((move) => {
+              const options = moveRollOptions(move);
+              // As in the app: the ways to roll the move in a well above
+              // its text.
+              return (
+                <MoveListItem key={move._id} move={move}>
+                  <Stack gap="2">
+                    {options.length > 0 && (
+                      <Surface tone="inset" radius="md" padding="md">
+                        <MoveRollGroup
+                          moveName={move.name}
+                          label="Roll with"
+                          options={options}
+                          adds={adds}
+                          onRoll={(option) =>
+                            roll(option.label, option.value ?? 0, move.name)
+                          }
+                        >
+                          <AddsControl
+                            label="Adds"
+                            value={adds}
+                            onChange={setAdds}
+                          />
+                        </MoveRollGroup>
+                      </Surface>
+                    )}
+                    <MoveCard
+                      move={move}
+                      category=""
+                      hideName
+                      variant="plain"
+                      onRollOracle={(oracle) => rollMoveOracle(move, oracle)}
+                      rolledOracleRows={rolledOracleRows}
+                    />
+                  </Stack>
+                </MoveListItem>
+              );
+            })}
           </ReferenceCategory>
         ))}
         {visible.length === 0 && (
