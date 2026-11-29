@@ -152,7 +152,8 @@ const TEXT_TYPES: Record<TextType, string> = {
 
 /**
  * ToolbarMenuButton opens a menu from the bar and keeps the bar's arrow
- * keys, like the editor's text type. Its name carries the current choice.
+ * keys, like the editor's text type. Its name carries the current choice,
+ * and `labelOptions` keeps it one width whichever type shows.
  */
 export const MenuButton: Story = {
   render: function Render() {
@@ -165,6 +166,7 @@ export const MenuButton: Story = {
             aria-label={`Text type: ${TEXT_TYPES[type]}`}
             icon={<TextAa />}
             showLabel
+            labelOptions={Object.values(TEXT_TYPES)}
           />
           <MenuContent>
             <MenuRadioGroup
