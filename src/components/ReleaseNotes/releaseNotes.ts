@@ -18,20 +18,10 @@ export function getReleaseNotes(t: TFunction): ReleaseNote[] {
     {
       version: "0.3.0",
       title: t("release-notes.0-3-0.title", "Worlds are here"),
-      paragraphs: [
-        t(
-          "release-notes.0-3-0.worlds",
-          "Worlds are now on for everyone. Build your setting with categories and entries, roll on oracles, set your truths, and keep notes, images and maps in one place.",
-        ),
-        t(
-          "release-notes.0-3-0.games",
-          "Link a world to any of your games to see it alongside your notes. Guides can keep their prep and secrets private while sharing the rest with their players.",
-        ),
-      ],
-      link: {
-        href: "https://scottbenton.dev/blog/iron-link-beta-0-3",
-        label: t("release-notes.0-3-0.link", "Read more about Beta 0.3"),
-      },
+      body: t(
+        "release-notes.0-3-0.body",
+        "Worlds are now on for everyone. Build your setting with categories and entries, roll on oracles, set your truths, and keep notes, images and maps in one place.\n\nLink a world to any of your games to see it alongside your notes. Guides can keep their prep and secrets private while sharing the rest with their players.\n\n[Read more about Beta 0.3](https://scottbenton.dev/blog/iron-link-beta-0-3)",
+      ),
     },
   ];
 }
