@@ -5,6 +5,7 @@ import { Box } from "ui/primitives";
 
 import { NoteBreadcrumbs } from "./NoteBreadcrumbs";
 import { NOTES_PANE_INSET } from "./notesPaneInset";
+import { useNotesScrolled } from "./notesScrolled";
 
 export interface NoteToolbarProps {
   /** Names the strip of actions, such as "Folder actions". */
@@ -13,17 +14,22 @@ export interface NoteToolbarProps {
 }
 
 // Breadcrumbs over a strip of the open item's actions, the same chrome on
-// every Notes tab. It sits on the page so content scrolling under a sticky
-// toolbar stays hidden.
+// every Notes tab. It stays put while the content under it scrolls, and
+// draws a rule along its bottom once that content has scrolled.
 export function NoteToolbar(props: NoteToolbarProps) {
   const { label, children } = props;
+  const scrolled = useNotesScrolled();
 
   return (
     <Box
-      background="bg.surface"
-      marginInline={NOTES_PANE_INSET}
-      paddingBlock="4 2"
-      borderBottom="1px solid token(colors.border.default)"
+      flex="none"
+      paddingInline={NOTES_PANE_INSET}
+      paddingBlockStart="3"
+      paddingBlockEnd="2"
+      borderBottom="1px solid transparent"
+      transition="border-color token(durations.fast) linear"
+      data-scrolled={scrolled || undefined}
+      css={{ "&[data-scrolled]": { borderColor: "border.default" } }}
     >
       <ActionToolbar label={label} breadcrumbs={<NoteBreadcrumbs />}>
         {children}

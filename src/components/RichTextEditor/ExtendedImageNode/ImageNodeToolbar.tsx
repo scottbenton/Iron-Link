@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -42,14 +43,24 @@ export function ImageNodeToolbar(props: ImageNodeToolbarProps) {
   } = props;
   const { t } = useTranslation();
 
+  // Hangs below the image, so for an image at the bottom of the note it can
+  // start out of view. Brought into view as it appears.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, []);
+
   return (
     <Toolbar
+      ref={ref}
       variant="plain"
       aria-label={t("notes.image-node.toolbar", "Image")}
       data-alignment={alignment}
       css={{
         position: "absolute",
         top: "calc(100% + 4px)",
+        // Clear of a phone's keyboard toolbar when scrolled into view.
+        scrollMarginBlockEnd: "calc(var(--toolbar-clearance, 0px) + 8px)",
         zIndex: 2,
         flexWrap: "nowrap",
         width: "max-content",

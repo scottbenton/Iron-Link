@@ -4,7 +4,6 @@ import { ErrorBoundary } from "components/ErrorBoundary";
 
 import { NoteTabPanel, NoteTabs as NoteTabStrip } from "ui/components/Tabs";
 import { EmptyState } from "ui/layout/EmptyState";
-import { Flex } from "ui/primitives";
 
 import { notesDestinationKey } from "pages/games/gamePageLayout/hooks/notesDestination";
 
@@ -15,6 +14,7 @@ import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 
 import { getItemName } from "../FolderView/getFolderName";
+import { NoteTabBody } from "./NoteTabBody";
 import { NoteTabContents } from "./NoteTabContents";
 
 export function NoteTabs() {
@@ -131,7 +131,7 @@ export function NoteTabs() {
     >
       {activeTab && openTabs[activeTab] && (
         <NoteTabPanel key={activeTab} value={activeTab}>
-          <Flex flexDirection="column" minHeight="100%">
+          <NoteTabBody>
             {/* Keyed by destination so opening something else in the tab
                 clears a crash. A link can name anything, including what
                 this person cannot read. */}
@@ -156,7 +156,7 @@ export function NoteTabs() {
                 }
               />
             </ErrorBoundary>
-          </Flex>
+          </NoteTabBody>
         </NoteTabPanel>
       )}
     </NoteTabStrip>

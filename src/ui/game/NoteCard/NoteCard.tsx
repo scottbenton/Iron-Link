@@ -5,6 +5,13 @@ import { css, cx } from "styled-system/css";
 import { Card, CardLinkOverlay, CardProps } from "../../components/Card";
 import type { CardLinkOverlayProps } from "../../components/Card";
 
+// Tighter than a Card's own padding, so a folder's list stays compact.
+const cardStyles = css({
+  alignContent: "center",
+  paddingBlock: "1",
+  paddingInline: "3",
+});
+
 const rowStyles = css({
   display: "flex",
   alignItems: "center",
@@ -79,8 +86,8 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
     return (
       <Card
         ref={ref}
-        padding="sm"
-        className={cx(css({ alignContent: "center" }), className)}
+        padding="none"
+        className={cx(cardStyles, className)}
         {...rest}
       >
         <div className={rowStyles}>
