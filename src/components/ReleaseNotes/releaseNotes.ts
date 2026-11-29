@@ -6,8 +6,8 @@ export interface ReleaseNote {
   // The package.json version that shipped these notes.
   version: string;
   title: string;
-  paragraphs: string[];
-  link?: { href: string; label: string };
+  // Markdown, rendered by MarkdownRenderer. Web links open in a new tab.
+  body: string;
 }
 
 // Notes for each user-facing release, newest first. A release with notes bumps
