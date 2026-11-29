@@ -5,26 +5,32 @@ import { css, cx } from "styled-system/css";
 import { Card, CardLinkOverlay, CardProps } from "../../components/Card";
 import type { CardLinkOverlayProps } from "../../components/Card";
 
-// Tighter than a Card's own padding, so a folder's list stays compact.
+// The same small inset on every side, so a small icon button at either end
+// sits in the card's corner with even space around it.
 const cardStyles = css({
   alignContent: "center",
-  paddingBlock: "1",
-  paddingInline: "3",
+  padding: "1",
 });
 
+// As tall as a small icon button, so the inset above and below one matches
+// the inset beside it.
 const rowStyles = css({
   display: "flex",
   alignItems: "center",
-  gap: "3",
+  gap: "2",
   minWidth: 0,
-  minHeight: "32px",
-  _touch: { minHeight: "touch" },
+  minHeight: "control.sm",
+  _touch: { minHeight: "control.md" },
 });
 
+// A small icon button's square, so the icon sits in the same corner pocket
+// as a drag handle or menu button would.
 const iconStyles = css({
   flex: "none",
   display: "inline-grid",
   placeItems: "center",
+  width: "control.sm",
+  _touch: { width: "control.md" },
   color: "fg.muted",
   fontSize: "20px",
 });
