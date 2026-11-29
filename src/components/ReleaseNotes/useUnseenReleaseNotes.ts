@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useUID } from "stores/auth.store";
 import { useReleaseNotesStore } from "stores/releaseNotes.store";
 
-import { compareVersions, getAppVersion } from "lib/appVersion.lib";
+import { getAppVersion } from "lib/appVersion.lib";
 
 import {
   ReleaseNote,
@@ -13,10 +13,10 @@ import {
 } from "./releaseNotes";
 
 // The release notes the signed-in person has not seen, and a way to mark
-// them seen. An account with no version yet, or an update with no notes,
-// moves straight to the running version without showing anything. The
-// version never moves backwards, so a newer build sharing the database does
-// not show its notes again here.
+// them seen. Used only once useReleaseNotesBehind says they are behind; an
+// update with no notes moves straight to the running version without showing
+// anything. The version never moves backwards, so a newer build sharing the
+// database does not show its notes again here.
 export function useUnseenReleaseNotes(): {
   notes: ReleaseNote[];
   markSeen: () => void;
@@ -25,43 +25,30 @@ export function useUnseenReleaseNotes(): {
   const uid = useUID();
   const currentVersion = getAppVersion();
 
-  const loadLastSeenVersion = useReleaseNotesStore(
-    (store) => store.loadLastSeenVersion,
-  );
   const markVersionSeen = useReleaseNotesStore(
     (store) => store.markVersionSeen,
   );
-  const loaded = useReleaseNotesStore((store) => !!uid && store.uid === uid);
   const lastSeenVersion = useReleaseNotesStore(
     (store) => store.lastSeenVersion,
   );
 
-  useEffect(() => {
-    if (uid && currentVersion) loadLastSeenVersion(uid);
-  }, [uid, currentVersion, loadLastSeenVersion]);
-
   const notes = useMemo(
     () =>
-      loaded && currentVersion && lastSeenVersion
+      currentVersion && lastSeenVersion
         ? getUnseenReleaseNotes(
             getReleaseNotes(t),
             lastSeenVersion,
             currentVersion,
           )
         : [],
-    [loaded, currentVersion, lastSeenVersion, t],
+    [currentVersion, lastSeenVersion, t],
   );
 
-  const behind =
-    !!currentVersion &&
-    (lastSeenVersion === null ||
-      (compareVersions(lastSeenVersion, currentVersion) ?? 0) < 0);
-
   useEffect(() => {
-    if (uid && loaded && currentVersion && behind && notes.length === 0) {
+    if (uid && currentVersion && notes.length === 0) {
       markVersionSeen(uid, currentVersion);
     }
-  }, [uid, loaded, currentVersion, behind, notes.length, markVersionSeen]);
+  }, [uid, currentVersion, notes.length, markVersionSeen]);
 
   return {
     notes,

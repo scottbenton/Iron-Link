@@ -14,8 +14,9 @@ import { MarkdownRenderer } from "components/MarkdownRenderer";
 import { useUnseenReleaseNotes } from "./useUnseenReleaseNotes";
 
 // Shown once to a signed-in person after an update that has release notes.
+// Loaded lazily by ReleaseNotes; import that, not this.
 // Closing it, by any means, records the running version as seen.
-export function ReleaseNotesDialog() {
+export default function ReleaseNotesDialog() {
   const { t } = useTranslation();
   const { notes, markSeen } = useUnseenReleaseNotes();
 

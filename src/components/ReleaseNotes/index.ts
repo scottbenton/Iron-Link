@@ -1,1 +1,1 @@
-export * from "./ReleaseNotesDialog";
+export * from "./ReleaseNotes";
