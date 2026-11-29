@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useWorldViewHeaderAction } from "components/worlds/worldViewHeaderAction";
+import { useWorldViewHeaderAction } from "components/worlds/useWorldViewHeaderAction";
 
 import { TestWrapper } from "tests/TestWrapper";
 
@@ -12,10 +12,10 @@ const layout = vi.hoisted(() => ({
   width: undefined as number | undefined,
   mobile: false,
 }));
-vi.mock("hooks/useElementWidth", () => ({
+vi.mock("ui/hooks/useElementWidth", () => ({
   useElementWidth: () => [() => {}, layout.width],
 }));
-vi.mock("hooks/useIsMobile", () => ({ useIsMobile: () => layout.mobile }));
+vi.mock("ui/hooks/useIsMobile", () => ({ useIsMobile: () => layout.mobile }));
 
 // Stands in for a world destination, which renders the page's header action
 // in its breadcrumb row.
@@ -80,7 +80,9 @@ describe("WorldPageLayout", () => {
       ).toHaveFocus(),
     );
 
-    await user.keyboard("{Escape}");
+    // Focus shows Hide Reference's tooltip, which the first Escape
+    // dismisses; the next closes Reference.
+    await user.keyboard("{Escape}{Escape}");
     expect(screen.queryByText("Oracles")).not.toBeVisible();
 
     await user.click(show);

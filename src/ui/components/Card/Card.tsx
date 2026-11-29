@@ -74,6 +74,16 @@ const cardStyles = cva({
         "--ledge-edge": "transparent",
         opacity: 0.6,
       },
+    // Chosen (`selected`): the accent border, thickened to 2px by an inset
+    // ring so the layout never moves. A pressable card draws it on its face.
+    "&[data-selected]": {
+      borderColor: "accent.solid",
+      boxShadow: "inset 0 0 0 1px {colors.accent.solid}",
+      "--ledge-face": "{colors.accent.soft}",
+      "--ledge-border": "{colors.accent.solid}",
+      "--ledge-edge": "{colors.accent.edge}",
+      "--ledge-inset": "inset 0 0 0 1px {colors.accent.solid}",
+    },
     ...raisedControls,
   },
   variants: {
@@ -91,6 +101,12 @@ export interface CardProps extends ComponentProps<"div">, CssProp {
   padding?: "none" | "sm" | "md";
   /** Raise the card on a ledge without making it pressable. */
   raised?: boolean;
+  /**
+   * Chosen, as one of a set whose choice is the card's action area (an
+   * `aria-pressed` button): draws the accent border. For a plain choice of
+   * one, use `RadioCard`.
+   */
+  selected?: boolean;
   /** Render another element, such as `<article />` or `<li />`. */
   render?: ReactElement;
 }
@@ -112,7 +128,8 @@ export interface CardProps extends ComponentProps<"div">, CssProp {
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   function Card(props, ref) {
-    const { padding, raised, className, render, ...rest } = withCssProp(props);
+    const { padding, raised, selected, className, render, ...rest } =
+      withCssProp(props);
     return useRender({
       defaultTagName: "div",
       render,
@@ -124,6 +141,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
             cardStyles({ padding }),
             className,
           ),
+          "data-selected": selected || undefined,
         } as ComponentProps<"div">,
         rest,
       ),

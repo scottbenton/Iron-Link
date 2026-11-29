@@ -48,7 +48,7 @@ describe("WorldCustomTruthDialog", () => {
     const onSave = vi.fn(() => Promise.resolve());
     const { onClose, description, questStarter, save } = renderDialog(onSave);
 
-    expect(description).toHaveFocus();
+    await vi.waitFor(() => expect(description).toHaveFocus());
     expect(description).toBeRequired();
     expect(
       screen.getByText("Everyone in the world reads this."),
@@ -90,9 +90,11 @@ describe("WorldCustomTruthDialog", () => {
 
     await user.type(description, "A truth");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    // A busy button stays focusable, so it is aria-disabled rather than
+    // disabled.
     expect(
       within(dialog).getByRole("button", { name: "Saving" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
 
     reject();
     expect(

@@ -1,6 +1,8 @@
-import { Stack, TextField } from "@mui/material";
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+
+import { TextField } from "ui/components/TextField";
+import { Stack } from "ui/primitives";
 
 import { getWorldSettingLabel } from "lib/worldSettings";
 
@@ -12,46 +14,41 @@ import { DeleteWorldButton } from "./DeleteWorldButton";
 import { WorldNameField } from "./WorldNameField";
 import { WorldSettingsSection } from "./WorldSettingsSection";
 
-export function WorldGeneralSettings({
-  world,
-  permission,
-  onWorldDeleted,
-  additionalSettings,
-}: {
+export interface WorldGeneralSettingsProps {
   world: IWorld;
   permission: WorldPermission | null;
   onWorldDeleted?: () => void;
   additionalSettings?: ReactNode;
-}) {
+}
+
+export function WorldGeneralSettings(props: WorldGeneralSettingsProps) {
+  const { world, permission, onWorldDeleted, additionalSettings } = props;
   const { t } = useTranslation();
   const canRename =
     permission === WorldPermission.Owner ||
     permission === WorldPermission.Editor;
   return (
-    <Stack spacing={4}>
+    <Stack gap="8">
       <WorldSettingsSection title={t("worlds.settings.general", "General")}>
-        <Stack spacing={3}>
-          <WorldNameField
-            key={world.id}
-            worldId={world.id}
-            name={world.name}
-            disabled={!canRename}
-          />
-          <TextField
-            label={t("worlds.settings.setting", "Setting")}
-            value={
-              world.settingKey
-                ? getWorldSettingLabel(world.settingKey)
-                : t("worlds.panel.no-setting", "No setting")
-            }
-            helperText={t(
-              "worlds.settings.setting-help",
-              "The setting is chosen when the world is created.",
-            )}
-            fullWidth
-            disabled
-          />
-        </Stack>
+        <WorldNameField
+          key={world.id}
+          worldId={world.id}
+          name={world.name}
+          disabled={!canRename}
+        />
+        <TextField
+          label={t("worlds.settings.setting", "Setting")}
+          value={
+            world.settingKey
+              ? getWorldSettingLabel(world.settingKey)
+              : t("worlds.panel.no-setting", "No setting")
+          }
+          description={t(
+            "worlds.settings.setting-help",
+            "The setting is chosen when the world is created.",
+          )}
+          disabled
+        />
       </WorldSettingsSection>
       {additionalSettings}
       {permission === WorldPermission.Owner && (

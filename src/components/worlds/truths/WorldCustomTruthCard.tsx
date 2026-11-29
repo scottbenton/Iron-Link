@@ -1,86 +1,61 @@
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import EditIcon from "@mui/icons-material/Edit";
-import { Box, Button, Card, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "ui/components/Button";
+import { Card } from "ui/components/Card";
+import { Text } from "ui/components/Text";
 import { RulesText } from "ui/game/RulesText";
+import { CheckCircleIcon, Icon, PencilSimpleIcon } from "ui/icons";
+import { Box, Flex, HStack } from "ui/primitives";
 
 import { WorldTruthQuestStarter } from "./WorldTruthQuestStarter";
 
-// The last card of a Guide's truth: Write your own truth, or the written
-// truth itself once chosen.
-export function WorldCustomTruthCard({
-  selected,
-  description,
-  questStarter,
-  onWrite,
-}: {
+export interface WorldCustomTruthCardProps {
   selected: boolean;
   description?: string;
   questStarter?: string;
   onWrite: () => void;
-}) {
+}
+
+// The last card of a Guide's truth: Write your own truth, or the written
+// truth itself once chosen.
+export function WorldCustomTruthCard(props: WorldCustomTruthCardProps) {
+  const { selected, description, questStarter, onWrite } = props;
   const { t } = useTranslation();
   return (
     <Card
-      variant="outlined"
-      sx={(theme) => ({
-        height: "100%",
-        p: 2,
-        display: "flex",
-        flexDirection: "column",
-        borderStyle: selected ? "solid" : "dashed",
-        borderColor: selected ? theme.palette.primary.main : undefined,
-        boxShadow: selected
-          ? `inset 0 0 0 1px ${theme.palette.primary.main}`
-          : undefined,
-      })}
+      selected={selected}
+      css={{ height: "100%", gridTemplateRows: "auto 1fr" }}
     >
-      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
-        <Typography
-          variant="overline"
-          color="text.secondary"
-          component="span"
-          sx={{ flexGrow: 1, lineHeight: 2 }}
-        >
+      <HStack gap="2" alignItems="flex-start">
+        <Text variant="label" color="muted" css={{ flexGrow: 1 }}>
           {t("worlds.truths.your-own", "Your own truth")}
-        </Typography>
+        </Text>
         {selected && (
-          <CheckCircleIcon
-            color="primary"
-            titleAccess={t("worlds.truths.chosen", "Chosen")}
+          <Icon
+            icon={CheckCircleIcon}
+            weight="fill"
+            size="lg"
+            color="accent"
+            label={t("worlds.truths.chosen", "Chosen")}
           />
         )}
-      </Box>
+      </HStack>
       {selected && description !== undefined ? (
-        <>
+        <Flex direction="column" gap="3">
           <RulesText markdown={description} size="sm" />
           {questStarter && <WorldTruthQuestStarter markdown={questStarter} />}
-          <Box sx={{ mt: 2 }}>
-            <Button
-              color="inherit"
-              variant="outlined"
-              startIcon={<EditIcon />}
-              onClick={onWrite}
-            >
+          <Box>
+            <Button startIcon={<PencilSimpleIcon />} onClick={onWrite}>
               {t("common.edit", "Edit")}
             </Button>
           </Box>
-        </>
+        </Flex>
       ) : (
-        <Box
-          sx={{
-            flexGrow: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            py: 2,
-          }}
-        >
-          <Button color="inherit" variant="outlined" onClick={onWrite}>
+        <Flex align="center" justify="center" py="4">
+          <Button onClick={onWrite}>
             {t("worlds.truths.write", "Write your own truth")}
           </Button>
-        </Box>
+        </Flex>
       )}
     </Card>
   );

@@ -1,8 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
-import { PageContent, PageHeader } from "components/Layout";
 import { CreateWorldForm } from "components/worlds/CreateWorldForm";
+
+import { PageContent, PageHeader } from "ui/layout";
 
 import { pathConfig } from "pages/pathConfig";
 
@@ -29,7 +30,7 @@ export default function CreateWorldPage() {
   return (
     <>
       <PageHeader
-        label={t("worlds.create.new-world", "New World")}
+        title={t("worlds.create.new-world", "New World")}
         maxWidth="md"
       />
       <PageContent maxWidth="md">

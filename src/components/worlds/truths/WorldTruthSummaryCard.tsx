@@ -1,10 +1,13 @@
 import type { Datasworn } from "@datasworn-community/core";
-import EditIcon from "@mui/icons-material/Edit";
-import { Box, Button, Card, Typography } from "@mui/material";
 import type { ElementType, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "ui/components/Button";
+import { Card } from "ui/components/Card";
+import { Text } from "ui/components/Text";
 import { RulesText } from "ui/game/RulesText";
+import { PencilSimpleIcon } from "ui/icons";
+import { Box, HStack, Stack } from "ui/primitives";
 
 import {
   type ResolvedWorldTruth,
@@ -14,20 +17,7 @@ import {
 import { WorldTruthQuestStarter } from "./WorldTruthQuestStarter";
 import { withoutTableEmbeds, withoutTableLeadIns } from "./worldTruthLabels";
 
-// A truth read as its choice alone, in one self-contained card: the truth's
-// name, what was chosen and, for Guides, its quest starter at the foot and a
-// Change button that shows every option again.
-export function WorldTruthSummaryCard({
-  number,
-  truth,
-  resolved,
-  questStarter,
-  headingId,
-  headingComponent,
-  onChange,
-  changeButtonRef,
-  controlsId,
-}: {
+export interface WorldTruthSummaryCardProps {
   number: number;
   truth: Datasworn.Truth;
   resolved: ResolvedWorldTruth | undefined;
@@ -37,9 +27,25 @@ export function WorldTruthSummaryCard({
   headingId: string;
   headingComponent: ElementType;
   onChange?: () => void;
-  changeButtonRef?: Ref<HTMLButtonElement>;
+  changeButtonRef?: Ref<HTMLElement>;
   controlsId?: string;
-}) {
+}
+
+// A truth read as its choice alone, in one self-contained card: the truth's
+// name, what was chosen and, for Guides, its quest starter at the foot and a
+// Change button that shows every option again.
+export function WorldTruthSummaryCard(props: WorldTruthSummaryCardProps) {
+  const {
+    number,
+    truth,
+    resolved,
+    questStarter,
+    headingId,
+    headingComponent,
+    onChange,
+    changeButtonRef,
+    controlsId,
+  } = props;
   const { t } = useTranslation();
   const subTable =
     resolved?.kind === "option"
@@ -53,31 +59,21 @@ export function WorldTruthSummaryCard({
 
   return (
     <Card
-      component="section"
-      aria-labelledby={headingId}
-      variant="outlined"
-      sx={{ height: "100%", p: 2, display: "flex", flexDirection: "column" }}
+      render={<section aria-labelledby={headingId} />}
+      css={{ height: "100%", gridTemplateRows: "auto 1fr auto" }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1 }}>
-        <Typography
-          id={headingId}
-          component={headingComponent}
-          variant="h6"
-          sx={(theme) => ({
-            flexGrow: 1,
-            fontFamily: theme.typography.fontFamilyTitle,
-            m: 0,
+      <HStack gap="3" justifyContent="space-between">
+        <Text id={headingId} as={headingComponent} variant="h4">
+          {t("worlds.truths.numbered-name", "{{number}}. {{name}}", {
+            number,
+            name: truth.name,
           })}
-        >
-          {`${number}. ${truth.name}`}
-        </Typography>
+        </Text>
         {onChange && (
           <Button
             ref={changeButtonRef}
-            color="inherit"
-            variant="outlined"
-            size="small"
-            startIcon={<EditIcon />}
+            size="sm"
+            startIcon={<PencilSimpleIcon />}
             aria-expanded={false}
             aria-controls={controlsId}
             onClick={onChange}
@@ -85,43 +81,45 @@ export function WorldTruthSummaryCard({
             {t("worlds.truths.change", "Change")}
           </Button>
         )}
-      </Box>
-      {resolved?.kind === "option" ? (
-        <>
-          {resolved.option.summary && (
-            <Box sx={{ fontWeight: 600, mb: 1 }}>
-              <RulesText markdown={resolved.option.summary} size="md" />
-            </Box>
-          )}
-          <RulesText
-            markdown={withoutTableEmbeds(
-              // With no row chosen, a lead-in to the sub-table leads nowhere.
-              subTable && !resolved.subRow
-                ? withoutTableLeadIns(resolved.option.description)
-                : resolved.option.description,
+      </HStack>
+      <Stack gap="2">
+        {resolved?.kind === "option" ? (
+          <>
+            {resolved.option.summary && (
+              <Box fontWeight="semibold">
+                <RulesText markdown={resolved.option.summary} size="md" />
+              </Box>
             )}
-            size="sm"
-          />
-          {subTable && resolved.subRow && (
-            <Typography variant="body2" sx={{ mt: 1 }}>
-              <Typography component="span" variant="subtitle2" sx={{ mr: 1 }}>
-                {subTable.name}:
-              </Typography>
-              {resolved.subRow.text}
-            </Typography>
-          )}
-        </>
-      ) : resolved?.kind === "custom" ? (
-        <RulesText markdown={resolved.description} size="sm" />
-      ) : (
-        <Typography variant="body2" color="text.secondary">
-          {t("worlds.truths.not-chosen", "Not chosen yet.")}
-        </Typography>
-      )}
+            <RulesText
+              markdown={withoutTableEmbeds(
+                // With no row chosen, a lead-in to the sub-table leads nowhere.
+                subTable && !resolved.subRow
+                  ? withoutTableLeadIns(resolved.option.description)
+                  : resolved.option.description,
+              )}
+              size="sm"
+            />
+            {subTable && resolved.subRow && (
+              <Text variant="bodySm">
+                <Text as="span" variant="bodySm" weight="semibold">
+                  {t("worlds.truths.sub-table-label", "{{name}}:", {
+                    name: subTable.name,
+                  })}
+                </Text>{" "}
+                {resolved.subRow.text}
+              </Text>
+            )}
+          </>
+        ) : resolved?.kind === "custom" ? (
+          <RulesText markdown={resolved.description} size="sm" />
+        ) : (
+          <Text variant="bodySm" color="muted">
+            {t("worlds.truths.not-chosen", "Not chosen yet.")}
+          </Text>
+        )}
+      </Stack>
       {shownQuestStarter && (
-        <Box sx={{ mt: "auto" }}>
-          <WorldTruthQuestStarter markdown={shownQuestStarter} />
-        </Box>
+        <WorldTruthQuestStarter markdown={shownQuestStarter} />
       )}
     </Card>
   );

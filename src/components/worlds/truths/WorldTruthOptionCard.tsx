@@ -1,21 +1,13 @@
 import type { Datasworn } from "@datasworn-community/core";
-import CasinoIcon from "@mui/icons-material/Casino";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import {
-  Box,
-  Card,
-  CardActionArea,
-  FormControlLabel,
-  IconButton,
-  Radio,
-  RadioGroup,
-  Tooltip,
-  Typography,
-} from "@mui/material";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Card, CardActionArea } from "ui/components/Card";
+import { IconButton } from "ui/components/IconButton";
+import { Radio, RadioGroup } from "ui/components/RadioGroup";
+import { Text } from "ui/components/Text";
 import { RulesText } from "ui/game/RulesText";
+import { CheckCircleIcon, DiceFiveIcon, Icon } from "ui/icons";
+import { Box, HStack, Stack } from "ui/primitives";
 
 import { getTruthOptionSubTable } from "lib/worldTruths.lib";
 
@@ -35,9 +27,10 @@ export interface WorldTruthOptionCardProps {
 
 // One option of a truth: its d100 range, summary and description, a
 // Starforged sub-table, and for Guides the quest starter. Choosing is the
-// card's main button. The sub-table and quest starter can't sit inside a
-// button, so until the option is chosen the button stretches over the whole
-// card; once chosen it stops, and the sub-table's radios take clicks.
+// card's action area, an `aria-pressed` button whose target covers the whole
+// card. The sub-table and quest starter can't sit inside a button, so until
+// the option is chosen they sit under that target and a click anywhere
+// chooses; once chosen they are raised above it, and the radios take clicks.
 export function WorldTruthOptionCard(props: WorldTruthOptionCardProps) {
   const {
     option,
@@ -50,29 +43,27 @@ export function WorldTruthOptionCard(props: WorldTruthOptionCardProps) {
   } = props;
   const { t } = useTranslation();
   const subTable = getTruthOptionSubTable(option);
-  const subTableLabelId = useId();
   const range = formatTruthRange(option.roll);
+  const raised = selected ? "relative" : undefined;
 
   const body = (
-    <>
-      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
-        <Typography
-          variant="overline"
-          color="text.secondary"
-          component="span"
-          sx={{ flexGrow: 1, lineHeight: 2 }}
-        >
+    <Stack gap="2">
+      <HStack gap="2" alignItems="flex-start">
+        <Text variant="label" color="muted" css={{ flexGrow: 1 }}>
           {range}
-        </Typography>
+        </Text>
         {selected && (
-          <CheckCircleIcon
-            color="primary"
-            titleAccess={t("worlds.truths.chosen", "Chosen")}
+          <Icon
+            icon={CheckCircleIcon}
+            weight="fill"
+            size="lg"
+            color="accent"
+            label={t("worlds.truths.chosen", "Chosen")}
           />
         )}
-      </Box>
+      </HStack>
       {option.summary && (
-        <Box sx={{ fontWeight: 600, mb: 1 }}>
+        <Box fontWeight="semibold">
           <RulesText markdown={option.summary} size="md" />
         </Box>
       )}
@@ -81,148 +72,84 @@ export function WorldTruthOptionCard(props: WorldTruthOptionCardProps) {
         size="sm"
         disableLinks={canEdit && !selected}
       />
-    </>
+    </Stack>
   );
 
+  const rollLabel = subTable
+    ? t("worlds.truths.roll-named", "Roll {{name}}", { name: subTable.name })
+    : "";
+
   return (
-    <Card
-      variant="outlined"
-      sx={(theme) => ({
-        position: "relative",
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        borderColor: selected ? theme.palette.primary.main : undefined,
-        boxShadow: selected
-          ? `inset 0 0 0 1px ${theme.palette.primary.main}`
-          : undefined,
-      })}
-    >
+    <Card selected={selected} css={{ height: "100%", gridAutoRows: "auto" }}>
       {canEdit && onSelect ? (
         <CardActionArea
           aria-pressed={selected}
           onClick={selected ? undefined : onSelect}
-          sx={{
-            // Static, so its hover highlight, ripple and stretched hit area
-            // all fill the card rather than the text alone.
-            position: "static",
-            "&::before": selected
-              ? undefined
-              : { content: '""', position: "absolute", inset: 0, zIndex: 1 },
-            p: 2,
-            pb: subTable || canEdit ? 1 : 2,
-            // A button centres its content; keep the text at the top when
-            // the card stretches to its row's height.
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "stretch",
-            justifyContent: "flex-start",
-            textAlign: "left",
-            flexGrow: subTable ? 0 : 1,
-          }}
         >
           {body}
         </CardActionArea>
       ) : (
-        <Box sx={{ p: 2, pb: subTable || canEdit ? 1 : 2 }}>{body}</Box>
+        body
       )}
       {subTable && (
-        <Box
-          sx={{
-            px: 2,
-            pb: canEdit ? 0 : 2,
-            flexGrow: 1,
-            // Above the stretched button once chosen, so the radios work.
-            position: "relative",
-            zIndex: selected ? 2 : 0,
-          }}
-        >
+        <Box position={raised}>
           {canEdit ? (
-            <>
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Typography
-                  id={subTableLabelId}
-                  variant="subtitle2"
-                  sx={{ flexGrow: 1 }}
-                >
+            <Stack gap="1">
+              <HStack gap="2" justifyContent="space-between">
+                <Text variant="bodySm" weight="semibold" as="span">
                   {subTable.name}
-                </Typography>
-                <Tooltip
-                  title={t("worlds.truths.roll-named", "Roll {{name}}", {
-                    name: subTable.name,
-                  })}
+                </Text>
+                <IconButton
+                  label={rollLabel}
+                  size="sm"
+                  disabled={!selected}
+                  onClick={onRollSubOption}
                 >
-                  <span>
-                    <IconButton
-                      size="small"
-                      disabled={!selected}
-                      onClick={onRollSubOption}
-                      aria-label={t(
-                        "worlds.truths.roll-named",
-                        "Roll {{name}}",
-                        {
-                          name: subTable.name,
-                        },
-                      )}
-                    >
-                      <CasinoIcon fontSize="small" />
-                    </IconButton>
-                  </span>
-                </Tooltip>
-              </Box>
+                  <DiceFiveIcon />
+                </IconButton>
+              </HStack>
               <RadioGroup
-                aria-labelledby={subTableLabelId}
+                aria-label={subTable.name}
+                size="sm"
                 value={selected ? (selectedSubOptionId ?? "") : ""}
-                onChange={(_, value) => onSelectSubOption?.(value)}
+                onValueChange={(value) => onSelectSubOption?.(value)}
               >
                 {subTable.rows.map((row) => (
-                  <FormControlLabel
+                  <Radio
                     key={row._id}
                     value={row._id}
                     disabled={!selected}
-                    control={<Radio size="small" />}
                     label={
-                      <Typography variant="body2">
-                        <Typography
-                          component="span"
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mr: 1 }}
-                        >
+                      <>
+                        <Text as="span" variant="bodySm" color="muted">
                           {formatTruthRange(row.roll)}
-                        </Typography>
+                        </Text>{" "}
                         {row.text}
-                      </Typography>
+                      </>
                     }
                   />
                 ))}
               </RadioGroup>
-            </>
+            </Stack>
           ) : (
             selectedSubOptionId && (
-              <Typography variant="body2">
-                <Typography component="span" variant="subtitle2" sx={{ mr: 1 }}>
-                  {subTable.name}:
-                </Typography>
+              <Text variant="bodySm">
+                <Text as="span" variant="bodySm" weight="semibold">
+                  {t("worlds.truths.sub-table-label", "{{name}}:", {
+                    name: subTable.name,
+                  })}
+                </Text>{" "}
                 {
                   subTable.rows.find((row) => row._id === selectedSubOptionId)
                     ?.text
                 }
-              </Typography>
+              </Text>
             )
           )}
         </Box>
       )}
       {canEdit && (
-        <Box
-          sx={{
-            px: 2,
-            pb: 2,
-            mt: "auto",
-            position: "relative",
-            zIndex: selected ? 2 : 0,
-          }}
-        >
+        <Box position={raised} alignSelf="end">
           <WorldTruthQuestStarter
             markdown={option.quest_starter}
             disableLinks={!selected}

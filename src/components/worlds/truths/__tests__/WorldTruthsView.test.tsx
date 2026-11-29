@@ -4,14 +4,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ActionToolbar } from "ui/layout/ActionToolbar";
+
 import type { WorldTruthChoice } from "lib/worldTruths.lib";
 
 import { TestWrapper } from "tests/TestWrapper";
 
-import {
-  WorldTruthsCount,
-  WorldTruthsRollUnchosenButton,
-} from "../WorldTruthsStrip";
+import { WorldTruthsCount } from "../WorldTruthsCount";
+import { WorldTruthsRollUnchosenButton } from "../WorldTruthsRollUnchosenButton";
 import { WorldTruthsView } from "../WorldTruthsView";
 
 // Characterization tests for the truths screen (slice 17): its loading, error
@@ -166,8 +166,10 @@ describe("truths strip", () => {
   function renderStrip() {
     render(
       <TestWrapper>
-        <WorldTruthsCount worldId="w" settingKey="starforged" />
-        <WorldTruthsRollUnchosenButton worldId="w" settingKey="starforged" />
+        <ActionToolbar label="Truths actions">
+          <WorldTruthsCount worldId="w" settingKey="starforged" />
+          <WorldTruthsRollUnchosenButton worldId="w" settingKey="starforged" />
+        </ActionToolbar>
       </TestWrapper>,
     );
   }
@@ -194,9 +196,11 @@ describe("truths strip", () => {
     mocks.summary.chosen = truths.length;
     renderStrip();
 
+    // A toolbar item stays focusable when it can't act, so it is
+    // aria-disabled rather than disabled.
     expect(
       screen.getByRole("button", { name: "Roll unchosen truths" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("shows nothing while loading or for a setting without truths", () => {
@@ -210,10 +214,12 @@ describe("truths strip", () => {
     };
     render(
       <TestWrapper>
-        <div data-testid="strip">
-          <WorldTruthsCount worldId="w" settingKey={null} />
-          <WorldTruthsRollUnchosenButton worldId="w" settingKey={null} />
-        </div>
+        <ActionToolbar label="Truths actions">
+          <div data-testid="strip">
+            <WorldTruthsCount worldId="w" settingKey={null} />
+            <WorldTruthsRollUnchosenButton worldId="w" settingKey={null} />
+          </div>
+        </ActionToolbar>
       </TestWrapper>,
     );
     expect(screen.getByTestId("strip")).toBeEmptyDOMElement();

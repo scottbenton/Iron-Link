@@ -1,21 +1,21 @@
-import LinkOffIcon from "@mui/icons-material/LinkOff";
-import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
-import { Box, Button, Stack } from "@mui/material";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 
-import type { BreadcrumbItem } from "components/Layout/BreadcrumbTrail";
-import { EmptyState } from "components/Layout/EmptyState";
 import { WorldOracleChangeWarning } from "components/worlds/WorldOracleChangeWarning";
 import { WorldPanel } from "components/worlds/WorldPanel";
 import { WorldSettingsSection } from "components/worlds/WorldSettingsSection";
+import type { WorldBreadcrumb } from "components/worlds/worldBreadcrumb";
 import type {
   WorldNavigation,
   WorldView,
 } from "components/worlds/worldNavigation";
 
+import { Button } from "ui/components/Button";
 import { useConfirm } from "ui/components/ConfirmDialog";
+import { ArrowsLeftRightIcon, LinkBreakIcon } from "ui/icons";
+import { EmptyState } from "ui/layout/EmptyState";
+import { Flex, Stack } from "ui/primitives";
 
 import { getNotesItemLinkProps } from "pages/games/gamePageLayout/hooks/notesDestination";
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
@@ -23,8 +23,7 @@ import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useUID } from "stores/auth.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { getPlayerNotesFolder, useNotesStore } from "stores/notes.store";
-
-import { WorldsService } from "services/worlds.service";
+import { useWorldStore } from "stores/world.store";
 
 import { useGameWorldId } from "../hooks/useGameWorld";
 import { LinkWorldDialog } from "./LinkWorldDialog";
@@ -68,7 +67,7 @@ export function GameWorldView(props: GameWorldViewProps) {
           }),
       ),
   };
-  const rootBreadcrumb: BreadcrumbItem | undefined = rootFolder
+  const rootBreadcrumb: WorldBreadcrumb | undefined = rootFolder
     ? {
         key: rootFolder.id,
         label: t("notes.user-folder", "Notes"),
@@ -92,6 +91,9 @@ export function GameWorldView(props: GameWorldViewProps) {
   );
   const gameWorldId = useGameWorldId();
   const closeTabsMatching = useNotesStore((store) => store.closeTabsMatching);
+  const unlinkGameFromWorld = useWorldStore(
+    (store) => store.unlinkGameFromWorld,
+  );
 
   const [unlinking, setUnlinking] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
@@ -101,7 +103,7 @@ export function GameWorldView(props: GameWorldViewProps) {
     confirm({
       title: t("worlds.game.unlink-world", "Unlink World"),
       description: (
-        <Stack spacing={2}>
+        <Stack gap="4">
           <span>
             {t(
               "worlds.game.unlink-world-confirmation",
@@ -120,7 +122,7 @@ export function GameWorldView(props: GameWorldViewProps) {
           return;
         }
         setUnlinking(true);
-        WorldsService.unlinkGameFromWorld(gameId)
+        unlinkGameFromWorld(gameId)
           .then(() => {
             closeTabsMatching("world", worldId);
           })
@@ -129,7 +131,7 @@ export function GameWorldView(props: GameWorldViewProps) {
           });
       })
       .catch(() => {});
-  }, [confirm, t, gameId, worldId, closeTabsMatching]);
+  }, [confirm, t, gameId, worldId, closeTabsMatching, unlinkGameFromWorld]);
 
   // The tab can outlive the link if another guide swaps or unlinks the world
   // while this tab is open; the world store then holds a different world.
@@ -141,20 +143,13 @@ export function GameWorldView(props: GameWorldViewProps) {
           "worlds.game.world-unlinked",
           "This world is no longer linked to this game.",
         )}
-        sx={{ mt: 4 }}
+        css={{ marginBlockStart: "8" }}
       />
     );
   }
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        flexGrow: 1,
-        minHeight: 0,
-      }}
-    >
+    <Flex direction="column" flexGrow="1" minHeight="0">
       <WorldPanel
         worldId={worldId}
         manageSubscription={false}
@@ -171,26 +166,22 @@ export function GameWorldView(props: GameWorldViewProps) {
                 "Choose which world this game uses, or unlink it. The world itself is kept.",
               )}
             >
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+              <Flex gap="2" wrap="wrap">
                 <Button
-                  color="inherit"
-                  variant="outlined"
-                  startIcon={<SwapHorizIcon />}
+                  startIcon={<ArrowsLeftRightIcon />}
                   disabled={unlinking}
                   onClick={() => setLinkDialogOpen(true)}
                 >
                   {t("worlds.game.change-world", "Change World")}
                 </Button>
                 <Button
-                  color="inherit"
-                  variant="outlined"
-                  startIcon={<LinkOffIcon />}
+                  startIcon={<LinkBreakIcon />}
                   disabled={unlinking}
                   onClick={handleUnlink}
                 >
                   {t("worlds.game.unlink-world", "Unlink World")}
                 </Button>
-              </Box>
+              </Flex>
             </WorldSettingsSection>
           ) : undefined
         }
@@ -199,6 +190,6 @@ export function GameWorldView(props: GameWorldViewProps) {
       {linkDialogOpen && (
         <LinkWorldDialog open onClose={() => setLinkDialogOpen(false)} />
       )}
-    </Box>
+    </Flex>
   );
 }

@@ -1,13 +1,14 @@
 import type { Datasworn } from "@datasworn-community/core";
-import CasinoIcon from "@mui/icons-material/Casino";
-import CheckIcon from "@mui/icons-material/Check";
-import { Box, Button, Typography } from "@mui/material";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useHeadingComponent } from "components/HeadingLevel";
 
+import { Button } from "ui/components/Button";
+import { Text } from "ui/components/Text";
 import { RulesText } from "ui/game/RulesText";
+import { CheckIcon, DiceFiveIcon } from "ui/icons";
+import { Box, Grid, HStack } from "ui/primitives";
 
 import {
   type WorldTruthChoice,
@@ -20,37 +21,20 @@ import { WorldTruthOptionCard } from "./WorldTruthOptionCard";
 import { WorldTruthSummaryCard } from "./WorldTruthSummaryCard";
 import type { useWorldTruthActions } from "./useWorldTruthActions";
 
-// Options sit three to a row where the pane has room, one on a phone.
-const optionGridSx = {
-  display: "grid",
-  gap: 2,
-  gridTemplateColumns: "minmax(0, 1fr)",
-  "@container world-configuration (min-width: 640px)": {
-    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-  },
-  "@container world-configuration (min-width: 960px)": {
-    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-  },
-} as const;
-
-// One truth. Players, and Guides once it is chosen, read it as a summary card
-// in the truths grid; a Guide choosing it sees every option across the whole
-// row.
-export function WorldTruthSection({
-  number,
-  truth,
-  choice,
-  questStarter,
-  canEdit,
-  actions,
-}: {
+export interface WorldTruthSectionProps {
   number: number;
   truth: Datasworn.Truth;
   choice: WorldTruthChoice | undefined;
   questStarter: string | undefined;
   canEdit: boolean;
   actions: ReturnType<typeof useWorldTruthActions>;
-}) {
+}
+
+// One truth. Players, and Guides once it is chosen, read it as a summary card
+// in the truths grid; a Guide choosing it sees every option across the whole
+// row, as many to a row as fit, each card as tall as its row.
+export function WorldTruthSection(props: WorldTruthSectionProps) {
+  const { number, truth, choice, questStarter, canEdit, actions } = props;
   const { t } = useTranslation();
   const headingId = useId();
   const Heading = useHeadingComponent(2);
@@ -63,8 +47,8 @@ export function WorldTruthSection({
   const expanded = canEdit && (!resolved || showOptions);
   // Change and Done are different buttons in different places, so the one
   // that appears takes focus from the one that went.
-  const changeRef = useRef<HTMLButtonElement>(null);
-  const doneRef = useRef<HTMLButtonElement>(null);
+  const changeRef = useRef<HTMLElement>(null);
+  const doneRef = useRef<HTMLElement>(null);
   const moveFocus = useRef(false);
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -109,29 +93,30 @@ export function WorldTruthSection({
       />
     );
 
+  const heading = t("worlds.truths.numbered-name", "{{number}}. {{name}}", {
+    number,
+    name: truth.name,
+  });
+
   return (
     <Box
-      component="section"
+      as="section"
       aria-labelledby={headingId}
-      sx={{ gridColumn: "1 / -1" }}
+      gridColumn="1 / -1"
+      display="grid"
+      gap="3"
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 1 }}>
-        <Typography
+      <HStack gap="2" flexWrap="wrap">
+        <Text
           id={headingId}
-          component={Heading}
-          variant="h5"
-          sx={(theme) => ({
-            flexGrow: 1,
-            fontFamily: theme.typography.fontFamilyTitle,
-            m: 0,
-          })}
+          as={Heading}
+          variant="h3"
+          css={{ flexGrow: 1, marginEnd: "auto" }}
         >
-          {`${number}. ${truth.name}`}
-        </Typography>
+          {heading}
+        </Text>
         <Button
-          color="inherit"
-          variant="outlined"
-          startIcon={<CasinoIcon />}
+          startIcon={<DiceFiveIcon />}
           onClick={() => actions.roll(truth)}
           aria-label={t("worlds.truths.roll-named", "Roll {{name}}", {
             name: truth.name,
@@ -142,8 +127,6 @@ export function WorldTruthSection({
         {resolved && (
           <Button
             ref={doneRef}
-            color="inherit"
-            variant="outlined"
             startIcon={<CheckIcon />}
             aria-expanded
             aria-controls={optionsId}
@@ -152,14 +135,14 @@ export function WorldTruthSection({
             {t("worlds.truths.done", "Done")}
           </Button>
         )}
-      </Box>
+      </HStack>
       {question && (
-        <Box sx={{ fontWeight: 600, mb: 1 }}>
+        <Box fontWeight="semibold">
           <RulesText markdown={question} size="md" />
         </Box>
       )}
       {truth.your_character && (
-        <Box sx={{ color: "text.secondary", mb: 2 }}>
+        <Box color="fg.muted">
           <RulesText
             markdown={truth.your_character}
             size="sm"
@@ -167,7 +150,11 @@ export function WorldTruthSection({
           />
         </Box>
       )}
-      <Box id={optionsId} sx={optionGridSx}>
+      <Grid
+        id={optionsId}
+        gap="3"
+        gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 280px), 1fr))"
+      >
         {truth.options.map((option) => {
           const selected =
             resolved?.kind === "option" && resolved.option._id === option._id;
@@ -194,7 +181,7 @@ export function WorldTruthSection({
           questStarter={questStarter}
           onWrite={() => setWriting(true)}
         />
-      </Box>
+      </Grid>
       {dialog}
     </Box>
   );

@@ -1,4 +1,3 @@
-import { Alert, Box, Skeleton, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 
 import { useHeadingComponent } from "components/HeadingLevel";
@@ -7,6 +6,12 @@ import {
   RtcRichTextEditor,
 } from "components/RichTextEditor";
 import type { SecretsConfig } from "components/RichTextEditor/secrets/useSecretsCompanion";
+
+import { Alert } from "ui/components/Alert";
+import { Skeleton } from "ui/components/Skeleton";
+import { Text } from "ui/components/Text";
+import { VisuallyHidden } from "ui/components/VisuallyHidden";
+import { Box, Flex } from "ui/primitives";
 
 import type { RichTextContentStore } from "services/richTextContent.service";
 import type { RoomKeySource } from "services/roomKeys.service";
@@ -101,34 +106,29 @@ export function WorldNotesEditor(props: WorldNotesEditorProps) {
   return (
     // Takes the rest of the page, so the whole space below the heading is
     // the text to click into, as in a note in the Notes tab.
-    <Box
-      component="section"
+    <Flex
+      as="section"
       aria-labelledby={`${id}-notes`}
-      sx={{ flex: "1 0 auto", display: "flex", flexDirection: "column" }}
+      direction="column"
+      flex="1 0 auto"
     >
-      <Typography
+      <Text
         id={`${id}-notes`}
-        component={headingComponent}
-        sx={(theme) => ({
-          fontFamily: theme.typography.fontFamilyTitle,
-          fontWeight: 600,
-          fontSize: 15,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          color: "text.secondary",
-          mb: canEdit ? 0 : 1,
-        })}
+        as={headingComponent}
+        variant="label"
+        color="muted"
+        css={{ marginBlockEnd: canEdit ? "0" : "2" }}
       >
         {heading}
-      </Typography>
+      </Text>
       {loadError ? (
-        <Alert severity="error">{loadErrorMessage}</Alert>
+        <Alert tone="danger" role="alert">
+          {loadErrorMessage}
+        </Alert>
       ) : content ? (
         // Laid out like a note in the Notes tab: the toolbar strip above
         // plain text.
-        <Box
-          sx={{ flex: "1 0 auto", display: "flex", flexDirection: "column" }}
-        >
+        <Flex direction="column" flex="1 0 auto">
           <RtcRichTextEditor
             id={id}
             roomPrefix={roomPrefix}
@@ -142,14 +142,13 @@ export function WorldNotesEditor(props: WorldNotesEditorProps) {
             fill
             minHeight={120}
           />
-        </Box>
+        </Flex>
       ) : (
-        <Skeleton
-          variant="rounded"
-          height={canEdit ? 160 : 48}
-          aria-label={loadingLabel}
-        />
+        <Box aria-busy="true">
+          <VisuallyHidden>{loadingLabel}</VisuallyHidden>
+          <Skeleton variant="rect" height={canEdit ? 160 : 48} />
+        </Box>
       )}
-    </Box>
+    </Flex>
   );
 }

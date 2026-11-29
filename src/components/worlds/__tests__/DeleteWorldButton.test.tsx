@@ -8,7 +8,7 @@ import { DeleteWorldButton } from "../DeleteWorldButton";
 import { translate } from "../categories/__tests__/fixtures";
 
 const state = vi.hoisted(() => ({
-  count: vi.fn(),
+  countGamesLinkedToWorld: vi.fn(),
   deleteWorld: vi.fn(),
 }));
 vi.mock("react-i18next", async (importOriginal) => ({
@@ -19,12 +19,9 @@ vi.mock("stores/world.store", () => ({
   useWorldStore: (selector: (store: typeof state) => unknown) =>
     selector(state),
 }));
-vi.mock("services/worlds.service", () => ({
-  WorldsService: { countGamesLinkedToWorld: state.count },
-}));
 beforeEach(() => {
   vi.clearAllMocks();
-  state.count.mockResolvedValue(0);
+  state.countGamesLinkedToWorld.mockResolvedValue(0);
   state.deleteWorld.mockResolvedValue(undefined);
 });
 
@@ -32,7 +29,7 @@ describe("World deletion", () => {
   it.each([0, 1, 3])(
     "warns about %s linked games before deleting only the selected world",
     async (count) => {
-      state.count.mockResolvedValue(count);
+      state.countGamesLinkedToWorld.mockResolvedValue(count);
       const onDeleted = vi.fn();
       const user = userEvent.setup();
       render(

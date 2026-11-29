@@ -1,21 +1,23 @@
-import CloseIcon from "@mui/icons-material/Close";
-import ReferenceIcon from "@mui/icons-material/MenuBook";
 import {
-  Box,
-  Button,
-  IconButton,
-  Paper,
-  Tab,
-  Tabs,
-  Tooltip,
-} from "@mui/material";
-import { ReactNode, useEffect, useId, useRef, useState } from "react";
+  CSSProperties,
+  ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
-import { WorldViewHeaderActionContext } from "components/worlds/worldViewHeaderAction";
+import { useFillShell } from "components/Layout/useFillShell";
+import { WorldViewHeaderActionContext } from "components/worlds/worldViewHeaderActionContext";
 
-import { useElementWidth } from "hooks/useElementWidth";
-import { useIsMobile } from "hooks/useIsMobile";
+import { Button } from "ui/components/Button";
+import { IconButton } from "ui/components/IconButton";
+import { SectionTab, SectionTabList, TabPanel, Tabs } from "ui/components/Tabs";
+import { useElementWidth } from "ui/hooks/useElementWidth";
+import { useIsMobile } from "ui/hooks/useIsMobile";
+import { BookOpenIcon, XIcon } from "ui/icons";
+import { Box, Flex } from "ui/primitives";
 
 import {
   WORLD_REFERENCE_WIDTH,
@@ -35,6 +37,17 @@ export interface WorldPageLayoutProps {
   }) => ReactNode;
 }
 
+// Each tab panel fills the page below the tabs. Both stay mounted (a hidden
+// panel only gets `hidden`), so switching keeps the Notes being edited and the
+// oracle filter.
+const tabPanelCss = {
+  display: "flex",
+  flexDirection: "column",
+  flexGrow: 1,
+  minHeight: 0,
+  "&[hidden]": { display: "none" },
+} as const;
+
 // The Worlds page: the world in a Notes-like pane with Reference beside it.
 // Reference is docked whenever the page has room for it; when it does not, a
 // Reference button at the end of the breadcrumb row opens it over the world.
@@ -45,6 +58,9 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
   const { t } = useTranslation();
 
   const isMobile = useIsMobile();
+  // Beside a phone the world and Reference scroll on their own, so the page
+  // fills the screen. Phone tabs scroll with the page.
+  useFillShell(!isMobile);
   const [pageRef, pageWidth] = useElementWidth<HTMLDivElement>();
   const placement = getWorldReferencePlacement(pageWidth);
 
@@ -54,7 +70,7 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
   const id = useId();
   const headingId = `${id}-reference-heading`;
   const panelId = `${id}-reference`;
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const toggleRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   // Reference opened over the world, then given room, docks instead.
@@ -69,57 +85,31 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
 
   if (isMobile) {
     return (
-      <Box sx={{ display: "flex", flexDirection: "column", flexGrow: 1 }}>
-        <Tabs
-          value={tab}
-          onChange={(_, value: WorldPageTab) => setTab(value)}
-          variant="fullWidth"
-          sx={(theme) => ({
-            borderBottom: `1px solid ${theme.palette.divider}`,
-          })}
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setTab(value as WorldPageTab)}
+        css={{ display: "flex", flexDirection: "column", flexGrow: 1 }}
+      >
+        <SectionTabList
+          aria-label={t("worlds.page.tabs", "World page")}
+          variant="underline"
+          align="start"
+          css={{ paddingInline: "4" }}
         >
-          <Tab
-            id={`${id}-tab-world`}
-            aria-controls={`${id}-panel-world`}
-            label={t("worlds.page.world-tab", "World")}
-            value="world"
-          />
-          <Tab
-            id={`${id}-tab-reference`}
-            aria-controls={`${id}-panel-reference`}
-            label={t("game.reference", "Reference")}
-            value="reference"
-          />
-        </Tabs>
-        {/* Both stay mounted, so switching keeps the Notes being edited and
-            the oracle filter. */}
-        <Box
-          role="tabpanel"
-          id={`${id}-panel-world`}
-          aria-labelledby={`${id}-tab-world`}
-          hidden={tab !== "world"}
-          sx={{
-            display: tab === "world" ? "flex" : "none",
-            flexDirection: "column",
-            flexGrow: 1,
-          }}
-        >
+          <SectionTab value="world">
+            {t("worlds.page.world-tab", "World")}
+          </SectionTab>
+          <SectionTab value="reference">
+            {t("game.reference", "Reference")}
+          </SectionTab>
+        </SectionTabList>
+        <TabPanel value="world" keepMounted css={tabPanelCss}>
           {world}
-        </Box>
-        <Box
-          role="tabpanel"
-          id={`${id}-panel-reference`}
-          aria-labelledby={`${id}-tab-reference`}
-          hidden={tab !== "reference"}
-          sx={{
-            display: tab === "reference" ? "flex" : "none",
-            flexDirection: "column",
-            flexGrow: 1,
-          }}
-        >
+        </TabPanel>
+        <TabPanel value="reference" keepMounted css={tabPanelCss}>
           {reference({ headingId, hideHeading: true })}
-        </Box>
-      </Box>
+        </TabPanel>
+      </Tabs>
     );
   }
 
@@ -129,9 +119,9 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
   const toggle = docked ? null : (
     <Button
       ref={toggleRef}
-      size="small"
-      color="inherit"
-      startIcon={<ReferenceIcon />}
+      size="sm"
+      variant="ghost"
+      startIcon={<BookOpenIcon />}
       aria-expanded={referenceOpen}
       aria-controls={panelId}
       onClick={() => {
@@ -150,37 +140,41 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
   return (
     <Box
       ref={pageRef}
-      sx={{
-        position: "relative",
-        flexGrow: 1,
-        minHeight: 0,
-        display: "grid",
-        gridTemplateColumns: docked
-          ? `minmax(0, 1fr) ${WORLD_REFERENCE_WIDTH}px`
-          : "minmax(0, 1fr)",
-      }}
+      position="relative"
+      flexGrow="1"
+      minHeight="0"
+      display="grid"
+      // The docked column's width is a constant shared with the placement
+      // rule, so it is set as a variable rather than a literal.
+      style={
+        {
+          "--world-reference-width": `${WORLD_REFERENCE_WIDTH}px`,
+        } as CSSProperties
+      }
+      gridTemplateColumns={
+        docked
+          ? "minmax(0, 1fr) var(--world-reference-width)"
+          : "minmax(0, 1fr)"
+      }
     >
-      <Box
-        sx={(theme) => ({
-          minWidth: 0,
-          minHeight: 0,
-          display: "flex",
-          flexDirection: "column",
-          borderLeft: `1px solid ${theme.palette.divider}`,
-          borderRight: `1px solid ${theme.palette.divider}`,
-        })}
+      <Flex
+        direction="column"
+        minWidth="0"
+        minHeight="0"
+        borderInlineWidth="1px"
+        borderStyle="solid"
+        borderColor="border.default"
+        borderBlockWidth="0"
       >
         <WorldViewHeaderActionContext.Provider value={toggle}>
           {world}
         </WorldViewHeaderActionContext.Provider>
-      </Box>
+      </Flex>
 
-      <Paper
+      <Box
         id={panelId}
         role={docked ? undefined : "region"}
         aria-labelledby={headingId}
-        square
-        elevation={docked ? 0 : 8}
         hidden={!docked && !referenceOpen}
         onKeyDown={(event) => {
           if (!docked && event.key === "Escape") {
@@ -188,43 +182,46 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
             closeReference();
           }
         }}
-        sx={(theme) => ({
-          bgcolor: "background.default",
-          display: docked || referenceOpen ? "flex" : "none",
-          flexDirection: "column",
-          minHeight: 0,
-          overflow: "hidden",
-          borderRight: `1px solid ${theme.palette.divider}`,
-          ...(docked
-            ? { gridColumn: 2, gridRow: 1 }
-            : {
-                position: "absolute",
-                top: 0,
-                bottom: 0,
-                right: 0,
-                width: WORLD_REFERENCE_WIDTH,
-                maxWidth: "100%",
-                zIndex: theme.zIndex.appBar - 1,
-                borderLeft: `1px solid ${theme.palette.divider}`,
-              }),
-        })}
+        display="flex"
+        flexDirection="column"
+        minHeight="0"
+        overflow="hidden"
+        bg="bg.muted"
+        borderInlineEndWidth="1px"
+        borderStyle="solid"
+        borderColor="border.default"
+        borderBlockWidth="0"
+        borderInlineStartWidth="0"
+        // Panda reads these at build time, so each is a literal.
+        css={{
+          "&[hidden]": { display: "none" },
+          gridColumn: docked ? "2" : undefined,
+          gridRow: docked ? "1" : undefined,
+          position: docked ? undefined : "absolute",
+          insetBlock: docked ? undefined : "0",
+          insetInlineEnd: docked ? undefined : "0",
+          width: docked ? undefined : "var(--world-reference-width)",
+          maxWidth: docked ? undefined : "100%",
+          zIndex: docked ? undefined : "calc(token(zIndex.sticky) + 1)",
+          borderInlineStartWidth: docked ? undefined : "1px",
+          borderColor: docked ? undefined : "border.control",
+          boxShadow: docked ? undefined : "float",
+        }}
       >
         {reference({
           headingId,
           headingAction: docked ? undefined : (
-            <Tooltip title={t("worlds.page.hide-reference", "Hide Reference")}>
-              <IconButton
-                ref={closeButtonRef}
-                aria-label={t("worlds.page.hide-reference", "Hide Reference")}
-                onClick={closeReference}
-                size="small"
-              >
-                <CloseIcon />
-              </IconButton>
-            </Tooltip>
+            <IconButton
+              ref={closeButtonRef}
+              label={t("worlds.page.hide-reference", "Hide Reference")}
+              size="sm"
+              onClick={closeReference}
+            >
+              <XIcon />
+            </IconButton>
           ),
         })}
-      </Paper>
+      </Box>
     </Box>
   );
 }

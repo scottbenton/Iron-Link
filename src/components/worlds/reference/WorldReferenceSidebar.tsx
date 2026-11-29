@@ -1,23 +1,25 @@
-import { Alert, Box, Button, LinearProgress, Typography } from "@mui/material";
-import { ReactNode, useEffect, useMemo, useState } from "react";
+import { ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ScreenReaderOnly } from "components/ScreenReaderOnly";
 import { OracleTree } from "components/datasworn/OracleTree";
+
+import { Alert } from "ui/components/Alert";
+import { Button } from "ui/components/Button";
+import { Progress } from "ui/components/Progress";
+import { Text } from "ui/components/Text";
+import { VisuallyHidden } from "ui/components/VisuallyHidden";
+import { Box, HStack } from "ui/primitives";
 
 import { useWorldOracles } from "hooks/useWorldOracles";
 
-import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useWorldPermission } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 
-import type { WorldOracleCatalog } from "lib/worldOracleCatalog";
-import {
-  getCategoryBoundOracles,
-  getWorldReferenceRules,
-} from "lib/worldReference";
+import { getCategoryBoundOracles } from "lib/worldReference";
 
 import { isGuideEquivalent } from "repositories/shared.types";
+
+import { useWorldReferenceRules } from "./useWorldReferenceRules";
 
 export interface WorldReferenceSidebarProps {
   worldId: string;
@@ -70,76 +72,49 @@ export function WorldReferenceSidebar(props: WorldReferenceSidebarProps) {
   );
 
   const heading = (
-    <Typography
-      id={headingId}
-      component={"h2"}
-      fontFamily={"fontFamilyTitle"}
-      textTransform={"uppercase"}
-    >
+    <Text id={headingId} as="h2" variant="eyebrow" color="muted">
       {t("character.reference-sidebar-title", "Reference")}
-    </Typography>
+    </Text>
   );
 
   return (
     <>
       {hideHeading ? (
-        <ScreenReaderOnly>{heading}</ScreenReaderOnly>
+        <VisuallyHidden>{heading}</VisuallyHidden>
       ) : (
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 1,
-            px: 2,
-            pt: 2,
-            pb: 1,
-            minHeight: 56,
-            flexShrink: 0,
-          }}
+        <HStack
+          justifyContent="space-between"
+          gap="2"
+          paddingInline="4"
+          paddingBlockStart="4"
+          paddingBlockEnd="2"
+          minHeight="14"
+          flexShrink="0"
         >
           {heading}
           {headingAction}
-        </Box>
+        </HStack>
       )}
-      <Box sx={{ flexGrow: 1, minHeight: 0, overflow: "auto" }}>
+      <Box flexGrow="1" minHeight="0" overflow="auto">
         {error && !ready ? (
-          <Alert
-            severity="error"
-            sx={{ m: 2 }}
-            action={
-              <Button color="inherit" size="small" onClick={retry}>
-                {t("common.retry", "Retry")}
-              </Button>
-            }
-          >
-            {error}
-          </Alert>
+          <Box padding="4">
+            <Alert
+              tone="danger"
+              action={
+                <Button size="sm" variant="outline" onClick={retry}>
+                  {t("common.retry", "Retry")}
+                </Button>
+              }
+            >
+              {error}
+            </Alert>
+          </Box>
         ) : ready ? (
           <OracleTree featured={featured} />
         ) : (
-          <LinearProgress
-            aria-label={t("worlds.reference.loading", "Loading oracles")}
-          />
+          <Progress label={t("worlds.reference.loading", "Loading oracles")} />
         )}
       </Box>
     </>
   );
-}
-
-// Loads the world's oracles into the shared rules store, which the oracle
-// tree, its table dialog and its rolls read. A game sets its own rules again
-// when it opens. True once the world's rules are in place.
-function useWorldReferenceRules(catalog: WorldOracleCatalog | null) {
-  const setActiveRules = useDataswornTreeStore((store) => store.setActiveRules);
-  const [applied, setApplied] = useState<WorldOracleCatalog | null>(null);
-
-  useEffect(() => {
-    if (!catalog) return;
-    const { tree, playset } = getWorldReferenceRules(catalog);
-    setActiveRules(tree, playset);
-    setApplied(catalog);
-  }, [catalog, setActiveRules]);
-
-  return !!applied;
 }

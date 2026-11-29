@@ -6,7 +6,7 @@ import { HeadingOffset } from "components/HeadingLevel";
 import { TestWrapper } from "tests/TestWrapper";
 
 import { WorldViewLayout } from "../WorldViewLayout";
-import { WorldViewHeaderActionContext } from "../worldViewHeaderAction";
+import { WorldViewHeaderActionContext } from "../worldViewHeaderActionContext";
 
 describe("WorldViewLayout", () => {
   it("makes the title the page's h1 on the world's own page", () => {
