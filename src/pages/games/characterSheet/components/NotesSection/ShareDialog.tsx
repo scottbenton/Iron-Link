@@ -15,6 +15,7 @@ import {
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
 import { useUID } from "stores/auth.store";
+import { GamePermission } from "stores/game.store";
 import { useNotesStore } from "stores/notes.store";
 
 import { GameType } from "repositories/game.repository";
@@ -73,7 +74,7 @@ export function ShareDialog(props: ShareDialogProps) {
   const { t } = useTranslation();
   const uid = useUID();
 
-  const gameType = useGamePermissions().gameType;
+  const { gameType, gamePermission } = useGamePermissions();
 
   const { type } = item;
 
@@ -95,7 +96,15 @@ export function ShareDialog(props: ShareDialogProps) {
   }
 
   // Notes are shared within a game, so the audiences follow its type. Each
-  // audience can be offered for viewing and for editing.
+  // audience can be offered for viewing and for editing. The author may
+  // share their own items, and any Guide may share an item kept for the
+  // Guides (as getPermissions allows), so a Guide who isn't the author is
+  // offered the Guides' audiences rather than nothing.
+  const isAuthor = uid !== undefined && uid === ownerId;
+  const isGuide = gamePermission === GamePermission.Guide;
+  const isGuidesItem =
+    currentViewPermissions === ReadPermissions.OnlyGuides ||
+    currentEditPermissions === EditPermissions.OnlyGuides;
   const { readOptions, writeOptions } = useMemo(() => {
     const readOptions: PermissionOption<ReadPermissions>[] = [];
     const writeOptions: PermissionOption<EditPermissions>[] = [];
@@ -108,32 +117,47 @@ export function ShareDialog(props: ShareDialogProps) {
       writeOptions.push({ label, value: edit });
     };
 
-    if (uid === ownerId) {
+    if (isAuthor) {
       addOption(
         t("notes.share-permissions.only-you", "Only You"),
         ReadPermissions.OnlyAuthor,
         EditPermissions.OnlyAuthor,
       );
-      if (gameType === GameType.Guided) {
-        addOption(
-          t(
-            "notes.share-permissions.author-and-guides",
-            "You and the Guide(s)",
-          ),
-          ReadPermissions.GuidesAndAuthor,
-          EditPermissions.GuidesAndAuthor,
-        );
-      }
-      if (gameType !== GameType.Solo) {
-        addOption(
-          t("notes.share-permissions.all-players", "All Players"),
-          ReadPermissions.AllPlayers,
-          EditPermissions.AllPlayers,
-        );
-      }
+    }
+    if (isGuide && isGuidesItem) {
+      addOption(
+        t("notes.share-permissions.only-guides", "Only the Guide(s)"),
+        ReadPermissions.OnlyGuides,
+        EditPermissions.OnlyGuides,
+      );
+    }
+    if (!isAuthor && !(isGuide && isGuidesItem)) {
+      return { readOptions, writeOptions };
+    }
+    if (gameType === GameType.Guided) {
+      addOption(
+        isAuthor
+          ? t(
+              "notes.share-permissions.author-and-guides",
+              "You and the Guide(s)",
+            )
+          : t(
+              "notes.share-permissions.other-author-and-guides",
+              "The Author and the Guide(s)",
+            ),
+        ReadPermissions.GuidesAndAuthor,
+        EditPermissions.GuidesAndAuthor,
+      );
+    }
+    if (gameType !== GameType.Solo) {
+      addOption(
+        t("notes.share-permissions.all-players", "All Players"),
+        ReadPermissions.AllPlayers,
+        EditPermissions.AllPlayers,
+      );
     }
     return { readOptions, writeOptions };
-  }, [ownerId, t, uid, gameType]);
+  }, [isAuthor, isGuide, isGuidesItem, t, gameType]);
 
   const updateNoteFolderPermissions = useNotesStore(
     (store) => store.updateFolderPermissions,
