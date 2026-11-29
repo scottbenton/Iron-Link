@@ -119,8 +119,11 @@ function textTypeButton() {
   return screen.getByRole("button", { name: /^Text type: / });
 }
 
+// The shown type: the button also holds every type, hidden, to keep its width.
 function currentTextType() {
-  return textTypeButton().textContent;
+  const shown = textTypeButton().cloneNode(true) as HTMLElement;
+  shown.querySelectorAll("[aria-hidden]").forEach((hidden) => hidden.remove());
+  return shown.textContent;
 }
 
 describe("WorldNotesToolbar", () => {

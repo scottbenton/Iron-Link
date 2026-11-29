@@ -57,6 +57,7 @@ export function TextTypeMenu(props: TextTypeMenuProps) {
         aria-label={name}
         icon={<TextAaIcon />}
         showLabel={!compact}
+        labelOptions={TEXT_TYPES.map((type) => getTextTypeLabel(t, type))}
       />
       <MenuContent finalFocus={finalFocus}>
         <MenuRadioGroup
