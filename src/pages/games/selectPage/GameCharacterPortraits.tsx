@@ -6,11 +6,17 @@ import { uiSchemeNames } from "providers/ThemeProvider/uiSchemeNames";
 import { CharacterPortrait, PortraitSize } from "ui/game/CharacterPortrait";
 import { Box } from "ui/primitives";
 
+import { useCharacterRingColor } from "pages/games/hooks/useCharacterRingColor";
+
 import { useUID } from "stores/auth.store";
 import { GameCharacterDisplayDetails } from "stores/users.games.store";
 
+import { ColorScheme } from "repositories/shared.types";
+
 export interface GameCharacterPortraitsProps {
   gameCharacterDetails: Record<string, GameCharacterDisplayDetails>;
+  /** Rings a character with no colour of its own. */
+  gameColorScheme: ColorScheme | null;
 }
 
 // Four to a square: 42px tiles with a 4px gap and a thinner ring, so the
@@ -24,13 +30,14 @@ const tileStyle = {
 /**
  * A game's characters in one 88px square: one large portrait, two
  * overlapping, or up to four small ones (three and a count past four), each
- * ringed in its character's colour scheme. Pictures only: GameCard names the
+ * ringed in its character's colour scheme, else the game's or the viewer's. Pictures only: GameCard names the
  * characters in text.
  */
 export function GameCharacterPortraits(props: GameCharacterPortraitsProps) {
-  const { gameCharacterDetails } = props;
+  const { gameCharacterDetails, gameColorScheme } = props;
   const { t } = useTranslation();
   const uid = useUID();
+  const ringColor = useCharacterRingColor(gameColorScheme);
 
   // The reader's own characters first, then by name.
   const characters = Object.entries(gameCharacterDetails).sort(
@@ -53,9 +60,7 @@ export function GameCharacterPortraits(props: GameCharacterPortraitsProps) {
     <CharacterPortrait
       key={characterId}
       name={details.name}
-      colorScheme={
-        details.colorScheme ? uiSchemeNames[details.colorScheme] : undefined
-      }
+      colorScheme={uiSchemeNames[ringColor(details.colorScheme)]}
       style={style}
       portraitUrl={details.profileImageURL ?? undefined}
       crop={details.profileImageSettings ?? undefined}

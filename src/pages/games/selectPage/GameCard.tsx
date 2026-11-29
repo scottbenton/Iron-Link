@@ -59,7 +59,10 @@ export function GameCard(props: GameCardProps) {
         titleAs="h2"
         avatar={
           gameCharacters && (
-            <GameCharacterPortraits gameCharacterDetails={gameCharacters} />
+            <GameCharacterPortraits
+              gameCharacterDetails={gameCharacters}
+              gameColorScheme={game.colorScheme}
+            />
           )
         }
         title={

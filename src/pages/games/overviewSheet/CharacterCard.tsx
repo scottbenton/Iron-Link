@@ -1,11 +1,14 @@
 import { useTranslation } from "react-i18next";
 
+import { uiSchemeNames } from "providers/ThemeProvider/uiSchemeNames";
+
 import { LinkComponent } from "components/LinkComponent";
 
 import { Button } from "ui/components/Button";
 import { CharacterCard as CharacterCardView } from "ui/game/CharacterCard";
 import { MonitorArrowUpIcon } from "ui/icons";
 
+import { useCharacterRingColor } from "pages/games/hooks/useCharacterRingColor";
 import { pathConfig } from "pages/pathConfig";
 
 import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
@@ -14,6 +17,7 @@ import {
   useCharacterPortrait,
   useLoadCharacterPortrait,
 } from "stores/character.store";
+import { useGameStore } from "stores/game.store";
 import { useSecondScreenStore } from "stores/secondScreen.store";
 import { useUserName } from "stores/users.store";
 
@@ -22,7 +26,6 @@ import { GameType } from "repositories/game.repository";
 import { ICharacter } from "services/character.service";
 
 import { useGamePermissions } from "../gamePageLayout/hooks/usePermissions";
-import { useCharacterRingScheme } from "./useCharacterRingScheme";
 
 export interface CharacterCardProps {
   gameId: string;
@@ -39,7 +42,8 @@ export function CharacterCard(props: CharacterCardProps) {
 
   const playerName = useUserName(character.uid);
   const { gameType } = useGamePermissions();
-  const ringScheme = useCharacterRingScheme();
+  const gameScheme = useGameStore((store) => store.game?.colorScheme);
+  const ringColor = useCharacterRingColor(gameScheme);
 
   const portraitSettings = character.profileImage ?? undefined;
   useLoadCharacterPortrait(character.id, portraitSettings?.filename);
@@ -76,7 +80,7 @@ export function CharacterCard(props: CharacterCardProps) {
             }
           : undefined
       }
-      colorScheme={ringScheme(character.colorScheme)}
+      colorScheme={uiSchemeNames[ringColor(character.colorScheme)]}
       headingAs="h4"
       render={
         <LinkComponent href={pathConfig.gameCharacter(gameId, character.id)} />

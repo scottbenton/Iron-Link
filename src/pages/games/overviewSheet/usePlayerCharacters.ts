@@ -1,11 +1,14 @@
 import { useShallow } from "zustand/react/shallow";
 
+import { uiSchemeNames } from "providers/ThemeProvider/uiSchemeNames";
+
 import type { PortraitGroupMember } from "ui/game/PortraitGroup";
 
-import { useCharacterStore } from "stores/character.store";
-import { useGameCharactersStore } from "stores/gameCharacters.store";
+import { useCharacterRingColor } from "pages/games/hooks/useCharacterRingColor";
 
-import { useCharacterRingScheme } from "./useCharacterRingScheme";
+import { useCharacterStore } from "stores/character.store";
+import { useGameStore } from "stores/game.store";
+import { useGameCharactersStore } from "stores/gameCharacters.store";
 
 /**
  * One player's characters in the game, as the player card's portraits. The
@@ -26,7 +29,8 @@ export function usePlayerCharacters(uid: string): PortraitGroupMember[] {
       ),
     ),
   );
-  const ringScheme = useCharacterRingScheme();
+  const gameScheme = useGameStore((store) => store.game?.colorScheme);
+  const ringColor = useCharacterRingColor(gameScheme);
 
   return characters.map((character, index) => ({
     id: character.id,
@@ -38,6 +42,6 @@ export function usePlayerCharacters(uid: string): PortraitGroupMember[] {
           scale: character.profileImage.scale,
         }
       : undefined,
-    colorScheme: ringScheme(character.colorScheme),
+    colorScheme: uiSchemeNames[ringColor(character.colorScheme)],
   }));
 }
