@@ -2,6 +2,7 @@ import { Box, LinearProgress } from "@mui/material";
 import { Outlet } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
+import { ReleaseNotesDialog } from "components/ReleaseNotes";
 import { RollSnackbarSection } from "components/characters/rolls/RollSnackbarSection";
 import { DataswornDialog } from "components/datasworn/DataswornDialog";
 
@@ -62,6 +63,7 @@ export function BaseLayout() {
         </Box>
         <RollSnackbarSection isPage />
         <DataswornDialog />
+        {authStatus === AuthStatus.Authenticated && <ReleaseNotesDialog />}
       </Box>
     </DialogExtrasContext.Provider>
   );

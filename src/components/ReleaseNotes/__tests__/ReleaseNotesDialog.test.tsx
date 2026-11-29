@@ -1,0 +1,75 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useReleaseNotesStore } from "stores/releaseNotes.store";
+
+import { ReleaseNotesDialog } from "../ReleaseNotesDialog";
+
+const service = vi.hoisted(() => ({
+  lastSeen: "0.2.0" as string | null,
+  getLastSeenVersion: vi.fn(),
+  setLastSeenVersion: vi.fn(),
+}));
+vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
+vi.mock("lib/appVersion.lib", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("lib/appVersion.lib")>()),
+  getAppVersion: () => "0.3.0",
+}));
+vi.mock("services/user.service", () => ({
+  UserService: {
+    getLastSeenVersion: service.getLastSeenVersion,
+    setLastSeenVersion: service.setLastSeenVersion,
+  },
+}));
+vi.mock("stores/auth.store", () => ({ useUID: () => "reader" }));
+vi.mock("../releaseNotes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../releaseNotes")>()),
+  getReleaseNotes: () => [
+    { version: "0.3.0", title: "Worlds", paragraphs: ["Build worlds."] },
+  ],
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  service.getLastSeenVersion.mockImplementation(() =>
+    Promise.resolve(service.lastSeen),
+  );
+  service.setLastSeenVersion.mockResolvedValue(undefined);
+  useReleaseNotesStore.setState({
+    uid: undefined,
+    lastSeenVersion: null,
+    loading: false,
+  });
+});
+
+describe("ReleaseNotesDialog", () => {
+  it("shows newer notes once and records the running version on Done", async () => {
+    service.lastSeen = "0.2.0";
+    render(<ReleaseNotesDialog />);
+
+    expect(
+      await screen.findByRole("dialog", { name: "What's New" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Build worlds.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(service.setLastSeenVersion).toHaveBeenCalledWith("reader", "0.3.0");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("starts a new account on the running version without showing notes", async () => {
+    service.lastSeen = null;
+    render(<ReleaseNotesDialog />);
+
+    await waitFor(() =>
+      expect(service.setLastSeenVersion).toHaveBeenCalledWith(
+        "reader",
+        "0.3.0",
+      ),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
