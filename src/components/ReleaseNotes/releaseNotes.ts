@@ -14,8 +14,26 @@ export interface ReleaseNote {
 // package.json's version and adds an entry here for that version; people whose
 // last seen version is older see it once, the next time they open the app.
 export function getReleaseNotes(t: TFunction): ReleaseNote[] {
-  void t;
-  return [];
+  return [
+    {
+      version: "0.3.0",
+      title: t("release-notes.0-3-0.title", "Worlds are here"),
+      paragraphs: [
+        t(
+          "release-notes.0-3-0.worlds",
+          "Worlds are now on for everyone. Build your setting with categories and entries, roll on oracles, set your truths, and keep notes, images and maps in one place.",
+        ),
+        t(
+          "release-notes.0-3-0.games",
+          "Link a world to any of your games to see it alongside your notes. Guides can keep their prep and secrets private while sharing the rest with their players.",
+        ),
+      ],
+      link: {
+        href: "https://scottbenton.dev/blog/iron-link-beta-0-3",
+        label: t("release-notes.0-3-0.link", "Read more about Beta 0.3"),
+      },
+    },
+  ];
 }
 
 // The notes released after lastSeenVersion, up to and including the running
