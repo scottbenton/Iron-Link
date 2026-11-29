@@ -148,6 +148,27 @@ describe("MobileNotesToolbar", () => {
     expect(bar()).not.toBeVisible();
   });
 
+  it("puts itself away on Done after a menu it opened had focus", () => {
+    const { editor } = renderToolbar();
+    act(() => editor.view.dom.focus());
+    const bold = screen.getByText("Bold");
+    bold.setAttribute("aria-expanded", "true");
+    act(() => screen.getByRole("button", { name: "Menu item" }).focus());
+    nextFrame();
+
+    act(() => screen.getByRole("button", { name: "Done" }).click());
+    // The menu closes and hands focus back to the button that opened it.
+    bold.setAttribute("aria-expanded", "false");
+    act(() => bold.focus());
+    nextFrame();
+    expect(bar()).not.toBeVisible();
+    expect(bold).not.toHaveFocus();
+
+    // The editor itself brings it back.
+    act(() => editor.view.dom.focus());
+    expect(bar()).toBeVisible();
+  });
+
   it("marks itself while it shows, so the bottom nav steps aside", () => {
     const { editor } = renderToolbar();
     expect(bar()).not.toHaveAttribute("data-keyboard-toolbar-shown");

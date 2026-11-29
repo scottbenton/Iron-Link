@@ -14,13 +14,13 @@ export interface MobileNotesToolbarProps extends PropsWithChildren {
 // The phone toolbar for Notes, a note's or a world's or entry's, shown only
 // while focus is in the editor, the bar, or a menu the bar opened. Hidden
 // otherwise, so it never covers a page that is only being read, nor shows
-// over another section while the Notes stay mounted out of sight. Done
-// editing, at its end, puts the keyboard and the bar away.
+// over another section while the Notes stay mounted out of sight. Done, at
+// its end, puts the keyboard and the bar away.
 export function MobileNotesToolbar(props: MobileNotesToolbarProps) {
   const { editor, label, children } = props;
 
   const bar = useRef<HTMLDivElement>(null);
-  const editing = useKeyboardToolbarVisibility(editor, bar);
+  const { editing, endEditing } = useKeyboardToolbarVisibility(editor, bar);
 
   return (
     <MobileKeyboardToolbar
@@ -29,7 +29,7 @@ export function MobileNotesToolbar(props: MobileNotesToolbarProps) {
       hidden={!editing}
       // Pressing a button keeps the editor, and the keyboard, focused.
       onMouseDown={(event) => event.preventDefault()}
-      end={<DoneEditingButton editor={editor} />}
+      end={<DoneEditingButton onDone={endEditing} />}
     >
       {children}
     </MobileKeyboardToolbar>
