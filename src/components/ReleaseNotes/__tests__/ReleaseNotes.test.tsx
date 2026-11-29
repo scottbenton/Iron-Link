@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useReleaseNotesStore } from "stores/releaseNotes.store";
 
-import { ReleaseNotesDialog } from "../ReleaseNotesDialog";
+import { ReleaseNotes } from "..";
 
 const service = vi.hoisted(() => ({
   lastSeen: "0.2.0" as string | null,
@@ -34,6 +34,13 @@ vi.mock("../releaseNotes", async (importOriginal) => ({
   ],
 }));
 
+// The dialog loads lazily and pulls in the Datasworn rules through
+// MarkdownRenderer; loading it once here keeps the first test within the
+// default wait.
+beforeAll(async () => {
+  await import("../ReleaseNotesDialog");
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   service.getLastSeenVersion.mockImplementation(() =>
@@ -47,10 +54,10 @@ beforeEach(() => {
   });
 });
 
-describe("ReleaseNotesDialog", () => {
+describe("ReleaseNotes", () => {
   it("shows newer notes once and records the running version on Done", async () => {
     service.lastSeen = "0.2.0";
-    render(<ReleaseNotesDialog />);
+    render(<ReleaseNotes />);
 
     expect(
       await screen.findByRole("dialog", { name: "What's New" }),
@@ -70,7 +77,7 @@ describe("ReleaseNotesDialog", () => {
 
   it("starts a new account on the running version without showing notes", async () => {
     service.lastSeen = null;
-    render(<ReleaseNotesDialog />);
+    render(<ReleaseNotes />);
 
     await waitFor(() =>
       expect(service.setLastSeenVersion).toHaveBeenCalledWith(
