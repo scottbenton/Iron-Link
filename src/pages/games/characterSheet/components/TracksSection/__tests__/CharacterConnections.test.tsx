@@ -176,10 +176,9 @@ describe("character connections on the Tracks tab", () => {
       );
     });
     renderConnections();
-    expect(screen.getByRole("button", { name: "Connections" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Connections/ }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   it("starts open with a few, and hides bonded ones until asked", async () => {
@@ -190,10 +189,9 @@ describe("character connections on the Tracks tab", () => {
     const user = userEvent.setup();
     renderConnections();
 
-    expect(screen.getByRole("button", { name: "Connections" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Connections/ }),
+    ).toHaveAttribute("aria-expanded", "true");
 
     expect(screen.getByText("Captain")).toBeInTheDocument();
     expect(screen.queryByText("Pilot")).not.toBeInTheDocument();
@@ -210,7 +208,7 @@ describe("character connections on the Tracks tab", () => {
     const user = userEvent.setup();
     renderConnections();
 
-    await user.click(screen.getByRole("button", { name: "Add connection" }));
+    await user.click(screen.getByRole("button", { name: "Add Connection" }));
     const dialog = screen.getByRole("dialog");
 
     await user.click(within(dialog).getByRole("combobox", { name: "For" }));
@@ -248,7 +246,7 @@ describe("character connections on the Tracks tab", () => {
     const user = userEvent.setup();
     renderConnections();
 
-    await user.click(screen.getByRole("button", { name: "Add connection" }));
+    await user.click(screen.getByRole("button", { name: "Add Connection" }));
     const dialog = screen.getByRole("dialog");
     await user.type(
       within(dialog).getByRole("combobox", { name: "NPC" }),
@@ -295,16 +293,16 @@ describe("character connections on the Tracks tab", () => {
     renderConnections();
 
     await user.click(
-      screen.getByRole("button", { name: "Connection options: Captain" }),
+      screen.getByRole("button", { name: "Options for Captain" }),
     );
     await user.click(screen.getByRole("menuitemradio", { name: "Formidable" }));
     expect(update).toHaveBeenCalledWith("a", { rank: Difficulty.Formidable });
 
     await user.click(
-      screen.getByRole("button", { name: "Connection options: Captain" }),
+      screen.getByRole("button", { name: "Options for Captain" }),
     );
     await user.click(
-      screen.getByRole("menuitem", { name: "Remove connection" }),
+      await screen.findByRole("menuitem", { name: "Remove connection" }),
     );
     expect(remove).toHaveBeenCalledWith("a");
   });

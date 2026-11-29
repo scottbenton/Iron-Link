@@ -1,42 +1,11 @@
 import { forwardRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { css, cx } from "styled-system/css";
-
 import { useAnnounce } from "../../components/Announcer";
-import { fieldIconButtonStyles } from "../../components/Field";
 import { TextField, TextFieldProps } from "../../components/TextField";
-import { Tooltip } from "../../components/Tooltip";
 import { useControllableState } from "../../hooks/useControllableState";
-import { DieFace, useDieFace } from "../DieFace";
+import { OracleRollButton } from "./OracleRollButton";
 import { getOracleTextFieldStrings } from "./oracleTextFieldStrings";
-
-/**
- * The roll button inside the well: the field's small ghost button, with the
- * gradient ring that marks oracle buttons showing on hover, press and
- * keyboard focus (as on a stat card), so it reads as a roll and not a clear.
- */
-const oracleButtonStyles = css({
-  position: "relative",
-  "&::before": {
-    content: '""',
-    position: "absolute",
-    inset: 0,
-    padding: "1.5px",
-    borderRadius: "inherit",
-    background: "token(gradients.ring)",
-    // Only the 1.5px edge shows: the content box is cut out of the fill.
-    mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
-    maskComposite: "exclude",
-    opacity: 0,
-    transitionProperty: "opacity",
-    transitionDuration: "fast",
-    transitionTimingFunction: "linear",
-    pointerEvents: "none",
-  },
-  "&:is(:hover, :focus-visible, :active, [data-pressed]):not(:disabled)::before":
-    { opacity: 1 },
-});
 
 export interface OracleTextFieldProps extends TextFieldProps {
   /**
@@ -104,12 +73,7 @@ export const OracleTextField = forwardRef<
     onValueChange,
   );
 
-  // Each roll cycles the die onto a new face. Only the field that rolled
-  // changes, so a form full of these stays calm.
-  const [die, rollDie] = useDieFace();
-
   const handleRoll = () => {
-    rollDie();
     const result = onRoll();
     if (result === undefined) return;
     setValue(result);
@@ -134,16 +98,7 @@ export const OracleTextField = forwardRef<
         canRoll ? (
           <>
             {endAdornment}
-            <Tooltip title={rollLabel}>
-              <button
-                type="button"
-                className={cx(fieldIconButtonStyles, oracleButtonStyles)}
-                aria-label={rollLabel}
-                onClick={handleRoll}
-              >
-                <DieFace {...die} />
-              </button>
-            </Tooltip>
+            <OracleRollButton label={rollLabel} onRoll={handleRoll} />
           </>
         ) : (
           endAdornment

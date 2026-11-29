@@ -1,4 +1,3 @@
-import { capitalize } from "@mui/material";
 import { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -51,7 +50,10 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
     (store) => store.updateSpecialTrackValue,
   );
 
-  const trackLabel = capitalize(mechanics?.trackLabel ?? "");
+  // "bonds" reads "Bonds" inside a sentence, as the track is named.
+  const rawTrackLabel = mechanics?.trackLabel ?? "";
+  const trackLabel =
+    rawTrackLabel.charAt(0).toUpperCase() + rawTrackLabel.slice(1);
 
   // Moves the character's Bonds track by `delta` ticks and returns how to put
   // it back, or nothing if the track did not move.

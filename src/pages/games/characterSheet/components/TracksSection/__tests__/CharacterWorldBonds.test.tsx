@@ -122,19 +122,19 @@ describe("Ironlands bonds on the Tracks tab", () => {
     loaded = names.map(bond);
     const user = userEvent.setup();
     renderBonds();
-    const bar = screen.getByRole("button", { name: "Bonds" });
+    const bar = screen.getByRole("button", { name: /^Bonds/ });
     expect(bar).toHaveAttribute("aria-expanded", "false");
     await user.click(bar);
     expect(bar).toHaveAttribute("aria-expanded", "true");
     expect(
-      screen.getByRole("button", { name: "Clear bond with Ada" }),
+      screen.getByRole("button", { name: "Clear Bond with Ada" }),
     ).toBeInTheDocument();
   });
 
   it("starts open with a few", () => {
     loaded = [bond("Ada")];
     renderBonds();
-    expect(screen.getByRole("button", { name: "Bonds" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /^Bonds/ })).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -152,7 +152,7 @@ describe("Ironlands bonds on the Tracks tab", () => {
 
     expect(screen.getByRole("link", { name: "Ada" })).toHaveAttribute("href");
     await user.click(
-      screen.getByRole("button", { name: "Clear bond with Ada" }),
+      screen.getByRole("button", { name: "Clear Bond with Ada" }),
     );
     expect(remove).toHaveBeenCalledWith({
       entryId: "Ada",
@@ -169,7 +169,7 @@ describe("Ironlands bonds on the Tracks tab", () => {
     renderBonds();
     expect(screen.getByRole("link", { name: "Ada" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Clear bond with Ada" }),
+      screen.queryByRole("button", { name: "Clear Bond with Ada" }),
     ).not.toBeInTheDocument();
   });
 });
