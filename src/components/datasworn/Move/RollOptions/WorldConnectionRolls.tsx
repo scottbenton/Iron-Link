@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { getConnectionMembers } from "components/worlds/bonds/useConnectionMenuActions";
@@ -7,8 +7,6 @@ import { useWorldBondCharacters } from "components/worlds/bonds/useWorldBondChar
 import { useWorldBondMechanics } from "components/worlds/bonds/useWorldBondMechanics";
 
 import { Checkbox } from "ui/components/Checkbox";
-import { Select } from "ui/components/Select";
-import { Stack } from "ui/primitives";
 
 import { useGameWorldId } from "pages/games/characterSheet/components/NotesSection/hooks/useGameWorld";
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
@@ -25,19 +23,20 @@ import { getProgressRank } from "lib/progressTrack.lib";
 
 import { TrackTypes } from "repositories/tracks.repository";
 
-import { TrackRoll } from "./TrackRoll";
+import { TrackRollPicker } from "./TrackRollPicker";
 
 // The open character's world connections as targets for a connection
-// progress move (Forge a Bond). One dropdown keeps the dialog short however
-// many connections the character has; its track, roll and Bonded checkbox
-// show once one is picked.
+// progress move (Forge a Bond), picked like any other track, with the chosen
+// connection's Bonded checkbox beside its roll.
 export interface WorldConnectionRollsProps {
   moveId: string;
   moveName: string;
+  /** Shown instead when the character has no connection to roll. */
+  emptyMessage?: ReactNode;
 }
 
 export function WorldConnectionRolls(props: WorldConnectionRollsProps) {
-  const { moveId, moveName } = props;
+  const { moveId, moveName, emptyMessage } = props;
   const { t } = useTranslation();
   const characterId = useCharacterIdOptional();
   const worldId = useGameWorldId();
@@ -52,59 +51,46 @@ export function WorldConnectionRolls(props: WorldConnectionRollsProps) {
     .sort((a, b) =>
       entries[a.entryId].name.localeCompare(entries[b.entryId].name),
     );
-  const [selected, setSelected] = useState("");
   const rollTrackProgress = useRollCompleteProgressTrack();
   const characters = useWorldBondCharacters();
   const actions = useWorldBondActions(useWorldBondMechanics());
 
-  if (!worldId || connections.length === 0) return null;
-
-  // Nothing is chosen at first, so a roll is always for the connection the
-  // player picked.
-  const connection = connections.find((c) => c.entryId === selected);
-  const members = connection
-    ? getConnectionMembers(connection, characters)
-    : [];
+  if (!worldId || connections.length === 0) return emptyMessage ?? null;
 
   return (
-    <Stack gap="3">
-      <Select
-        size="sm"
-        label={t("datasworn.move.world-connection", "Connection")}
-        options={connections.map((bond) => ({
-          value: bond.entryId,
-          label: entries[bond.entryId].name,
-        }))}
-        value={connection?.entryId ?? null}
-        onValueChange={(value) => setSelected(value ?? "")}
-      />
-      {connection && (
-        <TrackRoll
-          moveName={moveName}
-          label={entries[connection.entryId].name}
-          ticks={connection.ticks}
-          rank={getProgressRank(connection.rank)}
-          onRoll={() =>
-            rollTrackProgress(
-              TrackTypes.BondProgress,
-              entries[connection.entryId].name,
-              connection.ticks,
-              moveId,
-            )
-          }
-        />
-      )}
-      {/* A strong hit makes the connection a bond, so it can be marked here
-        without leaving the move. */}
-      {connection && members.some((member) => member.canEdit) && (
-        <Checkbox
-          label={t("worlds.bonds.bonded", "Bonded")}
-          checked={connection.bonded}
-          onCheckedChange={(checked) =>
-            actions.setBonded(connection, members, checked)
-          }
-        />
-      )}
-    </Stack>
+    <TrackRollPicker
+      moveName={moveName}
+      label={t("datasworn.move.world-connection", "Connection")}
+      choices={connections.map((connection) => ({
+        id: connection.entryId,
+        label: entries[connection.entryId].name,
+        ticks: connection.ticks,
+        rank: getProgressRank(connection.rank),
+        connection,
+      }))}
+      onRoll={(choice) =>
+        rollTrackProgress(
+          TrackTypes.BondProgress,
+          choice.label,
+          choice.ticks,
+          moveId,
+        )
+      }
+      renderEndAction={({ connection }) => {
+        // A strong hit makes the connection a bond, so it can be marked here
+        // without leaving the move.
+        const members = getConnectionMembers(connection, characters);
+        if (!members.some((member) => member.canEdit)) return null;
+        return (
+          <Checkbox
+            label={t("worlds.bonds.bonded", "Bonded")}
+            checked={connection.bonded}
+            onCheckedChange={(checked) =>
+              actions.setBonded(connection, members, checked)
+            }
+          />
+        );
+      }}
+    />
   );
 }

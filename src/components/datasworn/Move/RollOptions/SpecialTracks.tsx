@@ -1,11 +1,12 @@
+import { useTranslation } from "react-i18next";
+
 import { capitalize } from "ui/game/shared";
-import { Stack } from "ui/primitives";
 
 import { useRollCompleteSpecialTrack } from "pages/games/hooks/useRollCompleteSpecialTrack";
 
 import { useSpecialTrackRules } from "stores/dataswornTree.store";
 
-import { TrackRoll } from "./TrackRoll";
+import { TrackRollPicker } from "./TrackRollPicker";
 import { CharacterRollOptionState } from "./common.types";
 
 export interface SpecialTracksProps {
@@ -15,30 +16,27 @@ export interface SpecialTracksProps {
   characterData: CharacterRollOptionState;
 }
 
-// The legacy tracks a move rolls for one character, each with its roll.
+// The legacy tracks a move rolls for one character, picked from a select
+// when the move offers more than one (Continue a Legacy offers three).
 export function SpecialTracks(props: SpecialTracksProps) {
   const { moveId, moveName, tracks, characterData } = props;
+  const { t } = useTranslation();
   const specialTracks = useSpecialTrackRules();
   const rollTrackProgress = useRollCompleteSpecialTrack();
 
-  if (tracks.length === 0) return null;
-
   return (
-    <Stack gap="4">
-      {tracks.map((trackId) => {
-        const label = capitalize(specialTracks[trackId].label);
-        const ticks = characterData.specialTracks?.[trackId]?.value ?? 0;
-        return (
-          <TrackRoll
-            key={trackId}
-            moveName={moveName}
-            label={label}
-            ticks={ticks}
-            legacy
-            onRoll={() => rollTrackProgress(trackId, label, ticks, moveId)}
-          />
-        );
-      })}
-    </Stack>
+    <TrackRollPicker
+      moveName={moveName}
+      label={t("datasworn.move.legacy-track", "Legacy track")}
+      hideSelectForOne
+      choices={tracks.map((trackId) => ({
+        id: trackId,
+        label: capitalize(specialTracks[trackId].label),
+        ticks: characterData.specialTracks?.[trackId]?.value ?? 0,
+      }))}
+      onRoll={(choice) =>
+        rollTrackProgress(choice.id, choice.label, choice.ticks, moveId)
+      }
+    />
   );
 }

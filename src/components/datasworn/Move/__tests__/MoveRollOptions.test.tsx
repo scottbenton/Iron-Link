@@ -1,7 +1,8 @@
 /**
  * The rolls a move offers in a game: a button per stat, meter or asset
  * control for each character the reader may roll for, Adds beside them, and
- * a roll per active progress or special track for moves that roll progress.
+ * a picker of the active progress or special tracks for moves that roll
+ * progress.
  */
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -242,7 +243,7 @@ describe("MoveRollOptions", () => {
     );
   });
 
-  it("rolls each active track of the move's type, newest first", async () => {
+  it("picks among the active tracks of the move's type, newest first", async () => {
     const user = userEvent.setup();
     useTracksStore.setState({
       tracks: {
@@ -257,18 +258,25 @@ describe("MoveRollOptions", () => {
     });
     renderMove("move:starforged/quest/fulfill_your_vow");
 
-    const rolls = screen.getAllByRole("button", {
-      name: /roll fulfill your vow/i,
-    });
-    expect(rolls).toHaveLength(2);
-    await user.click(rolls[0]);
-    expect(rollProgress).toHaveBeenLastCalledWith(
-      TrackTypes.Vow,
-      "Find the ship",
-      8,
-      "move:starforged/quest/fulfill_your_vow",
+    // With more than one, nothing is chosen until the player picks.
+    expect(
+      screen.queryByRole("button", { name: /roll fulfill your vow/i }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Iron Vow" }));
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(["Find the ship", "Avenge my kin"]);
+    await user.click(screen.getByRole("option", { name: "Avenge my kin" }));
+
+    expect(
+      screen.getByRole("progressbar", { name: "Avenge my kin" }),
+    ).toHaveAttribute("aria-valuenow", "4");
+    expect(screen.getByText("Dangerous")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Roll Fulfill Your Vow: Avenge my kin",
+      }),
     );
-    await user.click(rolls[1]);
     expect(rollProgress).toHaveBeenLastCalledWith(
       TrackTypes.Vow,
       "Avenge my kin",
@@ -277,15 +285,44 @@ describe("MoveRollOptions", () => {
     );
   });
 
-  it("rolls a legacy move against each special track", async () => {
+  it("chooses a lone track already, and says when there is none", async () => {
+    const user = userEvent.setup();
+    useTracksStore.setState({
+      tracks: { only: track("only", "Find the ship", 2) },
+    });
+    const { unmount } = renderMove("move:starforged/quest/fulfill_your_vow");
+
+    expect(
+      screen.getByRole("combobox", { name: "Iron Vow" }),
+    ).toHaveTextContent("Find the ship");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Roll Fulfill Your Vow: Find the ship",
+      }),
+    );
+    expect(rollProgress).toHaveBeenCalledWith(
+      TrackTypes.Vow,
+      "Find the ship",
+      8,
+      "move:starforged/quest/fulfill_your_vow",
+    );
+    unmount();
+
+    useTracksStore.setState({ tracks: {} });
+    renderMove("move:starforged/quest/fulfill_your_vow");
+    expect(screen.getByText("No active Iron Vow to roll.")).toBeInTheDocument();
+  });
+
+  it("picks the legacy track a legacy move rolls", async () => {
     const user = userEvent.setup();
     renderMove("move:starforged/legacy/continue_a_legacy");
 
-    const rolls = screen.getAllByRole("button", {
-      name: /roll continue a legacy/i,
-    });
-    expect(rolls).toHaveLength(3);
-    await user.click(rolls[0]);
+    await user.click(screen.getByRole("combobox", { name: "Legacy track" }));
+    expect(screen.getAllByRole("option")).toHaveLength(3);
+    await user.click(screen.getByRole("option", { name: "Quests" }));
+    await user.click(
+      screen.getByRole("button", { name: "Roll Continue a Legacy: Quests" }),
+    );
     expect(rollSpecial).toHaveBeenCalledWith(
       "quests_legacy",
       "Quests",

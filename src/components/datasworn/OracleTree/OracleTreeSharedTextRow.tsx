@@ -35,7 +35,11 @@ export function OracleTreeSharedTextRow(props: OracleTreeSharedTextRowProps) {
       name={name}
       onRoll={selectedId ? () => rollOracle(selectedId) : undefined}
       disabled={!selectedId}
-      css={{ "--row-action-width": "calc(9rem + token(sizes.control.sm))" }}
+      // The select, its gap and the table button, which is larger on touch.
+      css={{
+        "--row-action-width":
+          "calc(9rem + token(spacing.1) + var(--row-action-default))",
+      }}
       secondaryAction={
         <Flex align="center" gap="1">
           {keys.length > 0 && (

@@ -1,6 +1,7 @@
 import { Datasworn } from "@datasworn-community/core";
 import { useMemo } from "react";
 
+import { Surface } from "ui/components/Surface";
 import { Stack } from "ui/primitives";
 
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
@@ -97,32 +98,42 @@ export function MoveRollOptions(props: MoveRollOptions) {
     [move, gameAssets, characterData, characterAssets, dataswornTree],
   );
 
+  const hasOptions =
+    !!rollOptions.visibleProgressTrack ||
+    Object.keys(rollOptions.sharedEnhancements).length > 0 ||
+    Object.keys(rollOptions.character).length > 0;
+  if (!hasOptions) return null;
+
+  // Every way to roll the move sits in one well above its text: the tracks
+  // it rolls, what assets add, and each character's stats.
   return (
-    <Stack gap="4">
-      {rollOptions.visibleProgressTrack && (
-        <ProgressRolls
-          moveId={move._id}
-          moveName={move.name}
-          trackType={rollOptions.visibleProgressTrack}
-        />
-      )}
-      <AssetEnhancements enhancements={rollOptions.sharedEnhancements} />
-      {Object.entries(rollOptions.character).map(
-        ([rollOptionCharacterId, characterRollOptions]) => (
-          <CharacterRollOptions
-            key={rollOptionCharacterId}
-            move={move}
-            // Off a sheet, each character's rolls show under its name.
-            showName={!optionalCharacterId}
-            characterId={rollOptionCharacterId}
-            characterData={characterData[rollOptionCharacterId]}
-            characterAssets={characterAssets[rollOptionCharacterId] ?? {}}
-            rollOptions={characterRollOptions}
-            gameAssets={gameAssets}
-            gameConditionMeters={gameConditionMeters}
+    <Surface tone="inset" radius="lg" padding="md">
+      <Stack gap="4">
+        {rollOptions.visibleProgressTrack && (
+          <ProgressRolls
+            moveId={move._id}
+            moveName={move.name}
+            trackType={rollOptions.visibleProgressTrack}
           />
-        ),
-      )}
-    </Stack>
+        )}
+        <AssetEnhancements enhancements={rollOptions.sharedEnhancements} />
+        {Object.entries(rollOptions.character).map(
+          ([rollOptionCharacterId, characterRollOptions]) => (
+            <CharacterRollOptions
+              key={rollOptionCharacterId}
+              move={move}
+              // Off a sheet, each character's rolls show under its name.
+              showName={!optionalCharacterId}
+              characterId={rollOptionCharacterId}
+              characterData={characterData[rollOptionCharacterId]}
+              characterAssets={characterAssets[rollOptionCharacterId] ?? {}}
+              rollOptions={characterRollOptions}
+              gameAssets={gameAssets}
+              gameConditionMeters={gameConditionMeters}
+            />
+          ),
+        )}
+      </Stack>
+    </Surface>
   );
 }
