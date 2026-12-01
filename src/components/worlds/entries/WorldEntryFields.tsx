@@ -1,12 +1,13 @@
-import DescriptionIcon from "@mui/icons-material/Description";
-import LockIcon from "@mui/icons-material/Lock";
-import { Box, Stack } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import {
-  type ResolvedWorldFieldDefinition,
-  getWorldFieldKind,
-} from "lib/worldFieldRules";
+import { useHeadingComponent } from "components/HeadingLevel";
+
+import { CollapsibleCard } from "ui/components/Collapsible";
+import { SecretCard } from "ui/game/SecretCard";
+import { LockIcon, NoteIcon } from "ui/icons";
+import { Box, Grid, Stack } from "ui/primitives";
+
+import { type ResolvedWorldFieldDefinition } from "lib/worldFieldRules";
 
 import { IWorldCategory } from "services/worldCategories.service";
 import { IWorldEntry } from "services/worldEntries.service";
@@ -14,8 +15,8 @@ import { IWorldEntry } from "services/worldEntries.service";
 import type { WorldNavigation } from "../worldNavigation";
 import { WorldEntryField } from "./WorldEntryField";
 import { WorldEntryParentHints } from "./WorldEntryParentHints";
-import { WorldEntryWell } from "./WorldEntryWell";
 import { useResolvedWorldEntryFields } from "./useResolvedWorldEntryFields";
+import { isWorldEntryFieldFullRow } from "./worldEntryFieldLayout";
 import { hasWorldEntryFieldValue } from "./worldEntryFieldValue";
 
 export interface WorldEntryFieldsProps {
@@ -24,7 +25,7 @@ export interface WorldEntryFieldsProps {
   // False for viewers and anyone the entry's edit permissions exclude; every
   // field then renders read-only.
   canEdit: boolean;
-  // Whether Guide-only fields get a well of their own; see useWorldIsGuided.
+  // Whether Guide-only fields get a card of their own; see useWorldIsGuided.
   guided: boolean;
   navigation: WorldNavigation;
 }
@@ -35,8 +36,8 @@ export interface WorldEntryFieldsProps {
 // field takes one column, whatever its kind or number of values, except a Text
 // field set to Full width, which takes a whole row.
 // A field a rule hides keeps its value. Read-only, empty fields are left out.
-// Fields sit in a Details well. Guide-only fields are hidden from everyone
-// else, and in a guided world they get a dashed Guide only well of their own.
+// Fields sit in a Details panel. Guide-only fields are hidden from everyone
+// else, and in a guided world they get a dashed Guide only card of their own.
 // Editors also see a note above them for any field that cannot roll until the
 // entry sits under the right parent.
 export function WorldEntryFields({
@@ -63,13 +64,14 @@ export function WorldEntryFields({
     : fields;
   const guideFields = marked ? fields.filter((field) => field.gmOnly) : [];
 
+  const heading = useHeadingComponent(2);
+
   const renderField = (field: ResolvedWorldFieldDefinition) => (
     <Box
       // Keyed by entry too, so typing never carries over to another entry.
       key={`${entry.id}-${field.id}`}
-      sx={
-        isWorldEntryFieldFullRow(field) ? { gridColumn: "1 / -1" } : undefined
-      }
+      minWidth={0}
+      gridColumn={isWorldEntryFieldFullRow(field) ? "1 / -1" : undefined}
     >
       <WorldEntryField
         entry={entry}
@@ -80,67 +82,50 @@ export function WorldEntryFields({
       />
     </Box>
   );
-  const renderGrid = (wellFields: ResolvedWorldFieldDefinition[]) => (
-    <Box sx={{ containerType: "inline-size" }}>
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr)",
-          columnGap: 3,
-          rowGap: 1.5,
-          "@container (min-width: 360px)": {
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          },
-          "@container (min-width: 640px)": {
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-          },
-        }}
-      >
-        {wellFields.map(renderField)}
-      </Box>
-    </Box>
+  // As many columns as fit at 200px, but never more than three.
+  const renderGrid = (groupFields: ResolvedWorldFieldDefinition[]) => (
+    <Grid
+      gridTemplateColumns="repeat(auto-fill, minmax(max(min(100%, 200px), calc((100% - 3rem) / 3)), 1fr))"
+      columnGap="6"
+      rowGap="3"
+    >
+      {groupFields.map(renderField)}
+    </Grid>
   );
 
   if (sharedFields.length === 0 && guideFields.length === 0) return null;
   return (
     <Stack
-      component="section"
-      spacing={2}
+      as="section"
+      gap="4"
       aria-label={t("worlds.entries.fields", "{{name}} fields", {
         name: entry.name,
       })}
     >
       {canEdit && <WorldEntryParentHints hints={parentRequirements} />}
       {sharedFields.length > 0 && (
-        <WorldEntryWell
-          variant="details"
-          title={t("worlds.entries.details", "Details")}
-          icon={<DescriptionIcon />}
+        <CollapsibleCard
+          label={t("worlds.entries.details", "Details")}
+          icon={<NoteIcon weight="bold" />}
+          headingAs={heading}
         >
           {renderGrid(sharedFields)}
-        </WorldEntryWell>
+        </CollapsibleCard>
       )}
       {guideFields.length > 0 && (
-        <WorldEntryWell
-          variant="guide"
-          title={t("worlds.entries.guide-only", "Guide only")}
-          description={t(
+        <SecretCard
+          collapsible
+          label={t("worlds.entries.guide-only", "Guide only")}
+          note={t(
             "worlds.entries.guide-only-description",
             "Players never see these",
           )}
-          icon={<LockIcon />}
+          icon={<LockIcon weight="bold" aria-hidden />}
+          headingAs={heading}
         >
           {renderGrid(guideFields)}
-        </WorldEntryWell>
+        </SecretCard>
       )}
     </Stack>
   );
-}
-
-// Whether a field takes a whole row of the grid rather than one column. Only
-// a Text field set to Full width does.
-export function isWorldEntryFieldFullRow(
-  field: Pick<ResolvedWorldFieldDefinition, "type" | "configuration">,
-): boolean {
-  return getWorldFieldKind(field) === "text" && !!field.configuration.fullWidth;
 }

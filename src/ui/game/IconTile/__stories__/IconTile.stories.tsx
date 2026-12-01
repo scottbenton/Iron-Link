@@ -77,3 +77,27 @@ export const PickerPieces: Story = {
     </Stack>
   ),
 };
+
+/**
+ * `size="md"` for a tile button in a tighter header, such as a world entry
+ * that has no portrait, beside the default `lg`.
+ */
+export const TileButtonSizes: Story = {
+  render: () => (
+    <HStack gap="3">
+      {(["md", "lg"] as const).map((size) => (
+        <IconTileButton
+          key={size}
+          size={size}
+          label={`Choose icon (${size})`}
+          aria-haspopup="dialog"
+          onClick={() => undefined}
+        >
+          <IconTile color="blue" size={size}>
+            <CompassIcon size={iconTileGlyphSizes[size]} />
+          </IconTile>
+        </IconTileButton>
+      ))}
+    </HStack>
+  ),
+};

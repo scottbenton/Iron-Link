@@ -43,10 +43,8 @@ import {
   optionList,
   translate,
 } from "../../categories/__tests__/fixtures";
-import {
-  WorldEntryFields,
-  isWorldEntryFieldFullRow,
-} from "../WorldEntryFields";
+import { WorldEntryFields } from "../WorldEntryFields";
+import { isWorldEntryFieldFullRow } from "../worldEntryFieldLayout";
 import { worldEntry } from "./fixtures";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
@@ -348,8 +346,7 @@ describe("WorldEntryFields", () => {
       storeValue("entry-1", "tags", ["Coastal", "Haunted"]);
       renderFields();
 
-      const coastal = screen.getByRole("button", { name: "Coastal" });
-      await user.click(within(coastal).getByTestId("CancelIcon"));
+      await user.click(screen.getByRole("button", { name: "Remove Coastal" }));
       await passSaveDelay();
       expect(setValue).toHaveBeenCalledWith(
         "entry-1",
@@ -359,8 +356,7 @@ describe("WorldEntryFields", () => {
       );
 
       storeValue("entry-1", "tags", ["Haunted"]);
-      const haunted = screen.getByRole("button", { name: "Haunted" });
-      await user.click(within(haunted).getByTestId("CancelIcon"));
+      await user.click(screen.getByRole("button", { name: "Remove Haunted" }));
       await passSaveDelay();
       expect(deleteValue).toHaveBeenCalledWith("entry-1", "tags");
     });
@@ -391,11 +387,7 @@ describe("WorldEntryFields", () => {
           entryId: "kell",
         }),
       );
-      await user.click(
-        within(screen.getByRole("link", { name: "Kell" })).getByTestId(
-          "CancelIcon",
-        ),
-      );
+      await user.click(screen.getByRole("button", { name: "Remove Kell" }));
       expect(setValue).toHaveBeenCalledWith(
         "entry-1",
         category.worldId,

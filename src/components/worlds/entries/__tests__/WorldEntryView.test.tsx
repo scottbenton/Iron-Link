@@ -236,11 +236,14 @@ describe("WorldEntryActions", () => {
     await user.click(
       screen.getByRole("button", { name: "Visible to: Guides only" }),
     );
-    const options = screen
-      .getAllByRole("menuitem")
-      .map((item) => item.textContent);
+    const options = (await screen.findAllByRole("menuitemradio")).map(
+      (item) => item.textContent,
+    );
     expect(options).toEqual(["Guides only", "Everyone"]);
-    await user.click(screen.getByRole("menuitem", { name: "Everyone" }));
+    expect(
+      screen.getByRole("menuitemradio", { name: "Guides only" }),
+    ).toBeChecked();
+    await user.click(screen.getByRole("menuitemradio", { name: "Everyone" }));
     expect(update).toHaveBeenCalledWith("entry-1", {
       readPermissions: ReadPermissions.AllPlayers,
       editPermissions: EditPermissions.AllPlayers,
@@ -258,10 +261,10 @@ describe("WorldEntryActions", () => {
       screen.getByRole("button", { name: "Hollowmere actions" }),
     );
     expect(
-      screen.getByRole("menuitem", { name: "Guides only" }),
+      await screen.findByRole("menuitemradio", { name: "Guides only" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Everyone" }),
+      screen.getByRole("menuitemradio", { name: "Everyone" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "Delete" }),
@@ -431,6 +434,24 @@ describe("entry images", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
+  it("leaves the portrait alone when the crop is cancelled", async () => {
+    const user = userEvent.setup();
+    loadEntries([worldEntry({ imageFilename: "old.png" })]);
+    vi.spyOn(WorldEntriesService, "getWorldEntryImageUrl").mockReturnValue(
+      "https://x/old.png",
+    );
+    const update = vi.spyOn(WorldEntriesService, "updateWorldEntry");
+    renderStrip();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("menuitem", { name: "Crop image" }));
+    const dialog = await screen.findByRole("dialog", { name: "Crop image" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("offers Add image in More when there is no portrait", async () => {
     const user = userEvent.setup();
     loadEntries([worldEntry()]);
@@ -573,10 +594,16 @@ describe("entry header icon", () => {
     });
     renderView();
     await user.click(await screen.findByRole("button", { name: "View image" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", { name: "Hollowmere" });
     expect(within(dialog).getByRole("img")).toHaveAttribute(
       "src",
       expect.stringContaining("map.png"),
+    );
+    // Focus starts on Close and shows its tooltip, which the first Escape
+    // dismisses; the next closes the dialog.
+    await user.keyboard("{Escape}{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
 
@@ -607,10 +634,12 @@ describe("entry Places", () => {
   it("offers Details and Places tabs in a category with nesting", () => {
     loadEntries(places());
     renderView("region");
-    const tabs = screen.getByRole("tablist", { name: "The Hinterlands views" });
-    const details = within(tabs).getByRole("tab", { name: "Details" });
-    expect(details).toHaveAttribute("aria-selected", "true");
-    const placesTab = within(tabs).getByRole("tab", { name: "Places 2" });
+    const tabs = screen.getByRole("navigation", {
+      name: "The Hinterlands views",
+    });
+    const details = within(tabs).getByRole("link", { name: "Details" });
+    expect(details).toHaveAttribute("aria-current", "page");
+    const placesTab = within(tabs).getByRole("link", { name: "Places 2" });
     expect(placesTab).toHaveAttribute(
       "href",
       `/worlds/${category.worldId}/categories/${category.id}/entries/region/places`,
@@ -637,9 +666,9 @@ describe("entry Places", () => {
     useWorldEntryLayoutStore.getState().setLayout(category.id, "grid");
     loadEntries(places());
     renderView("region", category, "places");
-    expect(screen.getByRole("tab", { name: "Places 2" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(screen.getByRole("link", { name: "Places 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
     const list = screen.getByRole("region", {
       name: "Places in The Hinterlands",
@@ -674,7 +703,9 @@ describe("entry Places", () => {
   it("has no Places without nesting", () => {
     loadEntries(places());
     renderView("region", { ...category, supportsHierarchy: false }, "places");
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "The Hinterlands views" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Places in The Hinterlands" }),
     ).not.toBeInTheDocument();

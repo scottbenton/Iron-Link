@@ -1,11 +1,9 @@
-import { Button, Checkbox, FormControlLabel, Stack } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyState } from "components/Layout/EmptyState";
-import type { NavigationLinkProps } from "components/LinkComponent";
+import { LinkComponent } from "components/LinkComponent";
 import { NewConnectionDialog } from "components/worlds/bonds/NewConnectionDialog";
-import { WorldConnectionRow } from "components/worlds/bonds/WorldConnectionRow";
+import { toConnectionItem } from "components/worlds/bonds/toConnectionItem";
 import {
   getConnectionMembers,
   useConnectionMenuActions,
@@ -15,6 +13,8 @@ import { useWorldBondCharacters } from "components/worlds/bonds/useWorldBondChar
 import { useWorldBondMechanics } from "components/worlds/bonds/useWorldBondMechanics";
 import { useWorldEntryNotesLinkProps } from "components/worlds/bonds/useWorldEntryNotesLinkProps";
 
+import { ConnectionsSection } from "ui/game/TracksPanel";
+
 import { useGameIdOptional } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useRollCompleteProgressTrack } from "pages/games/hooks/useRollCompleteProgressTrack";
 
@@ -22,22 +22,17 @@ import { useGameCharacter } from "stores/gameCharacters.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import {
   useCharacterConnections,
-  useEntryConnections,
   useListenToGameConnections,
   useWorldEntryBondsStore,
 } from "stores/worldEntryBonds.store";
 
 import { WorldBondMechanics } from "lib/worldBonds.lib";
 
-import { TrackTypes } from "repositories/tracks.repository";
-
-import { IWorldEntry } from "services/worldEntries.service";
-import { IWorldEntryConnection } from "services/worldEntryBonds.service";
+import { Difficulty, TrackTypes } from "repositories/tracks.repository";
 
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
 import { useGameWorldId } from "../NotesSection/hooks/useGameWorld";
-import { CollapsibleTrackSection } from "./CollapsibleTrackSection";
 
 // The open character's connections (its own and the party's) with NPCs of
 // the game's world, under its other tracks. Bonded ones are hidden unless
@@ -52,7 +47,7 @@ export function CharacterConnections() {
     return null;
   }
   return (
-    <ConnectionsSection
+    <CharacterConnectionsSection
       characterId={characterId}
       worldId={worldId}
       gameId={gameId}
@@ -61,7 +56,10 @@ export function CharacterConnections() {
   );
 }
 
-function ConnectionsSection({
+// Each connection is marked and forged here as on the NPC, and named by the
+// NPC. Its menu shares it or keeps it for one character, removes it and
+// changes the rank.
+function CharacterConnectionsSection({
   characterId,
   worldId,
   gameId,
@@ -74,15 +72,17 @@ function ConnectionsSection({
 }) {
   const { t } = useTranslation();
   const characterName = useGameCharacter((character) => character?.name) ?? "";
-  const canEdit = useCanEditCharacter();
+  const canAdd = useCanEditCharacter();
   const characters = useWorldBondCharacters();
   const actions = useWorldBondActions(mechanics);
+  const getMenuActions = useConnectionMenuActions(actions);
+  const rollProgress = useRollCompleteProgressTrack();
   const getEntryLinkProps = useWorldEntryNotesLinkProps(worldId);
-  const [showBonded, setShowBonded] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useListenToGameConnections(gameId);
   const entries = useWorldEntriesStore((store) => store.entryState.entries);
+  const gameConnections = useWorldEntryBondsStore((store) => store.connections);
   const connections = useCharacterConnections(gameId, characterId)
     .filter(
       (connection) =>
@@ -91,76 +91,80 @@ function ConnectionsSection({
     .sort((a, b) =>
       entries[a.entryId].name.localeCompare(entries[b.entryId].name),
     );
-  const shown = connections.filter(
-    (connection) => showBonded || !connection.bonded,
-  );
   const loaded = useWorldEntryBondsStore(
     (store) => store.loading[`game:${gameId}`] === false,
   );
+  // The section decides whether it starts open from its count, so it waits
+  // for the connections.
+  if (!loaded) return null;
+
+  const rows = connections.map((connection) => {
+    const entry = entries[connection.entryId];
+    const members = getConnectionMembers(connection, characters);
+    // Sharing waits until no one else in the game has their own connection
+    // with the entry.
+    const othersConnected =
+      Object.values(gameConnections).filter(
+        (other) =>
+          other.gameId === connection.gameId && other.entryId === entry.id,
+      ).length > 1;
+    const menuActions = getMenuActions(
+      entry.name,
+      connection,
+      characters,
+      othersConnected,
+    );
+    const linkProps = getEntryLinkProps(entry);
+    const item = toConnectionItem(connection, {
+      label: entry.name,
+      description:
+        connection.characterId === null
+          ? t("character.bonds.party", "Shared with the party")
+          : undefined,
+      linkRender: linkProps && <LinkComponent {...linkProps} />,
+      editable: members.some((member) => member.canEdit),
+      menuActions,
+    });
+    return { connection, entry, members, menuActions, item };
+  });
+  const rowFor = (id: string) => rows.find((row) => row.connection.id === id);
 
   return (
     <>
-      <CollapsibleTrackSection
-        title={t("character.connections.title", "Connections")}
-        loaded={loaded}
-        shownCount={shown.length}
-        controls={
-          <>
-            <FormControlLabel
-              label={t("character.connections.show-bonded", "Show Bonded")}
-              control={
-                <Checkbox
-                  checked={showBonded}
-                  onChange={(_, checked) => setShowBonded(checked)}
-                />
-              }
-            />
-            {canEdit && (
-              <Button
-                color="inherit"
-                variant="outlined"
-                // "Add" fits beside Show Bonded in the narrow sidebar; the
-                // section heading says what it adds.
-                aria-label={t(
-                  "character.connections.add-label",
-                  "Add connection",
-                )}
-                onClick={() => setCreating(true)}
-              >
-                {t("character.connections.add", "Add")}
-              </Button>
-            )}
-          </>
+      <ConnectionsSection
+        connections={rows.map((row) => row.item)}
+        moves={mechanics.connectionMoves}
+        onAdd={canAdd ? () => setCreating(true) : undefined}
+        onTicksChange={(id, ticks) => actions.updateConnection(id, { ticks })}
+        onBondedChange={(id, bonded) => {
+          const row = rowFor(id);
+          if (row) actions.setBonded(row.connection, row.members, bonded);
+        }}
+        onRankChange={(id, rank) => {
+          if (rowFor(id)?.connection.rank !== rank) {
+            actions.updateConnection(id, { rank: rank as Difficulty });
+          }
+        }}
+        onAction={(id, key) =>
+          rowFor(id)
+            ?.menuActions.find((action) => action.key === key)
+            ?.onClick()
         }
-      >
-        {shown.length === 0 ? (
-          <EmptyState
-            sx={{ my: 3 }}
-            message={
-              connections.length === 0
-                ? t("character.connections.empty", "No connections yet")
-                : t(
-                    "character.connections.all-bonded",
-                    "Every connection is bonded",
-                  )
-            }
-          />
-        ) : (
-          <Stack spacing={4} sx={{ mt: 2 }}>
-            {shown.map((connection) => (
-              <CharacterConnection
-                key={connection.id}
-                entry={entries[connection.entryId]}
-                connection={connection}
-                characterId={characterId}
-                characterName={characterName}
-                mechanics={mechanics}
-                labelLinkProps={getEntryLinkProps(entries[connection.entryId])}
-              />
-            ))}
-          </Stack>
-        )}
-      </CollapsibleTrackSection>
+        onRoll={(id, moveId) => {
+          const row = rowFor(id);
+          if (!row) return;
+          rollProgress(
+            TrackTypes.BondProgress,
+            t("worlds.bonds.roll-label", "{{character}} and {{entry}}", {
+              character: characterName,
+              entry: row.entry.name,
+            }),
+            row.connection.ticks,
+            moveId,
+            characterId,
+          );
+        }}
+      />
       {creating && (
         <NewConnectionDialog
           onClose={() => setCreating(false)}
@@ -173,73 +177,5 @@ function ConnectionsSection({
         />
       )}
     </>
-  );
-}
-
-// One of the character's connections, its own or the party's: its track,
-// marked and forged here as on the NPC, named by the NPC. Its menu shares it
-// or keeps it for one character, removes it and changes the rank.
-function CharacterConnection({
-  entry,
-  connection,
-  characterId,
-  characterName,
-  mechanics,
-  labelLinkProps,
-}: {
-  entry: IWorldEntry;
-  connection: IWorldEntryConnection;
-  characterId: string;
-  characterName: string;
-  mechanics: WorldBondMechanics;
-  labelLinkProps: NavigationLinkProps | undefined;
-}) {
-  const { t } = useTranslation();
-  const characters = useWorldBondCharacters();
-  const entryConnections = useEntryConnections(connection.gameId, entry.id);
-  const actions = useWorldBondActions(mechanics);
-  const getMenuActions = useConnectionMenuActions(actions);
-  const rollProgress = useRollCompleteProgressTrack();
-  const members = getConnectionMembers(connection, characters);
-  const isParty = connection.characterId === null;
-
-  return (
-    <WorldConnectionRow
-      connection={connection}
-      label={entry.name}
-      labelLinkProps={labelLinkProps}
-      description={
-        isParty
-          ? t("character.bonds.party", "Shared with the party")
-          : undefined
-      }
-      canEdit={members.some((member) => member.canEdit)}
-      connectionMoves={mechanics.connectionMoves}
-      onRollMove={(moveId) =>
-        rollProgress(
-          TrackTypes.BondProgress,
-          t("worlds.bonds.roll-label", "{{character}} and {{entry}}", {
-            character: characterName,
-            entry: entry.name,
-          }),
-          connection.ticks,
-          moveId,
-          characterId,
-        )
-      }
-      onTicksChange={(ticks) =>
-        actions.updateConnection(connection.id, { ticks })
-      }
-      onBondedChange={(bonded) =>
-        actions.setBonded(connection, members, bonded)
-      }
-      onRankChange={(rank) => actions.updateConnection(connection.id, { rank })}
-      menuActions={getMenuActions(
-        entry.name,
-        connection,
-        characters,
-        entryConnections.length > 1,
-      )}
-    />
   );
 }
