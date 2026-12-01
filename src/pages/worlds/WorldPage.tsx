@@ -1,6 +1,5 @@
 import { useLocation, useNavigate } from "react-router";
 
-import { PageContent } from "components/Layout";
 import { WorldPanel } from "components/worlds/WorldPanel";
 import { WorldReferenceSidebar } from "components/worlds/reference/WorldReferenceSidebar";
 import {
@@ -60,25 +59,23 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
   return (
     // Destination state belongs to the URL; the shared panel also renders
     // these destinations as independent Notes tabs inside a game.
-    <PageContent disablePadding viewHeight="max-full">
-      <WorldPageLayout
-        world={
-          <WorldPanel
-            worldId={worldId}
-            navigation={navigation}
-            onWorldDeleted={() => {
-              navigate(pathConfig.worldSelect);
-            }}
-          />
-        }
-        reference={(options) => (
-          <WorldReferenceSidebar
-            worldId={worldId}
-            categoryId={categoryId}
-            {...options}
-          />
-        )}
-      />
-    </PageContent>
+    <WorldPageLayout
+      world={
+        <WorldPanel
+          worldId={worldId}
+          navigation={navigation}
+          onWorldDeleted={() => {
+            navigate(pathConfig.worldSelect);
+          }}
+        />
+      }
+      reference={({ titled }) => (
+        <WorldReferenceSidebar
+          worldId={worldId}
+          categoryId={categoryId}
+          titled={titled}
+        />
+      )}
+    />
   );
 }

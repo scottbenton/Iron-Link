@@ -8,10 +8,7 @@ import { WorldFieldType } from "services/worldFieldDefinitions.service";
 import { computeEffectivePlayset } from "../effectivePlayset";
 import { buildWorldOracleCatalog } from "../worldOracleCatalog";
 import {
-  WORLD_PAGE_MIN_MAIN_WIDTH,
-  WORLD_REFERENCE_WIDTH,
   getCategoryBoundOracles,
-  getWorldReferencePlacement,
   getWorldReferenceRules,
 } from "../worldReference";
 
@@ -166,16 +163,5 @@ describe("getCategoryBoundOracles", () => {
         (oracle) => oracle.oracleId,
       ),
     ).toEqual(["given", "family", "role", "secret"]);
-  });
-});
-
-describe("getWorldReferencePlacement", () => {
-  const room = WORLD_PAGE_MIN_MAIN_WIDTH + WORLD_REFERENCE_WIDTH;
-  it("docks Reference while the page has room for both", () => {
-    expect(getWorldReferencePlacement(room)).toBe("docked");
-    expect(getWorldReferencePlacement(undefined)).toBe("docked");
-  });
-  it("opens it over the world below that", () => {
-    expect(getWorldReferencePlacement(room - 1)).toBe("overlay");
   });
 });

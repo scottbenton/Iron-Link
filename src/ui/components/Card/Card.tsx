@@ -108,7 +108,8 @@ export interface CardProps extends ComponentProps<"div">, CssProp {
  *   `CardFooter` or the header's `action`, outside it.
  *
  * Each gives the card the ledge and the 1px sink on press. To choose one
- * of a set, use `RadioCard` (or a `Checkbox` in each card for several).
+ * of a set, use `RadioCard` or `ChoiceCard` (or a `Checkbox` in each card
+ * for several).
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   function Card(props, ref) {

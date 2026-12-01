@@ -96,6 +96,14 @@ describe("WorldTruthSection", () => {
       cataclysm.options[0]._id,
       null,
     );
+    // Anywhere on the card chooses it, its quest starter included.
+    await userEvent.click(screen.getAllByText("Quest starter")[0]);
+    expect(handlers.choose).toHaveBeenCalledTimes(2);
+    expect(handlers.choose).toHaveBeenLastCalledWith(
+      cataclysm._id,
+      cataclysm.options[0]._id,
+      null,
+    );
     await userEvent.click(
       screen.getByRole("button", { name: "Roll Cataclysm" }),
     );
@@ -122,6 +130,32 @@ describe("WorldTruthSection", () => {
       "We burned it ourselves.",
       "Find the spark.",
     );
+  });
+
+  it("shows a chosen written truth as the last card among the options", async () => {
+    const handlers = renderSection(
+      true,
+      {
+        truthId: cataclysm._id,
+        optionId: null,
+        subOptionId: null,
+        customDescription: "We burned it ourselves.",
+      },
+      "Find the spark.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Change" }));
+    const own = screen.getByRole("button", { pressed: true });
+    expect(own).toHaveAccessibleName("Your own truth");
+    // In the options' grid, after the last option.
+    const options = screen.getAllByRole("button", { pressed: false });
+    expect(options).toHaveLength(cataclysm.options.length);
+    expect(own.parentElement?.parentElement).toBe(
+      options[0].parentElement?.parentElement,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(handlers.writeOwn).not.toHaveBeenCalled();
   });
 
   it("shows players only the chosen option, without quest starters", () => {

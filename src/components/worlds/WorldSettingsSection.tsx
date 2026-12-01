@@ -1,7 +1,9 @@
-import { Box, Typography } from "@mui/material";
-import { PropsWithChildren, ReactNode } from "react";
+import { PropsWithChildren, ReactNode, useId } from "react";
 
-import { useHeadingComponent } from "components/HeadingLevel";
+import { useHeadingComponent } from "ui/components/HeadingOffset";
+import { Text } from "ui/components/Text";
+import { SectionHeading } from "ui/layout";
+import { Box, Stack } from "ui/primitives";
 
 export interface WorldSettingsSectionProps extends PropsWithChildren {
   title: string;
@@ -10,46 +12,37 @@ export interface WorldSettingsSectionProps extends PropsWithChildren {
   danger?: boolean;
 }
 
-// A settings group under a banded heading, sized for
-// the narrow Notes column as well as the standalone page.
+// A settings group under a banded heading, sized for the narrow Notes column
+// as well as the standalone page.
 export function WorldSettingsSection(props: WorldSettingsSectionProps) {
   const { title, description, action, danger, children } = props;
   const headingComponent = useHeadingComponent(2);
+  const headingId = useId();
 
   return (
-    <Box component="section" aria-label={title}>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 1,
-          minHeight: 44,
-          px: 2,
-          py: 0.5,
-          borderRadius: 1,
-          bgcolor: "background.default",
-        }}
-      >
-        <Typography
-          variant="h6"
-          component={headingComponent}
-          fontFamily={(theme) => theme.typography.fontFamilyTitle}
-          color={danger ? "error" : "text.secondary"}
-        >
-          {title}
-        </Typography>
-        {action}
-      </Box>
-      <Box sx={{ pt: 1.5 }}>
+    <Box as="section" aria-labelledby={headingId}>
+      <SectionHeading
+        id={headingId}
+        as={headingComponent}
+        title={
+          danger ? (
+            <Box as="span" color="danger.fg">
+              {title}
+            </Box>
+          ) : (
+            title
+          )
+        }
+        actions={action}
+      />
+      <Stack gap="4" paddingBlockStart="3">
         {description && (
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Text variant="bodySm" color="muted">
             {description}
-          </Typography>
+          </Text>
         )}
         {children}
-      </Box>
+      </Stack>
     </Box>
   );
 }

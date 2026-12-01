@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 
 import { css, cx } from "styled-system/css";
 
+import type { HeadingComponent } from "../../components/HeadingOffset";
 import { CssProp, withCssProp } from "../../styles/cssProp";
 
 /** A muted band, for sections inside a dense sheet. */
@@ -62,7 +63,7 @@ const actionsStyles = css({
 export interface SectionHeadingProps extends CssProp {
   title: ReactNode;
   /** The heading level; headings nest by section (CLAUDE.md). */
-  as?: "h2" | "h3";
+  as?: HeadingComponent;
   /** An id for the heading, for aria-labelledby on the section. */
   id?: string;
   /** A line of help under the title. */

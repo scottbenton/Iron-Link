@@ -1,9 +1,14 @@
-import { Box, Button, TextField, Typography } from "@mui/material";
 import { FormEvent, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { GradientButton } from "components/GradientButton";
-import { RadioCard, RadioCardGroup } from "components/RadioCard";
+import { Button } from "ui/components/Button";
+import { Form, FormActions } from "ui/components/Form";
+import { RadioCard, RadioCardGroup } from "ui/components/RadioCard";
+import { TextField } from "ui/components/TextField";
+import { SectionHeading } from "ui/layout";
+import { Box } from "ui/primitives";
+
+import { useWorldStore } from "stores/world.store";
 
 import {
   type LinkedGamePlayset,
@@ -15,8 +20,6 @@ import {
   blankWorldOptionId,
   getWorldSettingCreationOptions,
 } from "lib/worldSettings";
-
-import { WorldsService } from "services/worlds.service";
 
 export interface CreateWorldFormProps {
   creationGame?: LinkedGamePlayset;
@@ -30,6 +33,7 @@ export function CreateWorldForm(props: CreateWorldFormProps) {
   const { onCreated, onCancel, creationGame } = props;
 
   const { t } = useTranslation();
+  const createWorld = useWorldStore((store) => store.createWorld);
 
   const options = useMemo<WorldCreationOption[]>(
     () => [
@@ -61,17 +65,16 @@ export function CreateWorldForm(props: CreateWorldFormProps) {
   const [prefilledName, setPrefilledName] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const handleSelectOption = useCallback(
-    (option: WorldCreationOption) => {
-      setSelectedOptionId(option.id);
-      const nextPrefill = option.prefillName ?? "";
-      setName((currentName) =>
-        currentName === prefilledName ? nextPrefill : currentName,
-      );
-      setPrefilledName(nextPrefill);
-    },
-    [prefilledName],
-  );
+  const handleSelectOption = (id: string) => {
+    const option = options.find((candidate) => candidate.id === id);
+    if (!option) return;
+    setSelectedOptionId(option.id);
+    const nextPrefill = option.prefillName ?? "";
+    setName((currentName) =>
+      currentName === prefilledName ? nextPrefill : currentName,
+    );
+    setPrefilledName(nextPrefill);
+  };
 
   const selectedOption = options.find(
     (option) => option.id === selectedOptionId,
@@ -85,72 +88,59 @@ export function CreateWorldForm(props: CreateWorldFormProps) {
         return;
       }
       setSaving(true);
-      WorldsService.createWorld(
-        trimmedName,
-        selectedOption.settingKey ?? undefined,
-      )
+      createWorld(trimmedName, selectedOption.settingKey ?? undefined)
         .then((worldId) => {
           onCreated(worldId);
         })
         .catch(() => {
-          // RepositoryErrors already raise their own error snackbar as they
-          // are constructed, so this only has to undo the busy state.
+          // The repository shows the error toast as it builds the error, so
+          // this only has to undo the busy state.
           setSaving(false);
         });
     },
-    [name, selectedOption, saving, onCreated],
+    [name, selectedOption, saving, onCreated, createWorld],
   );
 
+  const heading = t("worlds.create.choose-setting", "Choose a Setting");
+
   return (
-    <Box component="form" onSubmit={handleSubmit}>
-      <Typography
-        variant="h6"
-        component="h2"
-        fontFamily={(theme) => theme.typography.fontFamilyTitle}
-        textTransform="uppercase"
-        sx={{ mb: 1 }}
-      >
-        {t("worlds.create.choose-setting", "Choose a Setting")}
-      </Typography>
-      <RadioCardGroup
-        label={t("worlds.create.choose-setting", "Choose a Setting")}
-        options={options.map((option) => option.id)}
-        value={selectedOptionId}
-        disabled={saving}
-        onChange={(id) => {
-          const option = options.find((candidate) => candidate.id === id);
-          if (option) handleSelectOption(option);
-        }}
-        sx={{
-          gridTemplateColumns:
-            "repeat(auto-fill, minmax(min(220px, 100%), 1fr))",
-        }}
-        renderCard={(id, control) => {
-          const option = options.find((candidate) => candidate.id === id);
-          return (
+    <Form onSubmit={handleSubmit} gap="5">
+      <Box>
+        <SectionHeading title={heading} />
+        <RadioCardGroup
+          label={heading}
+          hideLabel
+          value={selectedOptionId ?? undefined}
+          onValueChange={handleSelectOption}
+          disabled={saving}
+          minCardWidth="220px"
+          css={{ marginTop: "3" }}
+        >
+          {options.map((option) => (
             <RadioCard
-              {...control}
-              title={option?.name}
+              key={option.id}
+              value={option.id}
+              title={option.name}
               description={
-                (option?.packageName || option?.description) && (
+                (option.packageName || option.description) && (
                   <>
                     {option.packageName && (
-                      <Typography variant="caption" component="p">
+                      <Box as="span" display="block" fontSize="xs">
                         {option.packageName}
-                      </Typography>
+                      </Box>
                     )}
                     {option.description}
                   </>
                 )
               }
             />
-          );
-        }}
-      />
+          ))}
+        </RadioCardGroup>
+      </Box>
       <TextField
         label={t("worlds.create.world-name", "World Name")}
         value={name}
-        onChange={(evt) => setName(evt.currentTarget.value)}
+        onValueChange={setName}
         onFocus={(evt) => {
           // Makes an untouched prefill trivial to replace, without stealing a
           // selection from a name the user typed themselves.
@@ -159,24 +149,23 @@ export function CreateWorldForm(props: CreateWorldFormProps) {
           }
         }}
         disabled={saving}
-        fullWidth
-        sx={{ mt: 3 }}
       />
-      <Box sx={{ mt: 3, display: "flex", justifyContent: "flex-end", gap: 1 }}>
+      <FormActions>
         {onCancel && (
-          <Button color="inherit" onClick={onCancel} disabled={saving}>
+          <Button variant="ghost" onClick={onCancel} disabled={saving}>
             {t("common.cancel", "Cancel")}
           </Button>
         )}
-        <GradientButton
+        <Button
           type="submit"
-          disabled={!selectedOption || !name.trim() || saving}
+          variant="gradient"
+          disabled={!selectedOption || !name.trim()}
+          loading={saving}
+          loadingLabel={t("worlds.create.creating-world", "Creating World")}
         >
-          {saving
-            ? t("worlds.create.creating-world", "Creating World")
-            : t("worlds.create.create-world", "Create World")}
-        </GradientButton>
-      </Box>
-    </Box>
+          {t("worlds.create.create-world", "Create World")}
+        </Button>
+      </FormActions>
+    </Form>
   );
 }

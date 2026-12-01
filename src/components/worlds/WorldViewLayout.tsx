@@ -1,20 +1,23 @@
-import { Box } from "@mui/material";
 import { PropsWithChildren, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useHeadingComponent } from "components/HeadingLevel";
-import { ActionToolbarStrip } from "components/Layout/ActionToolbarStrip";
-import { NOTES_PANE_GUTTER } from "components/Layout/notesPaneGutter";
-import { ScreenReaderOnly } from "components/ScreenReaderOnly";
 
-import { useWorldViewHeaderAction } from "./worldViewHeaderAction";
+import { VisuallyHidden } from "ui/components/VisuallyHidden";
+import { ActionToolbar } from "ui/layout/ActionToolbar";
+import { Box, Flex, HStack } from "ui/primitives";
+
+import { NOTES_PANE_INSET } from "pages/games/characterSheet/components/NotesSection/Layout/notesPaneInset";
 
 // "page" is the standalone /worlds route; "embedded" is a Notes tab. Both look
-// the same (the breadcrumbs name the destination over the grey strip of
-// actions); a Notes tab's headings sit under the game's h1 and the Notes
-// column's h2, so the layout sets where the heading levels start.
+// the same (the breadcrumbs name the destination over the strip of actions);
+// a Notes tab's headings sit under the game's h1 and the Notes column's h2,
+// so the layout sets where the heading levels start.
 export type WorldLayout = "page" | "embedded";
 
 export interface WorldViewActions {
+  // Names the strip, such as "Category actions".
+  label?: string;
   // Contextual actions for the current destination (settings, delete, ...).
   start?: ReactNode;
   // Primary actions, right aligned (add category, search, ...).
@@ -34,110 +37,70 @@ export interface WorldViewLayoutProps extends PropsWithChildren {
 
 export function WorldViewLayout(props: WorldViewLayoutProps) {
   const { breadcrumbs, title, actions, children } = props;
+  const { t } = useTranslation();
   const hasActions = !!(actions?.start || actions?.end);
   const TitleComponent = useHeadingComponent(1);
-  const headerAction = useWorldViewHeaderAction();
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        flexGrow: 1,
-        minHeight: 0,
-      }}
-    >
+    <Flex direction="column" flexGrow="1" minHeight="0">
       <Box
-        mx={NOTES_PANE_GUTTER}
-        pt={2}
-        pb={hasActions ? 0.5 : 2}
-        borderBottom={
-          hasActions
-            ? undefined
-            : (theme) => `1px solid ${theme.palette.divider}`
-        }
+        flex="none"
+        paddingInline={NOTES_PANE_INSET}
+        paddingBlockStart="3"
+        paddingBlockEnd={hasActions ? "1" : "3"}
+        borderBottomWidth={hasActions ? undefined : "1px"}
+        borderColor="border.default"
       >
-        {headerAction ? (
-          <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
-            <Box sx={{ flexGrow: 1, minWidth: 0 }}>{breadcrumbs}</Box>
-            {/* Overhangs the row rather than making it taller, so the
-                breadcrumbs sit where they do without it. */}
-            <Box
-              sx={{
-                flexShrink: 0,
-                // One breadcrumb line high, the control centred on it.
-                height: 24,
-                display: "flex",
-                alignItems: "center",
-              }}
-            >
-              {headerAction}
-            </Box>
-          </Box>
-        ) : (
-          breadcrumbs
-        )}
+        {breadcrumbs}
         {/* The breadcrumbs name the destination on screen; its heading
-              is for screen readers. */}
+            is for screen readers. */}
         {title && (
-          <ScreenReaderOnly>
+          <VisuallyHidden>
             <TitleComponent>{title}</TitleComponent>
-          </ScreenReaderOnly>
+          </VisuallyHidden>
         )}
       </Box>
       {/* One full width scroller, so the scrollbar sits at the column's
-            edge. The breadcrumbs stay put; the actions scroll away with the
-            page, and an entry's Notes bar pins on its own. */}
-      <Box
-        sx={{
-          flexGrow: 1,
-          minHeight: 0,
-          overflow: "auto",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
+          edge. The breadcrumbs stay put; the actions scroll away with the
+          page, and an entry's Notes bar pins on its own. */}
+      <Flex direction="column" flexGrow="1" minHeight="0" overflow="auto">
         {hasActions && (
-          <Box
-            mx={NOTES_PANE_GUTTER}
-            pb={1}
-            flexShrink={0}
-            borderBottom={(theme) => `1px solid ${theme.palette.divider}`}
-          >
-            <ActionToolbarStrip wrap={actions?.wrap}>
-              {actions?.start}
-              {actions?.end && (
-                // Pushed right with a margin rather than grown, so when
-                // the start actions already end in a spacer (an entry's
-                // More menu) the two sit together with a normal gap.
-                <Box
-                  ml="auto"
-                  pl={0.5}
-                  display="flex"
-                  alignItems="center"
-                  gap={1}
-                >
-                  {actions.end}
-                </Box>
-              )}
-            </ActionToolbarStrip>
+          <Box flex="none" paddingInline={NOTES_PANE_INSET} paddingBlockEnd="2">
+            <Box
+              paddingBlockEnd="2"
+              borderBottomWidth="1px"
+              borderColor="border.default"
+            >
+              <ActionToolbar
+                label={
+                  actions?.label ?? t("worlds.view.actions", "World actions")
+                }
+                wrap={actions?.wrap}
+              >
+                {actions?.start}
+                {actions?.end && (
+                  // Pushed right with a margin rather than grown, so when
+                  // the start actions already end in a spacer (an entry's
+                  // More menu) the two sit together with a normal gap.
+                  <HStack marginInlineStart="auto" gap="0.5">
+                    {actions.end}
+                  </HStack>
+                )}
+              </ActionToolbar>
+            </Box>
           </Box>
         )}
         {/* A flex column down to the content, so Notes can take the rest
-              of the page. */}
-        <Box
-          sx={{
-            pt: 2,
-            pb: 2,
-            px: NOTES_PANE_GUTTER,
-            flex: "1 0 auto",
-            display: "flex",
-            flexDirection: "column",
-          }}
+            of the page. */}
+        <Flex
+          direction="column"
+          flex="1 0 auto"
+          paddingBlock="3"
+          paddingInline={NOTES_PANE_INSET}
         >
           {children}
-        </Box>
-      </Box>
-    </Box>
+        </Flex>
+      </Flex>
+    </Flex>
   );
 }

@@ -1,11 +1,11 @@
-import { LinearProgress } from "@mui/material";
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { HeadingOffset } from "components/HeadingLevel";
-import type { BreadcrumbItem } from "components/Layout/BreadcrumbTrail";
-import { EmptyState } from "components/Layout/EmptyState";
 import { WorldEntryMentionLinksContext } from "components/RichTextEditor/NoteMentionExtension/worldEntryMentionLinks";
+
+import { Progress } from "ui/components/Progress";
+import { EmptyState } from "ui/layout/EmptyState";
 
 import { useListenToWorld, useWorldStore } from "stores/world.store";
 import { useListenToWorldConfiguration } from "stores/worldCategories.store";
@@ -14,12 +14,13 @@ import { useListenToWorldOracles } from "stores/worldOracles.store";
 
 import type { WorldLayout } from "./WorldViewLayout";
 import { WorldWorkspace } from "./WorldWorkspace";
+import type { WorldBreadcrumb } from "./worldBreadcrumb";
 import type { WorldNavigation } from "./worldNavigation";
 
 export interface WorldPanelProps {
   worldId: string;
   navigation: WorldNavigation;
-  rootBreadcrumb?: BreadcrumbItem;
+  rootBreadcrumb?: WorldBreadcrumb;
   // Called after the world has been deleted, so the surrounding surface can
   // navigate away (the standalone page goes back to the world list).
   onWorldDeleted?: () => void;
@@ -61,7 +62,11 @@ export function WorldPanel(props: WorldPanelProps) {
   const worldDeleted = useWorldStore((store) => store.worldDeleted);
   const worldPermission = useWorldStore((store) => store.worldPermission);
 
-  if (storedWorldId !== worldId) return <LinearProgress />;
+  const loadingBar = (
+    <Progress label={t("worlds.panel.loading-world", "Loading world")} />
+  );
+
+  if (storedWorldId !== worldId) return loadingBar;
 
   if (worldDeleted) {
     return (
@@ -71,13 +76,12 @@ export function WorldPanel(props: WorldPanelProps) {
           "worlds.panel.world-deleted",
           "This world has been deleted.",
         )}
-        sx={{ mt: 4 }}
       />
     );
   }
 
   if (loading || (world && world.id !== worldId)) {
-    return <LinearProgress />;
+    return loadingBar;
   }
 
   if (error || !world) {
@@ -87,7 +91,6 @@ export function WorldPanel(props: WorldPanelProps) {
           error ??
           t("worlds.panel.error-loading-world", "Failed to load this world.")
         }
-        sx={{ mt: 4 }}
       />
     );
   }

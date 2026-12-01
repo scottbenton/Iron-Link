@@ -1,43 +1,26 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useWorldViewHeaderAction } from "components/worlds/worldViewHeaderAction";
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 
 import { WorldPageLayout } from "../WorldPageLayout";
 
-const layout = vi.hoisted(() => ({
-  width: undefined as number | undefined,
-  mobile: false,
+const layout = vi.hoisted(() => ({ mobile: false, wide: true }));
+vi.mock("ui/hooks/useIsMobile", () => ({ useIsMobile: () => layout.mobile }));
+vi.mock("ui/hooks/useBreakpoint", () => ({
+  useBreakpoint: () => layout.wide,
 }));
-vi.mock("hooks/useElementWidth", () => ({
-  useElementWidth: () => [() => {}, layout.width],
-}));
-vi.mock("hooks/useIsMobile", () => ({ useIsMobile: () => layout.mobile }));
-
-// Stands in for a world destination, which renders the page's header action
-// in its breadcrumb row.
-function WorldStub() {
-  return (
-    <>
-      <nav>{useWorldViewHeaderAction()}</nav>
-      <p>World content</p>
-    </>
-  );
-}
 
 function renderLayout() {
   return render(
     <WorldPageLayout
-      world={<WorldStub />}
-      reference={({ headingId, headingAction, hideHeading }) => (
+      world={<p>World content</p>}
+      reference={({ titled }) => (
         <>
-          <h2 id={headingId} hidden={hideHeading}>
-            Reference
-          </h2>
-          {headingAction}
+          {titled && <h2>Reference</h2>}
           <p>Oracles</p>
         </>
       )}
@@ -47,46 +30,34 @@ function renderLayout() {
 }
 
 beforeEach(() => {
-  layout.width = 1400;
   layout.mobile = false;
+  layout.wide = true;
+  useGamePageLayoutStore.setState({ referenceCollapsed: false });
 });
 
 describe("WorldPageLayout", () => {
-  it("docks Reference beside the world when the page has room", () => {
+  it("keeps Reference in the end sidebar, as a game page does", async () => {
+    const user = userEvent.setup();
     renderLayout();
     expect(screen.getByText("World content")).toBeVisible();
     expect(screen.getByText("Oracles")).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Reference" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { level: 2, name: "Reference" }),
+    ).toBeInTheDocument();
+
+    // Collapsing it is the game page's choice too.
+    await user.click(screen.getByRole("button", { name: "Collapse Sidebar" }));
+    expect(useGamePageLayoutStore.getState().referenceCollapsed).toBe(true);
   });
 
-  it("opens Reference over the world from the breadcrumb row without room", async () => {
+  it("opens Reference over the world from its rail below 900px", async () => {
     const user = userEvent.setup();
-    layout.width = 900;
+    layout.wide = false;
     renderLayout();
-    const show = screen.getByRole("button", { name: "Reference" });
-    expect(show).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Oracles")).not.toBeVisible();
 
-    await user.click(show);
-    expect(show).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("region", { name: "Reference" })).toBeVisible();
-    // Opening moves focus to Hide Reference on the next frame, and Escape
-    // closes only from inside the panel.
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Hide Reference" }),
-      ).toHaveFocus(),
-    );
-
-    await user.keyboard("{Escape}");
-    expect(screen.queryByText("Oracles")).not.toBeVisible();
-
-    await user.click(show);
-    await user.click(screen.getByRole("button", { name: "Hide Reference" }));
-    expect(screen.queryByText("Oracles")).not.toBeVisible();
-    expect(show).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Reference" }));
+    expect(screen.getByText("Oracles")).toBeVisible();
   });
 
   it("gives phones World and Reference tabs", async () => {

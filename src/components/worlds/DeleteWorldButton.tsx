@@ -1,13 +1,11 @@
-import DeleteIcon from "@mui/icons-material/Delete";
-import { Button } from "@mui/material";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Button } from "ui/components/Button";
 import { useConfirm } from "ui/components/ConfirmDialog";
+import { TrashIcon } from "ui/icons";
 
 import { useWorldStore } from "stores/world.store";
-
-import { WorldsService } from "services/worlds.service";
 
 export interface DeleteWorldButtonProps {
   worldId: string;
@@ -22,13 +20,16 @@ export function DeleteWorldButton(props: DeleteWorldButtonProps) {
   const confirm = useConfirm();
 
   const deleteWorld = useWorldStore((store) => store.deleteWorld);
+  const countGamesLinkedToWorld = useWorldStore(
+    (store) => store.countGamesLinkedToWorld,
+  );
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = useCallback(() => {
     setDeleting(true);
     // games.world_id is ON DELETE SET NULL, so linked games lose their world
     // silently. This confirmation is the only warning anyone gets.
-    WorldsService.countGamesLinkedToWorld(worldId)
+    countGamesLinkedToWorld(worldId)
       .then((linkedGameCount) => {
         const description =
           linkedGameCount === 0
@@ -71,15 +72,24 @@ export function DeleteWorldButton(props: DeleteWorldButtonProps) {
       .catch(() => {
         setDeleting(false);
       });
-  }, [confirm, t, worldId, worldName, deleteWorld, onDeleted]);
+  }, [
+    confirm,
+    t,
+    worldId,
+    worldName,
+    deleteWorld,
+    countGamesLinkedToWorld,
+    onDeleted,
+  ]);
 
   return (
     <Button
-      color="error"
-      variant="outlined"
-      startIcon={<DeleteIcon />}
+      variant="danger"
+      startIcon={<TrashIcon />}
       disabled={deleting}
       onClick={handleDelete}
+      // Its own width, not the settings column's.
+      css={{ alignSelf: "flex-start" }}
     >
       {t("worlds.panel.delete-world", "Delete World")}
     </Button>

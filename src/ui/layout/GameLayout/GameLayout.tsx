@@ -134,6 +134,11 @@ export interface GameLayoutProps {
      * (the notes' toolbar). The column's `actions` then go in that header.
      */
     hideTitle?: boolean;
+    /**
+     * No h2 at all, for content that brings the page's h1 (a world's page,
+     * whose destination is its h1). `title` then only names the column.
+     */
+    untitled?: boolean;
   };
   /** The column before the main one: the character sheet (or the game's overview). */
   startSidebar?: GameSidebar;
@@ -282,7 +287,7 @@ export function GameLayout(props: GameLayoutProps) {
 
   const mainColumn = (
     <div className={mainStyles}>
-      {main.hideTitle ? (
+      {main.untitled ? null : main.hideTitle ? (
         <h2 id={mainHeadingId} tabIndex={-1} className={srOnlyStyles}>
           {main.title}
         </h2>

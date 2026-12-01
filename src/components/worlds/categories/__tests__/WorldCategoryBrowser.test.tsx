@@ -26,6 +26,15 @@ import { WorldBrowserRouteFixture } from "./WorldBrowserRouteFixture";
 import { WorldEntriesOwnerFixture } from "./WorldEntriesOwnerFixture";
 import { category, translate } from "./fixtures";
 
+// The breadcrumbs as one line, each crumb's text separated by a slash (the
+// separators are drawn, not text).
+function breadcrumbTrail(navigation: HTMLElement) {
+  return within(navigation)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent)
+    .join("/");
+}
+
 const state = vi.hoisted(() => ({
   categories: {} as Record<string, IWorldCategory>,
   fieldDefinitions: {},
@@ -105,8 +114,8 @@ describe("WorldCategoryBrowser routes", () => {
     );
     await user.click(folder);
     expect(
-      screen.getByRole("navigation", { name: "Breadcrumbs" }),
-    ).toHaveTextContent("Worlds/Ironlands/Locations");
+      breadcrumbTrail(screen.getByRole("navigation", { name: "Breadcrumbs" })),
+    ).toBe("Worlds/Ironlands/Locations");
     expect(
       screen.getByRole("heading", { name: "Locations" }),
     ).toBeInTheDocument();
@@ -184,7 +193,11 @@ describe("WorldCategoryBrowser routes", () => {
     const view = renderBrowser(undefined, {
       permission: WorldPermission.Owner,
     });
-    expect(screen.getByRole("button", { name: "Add category" })).toBeDisabled();
+    // A toolbar button stays focusable while unavailable, so it is
+    // aria-disabled rather than disabled.
+    expect(
+      screen.getByRole("button", { name: "Add category" }),
+    ).toHaveAttribute("aria-disabled", "true");
     view.unmount();
     renderBrowser();
     expect(
@@ -214,7 +227,7 @@ describe("WorldCategoryBrowser routes", () => {
     );
     await user.click(screen.getByRole("link", { name: "Frosthaven" }));
     const breadcrumbs = screen.getByRole("navigation", { name: "Breadcrumbs" });
-    expect(breadcrumbs).toHaveTextContent(
+    expect(breadcrumbTrail(breadcrumbs)).toBe(
       "Worlds/Ironlands/Locations/Frosthaven",
     );
     expect(
@@ -274,11 +287,11 @@ describe("WorldCategoryBrowser routes", () => {
       `/worlds/${category.worldId}/categories/${category.id}/entries/gone`,
     );
     const breadcrumbs = screen.getByRole("navigation", { name: "Breadcrumbs" });
-    expect(breadcrumbs).toHaveTextContent(
+    expect(breadcrumbTrail(breadcrumbs)).toBe(
       "Worlds/Ironlands/Locations/Loading entry…",
     );
     act(() => listen.mock.calls[0][3]({}, [], true));
-    expect(breadcrumbs).toHaveTextContent(
+    expect(breadcrumbTrail(breadcrumbs)).toBe(
       "Worlds/Ironlands/Locations/Entry unavailable",
     );
     expect(
@@ -314,8 +327,8 @@ describe("WorldCategoryBrowser routes", () => {
       await screen.findByRole("progressbar", { name: "Loading entry…" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("navigation", { name: "Breadcrumbs" }),
-    ).toHaveTextContent("Worlds/Ironlands/Locations/Loading entry");
+      breadcrumbTrail(screen.getByRole("navigation", { name: "Breadcrumbs" })),
+    ).toBe("Worlds/Ironlands/Locations/Loading entry…");
     expect(screen.queryByText("Entry unavailable")).not.toBeInTheDocument();
     act(() =>
       listen.mock.calls[0][3](
@@ -373,7 +386,7 @@ describe("WorldCategoryBrowser routes", () => {
     );
     await user.click(screen.getByRole("link", { name: "Kingsmark Keep" }));
     const breadcrumbs = screen.getByRole("navigation", { name: "Breadcrumbs" });
-    expect(breadcrumbs).toHaveTextContent(
+    expect(breadcrumbTrail(breadcrumbs)).toBe(
       "Worlds/Ironlands/Locations/The Hinterlands/Kingsmark/Kingsmark Keep",
     );
     await user.click(

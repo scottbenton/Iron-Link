@@ -1,6 +1,7 @@
 import {
   ArrowsOutCardinalIcon,
   CopyIcon,
+  GearIcon,
   LockSimpleIcon,
   PencilSimpleIcon,
   ShareNetworkIcon,
@@ -15,6 +16,7 @@ import {
   ActionToolbarButton,
   ActionToolbarGroup,
   ActionToolbarIconButton,
+  ActionToolbarIconLink,
   ActionToolbarSeparator,
 } from "..";
 import { BreadcrumbItem, Breadcrumbs } from "../../../components/Breadcrumbs";
@@ -56,6 +58,9 @@ const actions = (
     <ActionToolbarIconButton label="Share">
       <ShareNetworkIcon />
     </ActionToolbarIconButton>
+    <ActionToolbarIconLink label="Note Settings" href="#settings">
+      <GearIcon />
+    </ActionToolbarIconLink>
     <ActionToolbarSeparator />
     <ActionToolbarButton danger icon={<TrashIcon />}>
       Delete

@@ -1,8 +1,6 @@
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { BreadcrumbItem } from "components/Layout/BreadcrumbTrail";
-
 import { pathConfig } from "pages/pathConfig";
 
 import { WorldPermission } from "repositories/shared.types";
@@ -11,6 +9,7 @@ import { IWorld } from "services/worlds.service";
 
 import { WorldGeneralSettings } from "./WorldGeneralSettings";
 import { WorldCategoryManager } from "./categories/WorldCategoryManager";
+import type { WorldBreadcrumb } from "./worldBreadcrumb";
 import type { WorldNavigation } from "./worldNavigation";
 
 export function WorldWorkspace({
@@ -26,7 +25,7 @@ export function WorldWorkspace({
   onWorldDeleted?: () => void;
   additionalSettings?: ReactNode;
   navigation: WorldNavigation;
-  rootBreadcrumb?: BreadcrumbItem;
+  rootBreadcrumb?: WorldBreadcrumb;
 }) {
   const { t } = useTranslation();
   return (
