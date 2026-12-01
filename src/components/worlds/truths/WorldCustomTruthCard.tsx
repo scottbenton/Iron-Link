@@ -1,11 +1,10 @@
 import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
-import { Card } from "ui/components/Card";
-import { Text } from "ui/components/Text";
+import { ChoiceCard } from "ui/components/ChoiceCard";
 import { RulesText } from "ui/game/RulesText";
-import { CheckCircleIcon, Icon, PencilSimpleIcon } from "ui/icons";
-import { Box, HStack } from "ui/primitives";
+import { PencilSimpleIcon } from "ui/icons";
+import { Box, Stack } from "ui/primitives";
 
 import { WorldTruthQuestStarter } from "./WorldTruthQuestStarter";
 
@@ -15,31 +14,34 @@ export interface WorldCustomTruthCardProps {
   onEdit: () => void;
 }
 
-// A Guide's own written truth, chosen, under the truth's options.
+// A Guide's own written truth, chosen, after the truth's options in their
+// grid, and drawn as a chosen option is. Edit and the quest starter sit in
+// the footer, where their controls and links work.
 export function WorldCustomTruthCard(props: WorldCustomTruthCardProps) {
   const { description, questStarter, onEdit } = props;
   const { t } = useTranslation();
   return (
-    <Card selected>
-      <HStack gap="2" minHeight="6">
-        <Text variant="label" color="muted" css={{ flexGrow: 1 }}>
-          {t("worlds.truths.your-own", "Your own truth")}
-        </Text>
-        <Icon
-          icon={CheckCircleIcon}
-          weight="fill"
-          size="lg"
-          color="accent"
-          label={t("worlds.truths.chosen", "Chosen")}
+    <ChoiceCard
+      title={t("worlds.truths.your-own", "Your own truth")}
+      description={
+        <RulesText
+          markdown={description}
+          size="sm"
+          color="inherit"
+          disableLinks
         />
-      </HStack>
-      <RulesText markdown={description} size="sm" />
-      {questStarter && <WorldTruthQuestStarter markdown={questStarter} />}
-      <Box>
-        <Button startIcon={<PencilSimpleIcon />} onClick={onEdit}>
-          {t("common.edit", "Edit")}
-        </Button>
-      </Box>
-    </Card>
+      }
+      pressed
+      footer={
+        <Stack gap="3">
+          {questStarter && <WorldTruthQuestStarter markdown={questStarter} />}
+          <Box>
+            <Button startIcon={<PencilSimpleIcon />} onClick={onEdit}>
+              {t("common.edit", "Edit")}
+            </Button>
+          </Box>
+        </Stack>
+      }
+    />
   );
 }

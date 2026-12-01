@@ -33,8 +33,8 @@ export interface WorldTruthSectionProps {
 // One truth. Players, and Guides once it is chosen, read it as a summary card
 // in the truths grid; a Guide choosing it sees every option across the whole
 // row, as many to a row as fit, each card as tall as its row. Writing their
-// own truth is an action beside Roll, and a written truth, once chosen, sits
-// under the options.
+// own truth is an action beside Roll, and a written truth, once chosen, is
+// the last card in the options' grid.
 export function WorldTruthSection(props: WorldTruthSectionProps) {
   const { number, truth, choice, questStarter, canEdit, actions } = props;
   const { t } = useTranslation();
@@ -182,14 +182,14 @@ export function WorldTruthSection(props: WorldTruthSectionProps) {
             />
           );
         })}
+        {resolved?.kind === "custom" && (
+          <WorldCustomTruthCard
+            description={resolved.description}
+            questStarter={questStarter}
+            onEdit={() => setWriting(true)}
+          />
+        )}
       </Grid>
-      {resolved?.kind === "custom" && (
-        <WorldCustomTruthCard
-          description={resolved.description}
-          questStarter={questStarter}
-          onEdit={() => setWriting(true)}
-        />
-      )}
       {dialog}
     </Box>
   );

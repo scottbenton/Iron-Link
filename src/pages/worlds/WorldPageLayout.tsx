@@ -7,7 +7,7 @@ import { useFillShell } from "components/Layout/useFillShell";
 import { SectionTab, SectionTabList, TabPanel, Tabs } from "ui/components/Tabs";
 import { useBreakpoint } from "ui/hooks/useBreakpoint";
 import { useIsMobile } from "ui/hooks/useIsMobile";
-import { BookOpenIcon } from "ui/icons";
+import { DiceFiveIcon } from "ui/icons";
 import { GameLayout } from "ui/layout";
 import { Flex } from "ui/primitives";
 
@@ -101,7 +101,9 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
           {
             id: "reference",
             title: t("game.reference", "Reference"),
-            icon: <BookOpenIcon />,
+            // Oracles are all a world's Reference holds, so it wears their
+            // icon rather than the game's Reference book.
+            icon: <DiceFiveIcon />,
             content: (
               <ErrorBoundary>{reference({ titled: false })}</ErrorBoundary>
             ),
