@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 
 import { Box } from "ui/primitives";
 
@@ -97,16 +97,46 @@ export function WorldMapGridPreview(props: { grid: WorldMapGrid }) {
   );
 }
 
+// A landscape picture for a map without a grid: sky, two ranges of hills and
+// a pin. It fills the whole window, which crops its top and bottom when the
+// card is wide, so everything that matters sits near the middle.
 function NoGridPreview() {
+  const skyId = useId();
   return (
     <>
-      <rect x={-70} y={-36} width={140} height={72} rx={4} fill="#3b4a3f" />
-      <path
-        d="M-70 20 L-30 -12 L0 12 L28 -20 L70 16 L70 32 Q70 36 66 36 L-66 36 Q-70 36 -70 32 Z"
-        fill="#5f7a5a"
+      <defs>
+        <linearGradient id={skyId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#4f8fd0" />
+          <stop offset="1" stopColor="#b3dbf2" />
+        </linearGradient>
+      </defs>
+      <rect
+        x={VIEW.minX}
+        y={VIEW.minY}
+        width={VIEW.maxX - VIEW.minX}
+        height={VIEW.maxY - VIEW.minY}
+        fill={`url(#${skyId})`}
       />
-      <circle cx={-40} cy={-18} r={7} fill="#e8d9b0" />
-      <g transform="translate(16 -4)">
+      <circle cx={46} cy={-16} r={6} fill="#fdf1c4" />
+      {/* The far range, hazy blue, with snow on its two tallest peaks. */}
+      <path
+        d="M-100 4 L-64 -12 L-46 -2 L-20 -22 L4 -4 L32 -12 L54 0 L78 -18 L100 -4 L100 46 L-100 46 Z"
+        fill="#8ea8c3"
+      />
+      <path
+        d="M-27.8 -16 L-20 -22 L-12 -16 L-15 -14 L-19 -17 L-23 -14 Z M71.3 -13 L78 -18 L85.9 -13 L83 -11 L79 -14 L75 -11 Z"
+        fill="#f1f5f9"
+      />
+      {/* The near range overlaps it, and rolling hills overlap both. */}
+      <path
+        d="M-100 10 L-72 -6 L-50 6 L-30 -4 L-4 14 L24 -6 L50 10 L72 0 L100 14 L100 46 L-100 46 Z"
+        fill="#5a7d62"
+      />
+      <path
+        d="M-100 26 C-72 16 -44 18 -20 26 C2 33 30 16 58 18 C78 20 92 26 100 28 L100 46 L-100 46 Z"
+        fill="#7ea45f"
+      />
+      <g transform="translate(30 1) scale(1.2)">
         <path
           d="M0 14 C-8 4 -10 -1 -10 -5 A10 10 0 0 1 10 -5 C10 -1 8 4 0 14 Z"
           fill="#d84a3a"

@@ -42,9 +42,12 @@ type Look = "rest" | "lifted" | "ghost";
 
 // What every marker shares: placed by its centre, a column of disc and name,
 // and at least a 44px target around the disc for fingers. The disc's size
-// comes in as `--pin-size`.
+// comes in as `--pin-size`. A single pin is a link, so it drops the link
+// underline and colour.
 const markerProps = {
   position: "absolute",
+  color: "inherit",
+  textDecoration: "none",
   display: "flex",
   flexDirection: "column",
   alignItems: "center",
