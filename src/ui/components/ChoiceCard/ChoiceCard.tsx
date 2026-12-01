@@ -1,7 +1,8 @@
 import { CheckCircle } from "@phosphor-icons/react";
-import { ReactNode, Ref, useId } from "react";
+import { MouseEvent, ReactNode, Ref, useId } from "react";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
+import { ledgeHeight } from "ui/styles/ledge";
 
 import { css, cx } from "styled-system/css";
 
@@ -17,6 +18,10 @@ import {
   titleStyles,
 } from "../RadioCard/radioCardStyles";
 
+// A press on one of these, inside the card, is the control's, not the card's.
+const OWN_CONTROLS =
+  "a, button, input, label, select, textarea, [role=radio], [role=checkbox]";
+
 const buttonStyles = css({
   width: "100%",
   margin: 0,
@@ -24,6 +29,28 @@ const buttonStyles = css({
   background: "transparent",
   color: "inherit",
   font: "inherit",
+});
+
+// Anywhere on the card outside its own controls chooses it, and pressing
+// there sinks it as pressing the button does. With `controls` the button
+// keeps to its content, so they sit right under the description, and the
+// footer takes the bottom of a card stretched to its row's tallest.
+const choiceCardStyles = css({
+  "&[data-clickable]": { cursor: "pointer" },
+  [`&[data-clickable]:active:not(:has(:is(${OWN_CONTROLS}):active))`]: {
+    "--ledge-height": ledgeHeight.sunk,
+    transform: "translateY(var(--spacing-sink))",
+    transitionDuration: "instant",
+  },
+  "&:has(> [data-card-controls]) > [data-card-area]": { flex: "none" },
+});
+
+const controlsStyles = css({
+  paddingInline: "4",
+  marginTop: "-1",
+  paddingBottom: "3",
+  "&:last-child": { paddingBottom: "4" },
+  "& + [data-card-footer]": { marginTop: "auto" },
 });
 
 export interface ChoiceCardProps extends CssProp {
@@ -46,8 +73,13 @@ export interface ChoiceCardProps extends CssProp {
   /** Extra content inside the card's button, under the description. */
   children?: ReactNode;
   /**
-   * Content below the button, outside it, so it may hold its own controls,
-   * links or radio group.
+   * Controls that belong with the description, such as a radio group of the
+   * card's own: right under the button, outside it.
+   */
+  controls?: ReactNode;
+  /**
+   * Content at the bottom of the card, outside the button, so it may hold
+   * its own controls or links.
    */
   footer?: ReactNode;
   className?: string;
@@ -58,8 +90,10 @@ export interface ChoiceCardProps extends CssProp {
  * A RadioCard whose selectable area is a pressed button (`aria-pressed`)
  * rather than a radio, drawn and moving exactly like one. For a choice of
  * one whose cards hold what a radio group can't: a radio group of their own,
- * such as a truth option's sub-table, in the `footer`. The caller keeps one
- * card of the set pressed. Prefer `RadioCard` whenever it fits.
+ * such as a truth option's sub-table, in `controls`, or links in the
+ * `footer`. A click anywhere on the card but those chooses it too; the
+ * button is the way in for keyboards and screen readers. The caller keeps
+ * one card of the set pressed. Prefer `RadioCard` whenever it fits.
  */
 export function ChoiceCard(props: ChoiceCardProps) {
   const {
@@ -73,6 +107,7 @@ export function ChoiceCard(props: ChoiceCardProps) {
     disabled,
     describedBy = [],
     children,
+    controls,
     footer,
     className,
     ref,
@@ -84,9 +119,24 @@ export function ChoiceCard(props: ChoiceCardProps) {
     ...describedBy,
   ];
 
+  const clickable = !!onClick && !disabled;
+  // The button handles its own clicks. Anything else on the card chooses it,
+  // unless it is one of the card's own controls or ends a text selection.
+  const handleCardClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!clickable) return;
+    const target = event.target as Element;
+    if (target.closest(OWN_CONTROLS)) return;
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed) return;
+    onClick();
+  };
+
   return (
+    // Mouse only, as a label is: keyboards reach the card's button.
     <div
-      className={cx(cardStyles, className)}
+      className={cx(cardStyles, choiceCardStyles, className)}
+      onClick={handleCardClick}
+      data-clickable={clickable ? "" : undefined}
       data-checked={pressed ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
       data-size={size}
@@ -127,7 +177,16 @@ export function ChoiceCard(props: ChoiceCardProps) {
         )}
         {children}
       </button>
-      {footer && <div className={footerStyles}>{footer}</div>}
+      {controls && (
+        <div className={controlsStyles} data-card-controls="">
+          {controls}
+        </div>
+      )}
+      {footer && (
+        <div className={footerStyles} data-card-footer="">
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

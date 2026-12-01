@@ -96,6 +96,14 @@ describe("WorldTruthSection", () => {
       cataclysm.options[0]._id,
       null,
     );
+    // Anywhere on the card chooses it, its quest starter included.
+    await userEvent.click(screen.getAllByText("Quest starter")[0]);
+    expect(handlers.choose).toHaveBeenCalledTimes(2);
+    expect(handlers.choose).toHaveBeenLastCalledWith(
+      cataclysm._id,
+      cataclysm.options[0]._id,
+      null,
+    );
     await userEvent.click(
       screen.getByRole("button", { name: "Roll Cataclysm" }),
     );
