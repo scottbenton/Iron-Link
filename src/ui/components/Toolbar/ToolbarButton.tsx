@@ -36,6 +36,11 @@ export interface ToolbarButtonProps
   /** A keyboard hint for the tooltip, such as "Ctrl+B". */
   shortcut?: string;
   /**
+   * The same shortcut for screen readers, in `aria-keyshortcuts` syntax
+   * ("Control+B"), since the tooltip's wording isn't a valid value.
+   */
+  keyShortcuts?: string;
+  /**
    * Another trigger to render as this button, such as `<Menu.Trigger />`
    * or `<Select.Trigger />`, so it joins the toolbar's arrow keys.
    */
@@ -63,6 +68,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
       labelOptions,
       pressed,
       shortcut,
+      keyShortcuts,
       render,
       className,
       ...rest
@@ -74,7 +80,7 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         render={render}
         aria-label={iconOnly ? label : undefined}
         aria-pressed={pressed}
-        aria-keyshortcuts={shortcut}
+        aria-keyshortcuts={keyShortcuts}
         className={cx(buttonStyles({ iconOnly }), className)}
         {...rest}
       >
