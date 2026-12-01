@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,27 +48,17 @@ beforeEach(() => {
   mocks.setActiveRules.mockClear();
 });
 
-function renderSidebar(props: { hideHeading?: boolean } = {}) {
+function renderSidebar(props: { titled?: boolean } = {}) {
   render(
     <TestWrapper>
-      <WorldReferenceSidebar
-        worldId="w"
-        headingAction={<button type="button">Hide Reference</button>}
-        {...props}
-      />
+      <WorldReferenceSidebar worldId="w" {...props} />
     </TestWrapper>,
   );
 }
 
 describe("WorldReferenceSidebar states", () => {
-  it("names the sidebar and shows progress while the oracles load", () => {
+  it("shows progress while the oracles load", () => {
     renderSidebar();
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Reference" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Hide Reference" }),
-    ).toBeInTheDocument();
     expect(
       screen.getByRole("progressbar", { name: "Loading oracles" }),
     ).toBeInTheDocument();
@@ -91,13 +81,13 @@ describe("WorldReferenceSidebar states", () => {
     expect(screen.getByText("Oracle tree")).toBeInTheDocument();
   });
 
-  it("keeps the heading for screen readers only on a phone", () => {
-    renderSidebar({ hideHeading: true });
+  it("adds a heading only for a phone's tab panel, which has none of its own", () => {
+    renderSidebar();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    cleanup();
+    renderSidebar({ titled: true });
     expect(
       screen.getByRole("heading", { level: 2, name: "Reference" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Hide Reference" }),
-    ).not.toBeInTheDocument();
   });
 });

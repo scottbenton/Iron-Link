@@ -132,9 +132,8 @@ describe("WorldReferenceSidebar", () => {
     await act(async () => {
       renderSidebar();
     });
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Reference" }),
-    ).toBeInTheDocument();
+    // The oracles have loaded.
+    expect(screen.getByText("Ask the Oracle")).toBeInTheDocument();
     expect(
       screen.queryByRole("list", { name: "Bound to this category" }),
     ).not.toBeInTheDocument();

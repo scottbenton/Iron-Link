@@ -9,8 +9,6 @@ import { Box, Flex, HStack } from "ui/primitives";
 
 import { NOTES_PANE_INSET } from "pages/games/characterSheet/components/NotesSection/Layout/notesPaneInset";
 
-import { useWorldViewHeaderAction } from "./useWorldViewHeaderAction";
-
 // "page" is the standalone /worlds route; "embedded" is a Notes tab. Both look
 // the same (the breadcrumbs name the destination over the strip of actions);
 // a Notes tab's headings sit under the game's h1 and the Notes column's h2,
@@ -42,7 +40,6 @@ export function WorldViewLayout(props: WorldViewLayoutProps) {
   const { t } = useTranslation();
   const hasActions = !!(actions?.start || actions?.end);
   const TitleComponent = useHeadingComponent(1);
-  const headerAction = useWorldViewHeaderAction();
 
   return (
     <Flex direction="column" flexGrow="1" minHeight="0">
@@ -54,20 +51,7 @@ export function WorldViewLayout(props: WorldViewLayoutProps) {
         borderBottomWidth={hasActions ? undefined : "1px"}
         borderColor="border.default"
       >
-        {headerAction ? (
-          <HStack gap="2" alignItems="flex-start">
-            <Box flexGrow="1" minWidth="0">
-              {breadcrumbs}
-            </Box>
-            {/* Overhangs the row rather than making it taller, so the
-                breadcrumbs sit where they do without it. */}
-            <Flex flex="none" height="6" alignItems="center">
-              {headerAction}
-            </Flex>
-          </HStack>
-        ) : (
-          breadcrumbs
-        )}
+        {breadcrumbs}
         {/* The breadcrumbs name the destination on screen; its heading
             is for screen readers. */}
         {title && (

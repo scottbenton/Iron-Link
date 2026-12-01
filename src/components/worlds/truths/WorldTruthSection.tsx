@@ -174,7 +174,6 @@ export function WorldTruthSection(props: WorldTruthSectionProps) {
               option={option}
               selected={selected}
               selectedSubOptionId={selected ? choice?.subOptionId : null}
-              canEdit
               onSelect={() => actions.choose(truth._id, option._id, null)}
               onSelectSubOption={(subOptionId) =>
                 actions.choose(truth._id, option._id, subOptionId)

@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "ui/components/Toast";
+
 import { TestWrapper } from "tests/TestWrapper";
 
 import { WorldsService } from "services/worlds.service";
@@ -107,6 +109,25 @@ describe("CreateWorldForm", () => {
     await user.type(nameField(), "Nowhere{Enter}");
 
     expect(createWorld).toHaveBeenCalledWith("Nowhere", undefined);
+  });
+
+  it("says so when creating fails, and lets the reader try again", async () => {
+    const user = userEvent.setup();
+    const showError = vi.spyOn(toast, "error");
+    createWorld.mockRejectedValue(new Error("offline"));
+    const { onCreated } = renderForm({});
+
+    await user.click(screen.getByRole("radio", { name: "The Forge" }));
+    await user.click(createButton());
+
+    await vi.waitFor(() =>
+      expect(showError).toHaveBeenCalledWith(
+        "An error occurred",
+        expect.anything(),
+      ),
+    );
+    expect(createButton()).toBeEnabled();
+    expect(onCreated).not.toHaveBeenCalled();
   });
 
   it("can be cancelled", async () => {

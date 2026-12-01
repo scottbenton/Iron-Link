@@ -6,7 +6,6 @@ import { HeadingOffset } from "components/HeadingLevel";
 import { TestWrapper } from "tests/TestWrapper";
 
 import { WorldViewLayout } from "../WorldViewLayout";
-import { WorldViewHeaderActionContext } from "../worldViewHeaderActionContext";
 
 describe("WorldViewLayout", () => {
   it("makes the title the page's h1 on the world's own page", () => {
@@ -30,27 +29,22 @@ describe("WorldViewLayout", () => {
     ).toBeInTheDocument();
   });
 
-  it("puts the page's header action beside the breadcrumbs, and the actions above the content", () => {
+  it("puts the breadcrumbs, then the actions, above the content", () => {
     render(
-      <WorldViewHeaderActionContext.Provider
-        value={<button type="button">Reference</button>}
+      <WorldViewLayout
+        breadcrumbs={<nav aria-label="Breadcrumbs">Ironlands</nav>}
+        title="Ironlands"
+        actions={{
+          start: <button type="button">World settings</button>,
+          end: <button type="button">Add category</button>,
+        }}
       >
-        <WorldViewLayout
-          breadcrumbs={<nav aria-label="Breadcrumbs">Ironlands</nav>}
-          title="Ironlands"
-          actions={{
-            start: <button type="button">World settings</button>,
-            end: <button type="button">Add category</button>,
-          }}
-        >
-          <p>Content</p>
-        </WorldViewLayout>
-      </WorldViewHeaderActionContext.Provider>,
+        <p>Content</p>
+      </WorldViewLayout>,
       { wrapper: TestWrapper },
     );
     const order = [
       screen.getByRole("navigation", { name: "Breadcrumbs" }),
-      screen.getByRole("button", { name: "Reference" }),
       screen.getByRole("button", { name: "World settings" }),
       screen.getByRole("button", { name: "Add category" }),
       screen.getByText("Content"),

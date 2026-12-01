@@ -1,6 +1,8 @@
 import { FormEvent, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { parseRepositoryErrorAndCreateSnackbar } from "providers/SnackbarProvider";
+
 import { Button } from "ui/components/Button";
 import { Form, FormActions } from "ui/components/Form";
 import { RadioCard, RadioCardGroup } from "ui/components/RadioCard";
@@ -92,9 +94,8 @@ export function CreateWorldForm(props: CreateWorldFormProps) {
         .then((worldId) => {
           onCreated(worldId);
         })
-        .catch(() => {
-          // RepositoryErrors already raise their own error snackbar as they
-          // are constructed, so this only has to undo the busy state.
+        .catch((error) => {
+          parseRepositoryErrorAndCreateSnackbar(error);
           setSaving(false);
         });
     },

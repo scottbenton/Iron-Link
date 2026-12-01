@@ -102,9 +102,9 @@ export interface CardProps extends ComponentProps<"div">, CssProp {
   /** Raise the card on a ledge without making it pressable. */
   raised?: boolean;
   /**
-   * Chosen, as one of a set whose choice is the card's action area (an
-   * `aria-pressed` button): draws the accent border. For a plain choice of
-   * one, use `RadioCard`.
+   * Chosen: draws the accent border, for a card that shows a choice already
+   * made. To choose among cards, use `RadioCard`, or `ChoiceCard` when a
+   * card holds controls of its own.
    */
   selected?: boolean;
   /** Render another element, such as `<article />` or `<li />`. */
@@ -124,7 +124,8 @@ export interface CardProps extends ComponentProps<"div">, CssProp {
  *   `CardFooter` or the header's `action`, outside it.
  *
  * Each gives the card the ledge and the 1px sink on press. To choose one
- * of a set, use `RadioCard` (or a `Checkbox` in each card for several).
+ * of a set, use `RadioCard` or `ChoiceCard` (or a `Checkbox` in each card
+ * for several).
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   function Card(props, ref) {
