@@ -11,7 +11,7 @@ import {
 import { FormEvent, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { parseRepositoryErrorAndCreateSnackbar } from "providers/SnackbarProvider";
+import { reportCaughtError } from "providers/SnackbarProvider";
 
 import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
 
@@ -155,7 +155,7 @@ export function NewConnectionDialog({
       });
       if (created) onClose();
     } catch (error) {
-      parseRepositoryErrorAndCreateSnackbar(error);
+      reportCaughtError(error);
     } finally {
       setSaving(false);
     }
