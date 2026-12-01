@@ -40,7 +40,7 @@ import { useFolderPermission } from "./useFolderPermissions";
 
 // The folder grid holds folder cards plus, in a Guide's own root folder of a
 // game without a world, a leading tile to link one. A linked world gets its
-// own section above the grid instead.
+// own section after the viewer's notes instead.
 type FolderGridItem =
   | { kind: "world" }
   | { kind: "folder"; folderId: string; folder: INoteFolder };
@@ -193,14 +193,12 @@ export function FolderView(props: FolderViewProps) {
 
   return (
     <>
+      {/* With a world linked, the viewer's own notes come first and the world
+          follows them, so reading order starts with the game's notes. */}
       {showWorldSection && (
-        <>
-          <GameWorldSection />
-          <Divider sx={{ mb: 1 }} />
-          <Typography variant="overline" px={1} component="h3">
-            {t("notes.your-notes", "Your notes")}
-          </Typography>
-        </>
+        <Typography variant="overline" px={1} component="h3">
+          {t("notes.your-notes", "Your notes")}
+        </Typography>
       )}
       {folderId === undefined &&
         (subFolders.length > 0 || sortedNoteIds.length > 0) && (
@@ -272,6 +270,12 @@ export function FolderView(props: FolderViewProps) {
           {sortedNoteIds.map((noteId) => (
             <NoteItem key={noteId} id={noteId} note={noteMap[noteId]} />
           ))}
+        </>
+      )}
+      {showWorldSection && (
+        <>
+          <Divider sx={{ mt: 4, mb: 1 }} />
+          <GameWorldSection />
         </>
       )}
     </>

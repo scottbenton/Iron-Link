@@ -8,6 +8,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 
@@ -29,13 +30,14 @@ import { isGuideEquivalent } from "repositories/shared.types";
 
 import { useGameWorldId } from "../hooks/useGameWorld";
 
-// The linked world at the top of the viewer's root Notes folder: its name
-// (which opens the world home), a cog for people who manage it, and its
-// Truths card and its categories as folder cards, so players reach them in
-// one click.
+// The linked world after the viewer's own notes in their root Notes folder:
+// its name (an h3 linking to the world home, so heading navigation finds
+// it), a cog for people who manage it, and its Truths card and its
+// categories as folder cards, so players reach them in one click.
 export function GameWorldSection() {
   const { t } = useTranslation();
   const location = useLocation();
+  const headingId = useId();
   const worldId = useGameWorldId();
   const openItemTab = useNotesStore((store) => store.openItemTab);
 
@@ -88,26 +90,29 @@ export function GameWorldSection() {
   const settingsLabel = t("worlds.settings.title", "World settings");
 
   return (
-    <Box
-      component="section"
-      aria-label={world?.name ?? t("worlds.tab.world", "World")}
-      sx={{ mb: 2 }}
-    >
+    <Box component="section" aria-labelledby={headingId} sx={{ mb: 2 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1 }}>
         <PublicIcon fontSize="small" color="action" />
         {world ? (
-          <Link
-            component={LinkComponent}
-            {...linkProps({ type: "world" })}
-            variant="overline"
-            color="inherit"
-            underline="hover"
-            sx={{ fontSize: "0.875rem", lineHeight: 2.5 }}
-          >
-            {world.name}
-          </Link>
+          <Typography component="h3" variant="inherit" id={headingId}>
+            <Link
+              component={LinkComponent}
+              {...linkProps({ type: "world" })}
+              variant="overline"
+              color="inherit"
+              underline="hover"
+              sx={{ fontSize: "0.875rem", lineHeight: 2.5 }}
+            >
+              {world.name}
+            </Link>
+          </Typography>
         ) : (
-          <Typography variant="overline" sx={{ fontSize: "0.875rem" }}>
+          <Typography
+            component="h3"
+            variant="overline"
+            id={headingId}
+            sx={{ fontSize: "0.875rem" }}
+          >
             {t("worlds.tab.world", "World")}
           </Typography>
         )}
