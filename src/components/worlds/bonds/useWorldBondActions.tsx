@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   createInfoSnackbar,
-  parseRepositoryErrorAndCreateSnackbar,
+  reportCaughtError,
 } from "providers/SnackbarProvider";
 
 import { useGameCharactersStore } from "stores/gameCharacters.store";
@@ -77,7 +77,7 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
         action: {
           label: t("worlds.bonds.undo", "Undo"),
           onClick: () => {
-            undo().catch(parseRepositoryErrorAndCreateSnackbar);
+            undo().catch(reportCaughtError);
           },
         },
       });
@@ -119,7 +119,7 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
           await restoreTrack?.();
         });
       } catch (error) {
-        parseRepositoryErrorAndCreateSnackbar(error);
+        reportCaughtError(error);
       }
     },
     [addBondToStore, removeBondFromStore, markTrack, notify, t, trackLabel],
@@ -212,7 +212,7 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
           await Promise.all(restores.map((restore) => restore()));
         });
       } catch (error) {
-        parseRepositoryErrorAndCreateSnackbar(error);
+        reportCaughtError(error);
       }
     },
     [updateConnectionInStore, markTrack, notify, t, trackLabel, mechanics],
@@ -220,9 +220,7 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
 
   const makeConnection = useCallback(
     (connection: IWorldConnectionNew) =>
-      addConnectionToStore(connection).catch(
-        parseRepositoryErrorAndCreateSnackbar,
-      ),
+      addConnectionToStore(connection).catch(reportCaughtError),
     [addConnectionToStore],
   );
 
@@ -230,17 +228,13 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
   // whose it is.
   const updateConnection = useCallback(
     (connectionId: string, update: IWorldConnectionUpdate) =>
-      updateConnectionInStore(connectionId, update).catch(
-        parseRepositoryErrorAndCreateSnackbar,
-      ),
+      updateConnectionInStore(connectionId, update).catch(reportCaughtError),
     [updateConnectionInStore],
   );
 
   const removeConnection = useCallback(
     (connectionId: string) =>
-      removeConnectionFromStore(connectionId).catch(
-        parseRepositoryErrorAndCreateSnackbar,
-      ),
+      removeConnectionFromStore(connectionId).catch(reportCaughtError),
     [removeConnectionFromStore],
   );
 

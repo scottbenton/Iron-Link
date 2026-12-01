@@ -126,6 +126,13 @@ export function parseRepositoryErrorAndCreateSnackbar(error: unknown) {
   }
 }
 
+// For a caught failure. A repository error showed its toast as it was built,
+// so it needs nothing more; anything else gets the generic error toast.
+export function reportCaughtError(error: unknown) {
+  if (error instanceof RepositoryError) return;
+  parseRepositoryErrorAndCreateSnackbar(error);
+}
+
 export function useSnackbar() {
   return {
     info: createInfoSnackbar,
