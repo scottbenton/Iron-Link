@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 
 import { GamePermission } from "stores/game.store";
 
+import { focusFirstMenuItem } from "lib/menuFocus.lib";
+
 import { useGamePermissions } from "../../gamePageLayout/hooks/usePermissions";
 import { GameSettingsMenuDialogs } from "./GameSettingsMenuDialogs";
 import { GameSettingsMenuItems } from "./GameSettingsMenuItems";
@@ -43,7 +45,10 @@ export function GameSettingsMenu() {
         open={isMenuOpen}
         onClose={closeMenu}
         anchorEl={buttonRef.current}
-        slotProps={{ list: { id: menuId } }}
+        slotProps={{
+          list: { id: menuId },
+          transition: { onEntering: focusFirstMenuItem },
+        }}
       >
         <GameSettingsMenuItems closeMenu={closeMenu} />
       </Menu>
