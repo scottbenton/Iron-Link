@@ -1,14 +1,9 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Alert } from "ui/components/Alert";
 import { Button } from "ui/components/Button";
-import {
-  Dialog,
-  DialogActions,
-  DialogBody,
-  DialogHeader,
-} from "ui/components/Dialog";
+import { Collapse } from "ui/components/Collapsible";
 import { IconButton } from "ui/components/IconButton";
 import { TextField } from "ui/components/TextField";
 import { Icon, MagnifyingGlassIcon, XIcon } from "ui/icons";
@@ -23,7 +18,7 @@ import {
 
 import type { OracleBinding } from "services/worldFieldDefinitions.service";
 
-import { WorldOracleTreePicker } from "./WorldOracleTreePicker";
+import { WorldOracleChooser } from "./WorldOracleChooser";
 import { WorldSettingCheckbox } from "./WorldSettingCheckbox";
 
 export interface WorldOracleBindingPickerProps {
@@ -36,7 +31,8 @@ export interface WorldOracleBindingPickerProps {
 
 /**
  * A read-only field naming the bound oracle. Choosing opens a searchable
- * dialog; the clear button removes the binding (and so the roll button).
+ * tree in place below it, never a second dialog over the field editor; the
+ * clear button removes the binding (and so the roll button).
  */
 export function WorldOracleBindingPicker(props: WorldOracleBindingPickerProps) {
   const { worldId, value, onChange, label, disabled = false } = props;
@@ -47,13 +43,18 @@ export function WorldOracleBindingPicker(props: WorldOracleBindingPickerProps) {
     (choice) => choice.id === value?.oracleId,
   );
   const [choosing, setChoosing] = useState(false);
+  const chooserId = useId();
+  const chooseButton = useRef<HTMLElement>(null);
   const frozen =
     catalog && value ? getFrozenWorldOracleBinding(value, catalog) : null;
   const unavailable = disabled || oracles.loading || !!oracles.error;
   const fieldLabel = label ?? t("worlds.fields.oracle", "Oracle");
   const chooseLabel = t("worlds.fields.choose-oracle", "Choose oracle");
   const removeLabel = t("worlds.fields.remove-binding", "Remove oracle");
-  const close = () => setChoosing(false);
+  const close = () => {
+    setChoosing(false);
+    chooseButton.current?.focus();
+  };
   return (
     <Stack gap="2">
       <TextField
@@ -68,7 +69,7 @@ export function WorldOracleBindingPicker(props: WorldOracleBindingPickerProps) {
         placeholder={t("worlds.fields.no-oracle", "No oracle (no roll button)")}
         disabled={disabled}
         invalid={!oracles.loading && !!catalog && !!value && !selected}
-        onClick={() => !unavailable && setChoosing(true)}
+        onClick={() => !unavailable && setChoosing(!choosing)}
         css={{ "& input": { cursor: unavailable ? undefined : "pointer" } }}
         endAdornment={
           <HStack gap="0">
@@ -85,12 +86,15 @@ export function WorldOracleBindingPicker(props: WorldOracleBindingPickerProps) {
               </IconButton>
             )}
             <IconButton
+              ref={chooseButton}
               size="sm"
               label={chooseLabel}
               disabled={unavailable}
+              aria-expanded={choosing}
+              aria-controls={chooserId}
               onClick={(event) => {
                 event.stopPropagation();
-                setChoosing(true);
+                setChoosing(!choosing);
               }}
             >
               <Icon icon={MagnifyingGlassIcon} />
@@ -150,65 +154,23 @@ export function WorldOracleBindingPicker(props: WorldOracleBindingPickerProps) {
           )}
         </Alert>
       )}
-      {choosing && catalog && (
-        <Dialog open onClose={close} size="sm">
-          <DialogHeader title={chooseLabel} />
-          <DialogBody>
-            <Stack gap="3">
-              <WorldOracleTreePicker
-                catalog={catalog}
-                allPackages={oracles.allPackages}
-                exact={!!value?.exact}
-                selectedId={value?.oracleId}
-                disabled={unavailable}
-                onSelect={(choice) => {
-                  onChange(pinWorldOracleChoice(choice, value?.exact));
-                  close();
-                }}
-              />
-              <WorldSettingCheckbox
-                label={t(
-                  "worlds.fields.all-packages",
-                  "Include all packages, not just this world's rules",
-                )}
-                checked={oracles.allPackages}
-                onChange={(checked) => oracles.setAllPackages(checked)}
-              />
-              {!!catalog.missingPackageIds.length && (
-                <Alert tone="warning">
-                  {t(
-                    "worlds.fields.missing-packages",
-                    "Unavailable packages: {{packages}}",
-                    { packages: catalog.missingPackageIds.join(", ") },
-                  )}
-                </Alert>
-              )}
-              {Object.entries(catalog.collisions).map(([id, candidates]) => (
-                <Alert key={id} tone="warning">
-                  {t(
-                    "worlds.fields.replacement-collision",
-                    "Multiple oracles replace {{id}}. The deterministic choice is {{choice}}.",
-                    {
-                      id:
-                        catalog.choices.find((choice) => choice.id === id)
-                          ?.label ?? id,
-                      choice:
-                        catalog.choices.find(
-                          (choice) => choice.id === candidates[0],
-                        )?.label ?? candidates[0],
-                    },
-                  )}
-                </Alert>
-              ))}
-            </Stack>
-          </DialogBody>
-          <DialogActions>
-            <Button variant="ghost" onClick={close}>
-              {t("common.cancel", "Cancel")}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      )}
+      <Collapse open={choosing && !!catalog} id={chooserId}>
+        {catalog && (
+          <WorldOracleChooser
+            catalog={catalog}
+            allPackages={oracles.allPackages}
+            onAllPackagesChange={oracles.setAllPackages}
+            exact={!!value?.exact}
+            selectedId={value?.oracleId}
+            disabled={unavailable}
+            onSelect={(choice) => {
+              onChange(pinWorldOracleChoice(choice, value?.exact));
+              close();
+            }}
+            onClose={close}
+          />
+        )}
+      </Collapse>
     </Stack>
   );
 }

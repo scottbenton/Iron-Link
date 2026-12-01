@@ -21,7 +21,8 @@ import { useEmptyFieldText, useRollFieldLabel } from "./worldEntryFieldStrings";
 import { getWorldFieldValueList } from "./worldEntryFieldValue";
 
 // Picks from the field's options. An open list also offers values other
-// entries already use, fetched each time it opens, and accepts typed ones. A
+// entries already use, fetched each time it opens (quietly, while it already
+// has options to show), and accepts typed ones. A
 // strict list only offers its options, but keeps showing a stored value that
 // is no longer among them.
 export function WorldEntryOptionListField(props: {
@@ -80,7 +81,8 @@ export function WorldEntryOptionListField(props: {
     variant: "quiet",
     options,
     freeText: open,
-    loading,
+    // A loading row above options already shown would push them down.
+    loading: loading && options.length === 0,
     onOpenChange: loadOptions,
     maxLength: WORLD_FIELD_VALUE_MAX_LENGTH,
     endAdornment: onRoll && (

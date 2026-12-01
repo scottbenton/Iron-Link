@@ -82,6 +82,8 @@ export function WorldEntryListRow(props: WorldEntryListRowProps) {
         paddingInlineEnd="0.5"
         paddingInlineStart="calc(token(spacing.0.5) + var(--depth) * token(spacing.6))"
         style={{ "--depth": depth } as CSSProperties}
+        borderRadius="md"
+        transition="background-color token(durations.fast) linear"
         _hover={{ bg: "overlay.hover" }}
       >
         {hasChildren ? (
@@ -93,16 +95,18 @@ export function WorldEntryListRow(props: WorldEntryListRowProps) {
             aria-expanded={open}
             aria-controls={open ? branchId : undefined}
             onClick={() => setExpanded(category.id, entry.id, !open)}
-          >
-            <Icon
-              icon={CaretRightIcon}
-              css={{
-                transform: open ? "rotate(90deg)" : "none",
-                transitionProperty: "transform",
+            css={{
+              flex: "none",
+              "& svg": {
+                transitionProperty: "rotate",
                 transitionDuration: "fast",
+                transitionTimingFunction: "out",
                 _reducedMotion: { transitionDuration: "0s" },
-              }}
-            />
+              },
+              "&[aria-expanded=true] svg": { rotate: "90deg" },
+            }}
+          >
+            <Icon icon={CaretRightIcon} />
           </IconButton>
         ) : (
           nested && (

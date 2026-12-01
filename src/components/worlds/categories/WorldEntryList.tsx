@@ -40,8 +40,8 @@ export function WorldEntryList(props: WorldEntryListProps) {
       as="ul"
       listStyle="none"
       margin="0"
-      paddingBlock="1"
-      paddingInline="0"
+      // Rows are inset and rounded, so a lit row stays inside the card.
+      padding="1"
       borderWidth="1px"
       borderStyle="solid"
       borderColor="border.default"

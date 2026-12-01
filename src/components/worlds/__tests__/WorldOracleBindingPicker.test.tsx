@@ -2,6 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { Dialog, DialogBody, DialogHeader } from "ui/components/Dialog";
+
 import type { OracleBinding } from "services/worldFieldDefinitions.service";
 
 import { WorldOracleBindingPicker } from "../WorldOracleBindingPicker";
@@ -132,23 +134,23 @@ describe("WorldOracleBindingPicker", () => {
     expect(
       screen.queryByRole("button", { name: "Remove oracle" }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Choose oracle" }));
-    const dialog = await screen.findByRole("dialog");
-    const tree = within(dialog).getByRole("tree", {
-      name: "Available oracles",
-    });
-    expect(tree).toBeInTheDocument();
+    const choose = screen.getByRole("button", { name: "Choose oracle" });
+    await user.click(choose);
+    expect(choose).toHaveAttribute("aria-expanded", "true");
     expect(
-      within(dialog).getByRole("checkbox", {
+      await screen.findByRole("tree", { name: "Available oracles" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", {
         name: "Include all packages, not just this world's rules",
       }),
     ).not.toBeChecked();
 
     await user.type(
-      within(dialog).getByRole("searchbox", { name: "Find an oracle" }),
+      screen.getByRole("searchbox", { name: "Find an oracle" }),
       "fam",
     );
-    const item = await within(dialog).findByRole("treeitem", {
+    const item = await screen.findByRole("treeitem", {
       name: "Family name",
     });
     await user.click(within(item).getByText("Family name"));
@@ -158,8 +160,9 @@ describe("WorldOracleBindingPicker", () => {
       resolvedOracleId: familyId,
     });
     await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      expect(screen.queryByRole("tree")).not.toBeInTheDocument(),
     );
+    expect(choose).toHaveFocus();
   });
 
   it("says when no oracle matches, and closes on Cancel", async () => {
@@ -172,20 +175,44 @@ describe("WorldOracleBindingPicker", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Choose oracle" }));
-    const dialog = await screen.findByRole("dialog");
     await user.type(
-      within(dialog).getByRole("searchbox", { name: "Find an oracle" }),
+      await screen.findByRole("searchbox", { name: "Find an oracle" }),
       "zzz",
     );
     expect(
-      await within(dialog).findByText(
+      await screen.findByText(
         "No matching oracles. Try another search or include all packages.",
       ),
     ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      expect(screen.queryByRole("searchbox")).not.toBeInTheDocument(),
     );
+  });
+
+  it("closes only the chooser on Escape inside a dialog", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose}>
+        <DialogHeader title="Edit field" />
+        <DialogBody>
+          <WorldOracleBindingPicker
+            worldId="world-1"
+            value={null}
+            onChange={vi.fn()}
+          />
+        </DialogBody>
+      </Dialog>,
+    );
+    await user.click(screen.getByRole("button", { name: "Choose oracle" }));
+    await screen.findByRole("searchbox", { name: "Find an oracle" });
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("searchbox")).not.toBeInTheDocument(),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("names a stored oracle that is no longer available", () => {

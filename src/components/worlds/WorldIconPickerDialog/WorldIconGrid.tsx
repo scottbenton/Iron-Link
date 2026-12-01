@@ -42,7 +42,7 @@ export function WorldIconGrid(props: WorldIconGridProps) {
   const sectionsId = useId();
   return (
     <Box
-      height="280px"
+      height="min(360px, 50dvh)"
       overflowY="auto"
       borderWidth="1px"
       borderStyle="solid"

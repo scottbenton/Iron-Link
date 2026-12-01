@@ -18,6 +18,9 @@ const itemStyles = cva({
     "&:has(> [data-list-button]) > [data-list-action]": {
       paddingInlineEnd: "2",
     },
+    "&:has(> [data-list-button]) > [data-list-start-action]": {
+      paddingInlineStart: "2",
+    },
   },
   variants: {
     dense: {
@@ -36,6 +39,12 @@ const itemStyles = cva({
   compoundVariants: [{ inset: true, css: { paddingInline: "3" } }],
 });
 
+const startActionStyles = css({
+  display: "flex",
+  alignItems: "center",
+  flex: "none",
+});
+
 const actionStyles = css({
   display: "flex",
   alignItems: "center",
@@ -45,6 +54,11 @@ const actionStyles = css({
 });
 
 export interface ListItemProps extends ComponentProps<"li"> {
+  /**
+   * A control at the start of the row, such as a drag handle. Like
+   * `endAction`, it sits beside the row's own button, never inside it.
+   */
+  startAction?: ReactNode;
   /**
    * A button or two at the end of the row, such as a roll or a menu. It
    * sits beside the row's own button, never inside it.
@@ -58,7 +72,7 @@ export interface ListItemProps extends ComponentProps<"li"> {
  */
 export const ListItem = forwardRef<HTMLLIElement, ListItemProps>(
   function ListItem(props, ref) {
-    const { endAction, className, children, ...rest } = props;
+    const { startAction, endAction, className, children, ...rest } = props;
     const { dense, inset } = useContext(ListContext);
     return (
       <li
@@ -66,6 +80,11 @@ export const ListItem = forwardRef<HTMLLIElement, ListItemProps>(
         className={cx(itemStyles({ dense, inset }), className)}
         {...rest}
       >
+        {startAction && (
+          <span data-list-start-action="" className={startActionStyles}>
+            {startAction}
+          </span>
+        )}
         {children}
         {endAction && (
           <span data-list-action="" className={actionStyles}>

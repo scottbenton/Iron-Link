@@ -415,6 +415,30 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
     setValue((next as V | null) ?? null);
   };
 
+  // Leaving the field with text that names exactly one option picks it, as
+  // if it had been chosen from the list; anything else is left as typed.
+  // Text that names nothing is never created this way: that stays the
+  // Create row's explicit choice. Base UI clears the text as the list
+  // closes, so this runs on the close, before the clear.
+  const pickExactMatch = () => {
+    if (freeText || readOnly || disabled || trimmed === "") return;
+    const matches = options.filter(
+      (option) =>
+        !option.disabled &&
+        option.value !== CREATE &&
+        option.label.toLocaleLowerCase() === lowered,
+    );
+    if (matches.length !== 1) return;
+    const match = matches[0].value;
+    if (selected.includes(match)) return;
+    if (multiple) {
+      setValue([...selected, match]);
+      setQuery("");
+    } else {
+      setValue(match);
+    }
+  };
+
   const renderItem = (item: string) => {
     if (item === CREATE) {
       return (
@@ -497,7 +521,15 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
             !multiple && inputValueProp === undefined ? undefined : query
           }
           onInputValueChange={(next) => setQuery(next)}
-          onOpenChange={(next) => onOpenChange?.(next)}
+          onOpenChange={(next, details) => {
+            if (
+              !next &&
+              (details.reason === "focus-out" ||
+                details.reason === "outside-press")
+            )
+              pickExactMatch();
+            onOpenChange?.(next);
+          }}
           filter={filter}
           itemToStringLabel={(item) => (item === CREATE ? "" : labelOf(item))}
           autoHighlight={autoHighlight ?? (Boolean(onCreate) || freeText)}

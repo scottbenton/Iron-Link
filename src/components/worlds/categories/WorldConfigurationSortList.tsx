@@ -1,20 +1,13 @@
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { DndContext, closestCenter } from "@dnd-kit/core";
 import {
   SortableContext,
   arrayMove,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { WorldSortKeyboardSensor } from "./WorldSortKeyboardSensor";
+import { useSortableSensors } from "ui/hooks/useSortableSensors";
 
 export interface WorldConfigurationSortListProps<T extends { id: string }> {
   items: T[];
@@ -31,12 +24,7 @@ export function WorldConfigurationSortList<T extends { id: string }>(
 ) {
   const { items, getLabel, onReorder, renderItem } = props;
   const { t } = useTranslation();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(WorldSortKeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sensors = useSortableSensors();
 
   const [pendingIds, setPendingIds] = useState<string[]>();
   const itemsById = new Map(items.map((item) => [item.id, item]));

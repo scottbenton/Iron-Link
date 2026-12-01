@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { IconButton } from "ui/components/IconButton";
 import { ListItem, ListItemButton, ListItemText } from "ui/components/List";
-import { DotsSixVerticalIcon } from "ui/icons";
+import { DotsSixVerticalIcon, PencilSimpleIcon } from "ui/icons";
 import { Box } from "ui/primitives";
 
 import { IWorldFieldDefinition } from "services/worldFieldDefinitions.service";
@@ -21,8 +21,9 @@ export interface WorldCategoryFieldRowProps {
   onEdit: () => void;
 }
 
-// A field in a category's field list. The row opens the field editor; for
-// editors, the handle at its end drags it, or moves it by keyboard.
+// A field in a category's field list. The row opens the field editor, which
+// its pencil shows; for editors, the handle at its start drags it, or moves
+// it by keyboard.
 export function WorldCategoryFieldRow(props: WorldCategoryFieldRowProps) {
   const { field, label, subtitle, canEdit, disabled, busy, onEdit } = props;
   const { t } = useTranslation();
@@ -61,7 +62,7 @@ export function WorldCategoryFieldRow(props: WorldCategoryFieldRowProps) {
         transition,
         zIndex: isDragging ? 1 : undefined,
       }}
-      endAction={
+      startAction={
         canEdit && (
           <IconButton
             ref={setActivatorNodeRef}
@@ -103,6 +104,17 @@ export function WorldCategoryFieldRow(props: WorldCategoryFieldRowProps) {
           }
           secondary={details.join(" · ")}
         />
+        {canEdit && (
+          <Box
+            as="span"
+            display="flex"
+            flex="none"
+            color="fg.muted"
+            aria-hidden
+          >
+            <PencilSimpleIcon />
+          </Box>
+        )}
       </ListItemButton>
     </ListItem>
   );

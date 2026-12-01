@@ -26,4 +26,9 @@ export const tooltipPopupStyles = css({
  * body, so the stacking order goes on it: a z-index on the popup inside is
  * inert, and the tooltip would sit under anything raised (a sidebar flyout).
  */
-export const tooltipPositionerStyles = css({ zIndex: "tooltip" });
+export const tooltipPositionerStyles = css({
+  zIndex: "tooltip",
+  // A trigger scrolled out of its scroller takes its tooltip with it, rather
+  // than leaving it floating over whatever is outside until the pointer moves.
+  "&[data-anchor-hidden]": { visibility: "hidden" },
+});

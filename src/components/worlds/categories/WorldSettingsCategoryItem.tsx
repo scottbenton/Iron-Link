@@ -86,7 +86,7 @@ export function WorldSettingsCategoryItem(
         transition,
         zIndex: isDragging ? 1 : undefined,
       }}
-      endAction={
+      startAction={
         sortable && (
           <IconButton
             ref={setActivatorNodeRef}

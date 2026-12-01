@@ -155,7 +155,7 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
   }
 
   return (
-    <Dialog open size="sm" onClose={onClose} initialFocus={searchRef}>
+    <Dialog open size="md" onClose={onClose} initialFocus={searchRef}>
       <DialogHeader title={title} />
       <DialogBody>{body}</DialogBody>
       <DialogActions>

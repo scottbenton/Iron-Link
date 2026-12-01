@@ -76,7 +76,7 @@ export function WorldOracleTreePicker(props: WorldOracleTreePickerProps) {
         onValueChange={setSearch}
       />
       <Box
-        height="360px"
+        height="min(320px, 45dvh)"
         overflow="auto"
         borderWidth="1px"
         borderColor="border.default"
