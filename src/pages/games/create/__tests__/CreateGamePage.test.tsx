@@ -156,6 +156,11 @@ describe("CreateGamePage", () => {
     await user.click(screen.getByText("Starforged"));
     await user.click(screen.getByRole("button", { name: "Next" }));
 
+    // Only a guided game asks who guides.
+    expect(
+      screen.queryByRole("checkbox", { name: "I'm the Guide" }),
+    ).not.toBeInTheDocument();
+
     // No name yet.
     await user.click(screen.getByRole("button", { name: "Create Game" }));
     expect(screen.getByText("Please enter a name")).toBeInTheDocument();
@@ -174,10 +179,42 @@ describe("CreateGamePage", () => {
       { starforged: true },
       {},
       {},
+      true,
     );
     expect(
       await screen.findByRole("status", { name: "Location" }),
     ).toHaveTextContent("/games/new-game");
+  });
+
+  it("makes the creator a guided game's Guide unless they untick it", async () => {
+    const user = userEvent.setup();
+    mocks.createGame.mockResolvedValue("new-game");
+    renderPage();
+
+    await user.click(screen.getByText("Guided"));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByText("Starforged"));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    const guide = screen.getByRole("checkbox", { name: "I'm the Guide" });
+    expect(guide).toBeChecked();
+
+    await user.click(guide);
+    await user.type(
+      screen.getByRole("textbox", { name: "Game Name" }),
+      "The Iron Expanse",
+    );
+    await user.click(screen.getByRole("button", { name: "Create Game" }));
+
+    expect(mocks.createGame).toHaveBeenCalledWith(
+      "me",
+      "The Iron Expanse",
+      GameType.Guided,
+      { starforged: true },
+      {},
+      {},
+      false,
+    );
   });
 
   it("says when the game could not be created", async () => {
