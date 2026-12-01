@@ -18,6 +18,8 @@ import {
   TextStrikethroughIcon,
 } from "ui/icons";
 
+import { useEditorShortcutHints } from "./useEditorShortcutHints";
+
 export interface FormattingControlsProps {
   editor: Editor;
 }
@@ -30,6 +32,7 @@ export interface FormattingControlsProps {
 export function FormattingControls(props: FormattingControlsProps) {
   const { editor } = props;
   const { t } = useTranslation();
+  const hint = useEditorShortcutHints();
 
   // The toolbar re-renders on every transaction, so these follow the caret.
   return (
@@ -42,18 +45,21 @@ export function FormattingControls(props: FormattingControlsProps) {
           icon={<TextBIcon />}
           pressed={editor.isActive("bold")}
           onClick={() => editor.chain().focus().toggleBold().run()}
+          {...hint("bold")}
         />
         <ToolbarButton
           label={t("note.editor-toolbar.italic", "Italic")}
           icon={<TextItalicIcon />}
           pressed={editor.isActive("italic")}
           onClick={() => editor.chain().focus().toggleItalic().run()}
+          {...hint("italic")}
         />
         <ToolbarButton
           label={t("note.editor-toolbar.strikethrough", "Strikethrough")}
           icon={<TextStrikethroughIcon />}
           pressed={editor.isActive("strike")}
           onClick={() => editor.chain().focus().toggleStrike().run()}
+          {...hint("strike")}
         />
       </ToolbarGroup>
       <ToolbarSeparator />
@@ -63,12 +69,14 @@ export function FormattingControls(props: FormattingControlsProps) {
           icon={<ListBulletsIcon />}
           pressed={editor.isActive("bulletList")}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
+          {...hint("bullet-list")}
         />
         <ToolbarButton
           label={t("note.editor-toolbar.numbered-list", "Numbered List")}
           icon={<ListNumbersIcon />}
           pressed={editor.isActive("orderedList")}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
+          {...hint("ordered-list")}
         />
         {/* Tab and Shift+Tab do this too, but a phone keyboard has no Tab. */}
         <ToolbarButton
@@ -76,12 +84,14 @@ export function FormattingControls(props: FormattingControlsProps) {
           icon={<TextOutdentIcon />}
           disabled={!editor.can().liftListItem("listItem")}
           onClick={() => editor.chain().focus().liftListItem("listItem").run()}
+          {...hint("outdent")}
         />
         <ToolbarButton
           label={t("note.editor-toolbar.indent", "Indent")}
           icon={<TextIndentIcon />}
           disabled={!editor.can().sinkListItem("listItem")}
           onClick={() => editor.chain().focus().sinkListItem("listItem").run()}
+          {...hint("indent")}
         />
         <ToolbarButton
           label={t("note.editor-toolbar.horizontal-line", "Horizontal Line")}
@@ -93,6 +103,7 @@ export function FormattingControls(props: FormattingControlsProps) {
           icon={<QuotesIcon />}
           pressed={editor.isActive("blockquote")}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
+          {...hint("blockquote")}
         />
       </ToolbarGroup>
     </>

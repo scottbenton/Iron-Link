@@ -8,6 +8,7 @@ import {
   InsertSecretButton,
   MakeSecretButton,
 } from "../secrets/SecretToolbarItems";
+import { MentionButton } from "./MentionButton";
 import { UploadImageButton } from "./UploadImageButton";
 
 export interface InsertControlsProps {
@@ -18,8 +19,9 @@ export interface InsertControlsProps {
 }
 
 /**
- * Upload image and, for Guides, the secret buttons. Upload needs the
- * caret, so a note being read offers only what secrets allow.
+ * Mention, upload image and, for Guides, the secret buttons. Mention and
+ * upload need the caret, so a note being read offers only what secrets
+ * allow.
  */
 export function InsertControls(props: InsertControlsProps) {
   const { editor, upload, secrets } = props;
@@ -31,6 +33,7 @@ export function InsertControls(props: InsertControlsProps) {
   }
   return (
     <ToolbarGroup aria-label={t("note.editor-toolbar.insert", "Insert")}>
+      {canUpload && <MentionButton editor={editor} />}
       {canUpload && (
         <UploadImageButton
           editor={editor}
