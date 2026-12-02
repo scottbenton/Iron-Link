@@ -4,5 +4,6 @@
 */
 @import "allo-font";
 @import "@fontsource-variable/sofia-sans-condensed/wght.css";
+@import "./interFallback.css";
 
 @layer reset, base, tokens, recipes, utilities;
