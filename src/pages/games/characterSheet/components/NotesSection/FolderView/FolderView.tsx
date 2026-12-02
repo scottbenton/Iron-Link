@@ -179,8 +179,12 @@ export function FolderView(props: FolderViewProps) {
 
   const isEmpty = subFolders.length === 0 && sortedNoteIds.length === 0;
 
+  // Shared with you (no folderId) renders inside the root folder, so it adds
+  // nothing when empty and no bottom padding of its own.
+  if (folderId === undefined && isEmpty) return null;
+
   return (
-    <Stack gap="2" paddingBlockEnd="4">
+    <Stack gap="2" paddingBlockEnd={folderId === undefined ? undefined : "4"}>
       {isRootPlayerFolder && (
         <Text variant="label" as="h3">
           {t("notes.your-notes", "Your notes")}
@@ -189,7 +193,7 @@ export function FolderView(props: FolderViewProps) {
       {folderId === undefined &&
         (subFolders.length > 0 || sortedNoteIds.length > 0) && (
           <>
-            <Divider css={{ marginBlockStart: "6" }} />
+            <Divider css={{ marginBlock: SECTION_RULE_MARGIN }} />
             <Text variant="label" as="h3">
               {t("notes.shared-with-me", "Shared with you")}
             </Text>
@@ -259,13 +263,17 @@ export function FolderView(props: FolderViewProps) {
       {isRootPlayerFolder && <FolderView folderId={undefined} />}
       {showWorldSection && (
         <>
-          <Divider css={{ marginBlockStart: "6" }} />
+          <Divider css={{ marginBlock: SECTION_RULE_MARGIN }} />
           {worldId ? <GameWorldSection /> : <LinkWorldSection />}
         </>
       )}
     </Stack>
   );
 }
+
+// The rules between Your notes, Shared with you and World sit midway between
+// sections: this margin plus the Stack gap on each side.
+const SECTION_RULE_MARGIN = "4";
 
 // Folder cards fill the row at 200px or more each, one per row on a phone.
 const FOLDER_GRID_COLUMNS = "repeat(auto-fill, minmax(min(100%, 200px), 1fr))";

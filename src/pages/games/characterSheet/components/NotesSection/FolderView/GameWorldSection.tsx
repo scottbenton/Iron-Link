@@ -12,7 +12,7 @@ import { Text } from "ui/components/Text";
 import { NoteCard } from "ui/game/NoteCard";
 import { BookOpenTextIcon, FolderIcon, GearIcon, GlobeIcon } from "ui/icons";
 import { EmptyState } from "ui/layout/EmptyState";
-import { Box, Grid, HStack } from "ui/primitives";
+import { Box, Grid, HStack, Stack } from "ui/primitives";
 
 import { getNotesItemLinkProps } from "pages/games/gamePageLayout/hooks/notesDestination";
 
@@ -87,8 +87,8 @@ export function GameWorldSection() {
   const cards = truthsCard ? [truthsCard, ...categories] : categories;
 
   return (
-    <Box as="section" aria-label={worldLabel}>
-      <HStack gap="2" paddingInline="1" minHeight="10">
+    <Stack as="section" gap="2" aria-label={worldLabel}>
+      <HStack gap="2" paddingInline="1">
         <Box as="span" display="flex" color="fg.muted" aria-hidden>
           <GlobeIcon />
         </Box>
@@ -108,6 +108,9 @@ export function GameWorldSection() {
             // World settings open beside the root, so the folder stays put.
             render={<a {...linkProps({ type: "settings" }, true)} />}
             nativeButton={false}
+            // Overhangs the heading row so the row stays one line of text tall,
+            // like the other section headings.
+            css={{ marginBlock: "-2" }}
           >
             <GearIcon />
           </IconButton>
@@ -165,6 +168,6 @@ export function GameWorldSection() {
           )}
         </Grid>
       )}
-    </Box>
+    </Stack>
   );
 }

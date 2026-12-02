@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { Text } from "ui/components/Text";
 import { GlobeIcon } from "ui/icons";
-import { Box, Grid, HStack } from "ui/primitives";
+import { Box, Grid, HStack, Stack } from "ui/primitives";
 
 import { WorldItem } from "./WorldItem";
 
@@ -14,8 +14,8 @@ export function LinkWorldSection() {
   const worldLabel = t("worlds.tab.world", "World");
 
   return (
-    <Box as="section" aria-label={worldLabel}>
-      <HStack gap="2" paddingInline="1" minHeight="10">
+    <Stack as="section" gap="2" aria-label={worldLabel}>
+      <HStack gap="2" paddingInline="1">
         <Box as="span" display="flex" color="fg.muted" aria-hidden>
           <GlobeIcon />
         </Box>
@@ -29,6 +29,6 @@ export function LinkWorldSection() {
       >
         <WorldItem />
       </Grid>
-    </Box>
+    </Stack>
   );
 }
