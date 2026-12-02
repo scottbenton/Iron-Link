@@ -61,7 +61,7 @@ export default tseslint.config(
       "src/ui/**/__stories__/**",
       "src/**/__tests__/**",
       "src/ui/docs/**",
-      "src/ui/layout/storyFixtures/**",
+      "src/ui/layout/Examples/**",
       "src/styled-system/**",
     ],
     plugins: { i18next },

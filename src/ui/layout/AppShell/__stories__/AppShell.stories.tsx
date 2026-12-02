@@ -3,12 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "ui/primitives";
 
 import { Text } from "../../../components/Text";
+import { PhoneFrame } from "../../Examples/PhoneFrame";
+import { getNavItems } from "../../Examples/storyData";
 import { MobileNav } from "../../MobileNav";
 import { NavBar } from "../../NavBar";
 import { NavRail } from "../../NavRail";
 import { PageContent } from "../../PageContent";
-import { PhoneFrame } from "../../storyFixtures/PhoneFrame";
-import { getNavItems } from "../../storyFixtures/storyData";
 import { AppShell } from "../AppShell";
 
 const meta: Meta<typeof AppShell> = {

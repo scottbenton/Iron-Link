@@ -7,11 +7,11 @@ import { Flex, Stack } from "ui/primitives";
 import { css } from "styled-system/css";
 
 import { Text } from "../../../components/Text";
+import { CharacterColumn } from "../../Examples/CharacterColumn";
+import { CharacterSheetPlaceholder } from "../../Examples/CharacterSheetPlaceholder";
+import { ReferencePlaceholder } from "../../Examples/ReferencePlaceholder";
+import { characterSections } from "../../Examples/columnSections";
 import { LayoutPanel } from "../../shared/layoutPanel";
-import { CharacterSheetPlaceholder } from "../../storyFixtures/CharacterSheetPlaceholder";
-import { ReferencePlaceholder } from "../../storyFixtures/ReferencePlaceholder";
-import { SectionedColumnPlaceholder } from "../../storyFixtures/SectionedColumnPlaceholder";
-import { characterSections } from "../../storyFixtures/columnSections";
 import { Sidebar, SidebarProps } from "../Sidebar";
 
 const panels: LayoutPanel[] = [
@@ -124,13 +124,7 @@ function SectionedSidebar(props: SidebarProps) {
           activeSectionId: section,
           onActiveSectionChange: setSection,
           content: (
-            <SectionedColumnPlaceholder
-              label="Character Sections"
-              sections={characterSections}
-              section={section}
-              onSectionChange={setSection}
-              content={{ overview: <CharacterSheetPlaceholder /> }}
-            />
+            <CharacterColumn section={section} onSectionChange={setSection} />
           ),
         },
       ]}

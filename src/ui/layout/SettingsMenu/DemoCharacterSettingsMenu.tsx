@@ -2,7 +2,7 @@
  * The settings menus wired up for stories: the mode toggle and Dark Mode
  * switch the story's colour mode, Change Theme opens the Theme dialog with
  * the scenario's characters and game, and Delete asks first. Story-only:
- * the layout stories use it; nothing in the app
+ * the SettingsMenu stories and the Examples pages use it; nothing in the app
  * imports it.
  */
 import { ReactElement } from "react";

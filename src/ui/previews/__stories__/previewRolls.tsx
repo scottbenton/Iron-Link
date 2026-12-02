@@ -12,7 +12,7 @@ import { getMoveRollOptions } from "../../game/MoveCard";
 import type { MoveRollOption } from "../../game/MoveCard";
 import { RollCard, getRollSummary } from "../../game/RollCard";
 import type { RollData } from "../../game/RollCard";
-import { rollAction } from "./rollDice";
+import { rollAction } from "../../layout/Examples/rollDice";
 
 export const previewCharacter = sampleCharacters[0];
 

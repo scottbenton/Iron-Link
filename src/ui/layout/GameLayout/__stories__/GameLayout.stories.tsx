@@ -6,31 +6,30 @@ import { css } from "styled-system/css";
 
 import { Alert } from "../../../components/Alert";
 import { Button } from "../../../components/Button";
-import { DemoCharacterSettingsMenu } from "../../SettingsMenu/DemoCharacterSettingsMenu";
-import { LayoutPanel } from "../../shared/layoutPanel";
-import { CharacterSheetPlaceholder } from "../../storyFixtures/CharacterSheetPlaceholder";
-import { GamePageTabs } from "../../storyFixtures/GamePageTabs";
-import { NotesPlaceholder } from "../../storyFixtures/NotesPlaceholder";
-import { ReferencePlaceholder } from "../../storyFixtures/ReferencePlaceholder";
-import { SectionedColumnPlaceholder } from "../../storyFixtures/SectionedColumnPlaceholder";
+import { CharacterColumn } from "../../Examples/CharacterColumn";
+import { CharacterColumnActions } from "../../Examples/CharacterColumnActions";
+import { GamePageTabs } from "../../Examples/GamePageTabs";
+import { NotesColumn } from "../../Examples/NotesColumn";
+import { ReferenceColumn } from "../../Examples/ReferenceColumn";
 import {
   characterSections,
   referenceSections,
-} from "../../storyFixtures/columnSections";
+} from "../../Examples/columnSections";
+import { LayoutPanel } from "../../shared/layoutPanel";
 import { GameLayout, GameLayoutProps } from "../GameLayout";
 
 const character: LayoutPanel = {
   id: "character",
   title: "Character",
   icon: <UserIcon />,
-  actions: <DemoCharacterSettingsMenu />,
-  content: <CharacterSheetPlaceholder />,
+  actions: <CharacterColumnActions />,
+  content: <CharacterColumn />,
 };
 const reference: LayoutPanel = {
   id: "reference",
   title: "Reference",
   icon: <BookOpenIcon />,
-  content: <ReferencePlaceholder />,
+  content: <ReferenceColumn />,
 };
 
 /**
@@ -49,12 +48,9 @@ function SectionedGameLayout(props: GameLayoutProps) {
         activeSectionId: sheetSection,
         onActiveSectionChange: setSheetSection,
         content: (
-          <SectionedColumnPlaceholder
-            label="Character Sections"
-            sections={characterSections}
+          <CharacterColumn
             section={sheetSection}
             onSectionChange={setSheetSection}
-            content={{ overview: <CharacterSheetPlaceholder /> }}
           />
         ),
       };
@@ -66,12 +62,9 @@ function SectionedGameLayout(props: GameLayoutProps) {
         activeSectionId: referenceSection,
         onActiveSectionChange: setReferenceSection,
         content: (
-          <SectionedColumnPlaceholder
-            label="Reference Sections"
-            sections={referenceSections}
+          <ReferenceColumn
             section={referenceSection}
             onSectionChange={setReferenceSection}
-            content={{ moves: <ReferencePlaceholder /> }}
           />
         ),
       };
@@ -108,7 +101,7 @@ const meta: Meta<typeof GameLayout> = {
       id: "notes",
       title: "Notes",
       hideTitle: true,
-      content: <NotesPlaceholder />,
+      content: <NotesColumn />,
     },
     startSidebar: { panels: [character], defaultWidth: 350 },
     endSidebar: { panels: [reference], defaultWidth: 350 },
