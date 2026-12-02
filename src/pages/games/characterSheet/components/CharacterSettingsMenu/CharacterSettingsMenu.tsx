@@ -3,6 +3,8 @@ import { IconButton, Menu } from "@mui/material";
 import { useCallback, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { focusFirstMenuItem } from "lib/menuFocus.lib";
+
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { CharacterMenuDialogs } from "./CharacterMenuDialogs";
 import { CharacterMenuItems } from "./CharacterMenuItems";
@@ -37,7 +39,10 @@ export function CharacterSettingsMenu() {
         open={isSettingsMenuOpen}
         anchorEl={buttonRef.current}
         onClose={closeMenu}
-        slotProps={{ list: { id: menuId } }}
+        slotProps={{
+          list: { id: menuId },
+          transition: { onEntering: focusFirstMenuItem },
+        }}
       >
         <CharacterMenuItems closeMenu={closeMenu} />
       </Menu>

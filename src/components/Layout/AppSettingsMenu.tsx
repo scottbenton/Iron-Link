@@ -22,6 +22,8 @@ import { useSnackbar } from "providers/SnackbarProvider";
 import { useAdminStore } from "stores/admin.store";
 import { AuthStatus, useAuthStatus, useAuthStore } from "stores/auth.store";
 
+import { focusFirstMenuItem } from "lib/menuFocus.lib";
+
 import { A11ySettingsDialog } from "./A11ySettingsDialog";
 import { AdminDialog } from "./AdminDialog";
 import { AdvancedFeaturesDialog } from "./AdvancedFeaturesDialog";
@@ -74,7 +76,10 @@ export function AppSettingsMenu(props: AppSettingsMenuProps) {
         open={open}
         onClose={closeMenu}
         anchorEl={buttonRef.current}
-        slotProps={{ list: { id: menuId } }}
+        slotProps={{
+          list: { id: menuId },
+          transition: { onEntering: focusFirstMenuItem },
+        }}
       >
         {menuItems?.map((Item, index) => (
           <Item closeMenu={closeMenu} key={index} />
