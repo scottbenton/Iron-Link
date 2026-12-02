@@ -7,6 +7,7 @@ import {
 } from "services/worldTruths.service";
 
 import {
+  WORLD_TRUTHS_LINGER_MS,
   useWorldTruthChoicesLoaded,
   useWorldTruthsStore,
 } from "../worldTruths.store";
@@ -64,7 +65,8 @@ afterEach(() => {
   });
 });
 
-it("shares one listener per world and applies changes", () => {
+it("shares one listener per world, applies changes and lingers after the last view", () => {
+  vi.useFakeTimers();
   const stopA = store().listenToWorldTruths("w");
   const stopB = store().listenToWorldTruths("w");
   expect(WorldTruthsService.listenToWorldTruths).toHaveBeenCalledTimes(1);
@@ -78,10 +80,19 @@ it("shares one listener per world and applies changes", () => {
   expect(store().loading.w).toBe(false);
 
   stopA();
-  expect(stopped).toBe(0);
   stopB();
+  // Coming back within the linger keeps the choices and the one listener.
+  vi.advanceTimersByTime(WORLD_TRUTHS_LINGER_MS - 1);
+  expect(stopped).toBe(0);
+  const stopC = store().listenToWorldTruths("w");
+  expect(WorldTruthsService.listenToWorldTruths).toHaveBeenCalledTimes(1);
+  expect(store().truths.w).toEqual({ t1: option("t1", "o9") });
+
+  stopC();
+  vi.advanceTimersByTime(WORLD_TRUTHS_LINGER_MS);
   expect(stopped).toBe(2);
   expect(store().truths.w).toBeUndefined();
+  vi.useRealTimers();
 });
 
 it("shows a written truth at once and restores the old choice on failure", async () => {

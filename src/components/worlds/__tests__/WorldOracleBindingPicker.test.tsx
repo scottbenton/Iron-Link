@@ -91,7 +91,11 @@ describe("WorldOracleBindingPicker", () => {
         onChange={onChange}
       />,
     );
-    expect(screen.getByLabelText("Oracle")).toHaveValue("Given name");
+    const group = screen.getByRole("group", { name: "Oracle" });
+    expect(within(group).getByText("Given name")).toBeInTheDocument();
+    expect(
+      within(group).getByRole("button", { name: "Change oracle" }),
+    ).toHaveAccessibleDescription("Given name");
     expect(
       screen.getByRole("checkbox", {
         name: "Use this exact oracle (ignore replacements)",
@@ -130,7 +134,11 @@ describe("WorldOracleBindingPicker", () => {
         label="Rule oracle"
       />,
     );
-    expect(screen.getByLabelText("Rule oracle")).toHaveValue("");
+    expect(
+      within(screen.getByRole("group", { name: "Rule oracle" })).getByText(
+        "No oracle (no roll button)",
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Remove oracle" }),
     ).not.toBeInTheDocument();
@@ -223,7 +231,11 @@ describe("WorldOracleBindingPicker", () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByLabelText("Oracle")).toHaveValue("Unavailable oracle");
+    expect(
+      within(screen.getByRole("group", { name: "Oracle" })).getByText(
+        "Unavailable oracle",
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "This stored oracle is unavailable. Choose another oracle to repair the binding.",

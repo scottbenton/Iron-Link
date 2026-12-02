@@ -1,4 +1,4 @@
-import { Grid, Stack } from "ui/primitives";
+import { Grid } from "ui/primitives";
 
 import { IWorldCategory } from "services/worldCategories.service";
 import { IWorldEntry } from "services/worldEntries.service";
@@ -22,66 +22,44 @@ export interface WorldEntryCardsProps {
   onError: (cause: unknown) => void;
 }
 
-// Entries as cards, like a folder in Notes: folder cards first, then note
-// cards, each in columns where there is room and one list where there is
-// not (a container narrower than 560px).
+// Entries as cards, like a folder in Notes: one grid that flows into as
+// many columns as fit, folder cards (entries holding others) first.
 export function WorldEntryCards(props: WorldEntryCardsProps) {
   const { rows, category, guided, navigation, onDeleted, onError } = props;
-  const folders = rows.filter((row) => row.folder);
-  const notes = rows.filter((row) => !row.folder);
-  const renderRow = ({ entry, subtitle, folder }: WorldEntryCardRow) => (
-    <WorldCategoryEntryItem
-      key={entry.id}
-      entry={entry}
-      category={category}
-      subtitle={subtitle}
-      guided={guided}
-      onDeleted={onDeleted}
-      onError={onError}
-      linkProps={navigation.getLinkProps(
-        folder
-          ? {
-              type: "entry",
-              categoryId: category.id,
-              entryId: entry.id,
-              section: "places",
-            }
-          : { type: "entry", categoryId: category.id, entryId: entry.id },
-      )}
-    />
-  );
+  const ordered = [
+    ...rows.filter((row) => row.folder),
+    ...rows.filter((row) => !row.folder),
+  ];
   return (
-    <Stack containerType="inline-size" gap="4">
-      {folders.length > 0 && (
-        <Grid
-          as="ul"
-          listStyle="none"
-          margin="0"
-          padding="0"
-          gap="2"
-          gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 220px), 1fr))"
-          css={{
-            "@container (max-width: 560px)": { gridTemplateColumns: "1fr" },
-          }}
-        >
-          {folders.map(renderRow)}
-        </Grid>
-      )}
-      {notes.length > 0 && (
-        <Grid
-          as="ul"
-          listStyle="none"
-          margin="0"
-          padding="0"
-          gap="2"
-          gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 280px), 1fr))"
-          css={{
-            "@container (max-width: 560px)": { gridTemplateColumns: "1fr" },
-          }}
-        >
-          {notes.map(renderRow)}
-        </Grid>
-      )}
-    </Stack>
+    <Grid
+      as="ul"
+      listStyle="none"
+      margin="0"
+      padding="0"
+      gap="2"
+      gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 240px), 1fr))"
+    >
+      {ordered.map(({ entry, subtitle, folder }) => (
+        <WorldCategoryEntryItem
+          key={entry.id}
+          entry={entry}
+          category={category}
+          subtitle={subtitle}
+          guided={guided}
+          onDeleted={onDeleted}
+          onError={onError}
+          linkProps={navigation.getLinkProps(
+            folder
+              ? {
+                  type: "entry",
+                  categoryId: category.id,
+                  entryId: entry.id,
+                  section: "places",
+                }
+              : { type: "entry", categoryId: category.id, entryId: entry.id },
+          )}
+        />
+      ))}
+    </Grid>
   );
 }

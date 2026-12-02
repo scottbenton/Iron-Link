@@ -416,12 +416,12 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
   };
 
   // Leaving the field with text that names exactly one option picks it, as
-  // if it had been chosen from the list; anything else is left as typed.
-  // Text that names nothing is never created this way: that stays the
-  // Create row's explicit choice. Base UI clears the text as the list
+  // if it had been chosen from the list, in free text fields too; anything
+  // else is left as typed. Text that names nothing is never created this
+  // way: that stays the Create row's explicit choice. Base UI clears the text as the list
   // closes, so this runs on the close, before the clear.
   const pickExactMatch = () => {
-    if (freeText || readOnly || disabled || trimmed === "") return;
+    if (readOnly || disabled || trimmed === "") return;
     const matches = options.filter(
       (option) =>
         !option.disabled &&
