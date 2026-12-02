@@ -39,6 +39,13 @@ export interface SettingsMenuStrings {
   themeDescription: (scope: SettingsMenuThemeScope) => string;
 
   darkMode: string;
+  /** The submenu choosing the game page's layout, and its two choices. */
+  gamePageLayout: string;
+  gamePageLayoutDescription: string;
+  notesFirst: string;
+  notesFirstDescription: string;
+  sheetFirst: string;
+  sheetFirstDescription: string;
   /** The rail's mode toggle: its name and tooltip, naming what it does. */
   switchColorMode: (to: SettingsMenuColorMode) => string;
   accessibility: string;
@@ -103,6 +110,21 @@ export function getDefaultSettingsMenuStrings(
           : t("ui.settings-menu.theme-description-app", "The whole app"),
 
     darkMode: t("ui.settings-menu.dark-mode", "Dark Mode"),
+    gamePageLayout: t("ui.settings-menu.game-page-layout", "Game Page Layout"),
+    gamePageLayoutDescription: t(
+      "ui.settings-menu.game-page-layout-description",
+      "On this device only",
+    ),
+    notesFirst: t("ui.settings-menu.notes-first", "Notes First"),
+    notesFirstDescription: t(
+      "ui.settings-menu.notes-first-description",
+      "Notes in the middle, the sheet and reference beside them",
+    ),
+    sheetFirst: t("ui.settings-menu.sheet-first", "Sheet First"),
+    sheetFirstDescription: t(
+      "ui.settings-menu.sheet-first-description",
+      "The character sheet as the page, notes in its last tab",
+    ),
     switchColorMode: (to) =>
       to === "dark"
         ? t("ui.settings-menu.switch-to-dark", "Switch to dark mode")

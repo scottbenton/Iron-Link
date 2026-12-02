@@ -13,6 +13,7 @@ import { GameColumns } from "pages/games/gamePageLayout/components/GameColumns";
 import { GamePageNavBar } from "pages/games/gamePageLayout/components/GamePageNavBar";
 import { GameTabs } from "pages/games/gamePageLayout/components/GameTabs";
 import { PhoneGamePage } from "pages/games/gamePageLayout/components/PhoneGamePage";
+import { SheetFirstColumns } from "pages/games/gamePageLayout/components/SheetFirstColumns";
 import { UnknownRulesPackagesAlert } from "pages/games/gamePageLayout/components/UnknownRulesPackagesAlert";
 import { useSyncGame } from "pages/games/gamePageLayout/hooks/useSyncGame";
 import { useSyncColorScheme } from "pages/games/hooks/useSyncColorScheme";
@@ -36,6 +37,7 @@ import { useGameKeybinds } from "./hooks/useGameKeybinds";
 import { useGamePageTier } from "./hooks/useGamePageTier";
 import { useHasGameOverview } from "./hooks/useHasGameOverview";
 import { useIsOnCharacterCreatePage } from "./hooks/useIsOnCharacterCreatePage";
+import { useIsSheetFirst } from "./hooks/useIsSheetFirst";
 import { useSortedGameCharacters } from "./hooks/useSortedGameCharacters";
 import { useSyncOpenNoteItem } from "./hooks/useSyncOpenNoteItem";
 
@@ -56,6 +58,7 @@ export default function GameLayout() {
   const firstCharacterId = useSortedGameCharacters()[0]?.id;
   const tier = useGamePageTier();
   const phone = tier === "phone";
+  const sheetFirst = useIsSheetFirst();
 
   const hasGame = useGameStore((state) => !!state.game);
   const error = useGameStore((state) => state.error);
@@ -187,12 +190,19 @@ export default function GameLayout() {
             )
           }
         />
+      ) : sheetFirst && characterId ? (
+        <SheetFirstColumns
+          tier={tier}
+          tabs={<GameTabs />}
+          banner={unknownPackagesAlert || undefined}
+        />
       ) : (
         <GameColumns
           tier={tier}
           onCharacter={!!characterId}
           tabs={<GameTabs />}
           banner={unknownPackagesAlert || undefined}
+          referenceFirst={sheetFirst}
         />
       )}
     </>

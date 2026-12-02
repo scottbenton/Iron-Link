@@ -35,6 +35,13 @@ export interface SettingsMenuGame {
   secondScreen?: boolean;
 }
 
+/**
+ * How the game page arranges its columns from 600px: the notes in the
+ * middle between the sheet and the reference, or the character sheet as the
+ * page with its notes as the last tab.
+ */
+export type SettingsMenuGamePageLayout = "notesFirst" | "sheetFirst";
+
 /** What the menu needs to know to decide which items apply. */
 export interface SettingsMenuContext {
   /** Leave out when no character is open or the person can't edit it. */
@@ -50,6 +57,12 @@ export interface SettingsMenuContext {
    * `ColorModeToggle` sits above the gear. Phones keep the item.
    */
   hideColorMode?: boolean;
+  /**
+   * The game page's layout on this device: offers Game Page Layout in App
+   * Settings. Leave out where the choice does not apply, such as on a
+   * phone, which has one layout.
+   */
+  gamePageLayout?: SettingsMenuGamePageLayout;
   /**
    * Leaves Change Theme out, where nothing it would open applies: outside a
    * game the app has no theme of its own yet.
@@ -69,6 +82,7 @@ export type SettingsMenuItemId =
   | "deleteGame"
   | "theme"
   | "colorMode"
+  | "gamePageLayout"
   | "accessibility"
   | "advancedFeatures"
   | "admin"
@@ -76,12 +90,13 @@ export type SettingsMenuItemId =
 
 /**
  * An item the caller handles. Deletes go through the menu's own confirm
- * (`onDeleteCharacter`, `onDeleteGame`) and the two checkboxes through
- * `onColorModeChange` and `onLogSoundChange`, so they are not actions.
+ * (`onDeleteCharacter`, `onDeleteGame`), the two checkboxes through
+ * `onColorModeChange` and `onLogSoundChange`, and Game Page Layout through
+ * `onGamePageLayoutChange`, so they are not actions.
  */
 export type SettingsMenuAction = Exclude<
   SettingsMenuItemId,
-  "deleteCharacter" | "deleteGame" | "colorMode" | "logSound"
+  "deleteCharacter" | "deleteGame" | "colorMode" | "logSound" | "gamePageLayout"
 >;
 
 export type SettingsMenuSectionId = "character" | "game" | "theme" | "app";
@@ -128,6 +143,7 @@ export function getSettingsMenuSections(
     signedIn = true,
     hideColorMode,
     hideTheme,
+    gamePageLayout,
   } = context;
   const sections: SettingsMenuSection[] = [];
 
@@ -144,6 +160,7 @@ export function getSettingsMenuSections(
   if (!hideTheme) sections.push({ id: "theme", items: ["theme"] });
 
   const app: SettingsMenuItemId[] = hideColorMode ? [] : ["colorMode"];
+  if (gamePageLayout) app.push("gamePageLayout");
   app.push("accessibility", "advancedFeatures");
   if (isAdmin) app.push("admin");
   if (signedIn) app.push("signOut");
