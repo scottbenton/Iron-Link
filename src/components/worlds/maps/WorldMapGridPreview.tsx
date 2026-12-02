@@ -63,20 +63,13 @@ const PREVIEW_ROADS: Point[][] = [
   ],
 ];
 
-// The cells a road passes through. A road drawn on squares turns only at
-// their sides, as one drawn by hand does, so a diagonal becomes steps.
+// The cells a road passes through. On squares a road may cross a cell's
+// corner, as the path tool draws one cut diagonally.
 function roadCells(grid: PaintableGrid, road: Point[]): Cell[] {
   const ends = road.map((point) => cellAt(grid, scaled(point)));
-  const line = ends
+  return ends
     .slice(1)
     .flatMap((cell, i) => cellLine(grid, ends[i], cell).slice(i > 0 ? 1 : 0));
-  if (grid !== "square") return line;
-  return line.flatMap((cell, i) => {
-    const previous = line[i - 1];
-    if (!previous || previous.x === cell.x || previous.y === cell.y)
-      return [cell];
-    return [{ x: cell.x, y: previous.y }, cell];
-  });
 }
 
 // The preview map painted onto a grid: each cell takes the terrain at its
