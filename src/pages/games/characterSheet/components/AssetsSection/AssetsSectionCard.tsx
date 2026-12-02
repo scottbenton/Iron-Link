@@ -18,12 +18,22 @@ export interface AssetsSectionCardProps {
   assetId: string;
   assetDocument: IAsset;
   showUnavailableAbilities: boolean;
+  /** Whether a shared asset is marked and warned about as one. */
+  markShared: boolean;
+  /** The card's heading level, one below its group's. */
+  headingAs: "h3" | "h4";
 }
 
 function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
-  const { canEditCharacter, assetId, assetDocument, showUnavailableAbilities } =
-    props;
-  const isShared = !!assetDocument.gameId;
+  const {
+    canEditCharacter,
+    assetId,
+    assetDocument,
+    showUnavailableAbilities,
+    markShared,
+    headingAs,
+  } = props;
+  const isShared = markShared && !!assetDocument.gameId;
   const { t } = useTranslation();
   const assetName = useAsset(assetDocument.dataswornAssetId)?.name;
 
@@ -84,9 +94,8 @@ function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
 
   return (
     <AssetCard
-      showSharedIcon
-      // Under its group's h3.
-      headingAs="h4"
+      showSharedIcon={markShared}
+      headingAs={headingAs}
       headerActions={
         canEditCharacter && (
           <IconButton

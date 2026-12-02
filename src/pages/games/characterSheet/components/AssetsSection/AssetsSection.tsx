@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CardsIcon } from "ui/icons";
+import { EmptyState } from "ui/layout";
 import { Stack } from "ui/primitives";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
@@ -8,12 +10,18 @@ import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissi
 
 import { useAssetsStore } from "stores/assets.store";
 import { GamePermission } from "stores/game.store";
-import { useGameCharactersStore } from "stores/gameCharacters.store";
+import {
+  useCharacterAccess,
+  useGameCharactersStore,
+} from "stores/gameCharacters.store";
+
+import { GameType } from "repositories/game.repository";
 
 import { IAsset } from "services/asset.service";
 
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
+import { AddAssetsButton } from "./AddAssetsButton";
 import { AssetSectionHeader } from "./AssetSectionHeader";
 import { AssetsGroup } from "./AssetsGroup";
 import { CharacterAssetsGroup } from "./CharacterAssetsGroup";
@@ -25,12 +33,14 @@ function lastOrder(assets: [string, IAsset][]) {
 /**
  * The Assets tab. On a character sheet: the game's shared assets, then the
  * character's own. On the game overview: the shared assets, then each
- * character's own under their name.
+ * character's own under their name. A solo game with one character has no
+ * one to share with, so its assets are one list.
  */
 export function AssetsSection() {
   const { t } = useTranslation();
   const characterId = useCharacterIdOptional();
   const gameId = useGameId();
+  const { gameType, gamePermission } = useGamePermissions();
 
   // The sheet's character, or every character in the game on the overview,
   // in the order the Characters tab lists them.
@@ -42,6 +52,10 @@ export function AssetsSection() {
           name: character.name,
         })),
   );
+  const characterIds = useGameCharactersStore((store) =>
+    Object.keys(store.characters),
+  );
+  const markShared = gameType !== GameType.Solo || characterIds.length > 1;
 
   // Each character's assets in their order, keyed by character id.
   const assetsByCharacter = useAssetsStore((store) => {
@@ -56,6 +70,7 @@ export function AssetsSection() {
     );
     return grouped;
   });
+  const loading = useAssetsStore((store) => store.loading);
 
   const sortedSharedAssets = useAssetsStore((store) =>
     Object.entries(store.assets)
@@ -71,53 +86,117 @@ export function AssetsSection() {
   const canEditCharacter = useCanEditCharacter();
   // Shared assets belong to the game, so anyone playing in it may change
   // them, as the database allows.
-  const canEditShared =
-    useGamePermissions().gamePermission !== GamePermission.Viewer;
+  const canEditShared = gamePermission !== GamePermission.Viewer;
+  // In a one-character solo game, that character's rights on the overview.
+  const onlyCharacterAccess = useCharacterAccess(
+    markShared ? undefined : characterIds[0],
+  );
 
   const [showAllAbilities, setShowAllAbilities] = useState(false);
 
-  return (
-    <Stack gap="6">
-      <AssetSectionHeader
+  const charactersWithAssets = characters.filter(
+    ({ id }) => assetsByCharacter[id]?.length,
+  );
+  const isEmpty =
+    sortedSharedAssets.length === 0 && charactersWithAssets.length === 0;
+
+  const addButton = (size: "sm" | "md") =>
+    canEditShared && (
+      <AddAssetsButton
         gameId={gameId}
         characterId={characterId}
-        showAllAbilities={showAllAbilities}
-        setShowAllAbilities={setShowAllAbilities}
         lastCharacterAssetOrder={lastOrder(sheetCharacterAssets)}
         lastSharedAssetOrder={lastOrder(sortedSharedAssets)}
-        canAddSharedAssets={canEditShared}
         canAddCharacterAssets={!!characterId && canEditCharacter}
+        markShared={markShared}
+        size={size}
       />
-      {sortedSharedAssets.length > 0 && (
-        <AssetsGroup
-          title={t(
-            "character.character-sidebar.shared-assets",
-            "Shared Assets",
-          )}
-          description={t(
-            "character.character-sidebar.shared-assets-description",
-            "Shared by every character in this game.",
-          )}
-          assets={sortedSharedAssets}
-          canEdit={canEditShared}
-          showAllAbilities={showAllAbilities}
-        />
-      )}
-      {characters.map(({ id, name }) => {
-        const assets = assetsByCharacter[id];
-        if (!assets?.length) return null;
-        return (
+    );
+
+  if (isEmpty) {
+    if (loading) return null;
+    return (
+      <EmptyState
+        size="sm"
+        icon={<CardsIcon />}
+        message={t("character.character-sidebar.no-assets", "No assets yet")}
+        action={addButton("md")}
+      />
+    );
+  }
+
+  let groups;
+  if (!markShared) {
+    // One list: the shared assets, then the character's own.
+    const canEditOwn = characterId
+      ? canEditCharacter
+      : onlyCharacterAccess.canEdit;
+    groups = (
+      <AssetsGroup
+        items={[
+          ...sortedSharedAssets.map(([id, asset]) => ({
+            id,
+            asset,
+            canEdit: canEditShared,
+          })),
+          ...charactersWithAssets.flatMap(({ id: ownerId }) =>
+            assetsByCharacter[ownerId].map(([id, asset]) => ({
+              id,
+              asset,
+              canEdit: canEditOwn,
+            })),
+          ),
+        ]}
+        markShared={false}
+        showAllAbilities={showAllAbilities}
+      />
+    );
+  } else {
+    groups = (
+      <>
+        {sortedSharedAssets.length > 0 && (
+          <AssetsGroup
+            title={t(
+              "character.character-sidebar.shared-assets",
+              "Shared Assets",
+            )}
+            description={t(
+              "character.character-sidebar.shared-assets-description",
+              "Shared by every character in this game.",
+            )}
+            items={sortedSharedAssets.map(([id, asset]) => ({
+              id,
+              asset,
+              canEdit: canEditShared,
+            }))}
+            markShared
+            showAllAbilities={showAllAbilities}
+          />
+        )}
+        {charactersWithAssets.map(({ id, name }) => (
           <CharacterAssetsGroup
             key={id}
             characterId={id}
             characterName={name}
-            assets={assets}
+            assets={assetsByCharacter[id]}
             // Sheet edit controls follow useCanEditCharacter.
             canEdit={characterId ? canEditCharacter : undefined}
+            markShared
             showAllAbilities={showAllAbilities}
           />
-        );
-      })}
+        ))}
+      </>
+    );
+  }
+
+  return (
+    <Stack gap="6">
+      <AssetSectionHeader
+        showAllAbilities={showAllAbilities}
+        setShowAllAbilities={setShowAllAbilities}
+        addButton={addButton("sm")}
+      />
+      {groups}
     </Stack>
   );
 }

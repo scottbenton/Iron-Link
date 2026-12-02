@@ -92,6 +92,11 @@ export interface AssetPickerDialogProps {
   groups: AssetPickerGroup[];
   /** Adds the asset; the dialog then closes. */
   onAdd: (asset: Datasworn.Asset) => void;
+  /**
+   * Tags shared assets and notes what adding one does. Turn it off where no
+   * one shares them, such as a solo game with one character.
+   */
+  markShared?: boolean;
   strings?: Partial<AssetPickerStrings>;
 }
 
@@ -105,7 +110,14 @@ export interface AssetPickerDialogProps {
  * card says what adding one does.
  */
 export function AssetPickerDialog(props: AssetPickerDialogProps) {
-  const { open, onClose, groups, onAdd, strings: stringsProp } = props;
+  const {
+    open,
+    onClose,
+    groups,
+    onAdd,
+    markShared = true,
+    strings: stringsProp,
+  } = props;
   const { t } = useTranslation();
   const strings = { ...getDefaultAssetPickerStrings(t), ...stringsProp };
 
@@ -147,12 +159,17 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
 
   const card = selected && (
     <div className={cardStyles}>
-      {selected.shared && (
+      {markShared && selected.shared && (
         <Alert tone="info" icon={<UsersThree weight="bold" />}>
           {strings.sharedNote}
         </Alert>
       )}
-      <AssetCard asset={selected} readOnly headingAs="h3" showSharedIcon />
+      <AssetCard
+        asset={selected}
+        readOnly
+        headingAs="h3"
+        showSharedIcon={markShared}
+      />
     </div>
   );
 
@@ -187,6 +204,7 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
           currentId={wide ? selected?._id : undefined}
           onPick={pick}
           onAdd={add}
+          markShared={markShared}
           strings={strings}
         />
       )}

@@ -12,13 +12,20 @@ export interface CharacterAssetsGroupProps {
   assets: [string, IAsset][];
   /** Whether the reader may edit them; worked out from the character when unset. */
   canEdit?: boolean;
+  markShared: boolean;
   showAllAbilities: boolean;
 }
 
 /** One character's own assets, under the character's name. */
 export function CharacterAssetsGroup(props: CharacterAssetsGroupProps) {
-  const { characterId, characterName, assets, canEdit, showAllAbilities } =
-    props;
+  const {
+    characterId,
+    characterName,
+    assets,
+    canEdit,
+    markShared,
+    showAllAbilities,
+  } = props;
   const { t } = useTranslation();
   const access = useCharacterAccess(characterId);
 
@@ -36,8 +43,12 @@ export function CharacterAssetsGroup(props: CharacterAssetsGroupProps) {
               "Character Assets",
             )
       }
-      assets={assets}
-      canEdit={canEdit ?? access.canEdit}
+      items={assets.map(([id, asset]) => ({
+        id,
+        asset,
+        canEdit: canEdit ?? access.canEdit,
+      }))}
+      markShared={markShared}
       showAllAbilities={showAllAbilities}
     />
   );

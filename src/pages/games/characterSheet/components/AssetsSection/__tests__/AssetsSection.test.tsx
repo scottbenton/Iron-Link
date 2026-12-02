@@ -2,7 +2,8 @@
  * The character sheet's assets, read through roles and names: shared
  * assets in their own section before the character's (each character's on
  * the game overview), Show all abilities, adding through the picker, deleting
- * with a confirmation, and what a reader without edit rights sees.
+ * with a confirmation, what a reader without edit rights sees, the empty
+ * state, and a solo game with one character, whose assets are one list.
  */
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { UserEvent } from "@testing-library/user-event";
@@ -27,6 +28,8 @@ import { useGameCharactersStore } from "stores/gameCharacters.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 import { RULESETS, loadRules } from "tests/datasworn/rulesets";
+
+import { GameType } from "repositories/game.repository";
 
 import { IAsset } from "services/asset.service";
 
@@ -60,8 +63,11 @@ const mockGamePermissions = useGamePermissions as MockedFunction<
   typeof useGamePermissions
 >;
 
-function setGamePermission(gamePermission: GamePermission) {
-  mockGamePermissions.mockReturnValue({ gamePermission } as never);
+function setGamePermission(
+  gamePermission: GamePermission,
+  gameType = GameType.Coop,
+) {
+  mockGamePermissions.mockReturnValue({ gamePermission, gameType } as never);
 }
 
 const PROTOCOL_BOT = "asset:starforged/companion/protocol_bot";
@@ -92,6 +98,7 @@ const deleteAsset = vi.fn(() => Promise.resolve());
 function seedAssets(assets: IAsset[]) {
   useAssetsStore.setState({
     assets: Object.fromEntries(assets.map((item) => [item.id, item])),
+    loading: false,
     addAsset,
     deleteAsset,
   } as never);
@@ -342,6 +349,69 @@ describe("AssetsSection", () => {
     expect(screen.getByText("Show all abilities")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^Delete / }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows an empty state that offers Add Assets", async () => {
+    const user = userEvent.setup();
+    seedAssets([]);
+    await renderSection();
+    expect(screen.getByText("No assets yet")).toBeInTheDocument();
+    expect(screen.queryByText("Show all abilities")).not.toBeInTheDocument();
+    await addFromPicker(user, "Companion Assets", "Protocol Bot");
+    await waitFor(() =>
+      expect(addAsset).toHaveBeenCalledWith(
+        expect.objectContaining({ characterId: "character-1", order: 1 }),
+      ),
+    );
+  });
+
+  it("shows the empty state without Add Assets to a viewer", async () => {
+    setGamePermission(GamePermission.Viewer);
+    seedAssets([]);
+    await renderSection();
+    expect(screen.getByText("No assets yet")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^add assets?$/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lists a one-character solo game's assets together, unmarked", async () => {
+    const user = userEvent.setup();
+    setGamePermission(GamePermission.Player, GameType.Solo);
+    useGameCharactersStore.setState({
+      characters: { "character-1": { name: "Kira" } },
+    } as never);
+    await renderSection();
+    expect(screen.queryByText("Shared Assets")).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent?.trim()),
+    ).toEqual(["Starship", "Protocol Bot", "Banshee"]);
+
+    await user.click(screen.getByRole("button", { name: /^add assets?$/i }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /^Command Vehicle Assets/ }),
+    );
+    const row = await within(dialog).findByRole("button", {
+      name: /^Starship/,
+    });
+    expect(row).not.toHaveAccessibleName(/Shared$/);
+    await user.click(row);
+    expect(
+      within(dialog).queryByText(/added once for the whole game/),
+    ).not.toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add Starship" }),
+    );
+    await waitFor(() => expect(addAsset).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByText("Starship added to Shared Assets"),
     ).not.toBeInTheDocument();
   });
 });
