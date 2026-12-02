@@ -6,9 +6,9 @@ import { css, cva } from "styled-system/css";
  * The soft halo a focused field wears around its accent border, from the
  * Workbench: the focus ring colour at 30% over whatever is behind it.
  */
-const focusHalo =
+export const focusHalo =
   "0 0 0 3px color-mix(in oklab, token(colors.focusRing) 30%, transparent)";
-const dangerHalo =
+export const dangerHalo =
   "0 0 0 3px color-mix(in oklab, token(colors.danger.fg) 28%, transparent)";
 
 /** States in which a field does not answer hover. */
