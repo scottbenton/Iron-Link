@@ -388,7 +388,6 @@ export const InANote: Story = {
             details={
               <RulesText markdown={strikeMissText} size="sm" color="muted" />
             }
-            actions={[actions[0]]}
             css={{ "--roll-card-max-width": "none" }}
           />
           <RollCard

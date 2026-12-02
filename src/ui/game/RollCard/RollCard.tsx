@@ -42,7 +42,7 @@ import {
   isRollMatch,
 } from "./rollTypes";
 
-const cardStyles = css({
+const cardRaw = css.raw({
   "--outcome": "{colors.fg.default}",
   position: "relative",
   display: "grid",
@@ -94,11 +94,15 @@ const contentStyles = css({
   "[data-variant=compact] &": { gap: "1" },
 });
 
+const cardStyles = css(cardRaw);
+
 /**
  * A collapsible card is its header button and a panel, each with the card's
- * padding, so the button's hover and focus reach the card's edges.
+ * padding, so the whole closed card is the button. It is merged with
+ * `cardRaw` in one `css()` call, which is what lets its zero padding replace
+ * the card's.
  */
-const collapsibleCardStyles = css({
+const collapsibleCardRaw = css.raw({
   gap: 0,
   paddingBlock: 0,
   paddingInline: 0,
@@ -757,8 +761,7 @@ export function RollCard(props: RollCardProps) {
       <BaseCollapsible.Root
         defaultOpen={defaultOpen}
         className={cx(
-          cardStyles,
-          collapsibleCardStyles,
+          css(cardRaw, collapsibleCardRaw),
           details != null && withDetailsStyles,
           className,
         )}

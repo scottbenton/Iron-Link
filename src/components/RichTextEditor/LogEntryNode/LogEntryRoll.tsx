@@ -1,13 +1,9 @@
-import { useTranslation } from "react-i18next";
-
-import { RollCard, RollCardAction } from "ui/game/RollCard";
+import { RollCard } from "ui/game/RollCard";
 import { RulesText } from "ui/game/RulesText";
-import { BookOpenIcon } from "ui/icons";
 
 import { useMove } from "hooks/datasworn/useMove";
 import { getRollSummaryNames } from "hooks/useRollSummary";
 
-import { useAppState } from "stores/appState.store";
 import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useUserNameWithStatus } from "stores/users.store";
@@ -20,20 +16,13 @@ import { IGameLogRoll } from "services/gameLog.service";
 
 import { getMoveOutcomeText } from "./getMoveOutcomeText";
 
-function getDataswornId(roll: IGameLogRoll) {
-  if ("moveId" in roll) return { kind: "move" as const, id: roll.moveId };
-  if ("oracleId" in roll) return { kind: "oracle" as const, id: roll.oracleId };
-  return undefined;
-}
-
 /**
  * A roll in a note: closed to its title and outcome, and opened to the dice
  * with the move's outcome text beside them where the note is wide enough.
+ * It is a record, so it offers no actions.
  */
 export function LogEntryRoll(props: { roll: IGameLogRoll }) {
   const { roll } = props;
-  const { t } = useTranslation();
-  const openDataswornDialog = useAppState((state) => state.openDataswornDialog);
 
   // Who rolled it, once the game has more than one character or player.
   const hasMoreThanOneUser = useGameStore(
@@ -53,8 +42,7 @@ export function LogEntryRoll(props: { roll: IGameLogRoll }) {
         ? userName
         : undefined;
 
-  const source = getDataswornId(roll);
-  const move = useMove(source?.kind === "move" ? (source.id ?? "") : "");
+  const move = useMove("moveId" in roll ? (roll.moveId ?? "") : "");
   const outcomeText =
     roll.type === RollType.Stat ||
     roll.type === RollType.TrackProgress ||
@@ -62,24 +50,9 @@ export function LogEntryRoll(props: { roll: IGameLogRoll }) {
       ? getMoveOutcomeText(move, roll.result)
       : undefined;
 
-  const actions: RollCardAction[] = [];
-  if (source?.id) {
-    const id = source.id;
-    actions.push({
-      id: "view",
-      label:
-        source.kind === "move"
-          ? t("gameLog.view-move", "View Move")
-          : t("gameLog.view-oracle", "View Oracle"),
-      icon: <BookOpenIcon />,
-      onClick: () => openDataswornDialog(id),
-    });
-  }
-
   return (
     <RollCard
       roll={toRollData(roll, getRollSummaryNames(roll))}
-      actions={actions}
       eyebrow={author}
       summaryPrefix={author}
       details={
