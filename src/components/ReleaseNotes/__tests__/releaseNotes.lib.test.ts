@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { compareVersions } from "lib/appVersion.lib";
 
-import { ReleaseNote, getUnseenReleaseNotes } from "../releaseNotes";
+import { ReleaseNote, getUnseenReleaseNotes } from "../releaseNotes.lib";
 
 const note = (version: string): ReleaseNote => ({
   version,
