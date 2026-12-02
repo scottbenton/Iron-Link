@@ -1,13 +1,12 @@
 /**
- * Placeholder screens for the layout stories: enough of a character sheet,
- * the reference and the notes to show how the columns hold real content.
- * Story-only.
+ * A placeholder for the layout stories, enough to show how a column holds
+ * real content. Story-only.
  */
 import { Box, Stack } from "ui/primitives";
 
-import { Text } from "../../components/Text";
-import { sampleMoves } from "../../docs/fixtures/datasworn";
-import { cardStyles } from "./storyPlaceholderStyles";
+import { Text } from "../../../components/Text";
+import { sampleMoves } from "../datasworn";
+import { cardStyles } from "./placeholderStyles";
 
 const moves = [
   sampleMoves.faceDanger,
