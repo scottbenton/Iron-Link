@@ -164,12 +164,7 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
           {strings.sharedNote}
         </Alert>
       )}
-      <AssetCard
-        asset={selected}
-        readOnly
-        headingAs="h3"
-        showSharedIcon={markShared}
-      />
+      <AssetCard asset={selected} readOnly headingAs="h3" />
     </div>
   );
 

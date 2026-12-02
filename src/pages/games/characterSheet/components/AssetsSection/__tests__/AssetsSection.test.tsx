@@ -1,9 +1,10 @@
 /**
- * The character sheet's assets, read through roles and names: shared
- * assets in their own section before the character's (each character's on
- * the game overview), Show all abilities, adding through the picker, deleting
- * with a confirmation, what a reader without edit rights sees, the empty
- * state, and a solo game with one character, whose assets are one list.
+ * The character sheet's assets, read through roles and names: the
+ * character's own, then shared assets in their own section (on the game
+ * overview the shared ones first, then each character's), Show all
+ * abilities, adding through the picker, deleting with a confirmation, what a
+ * reader without edit rights sees, the empty state, and a solo game with one
+ * character, whose assets are one list.
  */
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { UserEvent } from "@testing-library/user-event";
@@ -182,11 +183,11 @@ describe("AssetsSection", () => {
     act(() => toast.dismissAll());
   });
 
-  it("lists shared assets apart from the character's, each in order", async () => {
+  it("lists the character's assets, then the shared ones, each in order", async () => {
     await renderSection();
     expect(assetSections()).toEqual([
-      { title: "Shared Assets", assets: ["Starship"] },
       { title: "Kira's Assets", assets: ["Protocol Bot", "Banshee"] },
+      { title: "Shared Assets", assets: ["Starship"] },
     ]);
     expect(
       screen.getByText("Shared by every character in this game."),
@@ -411,7 +412,7 @@ describe("AssetsSection", () => {
       screen
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent?.trim()),
-    ).toEqual(["Starship", "Protocol Bot", "Banshee"]);
+    ).toEqual(["Protocol Bot", "Banshee", "Starship"]);
 
     await user.click(screen.getByRole("button", { name: /^add assets?$/i }));
     const dialog = await screen.findByRole("dialog");

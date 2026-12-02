@@ -94,7 +94,6 @@ function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
 
   return (
     <AssetCard
-      showSharedIcon={markShared}
       headingAs={headingAs}
       headerActions={
         canEditCharacter && (
