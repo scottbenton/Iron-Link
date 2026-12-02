@@ -21,7 +21,13 @@ export interface AssetsSectionHeaderProps {
   setShowAllAbilities: (showAllAbilities: boolean) => void;
   lastSharedAssetOrder: number;
   lastCharacterAssetOrder: number;
-  canEditCharacter: boolean;
+  /**
+   * Anyone playing in the game may add to its shared assets. Everyone who
+   * may edit a character plays in its game, so this is the wider of the two.
+   */
+  canAddSharedAssets: boolean;
+  /** Only on a sheet whose character the reader may edit. */
+  canAddCharacterAssets: boolean;
 }
 
 export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
@@ -32,7 +38,8 @@ export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
     setShowAllAbilities,
     lastSharedAssetOrder,
     lastCharacterAssetOrder,
-    canEditCharacter,
+    canAddSharedAssets,
+    canAddCharacterAssets,
   } = props;
   const { t } = useTranslation();
 
@@ -46,12 +53,19 @@ export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
       assetDocument: Omit<IAsset, "order" | "id" | "gameId" | "characterId">,
       shared: boolean,
     ) => {
-      if (!shared && !characterId) {
+      // The rules decide whether an asset is shared, so a reader who may only
+      // add one kind is told when they pick the other.
+      if (!shared && !canAddCharacterAssets) {
         error(
-          t(
-            "character.character-sidebar.shared-asset-error",
-            "Assets that are not shared can only be added to characters",
-          ),
+          characterId
+            ? t(
+                "character.character-sidebar.character-asset-permission-error",
+                "You can't change this character, so you can only add shared assets here",
+              )
+            : t(
+                "character.character-sidebar.shared-asset-error",
+                "Assets that are not shared can only be added to characters",
+              ),
         );
         setIsAssetDialogOpen(false);
         return;
@@ -60,11 +74,12 @@ export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
       addAsset({
         ...assetDocument,
         gameId: shared ? gameId : null,
-        characterId: !shared && characterId ? characterId : null,
+        characterId: shared ? null : (characterId ?? null),
         order: shared ? lastSharedAssetOrder + 1 : lastCharacterAssetOrder + 1,
       });
     },
     [
+      canAddCharacterAssets,
       characterId,
       gameId,
       lastCharacterAssetOrder,
@@ -86,7 +101,7 @@ export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
         checked={showAllAbilities}
         onCheckedChange={setShowAllAbilities}
       />
-      {canEditCharacter && (
+      {canAddSharedAssets && (
         <>
           <Button
             size="sm"

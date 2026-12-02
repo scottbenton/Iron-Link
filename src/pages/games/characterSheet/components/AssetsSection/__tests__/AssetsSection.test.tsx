@@ -1,6 +1,7 @@
 /**
  * The character sheet's assets, read through roles and names: shared
- * assets in their own section before the character's, Show all abilities, adding through the picker, deleting
+ * assets in their own section before the character's (each character's on
+ * the game overview), Show all abilities, adding through the picker, deleting
  * with a confirmation, and what a reader without edit rights sees.
  */
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -18,7 +19,10 @@ import {
 
 import { toast } from "ui/components/Toast";
 
+import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
+
 import { useAssetsStore } from "stores/assets.store";
+import { GamePermission } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 
 import { TestWrapper } from "tests/TestWrapper";
@@ -32,6 +36,9 @@ import { AssetsSection } from "../AssetsSection";
 
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
   useGameId: () => "game-1",
+}));
+vi.mock("pages/games/gamePageLayout/hooks/usePermissions", () => ({
+  useGamePermissions: vi.fn(),
 }));
 vi.mock("../../../hooks/useCharacterId", () => ({
   useCharacterIdOptional: vi.fn(),
@@ -49,6 +56,13 @@ const mockCharacterId = useCharacterIdOptional as MockedFunction<
 const mockCanEdit = useCanEditCharacter as MockedFunction<
   typeof useCanEditCharacter
 >;
+const mockGamePermissions = useGamePermissions as MockedFunction<
+  typeof useGamePermissions
+>;
+
+function setGamePermission(gamePermission: GamePermission) {
+  mockGamePermissions.mockReturnValue({ gamePermission } as never);
+}
 
 const PROTOCOL_BOT = "asset:starforged/companion/protocol_bot";
 const STARSHIP = "asset:starforged/command_vehicle/starship";
@@ -138,8 +152,12 @@ describe("AssetsSection", () => {
   beforeEach(() => {
     mockCharacterId.mockReturnValue("character-1");
     mockCanEdit.mockReturnValue(true);
+    setGamePermission(GamePermission.Player);
     useGameCharactersStore.setState({
-      characters: { "character-1": { name: "Kira" } },
+      characters: {
+        "character-1": { name: "Kira" },
+        "character-2": { name: "Rook" },
+      },
     } as never);
     addAsset.mockClear();
     deleteAsset.mockClear();
@@ -211,14 +229,27 @@ describe("AssetsSection", () => {
     );
   });
 
+  it("lists the shared assets, then each character's, on the game overview", async () => {
+    mockCharacterId.mockReturnValue(undefined);
+    await renderSection();
+    expect(assetSections()).toEqual([
+      { title: "Shared Assets", assets: ["Starship"] },
+      { title: "Kira's Assets", assets: ["Protocol Bot", "Banshee"] },
+      { title: "Rook's Assets", assets: ["Protocol Bot"] },
+    ]);
+    // A player manages the shared ones, but not characters they can't edit.
+    expect(
+      screen.getByRole("button", { name: "Delete Starship" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete Protocol Bot" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("refuses a character's asset on the game overview", async () => {
     const user = userEvent.setup();
     mockCharacterId.mockReturnValue(undefined);
     await renderSection();
-    // The overview lists only the shared assets.
-    expect(assetSections()).toEqual([
-      { title: "Shared Assets", assets: ["Starship"] },
-    ]);
     await addFromPicker(user, "Companion Assets", "Protocol Bot");
     expect(
       await screen.findByText(
@@ -266,15 +297,35 @@ describe("AssetsSection", () => {
     expect(deleteAsset).not.toHaveBeenCalled();
   });
 
-  it("offers no Add Assets or Delete to a reader without edit rights", async () => {
+  it("lets a player who can't edit the character manage only shared assets", async () => {
+    const user = userEvent.setup();
     mockCanEdit.mockReturnValue(false);
+    await renderSection();
+    expect(
+      screen.getByRole("button", { name: "Delete Starship" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete Protocol Bot" }),
+    ).not.toBeInTheDocument();
+    await addFromPicker(user, "Companion Assets", "Protocol Bot");
+    expect(
+      await screen.findByText(
+        "You can't change this character, so you can only add shared assets here",
+      ),
+    ).toBeInTheDocument();
+    expect(addAsset).not.toHaveBeenCalled();
+  });
+
+  it("offers no Add Assets or Delete to a viewer", async () => {
+    mockCanEdit.mockReturnValue(false);
+    setGamePermission(GamePermission.Viewer);
     await renderSection();
     expect(
       screen.queryByRole("button", { name: /^add assets?$/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("Show all abilities")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Delete Protocol Bot" }),
+      screen.queryByRole("button", { name: /^Delete / }),
     ).not.toBeInTheDocument();
   });
 });
