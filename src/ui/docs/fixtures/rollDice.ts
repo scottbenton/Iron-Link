@@ -1,6 +1,6 @@
 /**
- * Story-only dice for the examples. The app rolls through its own services;
- * this just makes the examples feel alive.
+ * Story-only dice. The app rolls through its own services; this just makes
+ * the stories feel alive.
  */
 import type {
   ActionRollData,

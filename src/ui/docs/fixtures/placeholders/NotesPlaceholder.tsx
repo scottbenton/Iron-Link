@@ -1,11 +1,10 @@
 /**
- * Placeholder screens for the layout stories: enough of a character sheet,
- * the reference and the notes to show how the columns hold real content.
- * Story-only.
+ * A placeholder for the layout stories, enough to show how a column holds
+ * real content. Story-only.
  */
 import { Stack } from "ui/primitives";
 
-import { Text } from "../../components/Text";
+import { Text } from "../../../components/Text";
 
 /** A journal entry, standing in for the notes. */
 export function NotesPlaceholder() {

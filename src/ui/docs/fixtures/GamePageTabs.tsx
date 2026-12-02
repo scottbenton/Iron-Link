@@ -1,9 +1,6 @@
 import { PageTab, PageTabs } from "../../components/Tabs";
-import {
-  sampleCharacters,
-  samplePortraitSrc,
-} from "../../docs/fixtures/characters";
 import { CharacterPortrait } from "../../game/CharacterPortrait";
+import { sampleCharacters, samplePortraitSrc } from "./characters";
 
 /** A character in the page tabs: a portrait image, or initials without one. */
 export interface PageTabCharacter {

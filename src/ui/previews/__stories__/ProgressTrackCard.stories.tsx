@@ -6,10 +6,10 @@ import { Stack } from "ui/primitives";
 import { css } from "styled-system/css";
 
 import { classicRules } from "../../docs/fixtures/datasworn";
+import { getOutcome } from "../../docs/fixtures/rollDice";
 import { ProgressTrack } from "../../game/ProgressTrack";
 import { getProgressScore } from "../../game/ProgressTrack/progress";
 import { RollButton } from "../../game/RollButton";
-import { getOutcome } from "../../layout/Examples/rollDice";
 import { showRollToast } from "./previewRolls";
 
 const fulfillYourVow = classicRules.moves.quest.contents.fulfill_your_vow;

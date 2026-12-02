@@ -1,6 +1,6 @@
 /**
- * Shared content for the layout stories. Story-only: nothing outside
- * *.stories.tsx and these Examples helpers imports it.
+ * Shared content for the layout stories: the app's destinations and a hero
+ * image. Story-only.
  */
 import {
   BookOpenIcon,
@@ -9,7 +9,7 @@ import {
   SwordIcon,
 } from "@phosphor-icons/react";
 
-import { NavItem } from "../shared/navItem";
+import { NavItem } from "../../layout/shared/navItem";
 
 export type NavDestination = "games" | "worlds" | "homebrew" | "reference";
 
