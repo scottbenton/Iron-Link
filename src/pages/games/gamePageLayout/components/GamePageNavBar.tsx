@@ -12,6 +12,7 @@ import { useGameStore } from "stores/game.store";
 import { useGameCharacter } from "stores/gameCharacters.store";
 
 import { useGameId } from "../hooks/useGameId";
+import { useHasGameOverview } from "../hooks/useHasGameOverview";
 import { useIsOnCharacterCreatePage } from "../hooks/useIsOnCharacterCreatePage";
 import { useSortedGameCharacters } from "../hooks/useSortedGameCharacters";
 import { SwitcherPortrait } from "./SwitcherPortrait";
@@ -35,6 +36,16 @@ export function GamePageNavBar(props: GamePageNavBarProps) {
   const gameName = useGameStore((state) => state.game?.name);
   const characterName = useGameCharacter((character) => character?.name);
   const characters = useSortedGameCharacters();
+  const hasOverview = useHasGameOverview();
+
+  // Back goes up to the game, which a solo game only has as its characters:
+  // from one of them, back is the game list; from Add Character, the game
+  // (its first character) if it has any.
+  const backHref =
+    (characterId && hasOverview) ||
+    (isOnCreatePage && (hasOverview || characters.length > 0))
+      ? pathConfig.game(gameId)
+      : pathConfig.gameSelect;
 
   const loading = t("common.loading", "Loading");
   const pageName = characterId ? characterName : gameName;
@@ -51,20 +62,14 @@ export function GamePageNavBar(props: GamePageNavBarProps) {
             }))}
             current={characterId ?? (isOnCreatePage ? "add" : "overview")}
             gameName={gameName ?? loading}
-            overviewHref={pathConfig.game(gameId)}
+            overviewHref={hasOverview ? pathConfig.game(gameId) : undefined}
             addCharacterHref={pathConfig.gameCharacterCreate(gameId)}
           />
         ) : (
           (pageName ?? loading)
         )
       }
-      backHref={
-        phone
-          ? characterId || isOnCreatePage
-            ? pathConfig.game(gameId)
-            : pathConfig.gameSelect
-          : undefined
-      }
+      backHref={phone ? backHref : undefined}
       actions={<AppSettingsMenu />}
     />
   );

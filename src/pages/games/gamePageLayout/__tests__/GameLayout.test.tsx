@@ -85,10 +85,11 @@ function renderGamePage(path: string) {
   );
 }
 
-function setGame(name: string | null) {
+// Co-op unless a test says otherwise: solo games have no overview.
+function setGame(name: string | null, gameType = "co-op") {
   useGameStore.setState({
     gameId: GAME_ID,
-    game: name ? ({ name, worldId: null } as never) : null,
+    game: name ? ({ name, worldId: null, gameType } as never) : null,
     loading: !name,
     error: undefined,
   });
@@ -192,6 +193,48 @@ describe("GameLayout document title", () => {
     atWidth(1280);
     renderGamePage(`/games/${GAME_ID}/c/unknown`);
     expect(document.title).toBe("Iron Link");
+  });
+});
+
+describe("GameLayout in a solo game", () => {
+  beforeEach(() => setGame("Ashen Reach", "solo"));
+
+  it("opens your first character in place of an overview", () => {
+    atWidth(1280);
+    renderGamePage(`/games/${GAME_ID}`);
+    expect(screen.getByText("Character page")).toBeVisible();
+    expect(currentGameTab()).toHaveTextContent("Wren");
+    expect(
+      gameTabs().map((tab) => [tab.textContent, tab.getAttribute("id")]),
+    ).toEqual([
+      ["Wren", GAME_TAB_ID],
+      ["Ash", null],
+      ["Zed", null],
+      ["Add Character", null],
+    ]);
+  });
+
+  it("opens Add Character when there are no characters", () => {
+    atWidth(1280);
+    setCharacters([]);
+    renderGamePage(`/games/${GAME_ID}`);
+    expect(screen.getByText("Create page")).toBeVisible();
+  });
+
+  it("waits for the characters before choosing", () => {
+    atWidth(1280);
+    useGameCharactersStore.setState({ loading: true });
+    renderGamePage(`/games/${GAME_ID}`);
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+  });
+
+  it("goes back to the game list from a character on phones", () => {
+    atWidth(375);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(screen.getByRole("link", { name: "Go Back" })).toHaveAttribute(
+      "href",
+      "/games",
+    );
   });
 });
 
