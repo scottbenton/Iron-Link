@@ -6,11 +6,8 @@ import { GlobeIcon } from "ui/icons";
 
 import { LinkWorldDialog } from "../WorldView/LinkWorldDialog";
 
-// An invitation to link a world, rendered as the first tile in a Guide's root
-// folder grid while the game has no world. A linked world gets its own
-// section above the grid instead (GameWorldSection).
-//
-// Visibility lives in FolderView, which decides whether to reserve a grid slot.
+// An invitation to link a world, the one tile in a Guide's world section while
+// the game has no world (LinkWorldSection). Visibility lives in FolderView.
 export function WorldItem() {
   const { t } = useTranslation();
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);

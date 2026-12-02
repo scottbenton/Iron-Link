@@ -16,10 +16,9 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Divider } from "ui/components/Divider";
 import { Text } from "ui/components/Text";
 import { EmptyState } from "ui/layout/EmptyState";
-import { Grid, Stack } from "ui/primitives";
+import { Box, Grid, Stack } from "ui/primitives";
 
 import { useUID } from "stores/auth.store";
 import { getPlayerNotesFolder, useNotesStore } from "stores/notes.store";
@@ -32,19 +31,13 @@ import { INote } from "services/notes.service";
 import { useGameWorldId, useShowWorldItem } from "../hooks/useGameWorld";
 import { FolderItem } from "./FolderItem";
 import { GameWorldSection } from "./GameWorldSection";
+import { LinkWorldSection } from "./LinkWorldSection";
 import { NoteItem } from "./NoteItem";
 import { SortableNoteItem } from "./SortableNoteItem";
-import { WorldItem } from "./WorldItem";
+import { YourNotesEmptyState } from "./YourNotesEmptyState";
 import { getItemName } from "./getFolderName";
 import { getNoteSortAccessibility } from "./noteSortAnnouncements";
 import { useFolderPermission } from "./useFolderPermissions";
-
-// The folder grid holds folder cards plus, in a Guide's own root folder of a
-// game without a world, a leading tile to link one. A linked world gets its
-// own section above the grid instead.
-type FolderGridItem =
-  | { kind: "world" }
-  | { kind: "folder"; folderId: string; folder: INoteFolder };
 
 export interface FolderViewProps {
   folderId: string | undefined;
@@ -56,18 +49,18 @@ export function FolderView(props: FolderViewProps) {
 
   const { canEdit } = useFolderPermission(folderId);
 
-  // The world tile belongs to the game, so it shows once: in the viewer's own
-  // root folder, which is the folder view they actually land on.
+  // The viewer's own root folder is the one they land on, so it is laid out as
+  // titled sections: "Your notes", then "Shared with you" (other people's
+  // notes this viewer can read, shown only when there are any), then the
+  // game's world. The world shows only to people who have one or can link one.
   const uid = useUID();
   const rootPlayerFolderId = useNotesStore((state) =>
     uid ? getPlayerNotesFolder(uid, state.folderState.folders)?.id : undefined,
   );
   const isRootPlayerFolder =
     folderId !== undefined && folderId === rootPlayerFolderId;
-  const showWorldItem = useShowWorldItem() && isRootPlayerFolder;
+  const showWorldSection = useShowWorldItem() && isRootPlayerFolder;
   const worldId = useGameWorldId();
-  const showWorldSection = showWorldItem && !!worldId;
-  const showLinkWorldItem = showWorldItem && !worldId;
 
   const subFolders = useNotesStore((state) => {
     if (!folderId) {
@@ -183,63 +176,49 @@ export function FolderView(props: FolderViewProps) {
     }),
   );
 
-  const gridItems: FolderGridItem[] = [
-    ...(showLinkWorldItem ? [{ kind: "world" as const }] : []),
-    ...subFolders.map(([subFolderId, subFolder]) => ({
-      kind: "folder" as const,
-      folderId: subFolderId,
-      folder: subFolder,
-    })),
-  ];
+  const isEmpty = subFolders.length === 0 && sortedNoteIds.length === 0;
+
+  // Shared with you (no folderId) renders inside the root folder, so it adds
+  // nothing when empty and no bottom padding of its own.
+  if (folderId === undefined && isEmpty) return null;
 
   return (
-    <Stack gap="2" paddingBlockEnd="4">
-      {showWorldSection && (
-        <>
-          <GameWorldSection />
-          <Divider />
-          <Text variant="label" as="h3">
-            {t("notes.your-notes", "Your notes")}
-          </Text>
-        </>
+    <Stack gap="2" paddingBlockEnd={folderId === undefined ? undefined : "4"}>
+      {isRootPlayerFolder && (
+        <Text variant="label" as="h3">
+          {t("notes.your-notes", "Your notes")}
+        </Text>
       )}
       {folderId === undefined &&
         (subFolders.length > 0 || sortedNoteIds.length > 0) && (
-          <>
-            <Divider css={{ marginBlockStart: "6" }} />
-            <Text variant="label" as="h3">
-              {t("notes.shared-with-me", "Shared with you")}
-            </Text>
-          </>
+          <Text variant="label" as="h3" css={{ marginBlockStart: SECTION_GAP }}>
+            {t("notes.shared-with-me", "Shared with you")}
+          </Text>
         )}
-      {gridItems.length > 0 && (
+      {subFolders.length > 0 && (
         <Grid gap="2" gridTemplateColumns={FOLDER_GRID_COLUMNS}>
-          {gridItems.map((item) =>
-            item.kind === "world" ? (
-              <WorldItem key="world" />
-            ) : (
-              <FolderItem
-                key={item.folderId}
-                folderId={item.folderId}
-                folder={item.folder}
-              />
-            ),
-          )}
+          {subFolders.map(([subFolderId, subFolder]) => (
+            <FolderItem
+              key={subFolderId}
+              folderId={subFolderId}
+              folder={subFolder}
+            />
+          ))}
         </Grid>
       )}
-      {subFolders.length === 0 &&
-        sortedNoteIds.length === 0 &&
-        folderId &&
-        !showLinkWorldItem && (
-          <EmptyState
-            size="sm"
-            title={t("notes.empty-folder", "Empty Folder")}
-            message={t(
-              "notes.empty-folder-description",
-              "This folder has no contents yet.",
-            )}
-          />
-        )}
+      {isEmpty && isRootPlayerFolder && folderId && (
+        <YourNotesEmptyState folderId={folderId} canEdit={canEdit} />
+      )}
+      {isEmpty && folderId && !isRootPlayerFolder && (
+        <EmptyState
+          size="sm"
+          title={t("notes.empty-folder", "Empty Folder")}
+          message={t(
+            "notes.empty-folder-description",
+            "This folder has no contents yet.",
+          )}
+        />
+      )}
       {sortedNoteIds.length > 0 &&
         (folderId && canEdit ? (
           <DndContext
@@ -277,9 +256,19 @@ export function FolderView(props: FolderViewProps) {
             ))}
           </Stack>
         ))}
+      {isRootPlayerFolder && <FolderView folderId={undefined} />}
+      {showWorldSection && (
+        <Box marginBlockStart={SECTION_GAP}>
+          {worldId ? <GameWorldSection /> : <LinkWorldSection />}
+        </Box>
+      )}
     </Stack>
   );
 }
+
+// Space, on top of the Stack gap, that sets Shared with you and World apart
+// from the section before them.
+const SECTION_GAP = "8";
 
 // Folder cards fill the row at 200px or more each, one per row on a phone.
 const FOLDER_GRID_COLUMNS = "repeat(auto-fill, minmax(min(100%, 200px), 1fr))";
