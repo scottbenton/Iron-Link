@@ -7,6 +7,7 @@ import { Stack } from "ui/primitives";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
+import { useSortedGameCharacters } from "pages/games/gamePageLayout/hooks/useSortedGameCharacters";
 
 import { useAssetsStore } from "stores/assets.store";
 import { GamePermission } from "stores/game.store";
@@ -44,15 +45,14 @@ export function AssetsSection() {
   const { gameType, gamePermission } = useGamePermissions();
 
   // The sheet's character, or every character in the game on the overview,
-  // in the order the Characters tab lists them.
-  const characters = useGameCharactersStore((store) =>
-    characterId
-      ? [{ id: characterId, name: store.characters[characterId]?.name }]
-      : Object.entries(store.characters).map(([id, character]) => ({
-          id,
-          name: character.name,
-        })),
+  // in the order the game's tabs list them.
+  const sortedCharacters = useSortedGameCharacters();
+  const sheetCharacterName = useGameCharactersStore((store) =>
+    characterId ? store.characters[characterId]?.name : undefined,
   );
+  const characters = characterId
+    ? [{ id: characterId, name: sheetCharacterName }]
+    : sortedCharacters;
   const characterIds = useGameCharactersStore((store) =>
     Object.keys(store.characters),
   );

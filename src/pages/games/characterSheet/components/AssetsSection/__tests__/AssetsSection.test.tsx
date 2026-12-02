@@ -23,6 +23,7 @@ import { toast } from "ui/components/Toast";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
 import { useAssetsStore } from "stores/assets.store";
+import { useAuthStore } from "stores/auth.store";
 import { GamePermission } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 
@@ -166,6 +167,7 @@ describe("AssetsSection", () => {
         "character-2": { name: "Rook" },
       },
     } as never);
+    useAuthStore.setState({ uid: undefined });
     addAsset.mockClear();
     deleteAsset.mockClear();
     seedAssets([
@@ -254,18 +256,39 @@ describe("AssetsSection", () => {
 
   it("lists the shared assets, then each character's, on the game overview", async () => {
     mockCharacterId.mockReturnValue(undefined);
+    // As the game's tabs do: the reader's characters first, then by name.
+    useAuthStore.setState({ uid: "me" });
+    useGameCharactersStore.setState({
+      characters: {
+        "character-1": { name: "Kira", uid: "them" },
+        "character-2": { name: "Rook", uid: "me" },
+        "character-3": { name: "Aldo", uid: "them" },
+      },
+    } as never);
+    seedAssets([
+      asset("a2", BANSHEE, 2, { characterId: "character-1" }),
+      asset("a1", PROTOCOL_BOT, 1, { characterId: "character-1" }),
+      asset("s1", STARSHIP, 1, { gameId: "game-1" }),
+      asset("other", PROTOCOL_BOT, 1, { characterId: "character-2" }),
+      asset("aldo", BANSHEE, 1, { characterId: "character-3" }),
+    ]);
     await renderSection();
     expect(assetSections()).toEqual([
       { title: "Shared Assets", assets: ["Starship"] },
-      { title: "Kira's Assets", assets: ["Protocol Bot", "Banshee"] },
       { title: "Rook's Assets", assets: ["Protocol Bot"] },
+      { title: "Aldo's Assets", assets: ["Banshee"] },
+      { title: "Kira's Assets", assets: ["Protocol Bot", "Banshee"] },
     ]);
-    // A player manages the shared ones, but not characters they can't edit.
+    // A player manages the shared ones and their own character's, but not
+    // characters they can't edit.
     expect(
       screen.getByRole("button", { name: "Delete Starship" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Delete Protocol Bot" }),
+      screen.getAllByRole("button", { name: "Delete Protocol Bot" }),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Delete Banshee" }),
     ).not.toBeInTheDocument();
   });
 
