@@ -1,13 +1,17 @@
 import { Card } from "ui/components/Card";
 import { Text } from "ui/components/Text";
-import { Box } from "ui/primitives";
+import { Box, Flex } from "ui/primitives";
 
 interface NoteImageMainProps {
-  url: string;
+  url: string | undefined;
   label: string;
 }
 
-/** An image from a note, with its label as the screen's heading. */
+/**
+ * A picture filling the screen with its label as the screen's heading, laid
+ * over its foot: a note's image, a character's portrait, a world entry's
+ * picture.
+ */
 export function NoteImageMain(props: NoteImageMainProps) {
   const { url, label } = props;
 
@@ -32,21 +36,17 @@ export function NoteImageMain(props: NoteImageMainProps) {
         alt=""
       />
       {label.trim() && (
-        <Card
-          padding="sm"
-          raised
-          css={{
-            position: "absolute",
-            bottom: "4",
-            left: "50%",
-            transform: "translateX(-50%)",
-            paddingX: "4",
-          }}
-        >
-          <Text variant="h1" css={{ whiteSpace: "nowrap" }}>
-            {label}
-          </Text>
-        </Card>
+        // The wrapper places the label: a Card keeps its own
+        // `position: relative` over a `css` override, which left the label
+        // under the picture. A long label wraps rather than running off the
+        // screen.
+        <Flex position="absolute" insetX="4" bottom="4" justifyContent="center">
+          <Card padding="sm" raised css={{ paddingX: "4", maxWidth: "full" }}>
+            <Text variant="h1" as="h1" align="center">
+              {label}
+            </Text>
+          </Card>
+        </Flex>
       )}
     </Box>
   );

@@ -6,6 +6,7 @@ type Status = "SUBSCRIBED" | "CHANNEL_ERROR" | "TIMED_OUT" | "CLOSED";
 
 const mocks = vi.hoisted(() => ({
   channels: [] as {
+    topic: string;
     report: (status: Status) => void;
     unsubscribe: ReturnType<typeof vi.fn>;
   }[],
@@ -13,8 +14,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("lib/supabase.lib", () => ({
   supabase: {
-    channel: () => {
+    channel: (topic: string) => {
       const entry = {
+        topic,
         report: (() => {}) as (status: Status) => void,
         unsubscribe: vi.fn(() => Promise.resolve("ok")),
       };
@@ -90,6 +92,19 @@ describe("createSubscription", () => {
     mocks.channels[1].report("SUBSCRIBED");
     expect(load).toHaveBeenCalledTimes(2);
     unsubscribe();
+  });
+
+  // Supabase returns the open channel for a topic it already has, and that
+  // channel refuses listeners once subscribed, so the second screen's map
+  // threw while the entry's picture screen was still fading out.
+  it("gives two subscriptions to the same rows channels of their own", () => {
+    const first = subscribe(vi.fn());
+    const second = subscribe(vi.fn());
+    expect(mocks.channels).toHaveLength(2);
+    expect(mocks.channels[0].topic).not.toBe(mocks.channels[1].topic);
+    first();
+    expect(mocks.channels[1].unsubscribe).not.toHaveBeenCalled();
+    second();
   });
 
   it("ignores a join that completes after cleanup", () => {

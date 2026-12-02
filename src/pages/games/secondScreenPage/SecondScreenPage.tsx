@@ -26,6 +26,7 @@ import { Default } from "./Default";
 import { NoteImageMain } from "./NoteImageMain";
 import { TrackScreenMain } from "./TrackScreenMain";
 import { WorldEntryMain } from "./WorldEntryMain";
+import { useListenToSecondScreenWorld } from "./useListenToSecondScreenWorld";
 
 const transition: Transition = {
   duration: 0.5,
@@ -77,6 +78,7 @@ export default function SecondScreenPage() {
   );
 
   const { settings, areAllCharactersVisible, loading } = useSecondScreenStore();
+  useListenToSecondScreenWorld(settings);
 
   // The display fills the window, so the page never scrolls behind it.
   useEffect(() => {
