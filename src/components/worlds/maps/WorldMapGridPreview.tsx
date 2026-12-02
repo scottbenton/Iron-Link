@@ -97,9 +97,9 @@ export function WorldMapGridPreview(props: { grid: WorldMapGrid }) {
   );
 }
 
-// A landscape picture for a map without a grid: sky, two ranges of hills and
-// a pin. It fills the whole window, which crops its top and bottom when the
-// card is wide, so everything that matters sits near the middle.
+// A landscape picture for a map without a grid: sky, two mountain ranges and
+// rolling hills. It fills the whole window, which crops its top and bottom
+// when the card is wide, so everything that matters sits near the middle.
 function NoGridPreview() {
   const skyId = useId();
   return (
@@ -136,15 +136,6 @@ function NoGridPreview() {
         d="M-100 26 C-72 16 -44 18 -20 26 C2 33 30 16 58 18 C78 20 92 26 100 28 L100 46 L-100 46 Z"
         fill="#7ea45f"
       />
-      <g transform="translate(30 1) scale(1.2)">
-        <path
-          d="M0 14 C-8 4 -10 -1 -10 -5 A10 10 0 0 1 10 -5 C10 -1 8 4 0 14 Z"
-          fill="#d84a3a"
-          stroke="#fff"
-          strokeWidth={1.5}
-        />
-        <circle cx={0} cy={-5} r={3.5} fill="#fff" />
-      </g>
     </>
   );
 }
