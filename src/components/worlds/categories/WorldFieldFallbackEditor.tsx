@@ -5,8 +5,6 @@ import { TextArea } from "ui/components/TextArea";
 import type { OracleBinding } from "services/worldFieldDefinitions.service";
 
 import { WorldOracleBindingPicker } from "../WorldOracleBindingPicker";
-import { WorldSettingCheckbox } from "../WorldSettingCheckbox";
-import { WorldEditorSection } from "./WorldEditorSection";
 import type { FieldDraft } from "./WorldFieldEditor";
 
 export interface WorldFieldFallbackEditorProps {
@@ -18,6 +16,8 @@ export interface WorldFieldFallbackEditorProps {
   onChange: (draft: FieldDraft) => void;
 }
 
+// The field's own help text and oracle: what entries get when no rule
+// matches, and what rules inherit unless they override it.
 export function WorldFieldFallbackEditor(props: WorldFieldFallbackEditorProps) {
   const { worldId, draft, allowOracleBinding, disabled, onChange } = props;
   const { t } = useTranslation();
@@ -27,19 +27,7 @@ export function WorldFieldFallbackEditor(props: WorldFieldFallbackEditorProps) {
       configuration: { ...draft.configuration, ...changes },
     });
   return (
-    <WorldEditorSection
-      title={t("worlds.fields.fallback", "Default behavior")}
-      description={t(
-        "worlds.fields.fallback-description",
-        "Used when no rule matches. Rules inherit anything they don't override.",
-      )}
-    >
-      <WorldSettingCheckbox
-        label={t("worlds.fields.visible", "Visible")}
-        checked={draft.configuration.visible}
-        disabled={disabled}
-        onChange={(checked) => configuration({ visible: checked })}
-      />
+    <>
       <TextArea
         label={t("worlds.fields.help-text", "Help text")}
         value={draft.configuration.helpText}
@@ -61,6 +49,6 @@ export function WorldFieldFallbackEditor(props: WorldFieldFallbackEditorProps) {
           }
         />
       )}
-    </WorldEditorSection>
+    </>
   );
 }

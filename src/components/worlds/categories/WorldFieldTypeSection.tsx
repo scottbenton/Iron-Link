@@ -120,7 +120,7 @@ export function WorldFieldTypeSection(props: WorldFieldTypeSectionProps) {
   const showPicker = !readOnly && (!field || changing);
 
   return (
-    <WorldEditorSection title={title}>
+    <WorldEditorSection quiet title={title}>
       {showPicker ? (
         <>
           {field && fieldKind && (

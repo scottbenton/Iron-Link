@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { Alert } from "ui/components/Alert";
 import { Button } from "ui/components/Button";
-import { Text } from "ui/components/Text";
 import { PlusIcon } from "ui/icons";
 import { Stack } from "ui/primitives";
 
@@ -50,10 +49,17 @@ export function WorldFieldRulesEditor(props: WorldFieldRulesEditorProps) {
   return (
     <WorldEditorSection
       title={t("worlds.fields.rules", "Conditional rules")}
-      description={t(
-        "worlds.fields.rule-order",
-        "Rules are checked from top to bottom. The first matching rule wins.",
-      )}
+      description={
+        rules.length === 0
+          ? t(
+              "worlds.fields.rules-empty",
+              "Change this field on entries that match conditions.",
+            )
+          : t(
+              "worlds.fields.rules-order",
+              "Checked from top to bottom. The first rule that matches overrides the settings above.",
+            )
+      }
       action={
         !readOnly && (
           <Button
@@ -86,14 +92,7 @@ export function WorldFieldRulesEditor(props: WorldFieldRulesEditorProps) {
           )}
         </Alert>
       )}
-      {rules.length === 0 ? (
-        <Text variant="bodySm" color="muted">
-          {t(
-            "worlds.fields.no-rules",
-            "No rules. This field always uses its default behavior.",
-          )}
-        </Text>
-      ) : (
+      {rules.length > 0 && (
         <Stack gap="2">
           <WorldConfigurationSortList
             items={rules.map((rule, index) => ({ id: ids[index], rule }))}

@@ -31,7 +31,6 @@ import {
 } from "services/worldFieldDefinitions.service";
 
 import { WorldSettingCheckbox } from "../WorldSettingCheckbox";
-import { WorldEditorSection } from "./WorldEditorSection";
 import { WorldFieldFallbackEditor } from "./WorldFieldFallbackEditor";
 import { WorldFieldRulesEditor } from "./WorldFieldRulesEditor";
 import { WorldFieldTypeSection } from "./WorldFieldTypeSection";
@@ -177,96 +176,41 @@ export function WorldFieldEditor(props: WorldFieldEditorProps) {
         }
       />
       <DialogBody>
-        <Stack gap="8">
+        <Stack gap="6">
           {error && (
             <Alert role="alert" tone="danger">
               {error}
             </Alert>
           )}
-          <WorldEditorSection title={t("worlds.fields.details", "Details")}>
-            <TextField
-              ref={labelRef}
-              required
-              label={t("worlds.fields.label", "Field label")}
-              value={draft.label}
-              disabled={disabled}
-              onValueChange={(label) => setDraft({ ...draft, label })}
-            />
-            {incompatible && (
-              <Alert role="alert" tone="warning">
-                {blocker === "multipleValues"
+          <TextField
+            ref={labelRef}
+            required
+            label={t("worlds.fields.label", "Field label")}
+            value={draft.label}
+            disabled={disabled}
+            onValueChange={(label) => setDraft({ ...draft, label })}
+          />
+          {incompatible && (
+            <Alert role="alert" tone="warning">
+              {blocker === "multipleValues"
+                ? t(
+                    "worlds.fields.incompatible-multiple",
+                    "{{count}} entries store more than one value in this field. Turning off Allow more than one cannot preserve them. Create a new field to keep the existing field and its values.",
+                    { count: multiValueCount },
+                  )
+                : blocker === "targetCategory"
                   ? t(
-                      "worlds.fields.incompatible-multiple",
-                      "{{count}} entries store more than one value in this field. Turning off Allow more than one cannot preserve them. Create a new field to keep the existing field and its values.",
-                      { count: multiValueCount },
+                      "worlds.fields.incompatible-category",
+                      "This field has {{count}} stored values. Changing its category cannot preserve them. Create a new field to keep the existing field and its values.",
+                      { count: valueCount },
                     )
-                  : blocker === "targetCategory"
-                    ? t(
-                        "worlds.fields.incompatible-category",
-                        "This field has {{count}} stored values. Changing its category cannot preserve them. Create a new field to keep the existing field and its values.",
-                        { count: valueCount },
-                      )
-                    : t(
-                        "worlds.fields.incompatible-type",
-                        "This field has {{count}} stored values. Changing its type cannot preserve them. Create a new field to keep the existing field and its values.",
-                        { count: valueCount },
-                      )}
-              </Alert>
-            )}
-            <Stack gap="2">
-              <WorldSettingCheckbox
-                label={t("worlds.fields.gm-only", "Guide only")}
-                description={t(
-                  "worlds.fields.gm-only-help",
-                  "Only guides can see this field. Changing this also changes who can see existing values.",
-                )}
-                checked={draft.gmOnly}
-                disabled={disabled}
-                onChange={(checked) => setDraft({ ...draft, gmOnly: checked })}
-              />
-              {getWorldFieldKind(draft) === "text" && (
-                <WorldSettingCheckbox
-                  label={t("worlds.fields.full-width", "Full width")}
-                  description={t(
-                    "worlds.fields.full-width-help",
-                    "Give the value a whole row on entry pages, for long answers like a goal.",
-                  )}
-                  checked={!!draft.configuration.fullWidth}
-                  disabled={disabled}
-                  onChange={(checked) => {
-                    // Off is stored as no option, as on new fields.
-                    const next = { ...draft.configuration };
-                    if (checked) next.fullWidth = true;
-                    else delete next.fullWidth;
-                    setDraft({ ...draft, configuration: next });
-                  }}
-                />
-              )}
-            </Stack>
-            {gmDependency && (
-              <Alert role="alert" tone="danger">
-                {t(
-                  "worlds.fields.gm-dependency",
-                  "This field uses a Guide-only source. Make this field Guide only or choose another source.",
-                )}
-              </Alert>
-            )}
-            {affected.length > 0 && (
-              <Alert role="alert" tone="danger">
-                {t(
-                  "worlds.fields.affected-dependents",
-                  "This change would invalidate conditions in {{fields}}. Update their conditions or Guide visibility first.",
-                  {
-                    fields: affected
-                      .map((dependent) =>
-                        fieldChoiceLabel(dependent, fields, t),
-                      )
-                      .join(", "),
-                  },
-                )}
-              </Alert>
-            )}
-          </WorldEditorSection>
+                  : t(
+                      "worlds.fields.incompatible-type",
+                      "This field has {{count}} stored values. Changing its type cannot preserve them. Create a new field to keep the existing field and its values.",
+                      { count: valueCount },
+                    )}
+            </Alert>
+          )}
           <WorldFieldTypeSection
             field={field}
             draft={draft}
@@ -284,6 +228,63 @@ export function WorldFieldEditor(props: WorldFieldEditorProps) {
             disabled={disabled}
             onChange={setDraft}
           />
+          <Stack gap="2">
+            <WorldSettingCheckbox
+              label={t("worlds.fields.visible", "Visible")}
+              checked={draft.configuration.visible}
+              disabled={disabled}
+              onChange={(visible) => configuration({ visible })}
+            />
+            {getWorldFieldKind(draft) === "text" && (
+              <WorldSettingCheckbox
+                label={t("worlds.fields.full-width", "Full width")}
+                description={t(
+                  "worlds.fields.full-width-hint",
+                  "Takes a whole row on entry pages.",
+                )}
+                checked={!!draft.configuration.fullWidth}
+                disabled={disabled}
+                onChange={(checked) => {
+                  // Off is stored as no option, as on new fields.
+                  const next = { ...draft.configuration };
+                  if (checked) next.fullWidth = true;
+                  else delete next.fullWidth;
+                  setDraft({ ...draft, configuration: next });
+                }}
+              />
+            )}
+            <WorldSettingCheckbox
+              label={t("worlds.fields.gm-only", "Guide only")}
+              description={t(
+                "worlds.fields.gm-only-hint",
+                "Only guides see this field and its values.",
+              )}
+              checked={draft.gmOnly}
+              disabled={disabled}
+              onChange={(checked) => setDraft({ ...draft, gmOnly: checked })}
+            />
+          </Stack>
+          {gmDependency && (
+            <Alert role="alert" tone="danger">
+              {t(
+                "worlds.fields.gm-dependency",
+                "This field uses a Guide-only source. Make this field Guide only or choose another source.",
+              )}
+            </Alert>
+          )}
+          {affected.length > 0 && (
+            <Alert role="alert" tone="danger">
+              {t(
+                "worlds.fields.affected-dependents",
+                "This change would invalidate conditions in {{fields}}. Update their conditions or Guide visibility first.",
+                {
+                  fields: affected
+                    .map((dependent) => fieldChoiceLabel(dependent, fields, t))
+                    .join(", "),
+                },
+              )}
+            </Alert>
+          )}
           <WorldFieldRulesEditor
             worldId={worldId}
             rules={rules}

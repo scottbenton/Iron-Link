@@ -679,12 +679,12 @@ describe("entry Places", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       [
-        "Kingsmark",
-        `/worlds/${category.worldId}/categories/${category.id}/entries/town/places`,
-      ],
-      [
         "Ford of Ashes",
         `/worlds/${category.worldId}/categories/${category.id}/entries/ford`,
+      ],
+      [
+        "Kingsmark",
+        `/worlds/${category.worldId}/categories/${category.id}/entries/town/places`,
       ],
     ]);
     expect(

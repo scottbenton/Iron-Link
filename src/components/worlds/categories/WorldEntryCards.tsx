@@ -23,13 +23,9 @@ export interface WorldEntryCardsProps {
 }
 
 // Entries as cards, like a folder in Notes: one grid that flows into as
-// many columns as fit, folder cards (entries holding others) first.
+// many columns as fit, in the order given (by name, as in the list).
 export function WorldEntryCards(props: WorldEntryCardsProps) {
   const { rows, category, guided, navigation, onDeleted, onError } = props;
-  const ordered = [
-    ...rows.filter((row) => row.folder),
-    ...rows.filter((row) => !row.folder),
-  ];
   return (
     <Grid
       as="ul"
@@ -39,7 +35,7 @@ export function WorldEntryCards(props: WorldEntryCardsProps) {
       gap="2"
       gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 240px), 1fr))"
     >
-      {ordered.map(({ entry, subtitle, folder }) => (
+      {rows.map(({ entry, subtitle, folder }) => (
         <WorldCategoryEntryItem
           key={entry.id}
           entry={entry}

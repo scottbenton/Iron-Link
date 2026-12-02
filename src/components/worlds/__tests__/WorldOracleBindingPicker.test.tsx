@@ -93,9 +93,10 @@ describe("WorldOracleBindingPicker", () => {
     );
     const group = screen.getByRole("group", { name: "Oracle" });
     expect(within(group).getByText("Given name")).toBeInTheDocument();
+    // The field itself is the button, named by the legend and the value.
     expect(
-      within(group).getByRole("button", { name: "Change oracle" }),
-    ).toHaveAccessibleDescription("Given name");
+      within(group).getByRole("button", { name: "Oracle Given name" }),
+    ).toHaveAttribute("aria-expanded", "false");
     expect(
       screen.getByRole("checkbox", {
         name: "Use this exact oracle (ignore replacements)",
@@ -135,14 +136,11 @@ describe("WorldOracleBindingPicker", () => {
       />,
     );
     expect(
-      within(screen.getByRole("group", { name: "Rule oracle" })).getByText(
-        "No oracle (no roll button)",
-      ),
-    ).toBeInTheDocument();
-    expect(
       screen.queryByRole("button", { name: "Remove oracle" }),
     ).not.toBeInTheDocument();
-    const choose = screen.getByRole("button", { name: "Choose oracle" });
+    const choose = within(
+      screen.getByRole("group", { name: "Rule oracle" }),
+    ).getByRole("button", { name: "Rule oracle Choose an oracle" });
     await user.click(choose);
     expect(choose).toHaveAttribute("aria-expanded", "true");
     expect(
@@ -182,7 +180,9 @@ describe("WorldOracleBindingPicker", () => {
         onChange={vi.fn()}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Choose oracle" }));
+    await user.click(
+      screen.getByRole("button", { name: "Oracle Choose an oracle" }),
+    );
     await user.type(
       await screen.findByRole("searchbox", { name: "Find an oracle" }),
       "zzz",
@@ -213,7 +213,9 @@ describe("WorldOracleBindingPicker", () => {
         </DialogBody>
       </Dialog>,
     );
-    await user.click(screen.getByRole("button", { name: "Choose oracle" }));
+    await user.click(
+      screen.getByRole("button", { name: "Oracle Choose an oracle" }),
+    );
     await screen.findByRole("searchbox", { name: "Find an oracle" });
     await user.keyboard("{Escape}");
     await waitFor(() =>
@@ -232,10 +234,8 @@ describe("WorldOracleBindingPicker", () => {
       />,
     );
     expect(
-      within(screen.getByRole("group", { name: "Oracle" })).getByText(
-        "Unavailable oracle",
-      ),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: "Oracle Unavailable oracle" }),
+    ).toHaveAttribute("aria-invalid", "true");
     expect(
       screen.getByText(
         "This stored oracle is unavailable. Choose another oracle to repair the binding.",
@@ -255,7 +255,7 @@ describe("WorldOracleBindingPicker", () => {
     );
     expect(screen.getByText("Offline")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Choose oracle" }),
+      screen.getByRole("button", { name: "Oracle Choose an oracle" }),
     ).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(oracles.state.retry).toHaveBeenCalled();

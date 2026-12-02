@@ -6,7 +6,14 @@ import { Box, Grid, HStack, Stack } from "ui/primitives";
 
 import { css } from "styled-system/css";
 
-import { Field, FieldDescription, FieldError, FieldLabel, FieldRoot } from "..";
+import {
+  Field,
+  FieldButton,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldRoot,
+} from "..";
 import { Combobox } from "../../Combobox";
 import { Select } from "../../Select";
 import { Text } from "../../Text";
@@ -70,6 +77,26 @@ export const SideBySide: Story = {
       <TextField label="Pronouns" />
     </Grid>
   ),
+};
+
+/**
+ * A field-shaped button, for a value picked somewhere else: here a
+ * disclosure that opens below it. The caret turns while it is open.
+ */
+export const Button: Story = {
+  render: function Render() {
+    const [open, setOpen] = useState(false);
+    return (
+      <Stack maxWidth="360px" gap="2">
+        <FieldButton aria-expanded={open} onClick={() => setOpen(!open)}>
+          Given name
+        </FieldButton>
+        <FieldButton empty>Choose an oracle</FieldButton>
+        <FieldButton invalid>Unavailable oracle</FieldButton>
+        <FieldButton disabled>Given name</FieldButton>
+      </Stack>
+    );
+  },
 };
 
 export const Invalid: Story = {
