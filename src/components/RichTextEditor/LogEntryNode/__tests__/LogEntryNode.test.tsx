@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NodeViewProps } from "@tiptap/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,7 +14,8 @@ import { IGameLog, LogType } from "services/gameLog.service";
 import { LogEntryNode } from "../LogEntryNode";
 
 // Pins what a roll embedded in a note shows: the roll once it loads (what
-// was rolled and its result), and a message when it can't load.
+// was rolled and its result), closed until opened, and a message when it
+// can't load.
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
@@ -86,6 +88,31 @@ describe("LogEntryNode", () => {
     );
     expect((await screen.findAllByText(/Bolster/)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Action/).length).toBeGreaterThan(0);
+  });
+
+  it("starts closed, its header naming the roll, and opens on a click", async () => {
+    const user = userEvent.setup();
+    renderNode("log-1", () =>
+      Promise.resolve({
+        ...base,
+        type: RollType.Stat,
+        rollLabel: "edge",
+        statKey: "edge",
+        action: 2,
+        actionTotal: 4,
+        modifier: 2,
+        adds: 0,
+        challenge1: 3,
+        challenge2: 8,
+        matchedNegativeMomentum: false,
+        momentumBurned: null,
+        result: RollResult.WeakHit,
+      }),
+    );
+    const header = await screen.findByRole("button", { name: /Weak Hit/i });
+    expect(header).toHaveAttribute("aria-expanded", "false");
+    await user.click(header);
+    expect(header).toHaveAttribute("aria-expanded", "true");
   });
 
   it("says when the roll can't load", async () => {

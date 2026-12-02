@@ -6,24 +6,15 @@ import { parseRepositoryErrorAndGetText } from "providers/SnackbarProvider";
 
 import { Alert } from "ui/components/Alert";
 import { Skeleton } from "ui/components/Skeleton";
-import { Text } from "ui/components/Text";
-import { RollCard, RollCardAction } from "ui/game/RollCard";
-import { BookOpenIcon } from "ui/icons";
 import { Box } from "ui/primitives";
 
-import { getRollSummaryNames } from "hooks/useRollSummary";
-
-import { useAppState } from "stores/appState.store";
-import { useGameStore } from "stores/game.store";
-import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useGameLogStore } from "stores/gameLog.store";
-import { useUserNameWithStatus } from "stores/users.store";
-
-import { toRollData } from "lib/rollSummary.lib";
 
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
 
-import { IGameLog, IGameLogRoll, LogType } from "services/gameLog.service";
+import { IGameLog, LogType } from "services/gameLog.service";
+
+import { LogEntryRoll } from "./LogEntryRoll";
 
 type LogState =
   | { loading: true; error?: undefined; log?: undefined }
@@ -82,66 +73,5 @@ export function LogEntryNode(props: NodeViewProps) {
         ) : null}
       </Box>
     </NodeViewWrapper>
-  );
-}
-
-function getDataswornId(roll: IGameLogRoll) {
-  if ("moveId" in roll) return { kind: "move" as const, id: roll.moveId };
-  if ("oracleId" in roll) return { kind: "oracle" as const, id: roll.oracleId };
-  return undefined;
-}
-
-function LogEntryRoll(props: { roll: IGameLogRoll }) {
-  const { roll } = props;
-  const { t } = useTranslation();
-  const openDataswornDialog = useAppState((state) => state.openDataswornDialog);
-
-  // Who rolled it, once the game has more than one character or player.
-  const hasMoreThanOneUser = useGameStore(
-    (store) => Object.keys(store.gamePlayers ?? {}).length > 1,
-  );
-  const hasMoreThanOneCharacter = useGameCharactersStore(
-    (store) => Object.keys(store.characters).length > 1,
-  );
-  const userName = useUserNameWithStatus(roll.uid ?? "").name;
-  const characterName = useGameCharactersStore((store) =>
-    roll.characterId ? store.characters[roll.characterId]?.name : undefined,
-  );
-  const author =
-    hasMoreThanOneCharacter && characterName
-      ? characterName
-      : hasMoreThanOneUser && userName
-        ? userName
-        : undefined;
-
-  const source = getDataswornId(roll);
-  const actions: RollCardAction[] = [];
-  if (source?.id) {
-    const id = source.id;
-    actions.push({
-      id: "view",
-      label:
-        source.kind === "move"
-          ? t("gameLog.view-move", "View Move")
-          : t("gameLog.view-oracle", "View Oracle"),
-      icon: <BookOpenIcon />,
-      onClick: () => openDataswornDialog(id),
-    });
-  }
-
-  return (
-    <Box display="grid" gap="1">
-      {author && (
-        <Text variant="label" color="muted">
-          {author}
-        </Text>
-      )}
-      <RollCard
-        roll={toRollData(roll, getRollSummaryNames(roll))}
-        actions={actions}
-        summaryPrefix={author}
-        width="fill"
-      />
-    </Box>
   );
 }
