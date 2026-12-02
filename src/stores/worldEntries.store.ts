@@ -1,4 +1,5 @@
 import deepEqual from "fast-deep-equal";
+import { current, isDraft } from "immer";
 import { useEffect } from "react";
 import { immer } from "zustand/middleware/immer";
 import { createWithEqualityFn } from "zustand/traditional";
@@ -35,6 +36,22 @@ import { useAuthStore, useUID } from "./auth.store";
 import { useWorldStore } from "./world.store";
 
 const ENTRY_ARRIVAL_TIMEOUT_MS = 10000;
+// How long an edit keeps showing after its save if the stored value never
+// matches it, as when someone else's edit lands after it.
+const DRAFT_CATCH_UP_TIMEOUT_MS = 10000;
+
+// A rename not stored yet, over the name the database holds.
+interface NameDraft {
+  name: string;
+  savedName: string;
+}
+
+// A field value not stored yet (null to delete it), over the stored value.
+interface ValueDraft {
+  value: WorldFieldValue | null;
+  saved: IWorldEntryFieldValue | undefined;
+  worldId: string;
+}
 
 interface EntryPermissions {
   canEdit: boolean;
@@ -64,6 +81,16 @@ interface WorldEntriesStoreState {
     loading: boolean;
     error?: string;
   };
+  // Edits that show before their save lands. Entries and values are read
+  // with these applied, so a rename or a changed field shows everywhere at
+  // once: breadcrumbs, tabs, lists and the fields whose rules depend on it.
+  // A draft goes when the stored value matches it, when its save fails, or
+  // DRAFT_CATCH_UP_TIMEOUT_MS after its save if the stored value never does.
+  drafts: {
+    names: Record<string, NameDraft>;
+    // Keyed by entry id then field definition id.
+    values: Record<string, Record<string, ValueDraft>>;
+  };
 }
 
 interface WorldEntriesStoreActions {
@@ -84,6 +111,8 @@ interface WorldEntriesStoreActions {
     parentEntryId?: string,
   ) => Promise<string>;
   updateEntry: (entryId: string, entry: IWorldEntryUpdate) => Promise<void>;
+  // Shows a name being typed before it saves; a blank one is never shown.
+  draftEntryName: (entryId: string, name: string) => void;
   // Rejects without a request when the loaded entries already show the move
   // is invalid; the database checks every move regardless.
   setEntryParent: (
@@ -105,6 +134,13 @@ interface WorldEntriesStoreActions {
     entryId: string,
     fieldDefinitionId: string,
   ) => Promise<void>;
+  // Shows a field value before it saves; an empty one shows as deleted.
+  draftFieldValue: (
+    entryId: string,
+    worldId: string,
+    fieldDefinitionId: string,
+    value: WorldFieldValue | null,
+  ) => void;
 
   uploadEntryImage: (
     worldId: string,
@@ -134,6 +170,10 @@ const defaultWorldEntriesState: WorldEntriesStoreState = {
     valuesByEntry: {},
     loading: true,
   },
+  drafts: {
+    names: {},
+    values: {},
+  },
 };
 
 export const useWorldEntriesStore = createWithEqualityFn<
@@ -158,21 +198,26 @@ export const useWorldEntriesStore = createWithEqualityFn<
 
           set((store) => {
             if (replaceState) {
-              store.entryState.entries = changedEntries;
+              store.entryState.entries = {};
               store.entryState.permissions = {};
+              Object.keys(store.drafts.names).forEach((entryId) => {
+                if (!changedEntries[entryId])
+                  delete store.drafts.names[entryId];
+              });
             } else {
-              store.entryState.entries = {
-                ...store.entryState.entries,
-                ...changedEntries,
-              };
               removedEntryIds.forEach((entryId) => {
                 delete store.entryState.entries[entryId];
                 delete store.entryState.permissions[entryId];
+                delete store.drafts.names[entryId];
                 // Losing read access to an entry sends no value events, so
                 // its values are dropped here rather than awaited.
                 delete store.fieldValueState.valuesByEntry[entryId];
+                delete store.drafts.values[entryId];
               });
             }
+            Object.values(changedEntries).forEach((entry) => {
+              store.entryState.entries[entry.id] = receiveEntry(store, entry);
+            });
             Object.entries(changedEntries).forEach(([entryId, entry]) => {
               delete store.entryState.arriving?.[entryId];
               store.entryState.permissions[entryId] = getEntryPermissions(
@@ -200,6 +245,8 @@ export const useWorldEntriesStore = createWithEqualityFn<
                   // Realtime events received during the read are newer, so
                   // the read only fills fields they have not set.
                   values.forEach((value) => {
+                    if (store.drafts.values[entryId]?.[value.fieldDefinitionId])
+                      return;
                     entryValues[value.fieldDefinitionId] ??= value;
                   });
                   if (Object.keys(entryValues).length === 0) {
@@ -232,6 +279,7 @@ export const useWorldEntriesStore = createWithEqualityFn<
             valuesByEntry: {},
             loading: true,
           };
+          store.drafts.values = {};
         }
       });
 
@@ -243,19 +291,37 @@ export const useWorldEntriesStore = createWithEqualityFn<
             if (store.fieldValueState.worldId !== worldId) return;
             if (replaceState) {
               store.fieldValueState.valuesByEntry = {};
+              // A draft whose value the snapshot no longer holds sits over
+              // nothing now.
+              const held = new Set(
+                changedValues.map(
+                  (value) => `${value.entryId}/${value.fieldDefinitionId}`,
+                ),
+              );
+              Object.entries(store.drafts.values).forEach(
+                ([entryId, fieldDrafts]) => {
+                  Object.keys(fieldDrafts).forEach((fieldDefinitionId) => {
+                    if (held.has(`${entryId}/${fieldDefinitionId}`)) return;
+                    receiveFieldValue(
+                      store,
+                      entryId,
+                      fieldDefinitionId,
+                      undefined,
+                    );
+                  });
+                },
+              );
             }
-            const valuesByEntry = store.fieldValueState.valuesByEntry;
             changedValues.forEach((value) => {
-              valuesByEntry[value.entryId] ??= {};
-              valuesByEntry[value.entryId][value.fieldDefinitionId] = value;
+              receiveFieldValue(
+                store,
+                value.entryId,
+                value.fieldDefinitionId,
+                value,
+              );
             });
             removedValues.forEach(({ entryId, fieldDefinitionId }) => {
-              const entryValues = valuesByEntry[entryId];
-              if (!entryValues) return;
-              delete entryValues[fieldDefinitionId];
-              if (Object.keys(entryValues).length === 0) {
-                delete valuesByEntry[entryId];
-              }
+              receiveFieldValue(store, entryId, fieldDefinitionId, undefined);
             });
             store.fieldValueState.loading = false;
             store.fieldValueState.error = undefined;
@@ -306,7 +372,32 @@ export const useWorldEntriesStore = createWithEqualityFn<
       });
     },
     updateEntry: (entryId, entry) => {
-      return WorldEntriesService.updateWorldEntry(entryId, entry);
+      const request = WorldEntriesService.updateWorldEntry(entryId, entry);
+      const { name } = entry;
+      if (name !== undefined) {
+        settleDraft(request, () =>
+          set((store) => {
+            if (store.drafts.names[entryId]?.name === name) {
+              clearNameDraft(store, entryId);
+            }
+          }),
+        );
+      }
+      return request;
+    },
+    draftEntryName: (entryId, name) => {
+      set((store) => {
+        const entry = store.entryState.entries[entryId];
+        if (!entry) return;
+        const savedName = store.drafts.names[entryId]?.savedName ?? entry.name;
+        const trimmedName = name.trim();
+        if (!trimmedName || trimmedName === savedName) {
+          clearNameDraft(store, entryId);
+          return;
+        }
+        store.drafts.names[entryId] = { name: trimmedName, savedName };
+        entry.name = trimmedName;
+      });
     },
     setEntryParent: (entryId, parentEntryId) => {
       if (
@@ -349,18 +440,55 @@ export const useWorldEntriesStore = createWithEqualityFn<
     },
 
     setFieldValue: (entryId, worldId, fieldDefinitionId, value) => {
-      return WorldEntryFieldValuesService.setWorldEntryFieldValue(
+      const request = WorldEntryFieldValuesService.setWorldEntryFieldValue(
         entryId,
         worldId,
         fieldDefinitionId,
         value,
       );
+      settleDraft(request, () =>
+        set((store) => {
+          clearValueDraft(store, entryId, fieldDefinitionId, value);
+        }),
+      );
+      return request;
     },
     deleteFieldValue: (entryId, fieldDefinitionId) => {
-      return WorldEntryFieldValuesService.deleteWorldEntryFieldValue(
+      const request = WorldEntryFieldValuesService.deleteWorldEntryFieldValue(
         entryId,
         fieldDefinitionId,
       );
+      settleDraft(request, () =>
+        set((store) => {
+          clearValueDraft(store, entryId, fieldDefinitionId, null);
+        }),
+      );
+      return request;
+    },
+    draftFieldValue: (entryId, worldId, fieldDefinitionId, value) => {
+      set((store) => {
+        const next = isEmptyWorldFieldValue(value) ? null : value;
+        const existing = store.drafts.values[entryId]?.[fieldDefinitionId];
+        const saved = plain(
+          existing
+            ? existing.saved
+            : store.fieldValueState.valuesByEntry[entryId]?.[fieldDefinitionId],
+        );
+        if (deepEqual(next, saved?.value ?? null)) {
+          if (existing) {
+            clearValueDraft(store, entryId, fieldDefinitionId, existing.value);
+          }
+          return;
+        }
+        const draft: ValueDraft = { value: next, saved, worldId };
+        (store.drafts.values[entryId] ??= {})[fieldDefinitionId] = draft;
+        showFieldValue(
+          store,
+          entryId,
+          fieldDefinitionId,
+          withDraft(draft, entryId, fieldDefinitionId),
+        );
+      });
     },
 
     uploadEntryImage: (worldId, entryId, image) => {
@@ -433,6 +561,146 @@ export function useListenToWorldEntries(worldId: string | undefined) {
       resetStore();
     };
   }, [worldId, resetStore]);
+}
+
+// Clears a draft once its save fails, or after a while once it succeeds,
+// if the stored value has not matched it by then.
+function settleDraft(request: Promise<void>, clear: () => void) {
+  request.then(() => {
+    setTimeout(clear, DRAFT_CATCH_UP_TIMEOUT_MS);
+  }, clear);
+}
+
+// A copy that outlives the store update it was read in.
+function plain<T>(value: T): T {
+  return isDraft(value) ? current(value) : value;
+}
+
+export function isEmptyWorldFieldValue(value: WorldFieldValue | null) {
+  return Array.isArray(value) ? value.length === 0 : !value;
+}
+
+// An entry as stored, with its draft name over it until the stored name
+// matches.
+function receiveEntry(
+  store: WorldEntriesStoreState,
+  entry: IWorldEntry,
+): IWorldEntry {
+  const draft = store.drafts.names[entry.id];
+  if (!draft) return entry;
+  if (draft.name === entry.name) {
+    delete store.drafts.names[entry.id];
+    return entry;
+  }
+  draft.savedName = entry.name;
+  return { ...entry, name: draft.name };
+}
+
+function clearNameDraft(store: WorldEntriesStoreState, entryId: string) {
+  const draft = store.drafts.names[entryId];
+  if (!draft) return;
+  const entry = store.entryState.entries[entryId];
+  if (entry) entry.name = draft.savedName;
+  delete store.drafts.names[entryId];
+}
+
+// What a field shows: its draft over the stored value, or nothing for a
+// draft that deletes it.
+function withDraft(
+  draft: ValueDraft,
+  entryId: string,
+  fieldDefinitionId: string,
+): IWorldEntryFieldValue | undefined {
+  if (draft.value === null) return undefined;
+  return {
+    ...(draft.saved ?? {
+      entryId,
+      fieldDefinitionId,
+      worldId: draft.worldId,
+      // The database sets this from the field definition on save, and
+      // nothing reads it from a value.
+      gmOnly: false,
+    }),
+    value: draft.value,
+  };
+}
+
+function showFieldValue(
+  store: WorldEntriesStoreState,
+  entryId: string,
+  fieldDefinitionId: string,
+  value: IWorldEntryFieldValue | undefined,
+) {
+  const valuesByEntry = store.fieldValueState.valuesByEntry;
+  if (value) {
+    (valuesByEntry[entryId] ??= {})[fieldDefinitionId] = value;
+    return;
+  }
+  const entryValues = valuesByEntry[entryId];
+  if (!entryValues) return;
+  delete entryValues[fieldDefinitionId];
+  if (Object.keys(entryValues).length === 0) {
+    delete valuesByEntry[entryId];
+  }
+}
+
+// Takes in a stored value (undefined once deleted), keeping a draft showing
+// over it until the two match.
+function receiveFieldValue(
+  store: WorldEntriesStoreState,
+  entryId: string,
+  fieldDefinitionId: string,
+  saved: IWorldEntryFieldValue | undefined,
+) {
+  const draft = store.drafts.values[entryId]?.[fieldDefinitionId];
+  if (draft && !deepEqual(draft.value, saved?.value ?? null)) {
+    draft.saved = saved;
+    showFieldValue(
+      store,
+      entryId,
+      fieldDefinitionId,
+      withDraft(draft, entryId, fieldDefinitionId),
+    );
+    return;
+  }
+  if (draft) deleteValueDraft(store, entryId, fieldDefinitionId);
+  showFieldValue(store, entryId, fieldDefinitionId, saved);
+}
+
+// Shows the stored value again, if the draft is still the given value.
+function clearValueDraft(
+  store: WorldEntriesStoreState,
+  entryId: string,
+  fieldDefinitionId: string,
+  value: WorldFieldValue | null,
+) {
+  const draft = store.drafts.values[entryId]?.[fieldDefinitionId];
+  if (!draft || !deepEqual(draft.value, value)) return;
+  const saved = plain(draft.saved);
+  deleteValueDraft(store, entryId, fieldDefinitionId);
+  showFieldValue(store, entryId, fieldDefinitionId, saved);
+}
+
+function deleteValueDraft(
+  store: WorldEntriesStoreState,
+  entryId: string,
+  fieldDefinitionId: string,
+) {
+  const fieldDrafts = store.drafts.values[entryId];
+  if (!fieldDrafts) return;
+  delete fieldDrafts[fieldDefinitionId];
+  if (Object.keys(fieldDrafts).length === 0) {
+    delete store.drafts.values[entryId];
+  }
+}
+
+// The entry's name as stored, without a rename that has not saved yet.
+export function useSavedWorldEntryName(entryId: string): string | undefined {
+  return useWorldEntriesStore(
+    (store) =>
+      store.drafts.names[entryId]?.savedName ??
+      store.entryState.entries[entryId]?.name,
+  );
 }
 
 const NO_FIELD_VALUES: Record<string, IWorldEntryFieldValue> = {};

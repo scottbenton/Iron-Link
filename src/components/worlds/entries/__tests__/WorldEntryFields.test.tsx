@@ -64,6 +64,9 @@ const navigation: WorldNavigation = {
 
 let setValue: ReturnType<typeof vi.fn>;
 let deleteValue: ReturnType<typeof vi.fn>;
+let deliverValues: Parameters<
+  typeof WorldEntryFieldValuesService.listenToWorldFieldValues
+>[1];
 
 // Text and option fields save a moment after their last change, and typed
 // text waits a moment of its own before that. These tests run on fake timers
@@ -103,6 +106,14 @@ beforeEach(() => {
     WorldEntryFieldValuesService,
     "deleteWorldEntryFieldValue",
   ).mockImplementation(deleteValue);
+  vi.spyOn(
+    WorldEntryFieldValuesService,
+    "listenToWorldFieldValues",
+  ).mockImplementation((_worldId, onValueChanges) => {
+    deliverValues = onValueChanges;
+    return () => {};
+  });
+  useWorldEntriesStore.getState().listenToWorldFieldValues(category.worldId);
 });
 
 function defineFields(...definitions: IWorldFieldDefinition[]) {
@@ -127,17 +138,21 @@ function storeValue(
   fieldDefinitionId: string,
   value: WorldFieldValue | null,
 ) {
+  // Arrives as the world's values listener delivers a stored value.
   act(() => {
-    useWorldEntriesStore.setState((store) => {
-      store.fieldValueState.valuesByEntry[entryId] ??= {};
-      store.fieldValueState.valuesByEntry[entryId][fieldDefinitionId] = {
-        entryId,
-        fieldDefinitionId,
-        worldId: category.worldId,
-        gmOnly: false,
-        value,
-      };
-    });
+    deliverValues(
+      [
+        {
+          entryId,
+          fieldDefinitionId,
+          worldId: category.worldId,
+          gmOnly: false,
+          value,
+        },
+      ],
+      [],
+      false,
+    );
   });
 }
 
@@ -394,17 +409,21 @@ describe("WorldEntryFields", () => {
         "residents",
         ["unreadable"],
       );
+      // The removal shows before its save lands.
+      expect(
+        screen.queryByRole("link", { name: "Kell" }),
+      ).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("combobox", { name: "Residents" }));
       expect(
         screen.getAllByRole("option").map((option) => option.textContent),
-      ).toEqual(["Ash"]);
+      ).toEqual(["Ash", "Kell"]);
       await user.click(screen.getByRole("option", { name: "Ash" }));
       expect(setValue).toHaveBeenCalledWith(
         "entry-1",
         category.worldId,
         "residents",
-        ["kell", "ash", "unreadable"],
+        ["ash", "unreadable"],
       );
     });
 
@@ -668,6 +687,28 @@ describe("WorldEntryFields", () => {
       );
       expect(deleteValue).not.toHaveBeenCalled();
       expect(setValue).not.toHaveBeenCalled();
+    });
+
+    it("follows a changed value at once, before it saves", async () => {
+      const user = setupUserWithFakeTimers();
+      defineFields(kind, population);
+      loadEntries(worldEntry());
+      renderFields();
+
+      await user.click(screen.getByRole("combobox", { name: "Kind" }));
+      await user.click(screen.getByRole("option", { name: "Ruin" }));
+      expect(
+        screen.queryByRole("textbox", { name: "Population" }),
+      ).not.toBeInTheDocument();
+      expect(setValue).not.toHaveBeenCalled();
+
+      await passSaveDelay();
+      expect(setValue).toHaveBeenCalledWith(
+        "entry-1",
+        category.worldId,
+        "kind",
+        "Ruin",
+      );
     });
 
     it("follows the entry's new parent after a move", () => {

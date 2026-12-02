@@ -15,6 +15,7 @@ import {
 import { useWorldStore } from "../world.store";
 import {
   useListenToWorldEntries,
+  useSavedWorldEntryName,
   useWorldEntriesStore,
   useWorldEntryFieldValues,
   useWorldFieldValuesByEntry,
@@ -440,5 +441,89 @@ describe("world field value listeners", () => {
     send({ eventType: "UPDATE", new: row("a", "f1", "uno"), old: {} });
     expect(entry.result.current.f1.value).toBe("uno");
     [entry, missing, all].forEach((hook) => hook.unmount());
+  });
+});
+
+describe("edits before they save", () => {
+  const named = (id: string, name: string) => ({ id, name }) as IWorldEntry;
+
+  it("shows a field's draft over the stored value until the stored value matches", () => {
+    mocks.rows = [row("a", "f1", "one")];
+    store().listenToWorldFieldValues("world");
+
+    store().draftFieldValue("a", "world", "f1", "three");
+    expect(values().a.f1.value).toBe("three");
+    // An earlier save's change arriving late leaves the draft showing.
+    send({ eventType: "UPDATE", new: row("a", "f1", "two"), old: {} });
+    expect(values().a.f1.value).toBe("three");
+    send({ eventType: "UPDATE", new: row("a", "f1", "three"), old: {} });
+    expect(values().a.f1.value).toBe("three");
+    expect(store().drafts.values).toEqual({});
+
+    // Emptying a field shows it deleted until the delete arrives.
+    store().draftFieldValue("a", "world", "f1", "");
+    expect(values().a).toBeUndefined();
+    send({
+      eventType: "DELETE",
+      new: {},
+      old: { entry_id: "a", field_definition_id: "f1" },
+    });
+    expect(store().drafts.values).toEqual({});
+  });
+
+  it("shows the stored value again when a save fails, or a while after one the stored value never matches", async () => {
+    vi.useFakeTimers();
+    mocks.rows = [row("a", "f1", "one")];
+    store().listenToWorldFieldValues("world");
+    const save = vi
+      .spyOn(WorldEntryFieldValuesService, "setWorldEntryFieldValue")
+      .mockRejectedValueOnce(new Error("refused"))
+      .mockResolvedValueOnce();
+
+    store().draftFieldValue("a", "world", "f1", "two");
+    await expect(
+      store().setFieldValue("a", "world", "f1", "two"),
+    ).rejects.toThrow();
+    expect(values().a.f1.value).toBe("one");
+
+    store().draftFieldValue("a", "world", "f1", "three");
+    await store().setFieldValue("a", "world", "f1", "three");
+    // Someone else's edit lands after this one.
+    send({ eventType: "UPDATE", new: row("a", "f1", "four"), old: {} });
+    expect(values().a.f1.value).toBe("three");
+    await act(() => vi.advanceTimersByTimeAsync(10000));
+    expect(values().a.f1.value).toBe("four");
+    expect(save).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("shows a rename until the stored name matches, never a blank one, and keeps the stored name", async () => {
+    const deliverEntries = listenToEntries();
+    deliverEntries({ a: named("a", "Hollowmere") }, [], true);
+    const update = vi
+      .spyOn(WorldEntriesService, "updateWorldEntry")
+      .mockRejectedValueOnce(new Error("refused"));
+    const saved = renderHook(() => useSavedWorldEntryName("a"));
+    const shownName = () => store().entryState.entries.a.name;
+
+    act(() => store().draftEntryName("a", "  "));
+    expect(shownName()).toBe("Hollowmere");
+
+    act(() => store().draftEntryName("a", "Hollowmere Keep "));
+    expect(shownName()).toBe("Hollowmere Keep");
+    expect(saved.result.current).toBe("Hollowmere");
+    await expect(
+      store().updateEntry("a", { name: "Hollowmere Keep" }),
+    ).rejects.toThrow();
+    expect(shownName()).toBe("Hollowmere");
+    expect(update).toHaveBeenCalledTimes(1);
+
+    act(() => store().draftEntryName("a", "Ashfall"));
+    deliverEntries({ a: named("a", "Hollow") }, [], false);
+    expect(shownName()).toBe("Ashfall");
+    expect(saved.result.current).toBe("Hollow");
+    deliverEntries({ a: named("a", "Ashfall") }, [], false);
+    expect(store().drafts.names).toEqual({});
+    saved.unmount();
   });
 });
