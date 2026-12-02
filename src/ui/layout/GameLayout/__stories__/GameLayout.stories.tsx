@@ -6,15 +6,15 @@ import { css } from "styled-system/css";
 
 import { Alert } from "../../../components/Alert";
 import { Button } from "../../../components/Button";
-import { CharacterColumn } from "../../Examples/CharacterColumn";
-import { CharacterColumnActions } from "../../Examples/CharacterColumnActions";
-import { GamePageTabs } from "../../Examples/GamePageTabs";
-import { NotesColumn } from "../../Examples/NotesColumn";
-import { ReferenceColumn } from "../../Examples/ReferenceColumn";
+import { GamePageTabs } from "../../../docs/fixtures/GamePageTabs";
 import {
   characterSections,
   referenceSections,
-} from "../../Examples/columnSections";
+} from "../../../docs/fixtures/columnSections";
+import { CharacterSheetPlaceholder } from "../../../docs/fixtures/placeholders/CharacterSheetPlaceholder";
+import { NotesPlaceholder } from "../../../docs/fixtures/placeholders/NotesPlaceholder";
+import { ReferencePlaceholder } from "../../../docs/fixtures/placeholders/ReferencePlaceholder";
+import { DemoCharacterSettingsMenu } from "../../SettingsMenu/DemoCharacterSettingsMenu";
 import { LayoutPanel } from "../../shared/layoutPanel";
 import { GameLayout, GameLayoutProps } from "../GameLayout";
 
@@ -22,20 +22,21 @@ const character: LayoutPanel = {
   id: "character",
   title: "Character",
   icon: <UserIcon />,
-  actions: <CharacterColumnActions />,
-  content: <CharacterColumn />,
+  actions: <DemoCharacterSettingsMenu />,
+  content: <CharacterSheetPlaceholder />,
 };
 const reference: LayoutPanel = {
   id: "reference",
   title: "Reference",
   icon: <BookOpenIcon />,
-  content: <ReferenceColumn />,
+  content: <ReferencePlaceholder />,
 };
 
 /**
  * GameLayout with the columns' own tabs wired up, so a collapsed sidebar's
  * rail shows a button per tab (Overview, Assets, Tracks; Moves, Oracles,
- * Game Log) and the rail and the column share the open tab, as the app does.
+ * Game Log), as the app does. The columns hold placeholders, so the open tab
+ * shows only on the rail.
  */
 function SectionedGameLayout(props: GameLayoutProps) {
   const [sheetSection, setSheetSection] = useState("overview");
@@ -47,12 +48,6 @@ function SectionedGameLayout(props: GameLayoutProps) {
         sections: characterSections,
         activeSectionId: sheetSection,
         onActiveSectionChange: setSheetSection,
-        content: (
-          <CharacterColumn
-            section={sheetSection}
-            onSectionChange={setSheetSection}
-          />
-        ),
       };
     }
     if (panel.id === reference.id) {
@@ -61,12 +56,6 @@ function SectionedGameLayout(props: GameLayoutProps) {
         sections: referenceSections,
         activeSectionId: referenceSection,
         onActiveSectionChange: setReferenceSection,
-        content: (
-          <ReferenceColumn
-            section={referenceSection}
-            onSectionChange={setReferenceSection}
-          />
-        ),
       };
     }
     return panel;
@@ -101,7 +90,7 @@ const meta: Meta<typeof GameLayout> = {
       id: "notes",
       title: "Notes",
       hideTitle: true,
-      content: <NotesColumn />,
+      content: <NotesPlaceholder />,
     },
     startSidebar: { panels: [character], defaultWidth: 350 },
     endSidebar: { panels: [reference], defaultWidth: 350 },

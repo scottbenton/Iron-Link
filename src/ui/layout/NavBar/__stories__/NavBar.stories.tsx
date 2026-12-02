@@ -4,9 +4,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { css, cx } from "styled-system/css";
 
 import { IconButton } from "../../../components/IconButton";
-import { GamePageTabs } from "../../Examples/GamePageTabs";
-import { PhoneFrame } from "../../Examples/PhoneFrame";
-import { getNavItems } from "../../Examples/storyData";
+import { GamePageTabs } from "../../../docs/fixtures/GamePageTabs";
+import { PhoneFrame } from "../../../docs/fixtures/PhoneFrame";
+import { getNavItems } from "../../../docs/fixtures/storyData";
 import { shellContainer } from "../../shared/shell";
 import { NavBar } from "../NavBar";
 

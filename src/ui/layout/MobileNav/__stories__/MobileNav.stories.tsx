@@ -9,8 +9,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Flex } from "ui/primitives";
 
-import { PhoneFrame } from "../../Examples/PhoneFrame";
-import { getNavItems } from "../../Examples/storyData";
+import { PhoneFrame } from "../../../docs/fixtures/PhoneFrame";
+import { getNavItems } from "../../../docs/fixtures/storyData";
 import { MobileNav } from "../MobileNav";
 
 const meta: Meta<typeof MobileNav> = {

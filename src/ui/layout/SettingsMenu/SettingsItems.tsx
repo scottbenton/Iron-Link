@@ -2,6 +2,7 @@ import {
   BookOpenIcon,
   ChartBarIcon,
   IdentificationCardIcon,
+  LayoutIcon,
   LightningIcon,
   MoonIcon,
   PaletteIcon,
@@ -16,8 +17,18 @@ import {
 } from "@phosphor-icons/react";
 import { ReactNode } from "react";
 
-import { MenuCheckboxItem, MenuItem } from "../../components/Menu";
-import { SettingsMenuAction, SettingsMenuItemId } from "./settingsMenuSections";
+import {
+  MenuCheckboxItem,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSubmenu,
+} from "../../components/Menu";
+import {
+  SettingsMenuAction,
+  SettingsMenuGamePageLayout,
+  SettingsMenuItemId,
+} from "./settingsMenuSections";
 import {
   SettingsMenuColorMode,
   SettingsMenuStrings,
@@ -35,6 +46,7 @@ const itemIcons: Record<SettingsMenuItemId, ReactNode> = {
   deleteGame: <TrashIcon />,
   theme: <PaletteIcon />,
   colorMode: <MoonIcon />,
+  gamePageLayout: <LayoutIcon />,
   accessibility: <PersonArmsSpreadIcon />,
   advancedFeatures: <LightningIcon />,
   admin: <ShieldCheckIcon />,
@@ -42,7 +54,7 @@ const itemIcons: Record<SettingsMenuItemId, ReactNode> = {
 };
 
 const itemLabels: Record<
-  Exclude<SettingsMenuItemId, "colorMode" | "logSound">,
+  Exclude<SettingsMenuItemId, "colorMode" | "logSound" | "gamePageLayout">,
   keyof SettingsMenuStrings
 > = {
   characterDetails: "characterDetails",
@@ -70,6 +82,8 @@ interface ItemsProps {
   onColorModeChange?: (mode: SettingsMenuColorMode) => void;
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
+  gamePageLayout?: SettingsMenuGamePageLayout;
+  onGamePageLayoutChange?: (layout: SettingsMenuGamePageLayout) => void;
 }
 
 export function SettingsItems(props: ItemsProps) {
@@ -83,8 +97,42 @@ export function SettingsItems(props: ItemsProps) {
     onColorModeChange,
     logSound,
     onLogSoundChange,
+    gamePageLayout,
+    onGamePageLayoutChange,
   } = props;
   return items.map((id) => {
+    if (id === "gamePageLayout") {
+      return (
+        <MenuSubmenu
+          key={id}
+          icon={itemIcons[id]}
+          description={strings.gamePageLayoutDescription}
+          label={strings.gamePageLayout}
+        >
+          <MenuRadioGroup
+            value={gamePageLayout}
+            onValueChange={(value: SettingsMenuGamePageLayout) =>
+              onGamePageLayoutChange?.(value)
+            }
+          >
+            <MenuRadioItem
+              value="notesFirst"
+              description={strings.notesFirstDescription}
+              closeOnClick
+            >
+              {strings.notesFirst}
+            </MenuRadioItem>
+            <MenuRadioItem
+              value="sheetFirst"
+              description={strings.sheetFirstDescription}
+              closeOnClick
+            >
+              {strings.sheetFirst}
+            </MenuRadioItem>
+          </MenuRadioGroup>
+        </MenuSubmenu>
+      );
+    }
     if (id === "logSound") {
       return (
         <MenuCheckboxItem

@@ -4,13 +4,11 @@ import { Outlet } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
 
-import { BookOpenIcon, UserIcon, UsersThreeIcon } from "ui/icons";
-import { GameLayout } from "ui/layout";
+import { UserIcon, UsersThreeIcon } from "ui/icons";
+import { GameLayout, GameSidebar } from "ui/layout";
 
 import { NotesSection } from "pages/games/characterSheet/components/NotesSection";
-import { ReferenceSidebarContents } from "pages/games/characterSheet/components/ReferenceSidebarContents";
 
-import { ReferenceTabs, useAppState } from "stores/appState.store";
 import {
   CharacterSheetSection,
   GameOverviewSection,
@@ -20,9 +18,9 @@ import {
 import {
   useCharacterSheetSections,
   useGameOverviewSections,
-  useReferenceSections,
+  useReferencePanel,
 } from "../columns";
-import { OVERVIEW_ID, REFERENCE_ID } from "../hooks/useGameKeybinds";
+import { OVERVIEW_ID } from "../hooks/useGameKeybinds";
 import { GamePageTier } from "../hooks/useGamePageTier";
 
 export interface GameColumnsProps {
@@ -31,6 +29,11 @@ export interface GameColumnsProps {
   onCharacter: boolean;
   tabs: ReactNode;
   banner?: ReactNode;
+  /**
+   * Put the reference before the notes and the sheet (or overview) after
+   * them, as the Sheet First layout does on the game's overview.
+   */
+  referenceFirst?: boolean;
 }
 
 /**
@@ -39,20 +42,65 @@ export interface GameColumnsProps {
  * collapsed state is kept per device.
  */
 export function GameColumns(props: GameColumnsProps) {
-  const { tier, onCharacter, tabs, banner } = props;
+  const { tier, onCharacter, tabs, banner, referenceFirst } = props;
   const { t } = useTranslation();
 
   const characterSections = useCharacterSheetSections();
   const overviewSections = useGameOverviewSections();
-  const referenceSections = useReferenceSections();
+  const referencePanel = useReferencePanel();
 
   const layout = useGamePageLayoutStore();
-  const referenceSection = useAppState((state) => state.currentReferenceTab);
-  const setReferenceSection = useAppState(
-    (state) => state.setCurrentReferenceTab,
-  );
 
   const pinnable = tier !== "compact";
+
+  const sheetSidebar: GameSidebar = {
+    panels: [
+      onCharacter
+        ? {
+            id: "sheet",
+            title: t("character.character-sidebar.header", "Character"),
+            icon: <UserIcon />,
+            headingId: OVERVIEW_ID,
+            sections: characterSections,
+            activeSectionId: layout.characterSection,
+            onActiveSectionChange: (id) =>
+              layout.setCharacterSection(id as CharacterSheetSection),
+            content: (
+              <ErrorBoundary>
+                <Outlet />
+              </ErrorBoundary>
+            ),
+          }
+        : {
+            id: "sheet",
+            title: t("game.overview-sidebar.header", "Game Overview"),
+            icon: <UsersThreeIcon />,
+            headingId: OVERVIEW_ID,
+            sections: overviewSections,
+            activeSectionId: layout.overviewSection,
+            onActiveSectionChange: (id) =>
+              layout.setOverviewSection(id as GameOverviewSection),
+            content: (
+              <ErrorBoundary>
+                <Outlet />
+              </ErrorBoundary>
+            ),
+          },
+    ],
+    width: layout.sheetWidth,
+    onWidthChange: layout.setSheetWidth,
+    collapsed: layout.sheetCollapsed,
+    onCollapsedChange: layout.setSheetCollapsed,
+    pinnable,
+  };
+  const referenceSidebar: GameSidebar = {
+    panels: [referencePanel],
+    width: layout.referenceWidth,
+    onWidthChange: layout.setReferenceWidth,
+    collapsed: layout.referenceCollapsed,
+    onCollapsedChange: layout.setReferenceCollapsed,
+    pinnable,
+  };
 
   return (
     <GameLayout
@@ -69,70 +117,8 @@ export function GameColumns(props: GameColumnsProps) {
           </ErrorBoundary>
         ),
       }}
-      startSidebar={{
-        panels: [
-          onCharacter
-            ? {
-                id: "sheet",
-                title: t("character.character-sidebar.header", "Character"),
-                icon: <UserIcon />,
-                headingId: OVERVIEW_ID,
-                sections: characterSections,
-                activeSectionId: layout.characterSection,
-                onActiveSectionChange: (id) =>
-                  layout.setCharacterSection(id as CharacterSheetSection),
-                content: (
-                  <ErrorBoundary>
-                    <Outlet />
-                  </ErrorBoundary>
-                ),
-              }
-            : {
-                id: "sheet",
-                title: t("game.overview-sidebar.header", "Game Overview"),
-                icon: <UsersThreeIcon />,
-                headingId: OVERVIEW_ID,
-                sections: overviewSections,
-                activeSectionId: layout.overviewSection,
-                onActiveSectionChange: (id) =>
-                  layout.setOverviewSection(id as GameOverviewSection),
-                content: (
-                  <ErrorBoundary>
-                    <Outlet />
-                  </ErrorBoundary>
-                ),
-              },
-        ],
-        width: layout.sheetWidth,
-        onWidthChange: layout.setSheetWidth,
-        collapsed: layout.sheetCollapsed,
-        onCollapsedChange: layout.setSheetCollapsed,
-        pinnable,
-      }}
-      endSidebar={{
-        panels: [
-          {
-            id: "reference",
-            title: t("game.reference", "Reference"),
-            icon: <BookOpenIcon />,
-            headingId: REFERENCE_ID,
-            sections: referenceSections,
-            activeSectionId: referenceSection,
-            onActiveSectionChange: (id) =>
-              setReferenceSection(id as ReferenceTabs),
-            content: (
-              <ErrorBoundary>
-                <ReferenceSidebarContents />
-              </ErrorBoundary>
-            ),
-          },
-        ],
-        width: layout.referenceWidth,
-        onWidthChange: layout.setReferenceWidth,
-        collapsed: layout.referenceCollapsed,
-        onCollapsedChange: layout.setReferenceCollapsed,
-        pinnable,
-      }}
+      startSidebar={referenceFirst ? referenceSidebar : sheetSidebar}
+      endSidebar={referenceFirst ? sheetSidebar : referenceSidebar}
     />
   );
 }
