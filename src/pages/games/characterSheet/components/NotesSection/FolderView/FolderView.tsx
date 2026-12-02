@@ -50,8 +50,9 @@ export function FolderView(props: FolderViewProps) {
   const { canEdit } = useFolderPermission(folderId);
 
   // The viewer's own root folder is the one they land on, so it is laid out as
-  // two titled sections: "Your notes", then the game's world. The world shows
-  // only there, and only to people who have one or can link one.
+  // titled sections: "Your notes", then "Shared with you" (other people's
+  // notes this viewer can read, shown only when there are any), then the
+  // game's world. The world shows only to people who have one or can link one.
   const uid = useUID();
   const rootPlayerFolderId = useNotesStore((state) =>
     uid ? getPlayerNotesFolder(uid, state.folderState.folders)?.id : undefined,
@@ -252,6 +253,7 @@ export function FolderView(props: FolderViewProps) {
           ))}
         </>
       )}
+      {isRootPlayerFolder && <FolderView folderId={undefined} />}
       {showWorldSection && (
         <>
           <Divider sx={{ mt: 4, mb: 1 }} />

@@ -7,6 +7,7 @@ import { translate } from "components/worlds/categories/__tests__/fixtures";
 import { useNotesStore } from "stores/notes.store";
 
 import type { INoteFolder } from "services/noteFolders.service";
+import type { INote } from "services/notes.service";
 
 import { FolderView } from "../FolderView";
 
@@ -77,6 +78,27 @@ describe("The viewer's own notes folder", () => {
       "Journal",
       expect.any(Number),
     );
+  });
+
+  it("puts notes shared with the viewer between their notes and the world", () => {
+    useNotesStore.setState({
+      noteState: {
+        loading: false,
+        permissions: {},
+        notes: {
+          handout: {
+            title: "Handout",
+            parentFolderId: "guide-root",
+            order: 1,
+          } as INote,
+        },
+      },
+    });
+    render(<FolderView folderId="root" />);
+
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["Your notes", "Shared with you", "World"]);
   });
 
   it("leaves out the world section for players without a world", () => {
