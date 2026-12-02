@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
 import { Box } from "ui/primitives";
+import { flowContentStyles } from "ui/styles/flowContent";
 
 import { EDITOR_TEXT_ATTRIBUTE } from "./editorText";
 import type {
@@ -78,6 +79,7 @@ const savingStyles = {
 // attributes: data-outlined, data-editable, data-fill, data-inset and
 // data-clearance (a phone toolbar covering the bottom of the window).
 const textStyles = {
+  ...flowContentStyles,
   flexGrow: 1,
   overflowY: "auto",
   "--editor-block-pad": "token(spacing.4)",
@@ -136,14 +138,21 @@ const textStyles = {
     minHeight: "var(--editor-min-height)",
   },
   "& blockquote": {
+    marginBlock: "1em",
     borderLeft: "3px solid token(colors.border.default)",
     paddingLeft: "1",
     marginInline: "4",
   },
-  "& hr": { color: "border.default" },
+  "& hr": {
+    marginBlock: "0.5em",
+    borderWidth: "1px",
+    borderStyle: "inset",
+    color: "border.default",
+    borderColor: "currentColor",
+  },
   // Tiptap draws it black, which disappears in dark mode.
   "& .ProseMirror-gapcursor:after": { borderTopColor: "currentColor" },
-  "& p": { marginBottom: 0 },
+  "& p": { marginBlockStart: "1em", marginBottom: 0 },
   "& .collaboration-cursor__caret": {
     borderLeft: "1px solid #0d0d0d",
     borderRight: "1px solid #0d0d0d",

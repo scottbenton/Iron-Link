@@ -1,15 +1,30 @@
 import { schemeScopeCss } from "./tokens";
 
 /**
- * Global rules the library needs. Kept small on purpose: preflight is off
- * while MUI renders the rest of the app, so nothing here styles bare elements.
+ * Global rules on top of Panda's reset (preflight). Kept small on purpose:
+ * components set what they need, so this covers only the page itself and
+ * the reset's own fallbacks. Written HTML (notes, log messages) gets the
+ * browser's look back from `flowContentStyles` (ui/styles/flowContent).
  */
 export const globalCss = {
-  // Allo's roundness, 0 (sharp) to 100 (round), default 50. Set on the root
-  // so every element using the body font inherits it; fonts without the
-  // axis (MUI's) ignore it. Set it again on anything that sets its own
+  // The reset reads these for the page and code fonts.
+  // Allo's roundness, 0 (sharp) to 100 (round), default 50, is set on the
+  // root so every element using the body font inherits it; fonts without
+  // the axis ignore it. Set it again on anything that sets its own
   // font-variation-settings, which replaces this rather than adding to it.
-  ":root": { fontVariationSettings: '"ROND" 30' },
+  ":root": {
+    "--global-font-body": "token(fonts.body)",
+    "--global-font-mono": "token(fonts.mono)",
+    fontVariationSettings: '"ROND" 30',
+  },
+  body: {
+    color: "fg.default",
+    background: "bg.canvas",
+  },
+  "@media print": { body: { background: "white" } },
+  // The reset makes these blocks. Icons and images were built to sit in
+  // a line of text, so they stay inline; set display where one should not.
+  "svg, img": { display: "inline", verticalAlign: "baseline" },
   ":root[data-lift=on]": { "--spacing-lift": "-1px" },
   "@media (prefers-reduced-motion: reduce)": {
     ":root:not([data-motion=full])": {
@@ -23,7 +38,8 @@ export const globalCss = {
     "--spacing-sink": "0px",
     "--durations-ring-spin": "0s",
   },
-  // Library surfaces opt in with this class; the app's own body stays MUI's.
+  // Popups and the shell carry this class, so they keep the library's face
+  // wherever they are portalled.
   ".ui-root": {
     fontFamily: "body",
     color: "fg.default",

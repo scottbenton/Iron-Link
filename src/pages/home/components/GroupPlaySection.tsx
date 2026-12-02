@@ -1,13 +1,10 @@
 import { useTranslation } from "react-i18next";
 
-import { ProgressTrack } from "components/datasworn/ProgressTrack";
-
 import { Card } from "ui/components/Card";
 import { Text } from "ui/components/Text";
+import { ProgressTrack } from "ui/game/ProgressTrack";
 import { CompassIcon, LinkIcon, ScrollIcon } from "ui/icons";
 import { Box, Flex, Stack } from "ui/primitives";
-
-import { Difficulty } from "repositories/tracks.repository";
 
 import { DemoGameLog } from "./DemoGameLog";
 import { GroupPlayCallout } from "./GroupPlayCallout";
@@ -49,12 +46,12 @@ export function GroupPlaySection(props: GroupPlaySectionProps) {
         </Box>
         <Stack flex="2 1 300px" minWidth="0" gap="4">
           <Card padding="sm">
-            {/* The app's own track until the game page's tracks move over. */}
             <ProgressTrack
-              difficulty={Difficulty.Dangerous}
-              trackType={t("home.demo.track-type-journey", "Journey")}
+              plain
+              rank="dangerous"
+              typeLabel={t("home.demo.track-type-journey", "Journey")}
               label={t("home.demo.track-label", "Escort the caravan")}
-              value={trackTicks}
+              ticks={trackTicks}
               onChange={onTrackTicksChange}
             />
             <Text

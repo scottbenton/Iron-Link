@@ -107,10 +107,10 @@ describe("ReferencePage", () => {
     ).toBeInTheDocument();
     // The game's stat boxes: − and + set a value, pressing the box rolls.
     await userEvent.click(
-      screen.getByRole("button", { name: "add 1 to wits" }),
+      screen.getByRole("button", { name: "Add 1 to Wits" }),
     );
     expect(
-      screen.getByRole("button", { name: "subtract 1 from wits" }),
+      screen.getByRole("button", { name: "Subtract 1 from Wits" }),
     ).toBeEnabled();
     expect(screen.getByRole("link", { name: "Face Danger" })).toHaveAttribute(
       "aria-current",

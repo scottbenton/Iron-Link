@@ -1,11 +1,8 @@
-import { ThemeProvider } from "@mui/material";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
-import { getTheme } from "providers/ThemeProvider/themes/themeConfig";
-
-import { ColorScheme } from "repositories/shared.types";
+import { ThemeProvider } from "providers/ThemeProvider";
 
 import { Page404 } from "../404Page";
 
@@ -14,7 +11,7 @@ import { Page404 } from "../404Page";
 describe("Page404", () => {
   it("says the page is missing and links back to the games", () => {
     render(
-      <ThemeProvider theme={getTheme(ColorScheme.Default)}>
+      <ThemeProvider>
         <MemoryRouter initialEntries={["/nowhere"]}>
           <Page404 />
         </MemoryRouter>

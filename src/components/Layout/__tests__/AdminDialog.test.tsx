@@ -1,11 +1,8 @@
-import { ThemeProvider } from "@mui/material";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getTheme } from "providers/ThemeProvider/themes/themeConfig";
-
-import { ColorScheme } from "repositories/shared.types";
+import { ThemeProvider } from "providers/ThemeProvider";
 
 import { AdminDialog } from "../AdminDialog";
 
@@ -19,7 +16,7 @@ vi.mock("stores/admin.store", () => ({
 
 function renderDialog(onClose: () => void = () => {}) {
   return render(
-    <ThemeProvider theme={getTheme(ColorScheme.Default)}>
+    <ThemeProvider>
       <AdminDialog open onClose={onClose} />
     </ThemeProvider>,
   );

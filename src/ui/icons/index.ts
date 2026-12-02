@@ -2,8 +2,6 @@
  * Every icon Iron Link uses. Screens import icons from here, never from
  * Phosphor, so the icon set can change in this folder alone. Icons of our own
  * are made with `createIcon` and exported here beside Phosphor's.
- *
- * The "Foundations/Icons" story shows the MUI icon each one replaces.
  */
 export {
   ArrowCounterClockwiseIcon,

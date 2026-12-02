@@ -9,9 +9,11 @@ import { css } from "styled-system/css";
 
 import { Text } from "../../../components/Text";
 import { sampleCharacters } from "../../../docs/fixtures/characters";
-import { PhoneGamePage } from "../../Examples/PhoneGamePage";
-import { getNavItems } from "../../Examples/storyData";
+import { NavBar } from "../../NavBar";
 import { NavRail } from "../../NavRail";
+import { shellContainer } from "../../shared/shell";
+import { PhoneFrame } from "../../storyFixtures/PhoneFrame";
+import { getNavItems } from "../../storyFixtures/storyData";
 import { DemoCharacterSettingsMenu } from "../DemoCharacterSettingsMenu";
 import { DemoSettingsMenu } from "../DemoSettingsMenu";
 import { SettingsMenu } from "../SettingsMenu";
@@ -297,19 +299,19 @@ export const DeleteGameConfirm: Story = {
  * Dark Mode stays in App Settings.
  */
 export const Phone: Story = {
-  parameters: {
-    viewport: {
-      options: {
-        phoneFrame: {
-          name: "Phone (390 x 760)",
-          styles: { width: "390px", height: "760px" },
-          type: "mobile",
-        },
-      },
-    },
-  },
-  globals: { viewport: { value: "phoneFrame", isRotated: false } },
-  render: () => <PhoneGamePage />,
+  parameters: { layout: "padded" },
+  render: () => (
+    <PhoneFrame>
+      <div className={shellContainer}>
+        <NavBar
+          title={sampleCharacters[0].name}
+          backHref="#games"
+          backLabel="Your Games"
+          actions={<DemoSettingsMenu scenario={guideScenario} />}
+        />
+      </div>
+    </PhoneFrame>
+  ),
   play: openSettings,
 };
 

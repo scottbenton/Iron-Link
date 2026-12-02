@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-import { useHeadingComponent } from "components/HeadingLevel";
-
 import { CollapsibleCard } from "ui/components/Collapsible";
+import { useHeadingComponent } from "ui/components/HeadingOffset";
 import { SecretCard } from "ui/game/SecretCard";
 import { LockIcon, NoteIcon } from "ui/icons";
 import { Box, Grid, Stack } from "ui/primitives";

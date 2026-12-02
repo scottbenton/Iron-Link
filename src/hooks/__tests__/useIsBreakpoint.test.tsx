@@ -7,9 +7,8 @@ import { mockWindowWidth } from "tests/mockWindowWidth";
 import { useIsBreakpoint } from "../useIsBreakpoint";
 import { useIsMobile } from "../useIsMobile";
 
-// Pins where the app's breakpoint hooks switch today (MUI's breakpoints:
-// sm 600, md 900, lg 1200, xl 1536, in CSS pixels), so moving them onto
-// the library's breakpoint table keeps every switch at the same pixel.
+// Pins where the app's breakpoint hooks switch (sm 600, md 900, lg 1200,
+// xl 1536, in CSS pixels at the default font size).
 
 let restoreWidth = () => {};
 function setWidth(width: number) {

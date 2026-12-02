@@ -11,8 +11,7 @@ import { useRecentRollCards } from "./useRecentRollCards";
 /**
  * The page's place for the recent roll cards: each a toast, stacked with the
  * app's other notifications. They step aside while a phone's activity dock
- * or an MUI dialog shows the cards instead (`useIsActiveRollCardHost`), and
- * come back after. Dismissing a card, or Clear All, clears the roll.
+ * shows the cards instead (`useIsActiveRollCardHost`), and come back after. Dismissing a card, or Clear All, clears the roll.
  */
 export function RecentRollToasts() {
   const isActive = useIsActiveRollCardHost(true);

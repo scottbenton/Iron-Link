@@ -1,12 +1,8 @@
 /**
- * Story-only dice for the examples. The app rolls through its own services;
- * this just makes the examples feel alive.
+ * Story-only dice for the preview stories. The app rolls through its own
+ * services; this just makes the stories feel alive.
  */
-import type {
-  ActionRollData,
-  OracleRollData,
-  RollOutcome,
-} from "../../game/RollCard";
+import type { ActionRollData, RollOutcome } from "../../game/RollCard";
 
 const d = (sides: number) => Math.floor(Math.random() * sides) + 1;
 
@@ -38,24 +34,5 @@ export function rollAction(
     challengeDice,
     outcome: getOutcome(Math.min(actionScore, 10), challengeDice),
     negativeMomentumCancelled: cancelled || undefined,
-  };
-}
-
-export function rollOracle(
-  oracleName: string,
-  category: string,
-  rows: { min: number; max: number; text: string }[],
-): OracleRollData {
-  const roll = d(100);
-  const row = rows.find(
-    (candidate) => roll >= candidate.min && roll <= candidate.max,
-  );
-  return {
-    kind: "oracle",
-    oracleName,
-    category,
-    roll,
-    result: row?.text ?? "No result",
-    match: roll % 11 === 0 && roll !== 100,
   };
 }

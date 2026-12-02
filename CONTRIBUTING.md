@@ -18,7 +18,7 @@ Discord Username: `scottbenton`
 
 - [Zustand](https://zustand.docs.pmnd.rs/getting-started/introduction) - used for storing global state across the application. Used instead of context because we can more easily control when components rerender.
 - [Supabase](https://supabase.com/) - A backend-as-a-service. Supabase provides authentication, a database, and image storage for the app, as well as a library to interact with those pieces.
-- [Material UI](https://mui.com/material-ui/getting-started/) - The component library that drives the styling in this project.
+- [Base UI](https://base-ui.com) and [Panda CSS](https://panda-css.com) - The component behaviour and styling behind the app's own component library in `src/ui`. Run `npm run storybook` to browse it, and see [src/ui/README.md](./src/ui/README.md) for how to use it.
 - [Datasworn](https://github.com/rsek/datasworn) - rsek's incredible work that has digitized the rules of Ironsworn games and allows for easy interactions between them.
 
 ## File Structure & Organization
@@ -56,12 +56,13 @@ hooks        | Custom react hooks should go here. If the hook deals with logic t
 i18n         | Contains translation configuration and the English catalog, which CI regenerates after each merge
 lib          | Contains shared functions and some configuration needed for third-party libraries
 pages        | Each page in our apps has a component here. If that page contains components or hooks that are only needed for that page, those should be contained here as well. If the component is needed across pages, the `components` folder should be used instead.
-providers    | A few React context providers. ThemeProvider houses the theme variables for the application
+providers    | A few React context providers. ThemeProvider applies the colour mode and the game's colour scheme to the component library
 repositories | Lowest level interaction with the storage APIs
 services     | Next level up interaction with the storage APIs - connects our application logic in
 stores       | Mostly handles connecting React to our services, but also has a few global application states bundled in.
 tests        | A few tests havebeen added here
 types        | Random shared typescript types for different features & database objects
+ui           | The app's component library: layout primitives, components, icons and theme. Screens build from it; see `src/ui/README.md`
 
 ## Getting Help
 

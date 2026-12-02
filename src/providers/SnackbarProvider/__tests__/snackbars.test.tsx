@@ -21,9 +21,8 @@ import {
   reportCaughtError,
 } from "../useSnackbar";
 
-// Pins what the app's snackbars do today (notistack through
-// SnackbarProvider), so the switch to the library's toasts keeps it. Queries
-// go by text, role and name only, never by notistack or MUI markup.
+// The app's snackbars: the library's toasts, through SnackbarProvider.
+// Queries go by text, role and name only.
 
 beforeAll(() => {
   // HeadProvider draws the favicon into a blob URL, which jsdom lacks.

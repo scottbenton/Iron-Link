@@ -97,7 +97,7 @@ function renderTab() {
 
 function playerCard(name: string) {
   const heading = screen.getByRole("heading", { name });
-  const card = heading.closest("article, .MuiCard-root");
+  const card = heading.closest("article");
   if (!(card instanceof HTMLElement)) throw new Error(`No card for ${name}`);
   return within(card);
 }

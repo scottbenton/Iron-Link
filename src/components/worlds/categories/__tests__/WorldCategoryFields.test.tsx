@@ -1,10 +1,4 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -116,9 +110,7 @@ describe("WorldCategoryFields", () => {
     );
     expect(await screen.findByText(/3 stored values/)).toBeInTheDocument();
     // Only the confirmation is exposed while it sits over the editor.
-    // Clicks inside it use fireEvent: user-event's synchronous focus patch
-    // makes the two MUI focus traps recurse in jsdom.
-    fireEvent.click(
+    await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
         name: "Cancel",
       }),
@@ -131,7 +123,7 @@ describe("WorldCategoryFields", () => {
       expect(screen.getByRole("dialog")).toHaveTextContent("Edit field"),
     );
     await user.click(screen.getByRole("button", { name: "Delete field" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() =>
       expect(actions.deleteFieldDefinition).toHaveBeenCalledWith(definition.id),
     );

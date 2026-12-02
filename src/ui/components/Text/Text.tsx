@@ -85,7 +85,7 @@ export const textStyles = cva({
     },
     /**
      * Overrides the variant's face: `heading` sets body-sized text in the
-     * condensed heading face (MUI's `fontFamily="fontFamilyTitle"`).
+     * condensed heading face.
      */
     font: {
       heading: { fontFamily: "heading", letterSpacing: "0.01em" },
@@ -153,18 +153,8 @@ export type TextProps<E extends ElementType = "p"> = TextOwnProps<E> &
 
 /**
  * Every piece of text in the library: headings, body, labels, captions.
- *
- * MUI `Typography` to `Text`:
- * - `h1`-`h4` -> the same variant; `h5`/`h6` -> `h4`, or `label` for small
- *   uppercase group headings
- * - `overline` -> `eyebrow` (accent) or `label` (neutral)
- * - `subtitle1` -> `body` with `weight="semibold"`; `subtitle2` -> `bodySm`
- *   with `weight="semibold"`
- * - `body1` -> `body`; `body2` -> `bodySm`; `caption` -> `caption`
- * - `fontFamily="fontFamilyTitle"` -> `font="heading"`
- * - `textTransform="uppercase"` -> `uppercase`; `textAlign` -> `align`
- * - `color="text.secondary"` -> `color="muted"`; `noWrap` -> `truncate`
- * - `ml`, `mt` and other margins -> `css={{ ml: ..., mt: ... }}`
+ * `variant` sets the look and `as` the element, so small uppercase group
+ * headings take `label` and an accent one `eyebrow`. Margins go in `css`.
  */
 export function Text<E extends ElementType = "p">(props: TextProps<E>) {
   const {

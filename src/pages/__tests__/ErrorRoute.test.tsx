@@ -1,11 +1,8 @@
-import { ThemeProvider } from "@mui/material";
 import { render, screen } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getTheme } from "providers/ThemeProvider/themes/themeConfig";
-
-import { ColorScheme } from "repositories/shared.types";
+import { ThemeProvider } from "providers/ThemeProvider";
 
 import { ErrorRoute } from "../ErrorRoute";
 
@@ -31,7 +28,7 @@ describe("ErrorRoute", () => {
       { path: "/", Component: Crash, ErrorBoundary: ErrorRoute },
     ]);
     render(
-      <ThemeProvider theme={getTheme(ColorScheme.Default)}>
+      <ThemeProvider>
         <RouterProvider router={router} />
       </ThemeProvider>,
     );

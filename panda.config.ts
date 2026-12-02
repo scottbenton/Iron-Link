@@ -6,9 +6,9 @@ import { schemeThemes } from "./src/ui/theme/schemes";
 import { semanticTokens, tokens } from "./src/ui/theme/tokens";
 
 export default defineConfig({
-  // MUI still renders most of the app, so Panda's reset stays off until it
-  // is gone. Library components set what they need themselves.
-  preflight: false,
+  // Panda's reset, with the few rules the app keeps on top of it in
+  // ui/theme/globalCss.
+  preflight: true,
   // Panda 2 ships no presets by default. preset-base brings the conditions
   // (_hover, _focusVisible, ...), utilities and layout patterns; the tokens
   // are all ours, so preset-panda's palette stays out.
@@ -21,8 +21,9 @@ export default defineConfig({
   jsxFramework: "react",
   // Style props are read only from Panda's own JSX, ui/primitives and the
   // library's components (their `css` prop: `<Button css={{ mt: "2" }}>`). Left to
-  // itself Panda reads any capitalised component, so MUI's Box, Stack and
-  // icons (`color="primary"`, `fontSize="small"`) would add stray classes.
+  // itself Panda reads any capitalised component, so a third-party
+  // component's own props (`color="primary"`, `size="small"`) would add
+  // stray classes.
   jsxMatchTag: [
     { tag: /./, ignore: true },
     { from: /(^|\/)styled-system\/jsx$/ },

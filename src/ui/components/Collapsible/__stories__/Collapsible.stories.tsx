@@ -34,7 +34,7 @@ export const Default: Story = {
   ),
 };
 
-/** `Collapse` is driven by `open` from elsewhere, like MUI's Collapse. */
+/** `Collapse` is driven by `open` from elsewhere. */
 export const ControlledCollapse: Story = {
   render: function Render() {
     const [open, setOpen] = useState(false);

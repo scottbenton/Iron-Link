@@ -18,7 +18,7 @@ export interface CollapseProps {
 
 /**
  * A panel that opens and closes with its height animated, driven by `open`
- * from elsewhere: the replacement for MUI's `Collapse`. The control that
+ * from elsewhere. The control that
  * opens it should say `aria-expanded` and `aria-controls={id}`.
  */
 export function Collapse(props: CollapseProps) {

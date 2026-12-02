@@ -3,8 +3,8 @@ import type { IconWeight } from "@phosphor-icons/react";
 import { createIcon } from "./createIcon";
 
 /*
- * Phosphor's ImageSquare with a slash through it, for "Remove image" (MUI's
- * HideImage). Phosphor has no slashed image, and its broken image reads as an
+ * Phosphor's ImageSquare with a slash through it, for "Remove image".
+ * Phosphor has no slashed image, and its broken image reads as an
  * error rather than an action.
  *
  * Built the way Phosphor builds its own slashed icons (CalendarSlash,

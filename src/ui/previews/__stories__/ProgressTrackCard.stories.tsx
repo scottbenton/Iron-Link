@@ -9,8 +9,8 @@ import { classicRules } from "../../docs/fixtures/datasworn";
 import { ProgressTrack } from "../../game/ProgressTrack";
 import { getProgressScore } from "../../game/ProgressTrack/progress";
 import { RollButton } from "../../game/RollButton";
-import { getOutcome } from "../../layout/Examples/rollDice";
 import { showRollToast } from "./previewRolls";
+import { getOutcome } from "./rollDice";
 
 const fulfillYourVow = classicRules.moves.quest.contents.fulfill_your_vow;
 

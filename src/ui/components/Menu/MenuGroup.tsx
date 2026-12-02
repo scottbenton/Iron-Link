@@ -5,8 +5,7 @@ import { menuGroupLabelStyles } from "./menuStyles";
 
 export interface MenuGroupProps {
   /**
-   * A small heading over the group, which also names it. Replaces MUI's
-   * ListSubheader inside menus.
+   * A small heading over the group, which also names it.
    */
   label?: ReactNode;
   children: ReactNode;

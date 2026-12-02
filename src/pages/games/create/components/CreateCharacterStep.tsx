@@ -8,9 +8,8 @@ import { Assets } from "./Assets";
 import { CharacterDetails } from "./CharacterDetails";
 import { Stats } from "./Stats";
 
-// The create game character step, with library headings inside the page
-// rail. The sections themselves stay MUI until slice 16, which also moves
-// the add character page (`CreateCharacter`).
+// The create game character step: the character's details and stats under
+// their own headings inside the page rail.
 export function CreateCharacterStep() {
   const { t } = useTranslation();
   const id = useId();

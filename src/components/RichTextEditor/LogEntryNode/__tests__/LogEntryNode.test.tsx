@@ -63,7 +63,9 @@ describe("LogEntryNode", () => {
         result: RollResult.StrongHit,
       }),
     );
-    expect(await screen.findByText(/Strong Hit/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Strong Hit/i)).length).toBeGreaterThan(
+      0,
+    );
     expect(screen.getAllByText(/Iron/).length).toBeGreaterThan(0);
   });
 
@@ -82,7 +84,7 @@ describe("LogEntryNode", () => {
         wasCursed: null,
       }),
     );
-    expect(await screen.findByText(/Bolster/)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Bolster/)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Action/).length).toBeGreaterThan(0);
   });
 

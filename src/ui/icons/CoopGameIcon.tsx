@@ -1,9 +1,9 @@
 import { createIcon } from "./createIcon";
 
 /*
- * The coop game type (two players side by side), Iron Link's own drawing from the old
- * old MUI GameTypeIcon, fitted to Phosphor's 256 unit grid. It is filled, so every
- * weight draws the same shape.
+ * The coop game type (two players side by side), Iron Link's own
+ * drawing, fitted to Phosphor's 256 unit grid. It is filled, so every weight
+ * draws the same shape.
  */
 export const CoopGameIcon = createIcon(
   "CoopGameIcon",

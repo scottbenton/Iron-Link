@@ -102,7 +102,7 @@ describe("Reference assets", () => {
       { name: "Protocol Bot" },
       LOAD,
     );
-    const card = heading.closest("article, .MuiCard-root") as HTMLElement;
+    const card = heading.closest("article") as HTMLElement;
     expect(within(card).getByRole("link", { name: "Open" })).toHaveAttribute(
       "href",
       expect.stringContaining("protocol_bot"),

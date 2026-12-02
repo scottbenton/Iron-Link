@@ -34,8 +34,8 @@ export type IconProps = RecipeVariantProps<typeof iconStyles> &
      */
     icon: PhosphorIcon;
     /**
-     * `inherit` (default) follows the text around it. MUI's
-     * `fontSize="small"` is `md` (20px) and its default is `lg` (24px).
+     * `inherit` (default) follows the text around it; `md` is 20px and `lg`
+     * 24px.
      */
     size?: IconSize;
     /** Phosphor's weights; `regular` matches the rest of the library. */

@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useAppColorMode } from "components/Layout/AppSettingsMenu/useAppColorMode";
 
 import { useAppState } from "stores/appState.store";
+import {
+  colorModeLocalStorageKey,
+  useColorModeStore,
+} from "stores/colorMode.store";
 
 import { ColorScheme } from "repositories/shared.types";
 
@@ -27,6 +31,7 @@ function preferDark(dark: boolean) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  act(() => useColorModeStore.setState({ choice: "system" }));
   localStorage.clear();
   act(() => useAppState.getState().setColorScheme(ColorScheme.Default));
   delete root.dataset.theme;
@@ -35,7 +40,7 @@ afterEach(() => {
 });
 
 describe("UI theme bridge", () => {
-  it("puts MUI's mode and the app's scheme where the library reads them", () => {
+  it("puts the mode and the app's scheme where the library reads them", () => {
     act(() => useAppState.getState().setColorScheme(ColorScheme.Cinder));
     render(<ThemeProvider>page</ThemeProvider>);
     expect(root.dataset.theme).toBe("light");
@@ -43,7 +48,7 @@ describe("UI theme bridge", () => {
     expect(root.dataset.pandaTheme).toBe("cinder");
   });
 
-  it("follows MUI into dark mode", async () => {
+  it("follows the system into dark mode", async () => {
     preferDark(true);
     render(<ThemeProvider>page</ThemeProvider>);
     await waitFor(() => expect(root.dataset.theme).toBe("dark"));
@@ -58,10 +63,12 @@ describe("UI theme bridge", () => {
   });
 
   it("wears the mode this device chose before", async () => {
-    // MUI kept the choice per system mode: what to wear while the system
-    // is light, and while it is dark.
+    // An earlier build kept the choice per system mode: what to wear while
+    // the system is light, and while it is dark.
     preferDark(false);
     localStorage.setItem("mui-color-scheme-light", "dark");
+    localStorage.setItem("mui-color-scheme-dark", "dark");
+    await act(() => useColorModeStore.persist.rehydrate());
     render(<ThemeProvider>page</ThemeProvider>);
     await waitFor(() => expect(root.dataset.theme).toBe("dark"));
   });
@@ -86,6 +93,12 @@ describe("UI theme bridge", () => {
 
     view.unmount();
     delete root.dataset.theme;
+    // A fresh load: the page starts on the system mode, then reads the
+    // device's choice back.
+    const saved = localStorage.getItem(colorModeLocalStorageKey) ?? "";
+    act(() => useColorModeStore.setState({ choice: "system" }));
+    localStorage.setItem(colorModeLocalStorageKey, saved);
+    await act(() => useColorModeStore.persist.rehydrate());
     render(
       <ThemeProvider>
         <ModeChooser />

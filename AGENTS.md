@@ -97,9 +97,8 @@ the file under 150 lines; to add one past that, cut a weaker one.
   isn't a control may keep one.
 - Checkboxes, never switches, for on/off settings in forms.
 - Inputs with a submit button are a real form, so Enter submits: a dialog
-  passes `getDialogFormSlotProps(onSubmit)` (`lib/dialogForm.lib.ts`) to
-  `slotProps`, its main button is `type="submit"`, and the handler ignores a
-  submit while one is in flight.
+  passes `onSubmit` to the library `Dialog`, its main button is
+  `type="submit"`, and the handler ignores a submit while one is in flight.
 - Screen width decides layout (`useIsBreakpoint`, `useIsMobile`); never call
   `useMediaQuery` with a breakpoint by hand. Touch decides control size
   (44px targets) and gestures: `useIsTouchDevice`.

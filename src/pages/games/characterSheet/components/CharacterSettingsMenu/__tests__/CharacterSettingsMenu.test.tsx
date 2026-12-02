@@ -55,6 +55,7 @@ const updateCharacterColorScheme = vi.fn(() => Promise.resolve());
 const updateGameColorScheme = vi.fn(() => Promise.resolve());
 const updateCharacterName = vi.fn(() => Promise.resolve());
 const updateCharacterPortrait = vi.fn(() => Promise.resolve());
+const removeCharacterPortrait = vi.fn(() => Promise.resolve());
 const updateCharacterStats = vi.fn(() => Promise.resolve());
 const updateCharacterEditPermissions = vi.fn(() => Promise.resolve());
 
@@ -80,6 +81,7 @@ function setCharacter(changes: Partial<ICharacter> = {}) {
     updateCharacterColorScheme,
     updateCharacterName,
     updateCharacterPortrait,
+    removeCharacterPortrait,
     updateCharacterStats,
     updateCharacterEditPermissions,
     characters: {
@@ -362,6 +364,9 @@ describe("the character's dialogs", () => {
     await waitFor(() =>
       expect(useMenuState.getState().isCharacterDetailsDialogOpen).toBe(false),
     );
+    // A character with no portrait keeps none: renaming saves only the name.
+    expect(updateCharacterPortrait).not.toHaveBeenCalled();
+    expect(removeCharacterPortrait).not.toHaveBeenCalled();
   });
 
   it("saves the stats the dialog changed", async () => {

@@ -1,16 +1,16 @@
-import ExpandIcon from "@mui/icons-material/ExpandMore";
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Box,
-  Button,
-  Typography,
-} from "@mui/material";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CopyButton } from "components/CopyButton";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "ui/components/Accordion";
+import { Button } from "ui/components/Button";
+import { CopyButton } from "ui/components/CopyButton";
+import { Text } from "ui/components/Text";
+import { Box, Stack } from "ui/primitives";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 
@@ -69,34 +69,17 @@ export function SecondScreenSectionSettings(
   }, []);
 
   return (
-    <Box
-      p={2}
-      display="flex"
-      flexDirection="column"
-      gap={2}
-      alignItems={"flex-start"}
-    >
+    <Stack padding="4" gap="4" alignItems="flex-start">
       {!hideTitle && (
-        <Typography variant="h6" component="h3">
+        <Text variant="h4" as="h3">
           {t("game.second-screen.title", "Second Screen")}
-        </Typography>
+        </Text>
       )}
       <CopyButton
-        link={link}
-        dialogTitle={t(
-          "game.second-screen.copy-button",
-          "Copy Second Screen Link",
-        )}
-        variant="outlined"
-        color="inherit"
-      >
-        {t("game.second-screen.copy-button", "Copy Second Screen Link")}
-      </CopyButton>
-      <Button
-        variant="outlined"
-        color="inherit"
-        onClick={updateAreAllCharactersVisible}
-      >
+        text={link}
+        label={t("game.second-screen.copy-button", "Copy Second Screen Link")}
+      />
+      <Button onClick={updateAreAllCharactersVisible}>
         {areAllCharactersVisible
           ? t(
               "game.second-screen.hide-all-characters",
@@ -107,53 +90,56 @@ export function SecondScreenSectionSettings(
               "Show Character Sidebar",
             )}
       </Button>
-      <Box alignSelf="stretch">
-        <Typography variant="overline">
+      <Stack gap="1" alignSelf="stretch">
+        <Text variant="eyebrow" as="p">
           {t("game.second-screen.current-state", "Current View")}
-        </Typography>
-        <Box ref={container} mx={-2} overflow="hidden">
-          <Box
-            component="iframe"
+        </Text>
+        <Box
+          ref={container}
+          overflow="hidden"
+          borderWidth="1px"
+          borderStyle="solid"
+          borderColor="border.default"
+          borderRadius="md"
+        >
+          <iframe
             ref={iframeWindow}
             title={t("game.second-screen.preview", "Second screen preview")}
             src={link}
             width={DISPLAY_WIDTH}
             height={DISPLAY_HEIGHT}
-            border="none"
-            sx={{
-              transformOrigin: "0 0",
-              transform: "scale(1)",
-            }}
+            style={{ border: "none", transformOrigin: "0 0" }}
           />
         </Box>
-      </Box>
-      <div>
-        <Accordion variant="outlined">
-          <AccordionSummary
-            id="second-screen-explainer-header"
-            aria-controls="second-screen-explainer-content"
-            expandIcon={<ExpandIcon />}
-          >
-            <Typography component="span">
-              {t(
-                "game.second-screen.explainer",
-                "How to use the second screen",
-              )}
-            </Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <Typography>
-              {t(
-                "game.second-screen.explainer.content",
-                "The second screen can be used to display information to players. I have used it on the back of my DM screen to share information and art with my players.",
-              )}
-            </Typography>
-            <Typography>
-              {t(
-                "game.second-screen.explainer.content-2",
-                "You can use it to display the following information:",
-              )}
-              <ul>
+      </Stack>
+      <Accordion css={{ alignSelf: "stretch" }}>
+        <AccordionItem>
+          <AccordionTrigger headingLevel={hideTitle ? 3 : 4}>
+            {t("game.second-screen.explainer", "How to use the second screen")}
+          </AccordionTrigger>
+          <AccordionPanel>
+            <Stack gap="2">
+              <Text>
+                {t(
+                  "game.second-screen.explainer.content",
+                  "The second screen can be used to display information to players. I have used it on the back of my DM screen to share information and art with my players.",
+                )}
+              </Text>
+              <Text>
+                {t(
+                  "game.second-screen.explainer.content-2",
+                  "You can use it to display the following information:",
+                )}
+              </Text>
+              <Box
+                as="ul"
+                css={{
+                  listStyleType: "disc",
+                  paddingInlineStart: "6",
+                  display: "grid",
+                  gap: "1",
+                }}
+              >
                 <li>
                   {t(
                     "game.second-screen.explainer.content-2.item-1",
@@ -178,11 +164,11 @@ export function SecondScreenSectionSettings(
                     'Images from your notes (toggleable by clicking on the image and selecting the "Open on Second Screen" button). The alt text of the image will be used as the title.',
                   )}
                 </li>
-              </ul>
-            </Typography>
-          </AccordionDetails>
-        </Accordion>
-      </div>
-    </Box>
+              </Box>
+            </Stack>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
+    </Stack>
   );
 }

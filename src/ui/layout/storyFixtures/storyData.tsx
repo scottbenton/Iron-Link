@@ -1,6 +1,6 @@
 /**
  * Shared content for the layout stories. Story-only: nothing outside
- * *.stories.tsx and these Examples helpers imports it.
+ * *.stories.tsx imports it.
  */
 import {
   BookOpenIcon,

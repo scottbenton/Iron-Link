@@ -1,5 +1,4 @@
 import "@fontsource-variable/inter";
-import "@fontsource/barlow-condensed/600.css";
 import { App } from "App";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

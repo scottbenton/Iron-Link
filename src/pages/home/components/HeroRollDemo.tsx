@@ -1,12 +1,10 @@
-import RollIcon from "@mui/icons-material/Casino";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-
-import { Stat } from "components/datasworn/Stat";
 
 import { Card } from "ui/components/Card";
 import { Text } from "ui/components/Text";
 import { RollCard } from "ui/game/RollCard";
+import { StatGrid } from "ui/game/StatCard";
 import { DiceFiveIcon, Icon } from "ui/icons";
 import { Box, HStack } from "ui/primitives";
 
@@ -52,6 +50,7 @@ export function HeroRollDemo(props: HeroRollDemoProps) {
     });
     setLatestRoll(roll);
     onRoll(roll);
+    return roll.action;
   };
 
   return (
@@ -59,21 +58,17 @@ export function HeroRollDemo(props: HeroRollDemoProps) {
       <Text variant="label" as="p" color="muted" css={{ marginBlockEnd: "2" }}>
         {t("home.hero.demo-caption", "Click a stat to roll it")}
       </Text>
-      {/* The stat cards are the app's own until the character sheet slice. */}
-      <HStack flexWrap="wrap" gap="2">
-        {demoStats.map((stat) => (
-          <Stat
-            key={stat.key}
-            label={stat.label}
-            value={stat.value}
-            action={{
-              actionLabel: t("common.roll", "Roll"),
-              ActionIcon: RollIcon,
-            }}
-            onActionClick={() => handleStatClick(stat)}
-          />
-        ))}
-      </HStack>
+      <StatGrid
+        label={t("home.demo.stats", "Stats")}
+        stats={demoStats.map(({ key, label, value }) => ({
+          key,
+          name: label,
+          value,
+        }))}
+        onRoll={({ key, name, value }) =>
+          handleStatClick({ key, label: name, value })
+        }
+      />
       <Box marginBlockStart="4">
         {latestRoll ? (
           <RollCard
