@@ -102,6 +102,17 @@ describe("getSettingsMenuSections", () => {
     ]);
   });
 
+  it("offers Game Page Layout after Dark Mode only where it applies", () => {
+    expect(itemsOf({ gamePageLayout: "notesFirst" }, "app")).toEqual([
+      "colorMode",
+      "gamePageLayout",
+      "accessibility",
+      "advancedFeatures",
+      "signOut",
+    ]);
+    expect(itemsOf({}, "app")).not.toContain("gamePageLayout");
+  });
+
   it("leaves Change Theme out with hideTheme", () => {
     expect(sectionIds({ hideTheme: true })).toEqual(["app"]);
   });
@@ -168,6 +179,27 @@ describe("SettingsMenu", () => {
     expect(item).toHaveTextContent("On this device only");
     await userEvent.click(item);
     expect(onLogSoundChange).toHaveBeenCalledWith(false);
+  });
+
+  it("chooses the game page layout in a submenu", async () => {
+    const onGamePageLayoutChange = vi.fn();
+    render(
+      <SettingsMenu
+        {...baseProps}
+        gamePageLayout="notesFirst"
+        onGamePageLayoutChange={onGamePageLayoutChange}
+      />,
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: /Game Page Layout/ }),
+    );
+    expect(
+      await screen.findByRole("menuitemradio", { name: /Notes First/ }),
+    ).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(
+      screen.getByRole("menuitemradio", { name: /Sheet First/ }),
+    );
+    expect(onGamePageLayoutChange).toHaveBeenCalledWith("sheetFirst");
   });
 
   it("drops Dark Mode with hideColorMode", async () => {

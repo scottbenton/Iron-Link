@@ -4,6 +4,8 @@ import { Progress } from "ui/components/Progress";
 import { WarningCircleIcon } from "ui/icons";
 import { EmptyState } from "ui/layout";
 
+import { useIsSheetFirst } from "pages/games/gamePageLayout/hooks/useIsSheetFirst";
+
 import {
   PageCategory,
   useSendPageViewEvent,
@@ -15,12 +17,14 @@ import {
 } from "stores/gameCharacters.store";
 
 import { CharacterSidebarContents } from "./components/CharacterSidebarContents";
+import { SheetFirstSheet } from "./components/SheetFirstSheet";
 
 export default function CharacterSheetPage() {
   useSendPageViewEvent(PageCategory.GameCharacterSheet);
 
   const hasCharacter = useGameCharacter((character) => !!character);
   const error = useGameCharactersStore((state) => state.error);
+  const sheetFirst = useIsSheetFirst();
 
   const { t } = useTranslation();
 
@@ -40,5 +44,7 @@ export default function CharacterSheetPage() {
     );
   }
 
-  return <CharacterSidebarContents />;
+  // Sheet First, the sheet is the page's main column; otherwise it is the
+  // character column beside the notes.
+  return sheetFirst ? <SheetFirstSheet /> : <CharacterSidebarContents />;
 }
