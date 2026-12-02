@@ -34,7 +34,8 @@ function lastOrder(assets: [string, IAsset][]) {
  * The Assets tab. On a character sheet: the game's shared assets, then the
  * character's own. On the game overview: the shared assets, then each
  * character's own under their name. A solo game with one character has no
- * one to share with, so its assets are one list.
+ * one to share with, so its assets are one list. Add Assets is offered on
+ * a character sheet only.
  */
 export function AssetsSection() {
   const { t } = useTranslation();
@@ -100,14 +101,16 @@ export function AssetsSection() {
   const isEmpty =
     sortedSharedAssets.length === 0 && charactersWithAssets.length === 0;
 
+  // Assets are added from a character sheet, never the game overview.
   const addButton = (size: "sm" | "md") =>
+    characterId &&
     canEditShared && (
       <AddAssetsButton
         gameId={gameId}
         characterId={characterId}
         lastCharacterAssetOrder={lastOrder(sheetCharacterAssets)}
         lastSharedAssetOrder={lastOrder(sortedSharedAssets)}
-        canAddCharacterAssets={!!characterId && canEditCharacter}
+        canAddCharacterAssets={canEditCharacter}
         markShared={markShared}
         size={size}
       />

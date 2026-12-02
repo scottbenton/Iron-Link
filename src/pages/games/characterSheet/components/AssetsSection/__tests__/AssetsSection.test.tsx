@@ -269,17 +269,17 @@ describe("AssetsSection", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("refuses a character's asset on the game overview", async () => {
-    const user = userEvent.setup();
+  it("offers no Add Assets on the game overview", async () => {
     mockCharacterId.mockReturnValue(undefined);
     await renderSection();
-    await addFromPicker(user, "Companion Assets", "Protocol Bot");
     expect(
-      await screen.findByText(
-        "Assets that are not shared can only be added to characters",
-      ),
-    ).toBeInTheDocument();
-    expect(addAsset).not.toHaveBeenCalled();
+      screen.queryByRole("button", { name: /^add assets?$/i }),
+    ).not.toBeInTheDocument();
+    seedAssets([]);
+    expect(await screen.findByText("No assets yet")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^add assets?$/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("deletes an asset once confirmed", async () => {

@@ -14,10 +14,11 @@ import { IAsset } from "services/asset.service";
 
 export interface AddAssetsButtonProps {
   gameId: string;
-  characterId: string | undefined;
+  /** The sheet's character; assets are added only from a sheet. */
+  characterId: string;
   lastSharedAssetOrder: number;
   lastCharacterAssetOrder: number;
-  /** Only on a sheet whose character the reader may edit. */
+  /** Whether the reader may edit the sheet's character. */
   canAddCharacterAssets: boolean;
   /**
    * Whether shared assets are told apart: off in a solo game with one
@@ -55,15 +56,10 @@ export function AddAssetsButton(props: AddAssetsButtonProps) {
       // add one kind is told when they pick the other.
       if (!shared && !canAddCharacterAssets) {
         error(
-          characterId
-            ? t(
-                "character.character-sidebar.character-asset-permission-error",
-                "You can't change this character, so you can only add shared assets here",
-              )
-            : t(
-                "character.character-sidebar.shared-asset-error",
-                "Assets that are not shared can only be added to characters",
-              ),
+          t(
+            "character.character-sidebar.character-asset-permission-error",
+            "You can't change this character, so you can only add shared assets here",
+          ),
         );
         setIsAssetDialogOpen(false);
         return;
@@ -72,7 +68,7 @@ export function AddAssetsButton(props: AddAssetsButtonProps) {
       addAsset({
         ...assetDocument,
         gameId: shared ? gameId : null,
-        characterId: shared ? null : (characterId ?? null),
+        characterId: shared ? null : characterId,
         order: shared ? lastSharedAssetOrder + 1 : lastCharacterAssetOrder + 1,
       })
         .then(() => {
