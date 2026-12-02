@@ -4,7 +4,10 @@ import { useTranslation } from "react-i18next";
 import { Alert } from "ui/components/Alert";
 import { Stack } from "ui/primitives";
 
-import { useWorldEntriesStore } from "stores/worldEntries.store";
+import {
+  isEmptyWorldFieldValue,
+  useWorldEntriesStore,
+} from "stores/worldEntries.store";
 
 import {
   type ResolvedWorldFieldDefinition,
@@ -44,6 +47,9 @@ export function WorldEntryField(props: {
   const deleteFieldValue = useWorldEntriesStore(
     (store) => store.deleteFieldValue,
   );
+  const draftFieldValue = useWorldEntriesStore(
+    (store) => store.draftFieldValue,
+  );
   const [error, setError] = useState<string>();
 
   const showError = useCallback(
@@ -52,10 +58,9 @@ export function WorldEntryField(props: {
   );
   const send = useCallback(
     (next: WorldFieldValue | null) => {
-      const empty = Array.isArray(next) ? next.length === 0 : !next;
       setError(undefined);
       return (
-        empty
+        isEmptyWorldFieldValue(next)
           ? deleteFieldValue(entry.id, field.id)
           : setFieldValue(entry.id, entry.worldId, field.id, next)
       ).catch((cause) => {
@@ -72,14 +77,17 @@ export function WorldEntryField(props: {
       showError,
     ],
   );
+  // Linked entries save at once; the draft shows them until the save lands.
   const save = useCallback(
     (next: WorldFieldValue | null) => {
+      draftFieldValue(entry.id, entry.worldId, field.id, next);
       send(next).catch(() => {});
     },
-    [send],
+    [draftFieldValue, entry.id, entry.worldId, field.id, send],
   );
   // Text and option fields, the ones that roll, save after a pause.
-  const [shown, change] = useWorldFieldDraft(value?.value ?? null, send);
+  const change = useWorldFieldDraft(entry, field.id, send);
+  const shown = value?.value ?? null;
 
   const { catalog, lookup } = useWorldOracleRoller(entry.worldId);
   const rollable = canEdit && !!getWorldFieldRollTarget(field, catalog);

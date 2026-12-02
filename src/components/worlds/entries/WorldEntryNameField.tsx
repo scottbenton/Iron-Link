@@ -9,7 +9,10 @@ import { OracleRollButton } from "ui/game/OracleTextField";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
 
-import { useWorldEntriesStore } from "stores/worldEntries.store";
+import {
+  useSavedWorldEntryName,
+  useWorldEntriesStore,
+} from "stores/worldEntries.store";
 
 import {
   getWorldEntryNameGenerator,
@@ -22,7 +25,8 @@ import { useResolvedWorldEntryFields } from "./useResolvedWorldEntryFields";
 import { useWorldOracleRoller } from "./useWorldOracleRoller";
 
 // The entry's heading. Editors rename it in place; the name saves after a
-// pause, like the world name, and a blank name is never saved. Where the
+// pause, like the world name, and a blank name is never saved. The new name
+// shows elsewhere (breadcrumbs, tabs, lists) as it is typed. Where the
 // world's rules have names for this kind of entry, dice roll one.
 export function WorldEntryNameField(props: {
   entry: IWorldEntry;
@@ -46,6 +50,8 @@ export function WorldEntryNameField(props: {
     : undefined;
   const rollLabel = t("worlds.entries.roll-name", "Roll a name");
   const updateEntry = useWorldEntriesStore((store) => store.updateEntry);
+  const draftEntryName = useWorldEntriesStore((store) => store.draftEntryName);
+  const savedName = useSavedWorldEntryName(entryId) ?? name;
   const focusRequested = useWorldEntriesStore(
     (store) => store.focusNameEntryId === entryId,
   );
@@ -65,12 +71,16 @@ export function WorldEntryNameField(props: {
   const persistName = useCallback(
     (newName: string) => {
       const trimmedName = newName.trim();
-      if (!trimmedName || trimmedName === name) return;
+      if (!trimmedName || trimmedName === savedName) return;
       updateEntry(entryId, { name: trimmedName }).catch(() => {});
     },
-    [entryId, name, updateEntry],
+    [entryId, savedName, updateEntry],
   );
-  const [value, setValue] = useDebouncedSync(persistName, name);
+  const [value, setDebouncedValue] = useDebouncedSync(persistName, savedName);
+  const setValue = (next: string) => {
+    setDebouncedValue(next);
+    draftEntryName(entryId, next);
+  };
   const blank = canEdit && !value.trim();
 
   if (!canEdit) {
