@@ -100,9 +100,6 @@ export function NoteTabs() {
   const defaultTab = useNotesStore((store) =>
     uid ? getPlayerNotesFolder(uid, store.folderState.folders) : null,
   );
-  const rootPlayerFolder = useNotesStore((store) =>
-    uid ? getPlayerNotesFolder(uid, store.folderState.folders) : undefined,
-  );
   const folders = useNotesStore((store) => store.folderState.folders);
 
   return (
@@ -219,9 +216,6 @@ export function NoteTabs() {
                   <FolderViewToolbar folderId={tabItem.itemId} />
                   <OpenItemWrapper sx={{ flexGrow: 1 }}>
                     <FolderView folderId={tabItem.itemId} />
-                    {rootPlayerFolder?.id === tabItem.itemId && (
-                      <FolderView folderId={undefined} />
-                    )}
                   </OpenItemWrapper>
                 </>
               ) : (

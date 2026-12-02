@@ -7,10 +7,8 @@ import { Box, Button, IconButton, Tooltip } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
-import { useUID } from "stores/auth.store";
 import { useNotesStore } from "stores/notes.store";
 
 import { GameType } from "repositories/game.repository";
@@ -20,6 +18,7 @@ import { MoveDialog } from "../MoveDialog";
 import { ShareDialog } from "../ShareDialog";
 import { FolderDeleteButton } from "./FolderDeleteButton";
 import { NameItemDialog } from "./NameItemDialog";
+import { useCreateFolderItems } from "./useCreateFolderItems";
 import { useFolderPermission } from "./useFolderPermissions";
 
 export interface FolderViewToolbarProps {
@@ -31,8 +30,6 @@ export function FolderViewToolbar(props: FolderViewToolbarProps) {
   const { t } = useTranslation();
 
   const { gameType } = useGamePermissions();
-  const uid = useUID();
-  const gameId = useGameId();
 
   const folder = useNotesStore((store) => store.folderState.folders[folderId]);
   const parentFolderId = folder?.parentFolderId;
@@ -40,18 +37,6 @@ export function FolderViewToolbar(props: FolderViewToolbarProps) {
   const parentFolder = useNotesStore((store) =>
     parentFolderId ? store.folderState.folders[parentFolderId] : undefined,
   );
-
-  const nextNoteOrder = useNotesStore((store) => {
-    let highestOrder = Number.MIN_VALUE;
-    Object.values(store.noteState.notes).forEach((note) => {
-      if (note.parentFolderId === folderId) {
-        if (note.order > highestOrder) {
-          highestOrder = note.order;
-        }
-      }
-    });
-    return highestOrder + 1;
-  });
 
   const isImmutableFolder = !folder?.parentFolderId;
 
@@ -63,8 +48,7 @@ export function FolderViewToolbar(props: FolderViewToolbarProps) {
 
   const { canEdit, canDelete } = useFolderPermission(folderId);
 
-  const addFolder = useNotesStore((store) => store.createFolder);
-  const addNote = useNotesStore((store) => store.createNote);
+  const { createFolder, createNote } = useCreateFolderItems(folderId);
   const updateNoteFolderName = useNotesStore((store) => store.updateFolderName);
 
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -72,26 +56,6 @@ export function FolderViewToolbar(props: FolderViewToolbarProps) {
 
   // Something's gone wrong, lets stop before we break things
   if (!folder) return null;
-
-  const createFolder = (name: string) => {
-    if (uid) {
-      addFolder(
-        uid,
-        gameId,
-        folderId,
-        name,
-        1,
-        folder.readPermissions,
-        folder.editPermissions,
-      ).catch(() => {});
-    }
-  };
-
-  const createNote = (name: string) => {
-    if (uid) {
-      addNote(gameId, uid, folderId, name, nextNoteOrder).catch(() => {});
-    }
-  };
 
   const renameCurrentFolder = (name: string) => {
     updateNoteFolderName(folderId, name).catch(() => {});
