@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { RadioCard, RadioCardGroup } from "components/RadioCard";
+import { RadioCard, RadioCardGroup } from "ui/components/RadioCard";
 
 import { WorldMapGrid } from "lib/worldMap/grid";
 
@@ -11,38 +11,35 @@ import {
   getGridLabel,
 } from "./worldMapGrids";
 
-// The grids a map can have, as cards with a drawing of each.
-export function WorldMapGridPicker({
-  value,
-  onChange,
-  disabled,
-}: {
+export interface WorldMapGridPickerProps {
   value: WorldMapGrid;
   onChange: (grid: WorldMapGrid) => void;
   disabled?: boolean;
-}) {
+}
+
+// The grids a map can have, as cards with a drawing of each.
+export function WorldMapGridPicker(props: WorldMapGridPickerProps) {
+  const { value, onChange, disabled } = props;
   const { t } = useTranslation();
   return (
-    <RadioCardGroup
+    <RadioCardGroup<WorldMapGrid>
       label={t("worlds.maps.grid", "Grid")}
-      options={WORLD_MAP_GRIDS}
       value={value}
+      onValueChange={onChange}
       disabled={disabled}
-      onChange={onChange}
-      sx={{
-        width: "100%",
-        gridTemplateColumns: "repeat(auto-fill, minmax(min(200px, 100%), 1fr))",
-      }}
-      renderCard={(grid, control) => (
+      minCardWidth="200px"
+      css={{ width: "100%" }}
+    >
+      {WORLD_MAP_GRIDS.map((grid) => (
         <RadioCard
-          {...control}
+          key={grid}
+          value={grid}
           title={getGridLabel(t, grid)}
-          titleVariant="subtitle1"
           description={getGridDescription(t, grid)}
         >
           <WorldMapGridPreview grid={grid} />
         </RadioCard>
-      )}
-    />
+      ))}
+    </RadioCardGroup>
   );
 }

@@ -1,20 +1,23 @@
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import {
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
-  Tooltip,
-} from "@mui/material";
 import { ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Button } from "ui/components/Button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { IconButton } from "ui/components/IconButton";
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+} from "ui/components/Menu";
+import { ToolbarMenuButton } from "ui/components/Toolbar";
+import { DotsThreeVerticalIcon, Icon } from "ui/icons";
 
 import { useWorldMapsStore } from "stores/worldMaps.store";
 
@@ -24,87 +27,69 @@ import { IWorldMap } from "services/worldMaps.service";
 
 import { WorldMapGridPicker } from "./WorldMapGridPicker";
 
+export interface WorldMapOptionsProps {
+  map: IWorldMap;
+  painted: boolean;
+  onError: (cause: unknown) => void;
+  /**
+   * The button joins a toolbar's arrow keys. Without it, the button stands
+   * alone (the phone editor's header).
+   */
+  inToolbar?: boolean;
+  /** More menu items, after the map's own. */
+  children?: ReactNode;
+}
+
 // The map's settings, for editors, from a button at the end of the toolbar:
 // hex flowers, the grid while nothing is painted, and whatever the tools add
 // (`children`).
-export function WorldMapOptions({
-  map,
-  painted,
-  onError,
-  children,
-  touch = false,
-}: {
-  map: IWorldMap;
-  // A 44px target, for phones.
-  touch?: boolean;
-  painted: boolean;
-  onError: (cause: unknown) => void;
-  children?: (close: () => void) => ReactNode;
-}) {
+export function WorldMapOptions(props: WorldMapOptionsProps) {
+  const { map, painted, onError, inToolbar = false, children } = props;
   const { t } = useTranslation();
   const updateMap = useWorldMapsStore((store) => store.updateMap);
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [gridOpen, setGridOpen] = useState(false);
   const [grid, setGrid] = useState<WorldMapGrid>(map.grid);
   const [busy, setBusy] = useState(false);
-  const close = () => setAnchor(null);
   const label = t("worlds.maps.options", "Map options");
+  const icon = <Icon icon={DotsThreeVerticalIcon} size="md" />;
+
+  const saveGrid = () => {
+    if (busy || grid === map.grid) return;
+    setBusy(true);
+    updateMap(map.entryId, { grid })
+      .then(() => setGridOpen(false))
+      .catch(onError)
+      .finally(() => setBusy(false));
+  };
 
   return (
     <>
-      <Tooltip title={label}>
-        <IconButton
-          aria-label={label}
-          aria-haspopup="menu"
-          aria-expanded={!!anchor}
-          onClick={(event) => setAnchor(event.currentTarget)}
-          size={touch ? "medium" : "small"}
-          sx={touch ? { width: 44, height: 44 } : undefined}
-        >
-          <MoreVertIcon />
-        </IconButton>
-      </Tooltip>
-      <Menu anchorEl={anchor} open={!!anchor} onClose={close}>
-        {isHexGrid(map.grid) && (
-          <MenuItem
-            role="menuitemcheckbox"
-            aria-checked={map.hexFlowers}
-            onClick={() =>
-              updateMap(map.entryId, { hexFlowers: !map.hexFlowers }).catch(
-                onError,
-              )
-            }
-          >
-            <ListItemIcon>
-              <Checkbox
-                edge="start"
-                checked={map.hexFlowers}
-                tabIndex={-1}
-                disableRipple
-                size="small"
-                sx={{ p: 0 }}
-              />
-            </ListItemIcon>
-            <ListItemText
-              primary={t("worlds.maps.hex-flowers", "Hex flowers")}
-              secondary={t(
+      <Menu>
+        {inToolbar ? (
+          <ToolbarMenuButton label={label} icon={icon} />
+        ) : (
+          <MenuTrigger render={<IconButton label={label}>{icon}</IconButton>} />
+        )}
+        <MenuContent align="end">
+          {isHexGrid(map.grid) && (
+            <MenuCheckboxItem
+              checked={map.hexFlowers}
+              onCheckedChange={() =>
+                updateMap(map.entryId, { hexFlowers: !map.hexFlowers }).catch(
+                  onError,
+                )
+              }
+              description={t(
                 "worlds.maps.hex-flowers-help",
                 "Outline clusters of 19 hexes",
               )}
-            />
-          </MenuItem>
-        )}
-        <MenuItem
-          disabled={painted}
-          onClick={() => {
-            close();
-            setGrid(map.grid);
-            setGridOpen(true);
-          }}
-        >
-          <ListItemText
-            primary={t("worlds.maps.change-grid", "Change grid")}
-            secondary={
+            >
+              {t("worlds.maps.hex-flowers", "Hex flowers")}
+            </MenuCheckboxItem>
+          )}
+          <MenuItem
+            disabled={painted}
+            description={
               painted
                 ? t(
                     "worlds.maps.change-grid-blocked",
@@ -112,34 +97,40 @@ export function WorldMapOptions({
                   )
                 : undefined
             }
-          />
-        </MenuItem>
-        {children?.(close)}
+            onClick={() => {
+              setGrid(map.grid);
+              setGridOpen(true);
+            }}
+          >
+            {t("worlds.maps.change-grid", "Change grid")}
+          </MenuItem>
+          {children}
+        </MenuContent>
       </Menu>
       <Dialog
         open={gridOpen}
+        size="md"
         onClose={() => !busy && setGridOpen(false)}
-        maxWidth="md"
-        fullWidth
+        onSubmit={saveGrid}
       >
-        <DialogTitle>{t("worlds.maps.change-grid", "Change grid")}</DialogTitle>
-        <DialogContent>
+        <DialogHeader title={t("worlds.maps.change-grid", "Change grid")} />
+        <DialogBody>
           <WorldMapGridPicker value={grid} onChange={setGrid} disabled={busy} />
-        </DialogContent>
+        </DialogBody>
         <DialogActions>
-          <Button disabled={busy} onClick={() => setGridOpen(false)}>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => setGridOpen(false)}
+          >
             {t("common.cancel", "Cancel")}
           </Button>
           <Button
-            variant="contained"
-            disabled={busy || grid === map.grid}
-            onClick={() => {
-              setBusy(true);
-              updateMap(map.entryId, { grid })
-                .then(() => setGridOpen(false))
-                .catch(onError)
-                .finally(() => setBusy(false));
-            }}
+            type="submit"
+            variant="primary"
+            disabled={grid === map.grid}
+            loading={busy}
+            loadingLabel={t("worlds.maps.change-grid-saving", "Changing grid")}
           >
             {t("worlds.maps.change-grid-save", "Change grid")}
           </Button>

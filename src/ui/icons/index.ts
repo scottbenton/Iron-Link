@@ -31,6 +31,7 @@ export {
   DotsSixVerticalIcon,
   DotsThreeIcon,
   DotsThreeVerticalIcon,
+  EraserIcon,
   ExportIcon,
   EyeSlashIcon,
   FilePlusIcon,

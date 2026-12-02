@@ -1,6 +1,8 @@
-import { Box, LinearProgress } from "@mui/material";
 import { ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Progress } from "ui/components/Progress";
+import { Box } from "ui/primitives";
 
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import {
@@ -25,14 +27,14 @@ import { WorldMapViewport } from "./WorldMapViewport";
 // second screen signs in as the Guide, so Guide prep places are left out
 // here rather than by the database. Nobody steers it, so it fits everything
 // again as the Guide paints and pins.
-export function WorldMapScreen({
-  entry,
-  fallback,
-}: {
+export interface WorldMapScreenProps {
   entry: IWorldEntry;
-  // Shown while the entry has no map.
+  /** Shown while the entry has no map. */
   fallback: ReactNode;
-}) {
+}
+
+export function WorldMapScreen(props: WorldMapScreenProps) {
+  const { entry, fallback } = props;
   const { t } = useTranslation();
   useListenToWorldMap(entry.id);
   const state = useWorldMapState(entry.id);
@@ -67,7 +69,13 @@ export function WorldMapScreen({
     }));
   }, [state.pins, entries, entry.id, grid]);
 
-  if (state.loading) return <LinearProgress sx={{ flexGrow: 1 }} />;
+  if (state.loading)
+    return (
+      <Progress
+        label={t("worlds.maps.loading", "Loading map")}
+        css={{ flexGrow: 1 }}
+      />
+    );
   if (!map) return fallback;
 
   const background = map.background
@@ -80,8 +88,8 @@ export function WorldMapScreen({
     : null;
 
   return (
-    <Box sx={{ flexGrow: 1, display: "flex", p: 1 }}>
-      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+    <Box flexGrow="1" display="flex" padding="2">
+      <Box flexGrow="1" minWidth="0">
         <WorldMapViewport
           grid={grid}
           chunks={chunks}

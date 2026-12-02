@@ -1,22 +1,14 @@
-import CheckIcon from "@mui/icons-material/Check";
-import EditIcon from "@mui/icons-material/Edit";
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  Divider,
-  LinearProgress,
-  ListItemText,
-  MenuItem,
-  Stack,
-  Typography,
-} from "@mui/material";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useIsBreakpoint } from "hooks/useIsBreakpoint";
-import { useIsTouchDevice } from "hooks/useIsTouchDevice";
+import { Alert } from "ui/components/Alert";
+import { Button } from "ui/components/Button";
+import { Dialog, DialogHeader } from "ui/components/Dialog";
+import { MenuItem, MenuSeparator } from "ui/components/Menu";
+import { Progress } from "ui/components/Progress";
+import { useIsMobile } from "ui/hooks/useIsMobile";
+import { CheckIcon, Icon, PencilSimpleIcon } from "ui/icons";
+import { Box, VStack } from "ui/primitives";
 
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import {
@@ -63,19 +55,17 @@ const DEFAULT_PAINT: PaintSettings = {
   eraser: "all",
 };
 
-// An entry's map: its painted cells, its background, and the entries inside
-// it pinned where they are. Readers see only pins for entries they can read.
-export function WorldEntryMap({
-  entry,
-  category,
-  canEdit,
-  navigation,
-}: {
+export interface WorldEntryMapProps {
   entry: IWorldEntry;
   category: Pick<IWorldCategory, "supportsHierarchy">;
   canEdit: boolean;
   navigation: Pick<WorldNavigation, "getLinkProps">;
-}) {
+}
+
+// An entry's map: its painted cells, its background, and the entries inside
+// it pinned where they are. Readers see only pins for entries they can read.
+export function WorldEntryMap(props: WorldEntryMapProps) {
+  const { entry, category, canEdit, navigation } = props;
   const { t } = useTranslation();
   useListenToWorldMap(entry.id);
   const state = useWorldMapState(entry.id);
@@ -90,10 +80,8 @@ export function WorldEntryMap({
     useState<PaintSettings>(DEFAULT_PAINT);
   const [clearOpen, setClearOpen] = useState(false);
   // Narrow screens edit in a full-screen paint mode, as there is no room for
-  // the editor beside the page; outside it the map only pans. Touch devices
-  // of any size get touch-sized controls.
-  const phone = useIsBreakpoint("smaller-than", "sm");
-  const touchDevice = useIsTouchDevice();
+  // the editor beside the page; outside it the map only pans.
+  const phone = useIsMobile();
   const [paintModeOpen, setPaintModeOpen] = useState(false);
   const paintMode = phone && paintModeOpen && canEdit;
   const backgroundEditor = useWorldMapBackgroundEditor(map, onError);
@@ -151,12 +139,10 @@ export function WorldEntryMap({
   }, [state.pins, entries, entry.id, grid]);
 
   if (state.loading)
-    return (
-      <LinearProgress aria-label={t("worlds.maps.loading", "Loading map")} />
-    );
+    return <Progress label={t("worlds.maps.loading", "Loading map")} />;
   if (state.error && !map)
     return (
-      <Alert severity="error">
+      <Alert tone="danger" role="alert">
         {t(
           "worlds.maps.load-error",
           "Could not load this map. Please reopen it to try again.",
@@ -181,70 +167,33 @@ export function WorldEntryMap({
     : null;
   const painted = chunks.length > 0;
 
-  const renderOptions = (touch: boolean) => (
+  const renderOptions = (inToolbar: boolean) => (
     <WorldMapOptions
       map={map}
       painted={painted}
       onError={onError}
-      touch={touch}
+      inToolbar={inToolbar}
     >
-      {(close) => [
-        <Divider key="divider" />,
+      <MenuSeparator />
+      <MenuItem disabled={upload.busy} onClick={upload.choose}>
+        {map.background
+          ? t("worlds.maps.background.replace", "Replace background image")
+          : t("worlds.maps.background.add", "Add background image")}
+      </MenuItem>
+      {map.background && (
+        <MenuItem disabled={upload.busy} onClick={upload.remove}>
+          {t("worlds.maps.background.remove", "Remove background image")}
+        </MenuItem>
+      )}
+      {grid !== "none" && (
         <MenuItem
-          key="background"
-          disabled={upload.busy}
-          onClick={() => {
-            close();
-            upload.choose();
-          }}
+          disabled={!painted}
+          description={t("worlds.maps.clear.help", "Pins stay where they are")}
+          onClick={() => setClearOpen(true)}
         >
-          <ListItemText
-            primary={
-              map.background
-                ? t(
-                    "worlds.maps.background.replace",
-                    "Replace background image",
-                  )
-                : t("worlds.maps.background.add", "Add background image")
-            }
-          />
-        </MenuItem>,
-        map.background && (
-          <MenuItem
-            key="remove-background"
-            disabled={upload.busy}
-            onClick={() => {
-              close();
-              upload.remove();
-            }}
-          >
-            <ListItemText
-              primary={t(
-                "worlds.maps.background.remove",
-                "Remove background image",
-              )}
-            />
-          </MenuItem>
-        ),
-        grid !== "none" && (
-          <MenuItem
-            key="clear"
-            disabled={!painted}
-            onClick={() => {
-              close();
-              setClearOpen(true);
-            }}
-          >
-            <ListItemText
-              primary={t("worlds.maps.clear.confirm", "Clear map")}
-              secondary={t(
-                "worlds.maps.clear.help",
-                "Pins stay where they are",
-              )}
-            />
-          </MenuItem>
-        ),
-      ]}
+          {t("worlds.maps.clear.confirm", "Clear map")}
+        </MenuItem>
+      )}
     </WorldMapOptions>
   );
 
@@ -254,11 +203,10 @@ export function WorldEntryMap({
       ? pinTool.places.find((place) => place.entry.id === pinTarget.entryId)
       : undefined;
 
-  // `bar` is phone paint mode's bottom bar; `touch` sizes for fingers.
-  const renderToolbar = (bar: boolean, touch: boolean) => (
+  // `bar` is phone paint mode's bottom bar.
+  const renderToolbar = (bar: boolean) => (
     <WorldMapToolbar
-      touch={bar}
-      large={touch}
+      bar={bar}
       tool={tool}
       onToolChange={setTool}
       settings={settings}
@@ -270,21 +218,13 @@ export function WorldEntryMap({
       pinIcon={
         pinPlace ? (
           // Held to the size of the other tool icons.
-          <Box
-            sx={{
-              display: "flex",
-              width: 20,
-              height: 20,
-              "& > *": { width: 20, height: 20, fontSize: 16 },
-            }}
-          >
+          <Box display="flex" width="20px" height="20px">
             <WorldMapPinIcon entry={pinPlace.entry} />
           </Box>
         ) : undefined
       }
       pinMenu={(close) => (
         <WorldMapPinMenu
-          touch={touch}
           mapName={entry.name}
           places={pinTool.places}
           target={pinTool.target}
@@ -297,27 +237,21 @@ export function WorldEntryMap({
         grid === "none" &&
         !map.background && (
           <Button
-            size="small"
-            variant="contained"
-            disabled={upload.busy}
+            size="sm"
+            variant="primary"
+            loading={upload.busy}
+            loadingLabel={t("worlds.maps.background.adding", "Adding image")}
             onClick={upload.choose}
-            sx={{ minHeight: touch ? 44 : undefined, flexShrink: 0 }}
           >
-            {upload.busy
-              ? t("worlds.maps.background.adding", "Adding image")
-              : t("worlds.maps.background.add", "Add background image")}
+            {t("worlds.maps.background.add", "Add background image")}
           </Button>
         )
       }
-      options={bar ? undefined : renderOptions(touch)}
+      options={bar ? undefined : renderOptions(true)}
     />
   );
 
-  const renderViewport = (
-    touch: boolean,
-    height?: string,
-    attachedTop = false,
-  ) => (
+  const renderViewport = (height?: string) => (
     <WorldMapViewport
       grid={grid}
       chunks={chunks}
@@ -325,7 +259,6 @@ export function WorldEntryMap({
       background={background}
       pins={pinGroups}
       ready={!state.loading}
-      touch={touch}
       height={height}
       toolActive={tool !== "pan"}
       toolMode={tool === "pin" ? "tap" : "stroke"}
@@ -363,20 +296,17 @@ export function WorldEntryMap({
           ? [state.pins[pinTool.selectedId]]
           : undefined
       }
-      attachedTop={attachedTop}
       label={t("worlds.maps.label", "Map of {{name}}", { name: entry.name })}
       overlay={
         canEdit &&
         (!phone || paintMode) &&
         (isPaintTool(tool) && tool !== "path" ? (
           <WorldMapPaintPicker
-            touch={touch}
             settings={settings}
             onSettingsChange={setPaintSettings}
           />
         ) : tool === "pin" ? (
           <WorldMapPinStatus
-            touch={touch}
             mapName={entry.name}
             places={pinTool.places}
             target={pinTool.target}
@@ -387,7 +317,6 @@ export function WorldEntryMap({
           backgroundEditor.width &&
           backgroundEditor.naturalSize ? (
           <WorldMapBackgroundSize
-            touch={touch}
             width={backgroundEditor.width}
             naturalWidth={backgroundEditor.naturalSize.width}
             onResize={backgroundEditor.resize}
@@ -417,87 +346,64 @@ export function WorldEntryMap({
   );
 
   const errorAlert = error && (
-    <Alert severity="error" onClose={() => setError(undefined)}>
+    <Alert tone="danger" role="alert" onClose={() => setError(undefined)}>
       {error}
     </Alert>
   );
 
   return (
-    <Stack spacing={1}>
+    <VStack gap="2" alignItems="stretch">
       {!paintMode && errorAlert}
       {canEdit && phone && (
         <Button
-          variant="contained"
-          startIcon={<EditIcon />}
+          variant="primary"
+          startIcon={<Icon icon={PencilSimpleIcon} />}
           onClick={() => setPaintModeOpen(true)}
-          sx={{ minHeight: 44, alignSelf: "flex-start" }}
+          css={{ alignSelf: "flex-start" }}
         >
           {t("worlds.maps.paint-mode", "Edit map")}
         </Button>
       )}
-      {/* The toolbar sits on the map's top edge. */}
-      {!paintMode && (
-        <Box>
-          {canEdit && !phone && renderToolbar(false, touchDevice)}
-          {renderViewport(phone || touchDevice, undefined, canEdit && !phone)}
-        </Box>
-      )}
+      {!paintMode && canEdit && !phone && renderToolbar(false)}
+      {!paintMode && renderViewport()}
+      {/* Phones edit the map full screen, with the tools along the bottom
+          where thumbs reach them. */}
       {paintMode && (
-        <Dialog
-          fullScreen
-          open
-          onClose={() => setPaintModeOpen(false)}
-          aria-labelledby="world-map-paint-mode-title"
-        >
-          <Box
-            sx={{ display: "flex", flexDirection: "column", height: "100%" }}
-          >
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: 1,
-                px: 1,
-                pt: "env(safe-area-inset-top)",
-                minHeight: 52,
-                borderBottom: 1,
-                borderColor: "divider",
-              }}
-            >
-              <Typography
-                id="world-map-paint-mode-title"
-                variant="h6"
-                component="h2"
-                noWrap
-                sx={{ flex: 1, minWidth: 0, pl: 1 }}
-              >
-                {t("worlds.maps.paint-mode-title", "Editing {{name}}", {
-                  name: entry.name,
-                })}
-              </Typography>
-              {renderOptions(true)}
-              <Button
-                variant="contained"
-                startIcon={<CheckIcon />}
-                onClick={() => setPaintModeOpen(false)}
-                sx={{ minHeight: 44 }}
-              >
-                {t("common.done", "Done")}
-              </Button>
-            </Box>
-            {errorAlert}
-            <Box sx={{ flex: 1, minHeight: 0, display: "flex" }}>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                {renderViewport(true, "100%")}
-              </Box>
-            </Box>
-            {renderToolbar(true, true)}
+        <Dialog open fullScreenOnMobile onClose={() => setPaintModeOpen(false)}>
+          <Box css={{ paddingTop: "env(safe-area-inset-top)" }}>
+            <DialogHeader
+              title={t("worlds.maps.paint-mode-title", "Editing {{name}}", {
+                name: entry.name,
+              })}
+              hideClose
+              actions={
+                <>
+                  {renderOptions(false)}
+                  <Button
+                    variant="primary"
+                    startIcon={<Icon icon={CheckIcon} />}
+                    onClick={() => setPaintModeOpen(false)}
+                  >
+                    {t("common.done", "Done")}
+                  </Button>
+                </>
+              }
+            />
           </Box>
+          <Box paddingInline="3" paddingTop="2">
+            {errorAlert}
+          </Box>
+          <Box flex="1" minHeight="0" paddingTop="2" display="flex">
+            <Box flex="1" minWidth="0">
+              {renderViewport("100%")}
+            </Box>
+          </Box>
+          {renderToolbar(true)}
         </Dialog>
       )}
       {pinTool.dialog}
-      {/* Last, as it draws nothing: a hidden first child would still give
-          the toolbar the Stack's gap above it. */}
+      {/* Last, as it draws nothing: a hidden first child would still take
+          a gap above the toolbar. */}
       {canEdit && upload.input}
       {canEdit && (
         <WorldMapClearDialog
@@ -507,6 +413,6 @@ export function WorldEntryMap({
           onError={onError}
         />
       )}
-    </Stack>
+    </VStack>
   );
 }

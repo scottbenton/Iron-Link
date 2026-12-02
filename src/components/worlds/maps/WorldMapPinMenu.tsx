@@ -1,18 +1,20 @@
-import AddLocationAltIcon from "@mui/icons-material/AddLocationAlt";
-import SearchIcon from "@mui/icons-material/Search";
+import { KeyboardEvent, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+
 import {
-  Box,
-  InputAdornment,
+  List,
+  ListItem,
+  ListItemButton,
   ListItemIcon,
   ListItemText,
   ListSubheader,
-  MenuItem,
-  MenuList,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { KeyboardEvent, ReactNode, useId, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from "ui/components/List";
+import { SearchField } from "ui/components/SearchField";
+import { Text } from "ui/components/Text";
+import { Icon, MapPinPlusIcon } from "ui/icons";
+import { Box } from "ui/primitives";
+
+import { useIsTouchDevice } from "hooks/useIsTouchDevice";
 
 import { useWorldStore } from "stores/world.store";
 
@@ -24,33 +26,32 @@ import { WorldMapPlaceOption, WorldMapPlaceWhere } from "./useWorldMapPins";
 import { WorldMapPinTarget } from "./worldMapTools";
 
 const GROUPS: WorldMapPlaceWhere[] = ["inside", "pinned", "elsewhere"];
+const ROW_SELECTOR = "[data-list-button]";
 
 function matches(text: string, query: string): boolean {
   return text.toLocaleLowerCase().includes(query);
 }
 
-// The pin tool's popup, one searchable list on one surface: a new place of a
-// Location Type, then existing places (in this entry and not on the map yet,
-// already on the map, and elsewhere in the world, which pinning moves in
-// here). Choosing one closes it; the next tap on the map puts it down.
-export function WorldMapPinMenu({
-  mapName,
-  places,
-  target,
-  onTargetChange,
-  locationTypes,
-  onClose,
-  touch = false,
-}: {
+export interface WorldMapPinMenuProps {
   mapName: string;
   places: WorldMapPlaceOption[];
   target: WorldMapPinTarget;
   onTargetChange: (target: WorldMapPinTarget) => void;
   locationTypes: string[];
   onClose: () => void;
-  touch?: boolean;
-}) {
+}
+
+// The pin tool's popup, one searchable list: a new place of a Location Type,
+// then existing places (in this entry and not on the map yet, already on the
+// map, and elsewhere in the world, which pinning moves in here). Choosing one
+// closes it; the next tap on the map puts it down.
+export function WorldMapPinMenu(props: WorldMapPinMenuProps) {
+  const { mapName, places, target, onTargetChange, locationTypes, onClose } =
+    props;
   const { t } = useTranslation();
+  // A phone's keyboard would cover the list, so only pointers with a
+  // keyboard start in the field.
+  const touch = useIsTouchDevice();
   // The map is always inside the loaded world.
   const settingKey = useWorldStore((store) => store.world?.settingKey);
   const id = useId();
@@ -87,138 +88,136 @@ export function WorldMapPinMenu({
     onTargetChange(next);
     onClose();
   };
+  const rows = () => [
+    ...(listRef.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? []),
+  ];
+  // Down from the search goes into the list; Enter there picks the first
+  // match.
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      listRef.current
-        ?.querySelector<HTMLElement>('[role^="menuitem"]')
-        ?.focus();
+      rows()[0]?.focus();
     } else if (event.key === "Enter") {
       event.preventDefault();
-      listRef.current
-        ?.querySelector<HTMLElement>('[role^="menuitem"]')
-        ?.click();
+      rows()[0]?.click();
     }
   };
-  const subheader = (label: string): ReactNode => (
-    <ListSubheader
-      key={label}
-      disableSticky
-      sx={{
-        lineHeight: touch ? "36px" : "32px",
-        bgcolor: "transparent",
-        typography: "overline",
-        color: "text.secondary",
-      }}
-    >
-      {label}
-    </ListSubheader>
-  );
-  const itemSx = { minHeight: touch ? 44 : undefined, px: 2 };
+  // Up and down move between rows, as in a menu.
+  const onListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const all = rows();
+    const index = all.indexOf(document.activeElement as HTMLElement);
+    if (index < 0) return;
+    event.preventDefault();
+    all[index + (event.key === "ArrowDown" ? 1 : -1)]?.focus();
+  };
 
   return (
-    <Box sx={{ width: touch ? "min(360px, 100%)" : 320, mx: -2, my: -1 }}>
-      <Box sx={{ px: 2, pt: 1, pb: 0.5 }}>
-        <TextField
-          fullWidth
-          size={touch ? "medium" : "small"}
-          // A phone's keyboard would cover the list, so only pointers with
-          // a keyboard start in the field.
-          autoFocus={!touch}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          onKeyDown={onSearchKeyDown}
-          placeholder={t("worlds.maps.pins.search", "Search places")}
-          slotProps={{
-            htmlInput: {
-              "aria-label": t("worlds.maps.pins.search", "Search places"),
-              "aria-controls": id,
-            },
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-      </Box>
-      <MenuList
-        id={id}
-        ref={listRef}
-        dense={!touch}
-        aria-label={t("worlds.maps.pins.choose", "What to add to the map")}
-        sx={{ maxHeight: touch ? "50vh" : 360, overflowY: "auto", pt: 0 }}
+    <Box
+      display="flex"
+      flexDirection="column"
+      gap="2"
+      width="320px"
+      maxWidth="100%"
+    >
+      <SearchField
+        label={t("worlds.maps.pins.search", "Search places")}
+        placeholder={t("worlds.maps.pins.search", "Search places")}
+        autoFocus={!touch}
+        value={search}
+        onValueChange={setSearch}
+        onKeyDown={onSearchKeyDown}
+        aria-controls={id}
+      />
+      <Box
+        maxHeight={{ base: "50vh", sm: "360px" }}
+        overflowY="auto"
+        marginInline="-2"
       >
-        {newTypes.length > 0 &&
-          subheader(t("worlds.maps.pins.new", "New place"))}
-        {newTypes.map((type) => {
-          const checked = target.type === "new" && target.locationType === type;
-          const icon = getLocationTypeIcon(type ?? undefined, settingKey);
-          return (
-            <MenuItem
-              key={`new-${type ?? ""}`}
-              role="menuitemradio"
-              aria-checked={checked}
-              selected={checked}
-              sx={itemSx}
-              onClick={() => choose({ type: "new", locationType: type })}
-            >
-              <ListItemIcon>
-                {icon ? (
-                  <WorldCategoryIcon icon={icon} size="small" />
-                ) : (
-                  <AddLocationAltIcon fontSize="small" />
-                )}
-              </ListItemIcon>
-              <ListItemText primary={type ?? otherLabel} />
-            </MenuItem>
-          );
-        })}
-        {groups.flatMap((group) => [
-          subheader(groupLabels[group.where]),
-          ...group.places.map((place) => {
-            const checked =
-              target.type === "entry" && target.entryId === place.entry.id;
+        <List
+          id={id}
+          ref={listRef}
+          dense
+          inset
+          aria-label={t("worlds.maps.pins.choose", "What to add to the map")}
+          onKeyDown={onListKeyDown}
+        >
+          {newTypes.length > 0 && (
+            <ListSubheader>
+              {t("worlds.maps.pins.new", "New place")}
+            </ListSubheader>
+          )}
+          {newTypes.map((type) => {
+            const chosen =
+              target.type === "new" && target.locationType === type;
+            const icon = getLocationTypeIcon(type ?? undefined, settingKey);
             return (
-              <MenuItem
-                key={place.entry.id}
-                role="menuitemradio"
-                aria-checked={checked}
-                selected={checked}
-                sx={itemSx}
-                onClick={() =>
-                  choose({ type: "entry", entryId: place.entry.id })
-                }
-              >
-                <ListItemIcon>
-                  <WorldMapPinIcon entry={place.entry} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={place.entry.name}
-                  secondary={
-                    place.where === "elsewhere"
-                      ? (place.parentName ??
-                        t("worlds.maps.pins.top-level", "Not inside anything"))
-                      : undefined
-                  }
-                />
-              </MenuItem>
+              <ListItem key={`new-${type ?? ""}`}>
+                <ListItemButton
+                  selected={chosen}
+                  aria-pressed={chosen}
+                  onClick={() => choose({ type: "new", locationType: type })}
+                >
+                  <ListItemIcon>
+                    {icon ? (
+                      <WorldCategoryIcon icon={icon} size="small" />
+                    ) : (
+                      <Icon icon={MapPinPlusIcon} size="md" />
+                    )}
+                  </ListItemIcon>
+                  <ListItemText primary={type ?? otherLabel} />
+                </ListItemButton>
+              </ListItem>
             );
-          }),
-        ])}
-        {newTypes.length === 0 && groups.length === 0 && (
-          <Typography
-            component="li"
-            variant="body2"
-            color="text.secondary"
-            sx={{ px: 2, py: 1 }}
-          >
-            {t("worlds.maps.pins.no-matches", "No places match")}
-          </Typography>
-        )}
-      </MenuList>
+          })}
+          {groups.flatMap((group) => [
+            <ListSubheader key={group.where} divided>
+              {groupLabels[group.where]}
+            </ListSubheader>,
+            ...group.places.map((place) => {
+              const chosen =
+                target.type === "entry" && target.entryId === place.entry.id;
+              return (
+                <ListItem key={place.entry.id}>
+                  <ListItemButton
+                    selected={chosen}
+                    aria-pressed={chosen}
+                    onClick={() =>
+                      choose({ type: "entry", entryId: place.entry.id })
+                    }
+                  >
+                    <ListItemIcon>
+                      <WorldMapPinIcon entry={place.entry} />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={place.entry.name}
+                      secondary={
+                        place.where === "elsewhere"
+                          ? (place.parentName ??
+                            t(
+                              "worlds.maps.pins.top-level",
+                              "Not inside anything",
+                            ))
+                          : undefined
+                      }
+                    />
+                  </ListItemButton>
+                </ListItem>
+              );
+            }),
+          ])}
+          {newTypes.length === 0 && groups.length === 0 && (
+            <Text
+              as="li"
+              variant="bodySm"
+              color="muted"
+              css={{ paddingInline: "3", paddingBlock: "2" }}
+            >
+              {t("worlds.maps.pins.no-matches", "No places match")}
+            </Text>
+          )}
+        </List>
+      </Box>
     </Box>
   );
 }
