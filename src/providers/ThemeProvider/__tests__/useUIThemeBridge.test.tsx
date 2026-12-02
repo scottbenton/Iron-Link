@@ -1,6 +1,8 @@
 import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useAppColorMode } from "components/Layout/AppSettingsMenu/useAppColorMode";
+
 import { useAppState } from "stores/appState.store";
 
 import { ColorScheme } from "repositories/shared.types";
@@ -53,6 +55,43 @@ describe("UI theme bridge", () => {
     expect(root.dataset.pandaTheme).toBeUndefined();
     act(() => useAppState.getState().setColorScheme(ColorScheme.Orchid));
     expect(root.dataset.pandaTheme).toBe("orchid");
+  });
+
+  it("wears the mode this device chose before", async () => {
+    // MUI kept the choice per system mode: what to wear while the system
+    // is light, and while it is dark.
+    preferDark(false);
+    localStorage.setItem("mui-color-scheme-light", "dark");
+    render(<ThemeProvider>page</ThemeProvider>);
+    await waitFor(() => expect(root.dataset.theme).toBe("dark"));
+  });
+
+  it("keeps a chosen mode on this device", async () => {
+    preferDark(false);
+    let setMode: ReturnType<typeof useAppColorMode>["setColorMode"] = () => {};
+    function ModeChooser() {
+      const { colorMode, setColorMode } = useAppColorMode();
+      setMode = setColorMode;
+      return <p>Mode {colorMode}</p>;
+    }
+    const view = render(
+      <ThemeProvider>
+        <ModeChooser />
+      </ThemeProvider>,
+    );
+    expect(view.getByText("Mode light")).toBeInTheDocument();
+    act(() => setMode("dark"));
+    await waitFor(() => expect(root.dataset.theme).toBe("dark"));
+    expect(view.getByText("Mode dark")).toBeInTheDocument();
+
+    view.unmount();
+    delete root.dataset.theme;
+    render(
+      <ThemeProvider>
+        <ModeChooser />
+      </ThemeProvider>,
+    );
+    await waitFor(() => expect(root.dataset.theme).toBe("dark"));
   });
 
   it("names a library scheme for every app scheme", () => {
