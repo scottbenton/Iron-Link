@@ -1,9 +1,9 @@
 import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { HeadingOffset } from "components/HeadingLevel";
 import { WorldEntryMentionLinksContext } from "components/RichTextEditor/NoteMentionExtension/worldEntryMentionLinks";
 
+import { HeadingOffset } from "ui/components/HeadingOffset";
 import { Progress } from "ui/components/Progress";
 import { EmptyState } from "ui/layout/EmptyState";
 

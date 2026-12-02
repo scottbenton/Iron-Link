@@ -2,9 +2,8 @@ import type { Datasworn } from "@datasworn-community/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useHeadingComponent } from "components/HeadingLevel";
-
 import { Button } from "ui/components/Button";
+import { useHeadingComponent } from "ui/components/HeadingOffset";
 import { Text } from "ui/components/Text";
 import { RulesText } from "ui/game/RulesText";
 import { CheckIcon, DiceFiveIcon, PencilSimpleIcon } from "ui/icons";

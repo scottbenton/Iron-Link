@@ -8,7 +8,7 @@ import {
 } from "./menuStyles";
 
 export interface ItemContentProps {
-  /** An icon before the label, like MUI's ListItemIcon. */
+  /** An icon before the label. */
   icon?: ReactNode;
   /** A second line under the label. */
   description?: ReactNode;

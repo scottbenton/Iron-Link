@@ -136,7 +136,7 @@ export const tokens = {
     },
     heading: {
       value:
-        '"Sofia Sans Condensed Variable", "Barlow Condensed", "Arial Narrow", -apple-system, BlinkMacSystemFont, sans-serif',
+        '"Sofia Sans Condensed Variable", "Arial Narrow", -apple-system, BlinkMacSystemFont, sans-serif',
     },
     mono: {
       value: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',

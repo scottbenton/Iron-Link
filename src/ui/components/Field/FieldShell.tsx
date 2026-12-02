@@ -110,7 +110,7 @@ export function FieldShell(props: FieldShellProps) {
     }
   }
 
-  // Help text sits under the control, like MUI's helper text, so fields
+  // Help text sits under the control, so fields
   // side by side line up whether or not they have any. The error goes after
   // it.
   const descriptionNode =

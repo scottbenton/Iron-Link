@@ -1,7 +1,6 @@
 import { ReactNode, useId } from "react";
 
-import { useHeadingComponent } from "components/HeadingLevel";
-
+import { useHeadingComponent } from "ui/components/HeadingOffset";
 import { Text } from "ui/components/Text";
 import { Box, Stack } from "ui/primitives";
 

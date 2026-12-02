@@ -1,9 +1,10 @@
 # Iron Link UI library
 
-The redesign's component library: Base UI for behaviour, Panda CSS for
-styles, Sonner for toasts, Phosphor for icons. It lives beside MUI while
-screens move over one at a time, so Panda's preflight is off and nothing here
-styles bare elements.
+Iron Link's component library: Base UI for behaviour, Panda CSS for
+styles, Sonner for toasts, Phosphor for icons. Every screen is built from it.
+Panda's reset (preflight) is on, so bare elements have no margins, list
+markers or heading sizes; written HTML (notes, log messages) gets the
+browser's look back from `styles/flowContent.ts`.
 
 Run `npm run storybook` to browse it. `npm run prepare` (also run by
 `npm install`) generates `src/styled-system`, which is gitignored.
@@ -44,8 +45,7 @@ rest of the app). Import as `ui/components/Button`.
   a caller's `className` with `cx`. Every component takes `className`.
 - Screens and stories lay out with `ui/primitives` (`Box`, `Stack`,
   `HStack`, `VStack`, `Flex`, `Grid`, `GridItem`, `Container`, `Center`,
-  `Spacer`), which take style props. They replace MUI's `Box`, `Stack`,
-  `Grid` and `Container`.
+  `Spacer`), which take style props.
 - Every other component takes one style prop, `css`: a Panda style object
   merged after the component's own classes (`styles/cssProp.ts`), as in
   `<Button css={{ mt: "2", alignSelf: "end" }}>`. A component reads it with
@@ -85,7 +85,8 @@ rest of the app). Import as `ui/components/Button`.
   `_hoverable` (`@media (hover: hover)`), `_touch` (`pointer: coarse`),
   `_reducedMotion`, breakpoints `sm` 600, `md` 900, `lg` 1200 and `smDown` etc.
   (widths in `theme/breakpoints.ts`; `hooks/useBreakpoint` switches at the
-  same pixel in JavaScript).
+  same pixel in JavaScript, and the app's `useIsBreakpoint` is the same
+  hook).
 
 ## The look: tactile flat
 

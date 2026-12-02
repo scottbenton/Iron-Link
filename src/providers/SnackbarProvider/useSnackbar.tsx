@@ -34,8 +34,7 @@ function showSnackbar(
   options: SnackbarOptions = {},
 ) {
   // One toast per message: the same message again replaces the one already
-  // open rather than stacking a copy (notistack's preventDuplicate, which
-  // the app used before the library). The library's Toaster reads it through
+  // open rather than stacking a copy. The library's Toaster reads it through
   // the app's live region.
   toast[variant](message, {
     id: `app-snackbar:${message}`,

@@ -5,7 +5,6 @@ import { ErrorBoundary } from "components/ErrorBoundary";
 import { LinkComponent } from "components/LinkComponent";
 import { ReleaseNotes } from "components/ReleaseNotes";
 import { RecentRolls } from "components/characters/rolls/RecentRolls";
-import { RecentRollsInDialog } from "components/characters/rolls/RecentRollsInDialog";
 import { DataswornDialog } from "components/datasworn/DataswornDialog";
 
 import { LiveRegion } from "ui/components/Announcer";
@@ -16,7 +15,6 @@ import { AuthStatus, useAuthStatus } from "stores/auth.store";
 
 import { AppNavRail } from "./AppNavRail";
 import { LayoutPathListener } from "./LayoutPathListener";
-import { DialogExtrasContext } from "./dialogExtrasContext";
 import { ShellFillContext } from "./shellFillContext";
 import { useFocusPageOnNavigate } from "./useFocusPageOnNavigate";
 
@@ -36,7 +34,7 @@ export function BaseLayout() {
   }
 
   return (
-    <DialogExtrasContext.Provider value={RecentRollsInDialog}>
+    <>
       <LinkComponentProvider linkComponent={LinkComponent}>
         <RecentRolls>
           <LiveRegion id={"live-region"} />
@@ -52,6 +50,6 @@ export function BaseLayout() {
           {authStatus === AuthStatus.Authenticated && <ReleaseNotes />}
         </RecentRolls>
       </LinkComponentProvider>
-    </DialogExtrasContext.Provider>
+    </>
   );
 }

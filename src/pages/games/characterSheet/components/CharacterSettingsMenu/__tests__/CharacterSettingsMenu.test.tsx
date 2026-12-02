@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GameThemeDialog } from "pages/games/gamePageLayout/GameSettings/GameThemeDialog";
 
 import { useAppThemeStore } from "stores/appTheme.store";
+import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useMenuState } from "stores/menuState";
@@ -28,6 +29,7 @@ import { ColorScheme } from "repositories/shared.types";
 
 import { ICharacter } from "services/character.service";
 
+import { CharacterMenuDialogs } from "../CharacterMenuDialogs";
 import { CharacterSettingsMenu } from "../CharacterSettingsMenu";
 
 const session = vi.hoisted(() => ({ uid: "me" }));
@@ -51,11 +53,17 @@ vi.mock("../useDeleteCharacter", () => ({
 
 const updateCharacterColorScheme = vi.fn(() => Promise.resolve());
 const updateGameColorScheme = vi.fn(() => Promise.resolve());
+const updateCharacterName = vi.fn(() => Promise.resolve());
+const updateCharacterPortrait = vi.fn(() => Promise.resolve());
+const removeCharacterPortrait = vi.fn(() => Promise.resolve());
+const updateCharacterStats = vi.fn(() => Promise.resolve());
+const updateCharacterEditPermissions = vi.fn(() => Promise.resolve());
 
 const initialGame = useGameStore.getState();
 const initialCharacters = useGameCharactersStore.getState();
 const initialMenu = useMenuState.getState();
 const initialAppTheme = useAppThemeStore.getState();
+const initialTree = useDataswornTreeStore.getState();
 
 function setGame(
   gameType = GameType.Coop,
@@ -71,6 +79,11 @@ function setGame(
 function setCharacter(changes: Partial<ICharacter> = {}) {
   useGameCharactersStore.setState({
     updateCharacterColorScheme,
+    updateCharacterName,
+    updateCharacterPortrait,
+    removeCharacterPortrait,
+    updateCharacterStats,
+    updateCharacterEditPermissions,
     characters: {
       kira: {
         id: "kira",
@@ -100,6 +113,7 @@ afterEach(() => {
   useGameCharactersStore.setState(initialCharacters, true);
   useMenuState.setState(initialMenu, true);
   useAppThemeStore.setState(initialAppTheme, true);
+  useDataswornTreeStore.setState(initialTree, true);
 });
 
 function renderMenu() {
@@ -323,5 +337,90 @@ describe("the Theme dialog", () => {
       expect(setColorScheme).toHaveBeenCalledWith("me", ColorScheme.Default),
     );
     expect(useAppThemeStore.getState().appTheme).toBe(ColorScheme.Default);
+  });
+});
+
+describe("the character's dialogs", () => {
+  function renderDialogs() {
+    return render(
+      <MemoryRouter>
+        <CharacterMenuDialogs />
+      </MemoryRouter>,
+      { wrapper: TestWrapper },
+    );
+  }
+
+  it("renames the character from the name field", async () => {
+    const user = userEvent.setup();
+    useMenuState.setState({ isCharacterDetailsDialogOpen: true });
+    renderDialogs();
+    const dialog = await screen.findByRole("dialog");
+    const name = within(dialog).getByRole("textbox", { name: "Name" });
+    await user.clear(name);
+    await user.type(name, "Kira Vale{Enter}");
+    await waitFor(() =>
+      expect(updateCharacterName).toHaveBeenCalledWith("kira", "Kira Vale"),
+    );
+    await waitFor(() =>
+      expect(useMenuState.getState().isCharacterDetailsDialogOpen).toBe(false),
+    );
+    // A character with no portrait keeps none: renaming saves only the name.
+    expect(updateCharacterPortrait).not.toHaveBeenCalled();
+    expect(removeCharacterPortrait).not.toHaveBeenCalled();
+  });
+
+  it("saves the stats the dialog changed", async () => {
+    const user = userEvent.setup();
+    useDataswornTreeStore.setState({
+      statRules: {
+        edge: { label: "Edge" },
+        heart: { label: "Heart" },
+      } as never,
+    });
+    setCharacter({ stats: { edge: 1, heart: 2 } });
+    useMenuState.setState({ isCharacterStatsDialogOpen: true });
+    renderDialogs();
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /add 1 to edge/i }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save Changes" }),
+    );
+    expect(updateCharacterStats).toHaveBeenCalledWith("kira", {
+      edge: 2,
+      heart: 2,
+    });
+    expect(useMenuState.getState().isCharacterStatsDialogOpen).toBe(false);
+  });
+
+  it("saves who can edit the sheet", async () => {
+    const user = userEvent.setup();
+    useMenuState.setState({ isCharacterEditAccessDialogOpen: true });
+    renderDialogs();
+    const dialog = await screen.findByRole("dialog");
+    const group = within(dialog).getByRole("radiogroup", {
+      name: "Who can edit this sheet?",
+    });
+    expect(within(group).getByRole("radio", { name: "Only Me" })).toBeChecked();
+    await user.click(within(group).getByRole("radio", { name: "All Players" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save Changes" }),
+    );
+    expect(updateCharacterEditPermissions).toHaveBeenCalledWith(
+      "kira",
+      CharacterEditPermissions.AllPlayers,
+    );
+    expect(useMenuState.getState().isCharacterEditAccessDialogOpen).toBe(false);
+  });
+
+  it("closes without saving on Cancel", async () => {
+    const user = userEvent.setup();
+    useMenuState.setState({ isCharacterEditAccessDialogOpen: true });
+    renderDialogs();
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(useMenuState.getState().isCharacterEditAccessDialogOpen).toBe(false);
+    expect(updateCharacterEditPermissions).not.toHaveBeenCalled();
   });
 });

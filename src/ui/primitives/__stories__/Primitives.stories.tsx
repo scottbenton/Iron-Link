@@ -63,8 +63,8 @@ export const Overview: Story = {
         <Stack gap="2">
           <Text variant="h1">Layout primitives</Text>
           <Text color="muted">
-            Import these from ui/primitives. They replace MUI's Box, Stack, Grid
-            and Container, and nothing outside src/ui calls Panda.
+            Import these from ui/primitives. Every screen lays out with them,
+            and nothing outside src/ui calls Panda.
           </Text>
         </Stack>
 
@@ -85,7 +85,7 @@ export const Overview: Story = {
 
         <Section
           title="Stack, HStack"
-          note="A column or a row with a gap. MUI's spacing={2} is gap 4 here (16px)."
+          note="A column or a row with a gap. gap 4 is 16px."
         >
           <HStack gap="6" alignItems="flex-start">
             <Stack gap="2">

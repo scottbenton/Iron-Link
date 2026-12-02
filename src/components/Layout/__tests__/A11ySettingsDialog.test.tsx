@@ -1,14 +1,11 @@
-import { ThemeProvider } from "@mui/material";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { getTheme } from "providers/ThemeProvider/themes/themeConfig";
+import { ThemeProvider } from "providers/ThemeProvider";
 
 import { useAccessibilityState } from "stores/accessibility.store";
 import { useAppState } from "stores/appState.store";
-
-import { ColorScheme } from "repositories/shared.types";
 
 import { A11ySettingsDialog } from "../A11ySettingsDialog";
 
@@ -16,7 +13,7 @@ import { A11ySettingsDialog } from "../A11ySettingsDialog";
 
 function renderDialog() {
   return render(
-    <ThemeProvider theme={getTheme(ColorScheme.Default)}>
+    <ThemeProvider>
       <A11ySettingsDialog open onClose={() => {}} />
     </ThemeProvider>,
   );

@@ -71,7 +71,7 @@ export const menuItemStyles = cva({
   defaultVariants: { tone: "default" },
 });
 
-/** The leading icon, like MUI's ListItemIcon. */
+/** The icon before an item's label. */
 export const menuItemIconStyles = css({
   display: "inline-flex",
   alignItems: "center",

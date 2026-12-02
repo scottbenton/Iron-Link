@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { HeadingOffset } from "components/HeadingLevel";
+import { HeadingOffset } from "ui/components/HeadingOffset";
 
 import { TestWrapper } from "tests/TestWrapper";
 

@@ -66,7 +66,7 @@ export const dialogPopupStyles = cva({
       lg: { "--dialog-width": "860px" },
       xl: { "--dialog-width": "1140px" },
     },
-    /** Fills the screen on phones, like MUI's fullScreen at the sm breakpoint. */
+    /** Fills the screen below the sm breakpoint. */
     fullScreenOnMobile: {
       true: {
         smDown: {

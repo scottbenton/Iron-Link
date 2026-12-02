@@ -122,7 +122,7 @@ export interface AlertProps
   extends Omit<ComponentProps<"div">, "title" | "children">,
     CssProp {
   tone?: AlertTone;
-  /** A short summary in bold, like MUI's AlertTitle. */
+  /** A short summary in bold. */
   title?: ReactNode;
   /** The message. */
   children?: ReactNode;

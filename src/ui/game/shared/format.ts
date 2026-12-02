@@ -9,9 +9,8 @@ export interface FormatSignedOptions {
 }
 
 /**
- * A stat or meter value with its sign: "+3", "0", "−2". Iron Link's MUI
- * sheet reads "+0" and "-2" (`signedZero`, `asciiMinus`); changes.md row 36
- * proposes this form for both.
+ * A stat or meter value with its sign: "+3", "0", "−2". The options give
+ * the "+0" and "-2" form the app's sheets still show (`formatSignedValue`).
  */
 export function formatSigned(
   value: number,

@@ -1,8 +1,7 @@
 import { PropsWithChildren, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useHeadingComponent } from "components/HeadingLevel";
-
+import { useHeadingComponent } from "ui/components/HeadingOffset";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { ActionToolbar } from "ui/layout/ActionToolbar";
 import { Box, Flex, HStack } from "ui/primitives";

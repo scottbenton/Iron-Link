@@ -1,12 +1,9 @@
-import { ThemeProvider } from "@mui/material";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getTheme } from "providers/ThemeProvider/themes/themeConfig";
-
-import { ColorScheme } from "repositories/shared.types";
+import { ThemeProvider } from "providers/ThemeProvider";
 
 import { BaseLayout } from "../BaseLayout";
 import { DefaultLayout } from "../DefaultLayout";
@@ -40,17 +37,13 @@ vi.mock("stores/admin.store", () => ({
   useAdminStore: (selector: (store: { isAdmin: boolean }) => unknown) =>
     selector({ isAdmin: false }),
 }));
-vi.mock("components/characters/rolls/RollSnackbarSection", () => ({
-  RollSnackbarSection: () => null,
-}));
 vi.mock("components/datasworn/DataswornDialog", () => ({
   DataswornDialog: () => null,
 }));
 
 function renderShell(path: string) {
   return render(
-    // The MUI theme stays until every screen has moved over.
-    <ThemeProvider theme={getTheme(ColorScheme.Default)}>
+    <ThemeProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<BaseLayout />}>

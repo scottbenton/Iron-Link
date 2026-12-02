@@ -1,8 +1,8 @@
 // Gives `window.matchMedia` a window of this width, for code that picks a
-// layout from media queries. Evaluates the width conditions MUI and the
-// library write: "(min-width:900px)", "(max-width:899.95px)",
-// "(width >= 56.25rem)", "(width < 37.5rem)", joined with "and". Anything
-// else (the theme's prefers-color-scheme) does not match.
+// layout from media queries. Evaluates width conditions such as
+// "(width >= 56.25rem)", "(width < 37.5rem)", "(min-width:900px)" and
+// "(max-width:899.95px)", joined with "and". Anything else (the system's
+// prefers-color-scheme) does not match.
 
 const PIXELS_PER_REM = 16;
 

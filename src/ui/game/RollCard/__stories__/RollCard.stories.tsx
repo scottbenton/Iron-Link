@@ -10,6 +10,7 @@ import { Button } from "../../../components/Button";
 import { Text } from "../../../components/Text";
 import { useToast } from "../../../components/Toast";
 import { sampleRolls } from "../../../docs/fixtures/rolls";
+import { RulesText } from "../../RulesText";
 import { RollCard, RollCardProps } from "../RollCard";
 import { allRolls, extraRolls, rollsByType } from "../RollCard.fixtures";
 import { getRollSummary } from "../getRollSummary";
@@ -351,6 +352,56 @@ export const ContentWidth: Story = {
         width="content"
         actions={actions}
       />
+    </Stack>
+  ),
+};
+
+const strikeMissText =
+  "Your attack fails and you must Pay the Price. Your foe gains the upper hand.";
+
+/**
+ * `collapsible` for a roll kept among other text, as a note keeps it:
+ * closed to its title and outcome, opened to the dice. `details` (here the
+ * move's outcome) sits beside the roll in a wide column and under it in a
+ * narrow one. The game's notes lift the width cap with
+ * `--roll-card-max-width: none`.
+ */
+export const InANote: Story = {
+  render: () => (
+    <Stack gap="6">
+      {/* Panda reads style values when it builds, so each width is literal. */}
+      {(["720px", "340px"] as const).map((columnWidth) => (
+        <Stack
+          key={columnWidth}
+          gap="2"
+          maxWidth={columnWidth === "720px" ? "720px" : "340px"}
+        >
+          <Text variant="label" color="muted">
+            {columnWidth}
+          </Text>
+          <RollCard
+            roll={sampleRolls.strikeMiss}
+            collapsible
+            defaultOpen
+            eyebrow="Kira Vale"
+            summaryPrefix="Kira Vale"
+            details={
+              <RulesText markdown={strikeMissText} size="sm" color="muted" />
+            }
+            css={{ "--roll-card-max-width": "none" }}
+          />
+          <RollCard
+            roll={sampleRolls.faceDangerStrongHit}
+            collapsible
+            css={{ "--roll-card-max-width": "none" }}
+          />
+          <RollCard
+            roll={sampleRolls.askTheOracleLikely}
+            collapsible
+            css={{ "--roll-card-max-width": "none" }}
+          />
+        </Stack>
+      ))}
     </Stack>
   ),
 };

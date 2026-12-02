@@ -4,8 +4,7 @@ import { Confirm, ConfirmContext } from "./confirmContext";
 
 /**
  * Asks a question in a ConfirmDialog and resolves `{ confirmed }` when it
- * closes, like material-ui-confirm's `useConfirm`. Needs a ConfirmProvider
- * (UIProvider mounts one).
+ * closes. Needs a ConfirmProvider (UIProvider mounts one).
  *
  * ```ts
  * const confirm = useConfirm();

@@ -26,6 +26,13 @@ const messageStyles = {
   "& p, & ul, & ol, & pre, & blockquote": { margin: 0 },
   "& > * + *": { marginBlockStart: "1" },
   "& ul, & ol": { paddingInlineStart: "5" },
+  "& ul": { listStyleType: "disc" },
+  "& ol": { listStyleType: "decimal" },
+  "& hr": {
+    borderWidth: "1px",
+    borderStyle: "inset",
+    borderColor: "currentColor",
+  },
   "& a": { color: "accent.fg", textDecoration: "underline" },
 } as const;
 

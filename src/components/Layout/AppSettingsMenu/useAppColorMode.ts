@@ -1,19 +1,17 @@
-import { useColorScheme, useTheme } from "@mui/material";
-
 import { SettingsMenuColorMode } from "ui/layout";
 
-/**
- * The app's light or dark mode, which MUI still owns until every screen
- * has moved over (`useUIThemeBridge` hands it to the library). The mode is
- * the theme's resolved one, since `useColorScheme`'s can be unset.
- */
+import {
+  useColorModeStore,
+  useResolvedColorMode,
+} from "stores/colorMode.store";
+
+/** The app's light or dark mode on this device, and a way to choose one. */
 export function useAppColorMode() {
-  const { setColorScheme } = useColorScheme();
-  const colorMode: SettingsMenuColorMode =
-    useTheme().palette.mode === "light" ? "light" : "dark";
+  const colorMode: SettingsMenuColorMode = useResolvedColorMode();
+  const setChoice = useColorModeStore((state) => state.setChoice);
 
   return {
     colorMode,
-    setColorMode: (mode: SettingsMenuColorMode) => setColorScheme(mode),
+    setColorMode: (mode: SettingsMenuColorMode) => setChoice(mode),
   };
 }

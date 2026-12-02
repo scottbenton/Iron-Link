@@ -1,8 +1,7 @@
 /**
  * The cards of the last few rolls: newest last, three
  * at most, each dismissed on its own or all at once. They are toasts over
- * the page, the activity dock on a phone's game page, and a copy of their
- * own inside an MUI dialog, which hides the toasts from screen readers.
+ * the page, and the activity dock on a phone's game page.
  */
 import {
   act,
@@ -28,7 +27,6 @@ import { IStatRoll, LogType } from "services/gameLog.service";
 
 import { RecentRolls } from "../RecentRolls";
 import { RecentRollsDock } from "../RecentRollsDock";
-import { RecentRollsInDialog } from "../RecentRollsInDialog";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
@@ -112,10 +110,10 @@ describe("recent rolls over the page", () => {
     await waitFor(() => expect(shownRollIds()).toEqual([]));
   });
 
-  it("steps aside for a dialog's copy and comes back, keeping the rolls", async () => {
+  it("steps aside for a phone's dock and comes back, keeping the rolls", async () => {
     const { rerender } = render(
       <RecentRolls>
-        <RecentRollsInDialog />
+        <RecentRollsDock />
       </RecentRolls>,
       { wrapper: TestWrapper },
     );
@@ -137,40 +135,6 @@ describe("recent rolls over the page", () => {
       await screen.findByRole("button", { name: "Dismiss Edge" }),
     ).toBeInTheDocument();
     expect(shownRollIds()).toEqual(["Edge"]);
-  });
-});
-
-describe("recent rolls in an MUI dialog", () => {
-  it("shows them in a named region", () => {
-    render(<RecentRollsInDialog />, { wrapper: TestWrapper });
-    addRolls("Edge", "Heart");
-
-    const region = screen.getByRole("region", { name: "Recent rolls" });
-    for (const label of ["Edge", "Heart"]) {
-      expect(
-        within(region).getByRole("button", { name: `Dismiss ${label}` }),
-      ).toBeInTheDocument();
-    }
-  });
-
-  it("dismisses one roll and keeps focus on the next one's dismiss button", async () => {
-    const user = userEvent.setup();
-    render(<RecentRollsInDialog />, { wrapper: TestWrapper });
-    addRolls("Edge", "Heart");
-
-    await user.click(screen.getByRole("button", { name: "Dismiss Edge" }));
-    expect(shownRollIds()).toEqual(["Heart"]);
-    expect(screen.getByRole("button", { name: "Dismiss Heart" })).toHaveFocus();
-  });
-
-  it("clears every roll at once and says so", async () => {
-    const user = userEvent.setup();
-    render(<RecentRollsInDialog />, { wrapper: TestWrapper });
-    addRolls("Edge", "Heart");
-
-    await user.click(screen.getByRole("button", { name: /clear all/i }));
-    expect(shownRollIds()).toHaveLength(0);
-    expect(useAppState.getState().announcement).toBe("Cleared recent rolls");
   });
 });
 

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useHeadingComponent } from "components/HeadingLevel";
-
+import { useHeadingComponent } from "ui/components/HeadingOffset";
 import { Text } from "ui/components/Text";
 import { TitleField } from "ui/components/TitleField";
 import { OracleRollButton } from "ui/game/OracleTextField";

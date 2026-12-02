@@ -5,7 +5,7 @@ export type FieldSize = "sm" | "md";
 
 /**
  * The props every form control shares for its label, help text and error.
- * Controls take them directly, MUI style (`<TextField label error />`), and
+ * Controls take them directly (`<TextField label error />`), and
  * wire them to the control with aria for you.
  */
 export interface FieldOwnProps {

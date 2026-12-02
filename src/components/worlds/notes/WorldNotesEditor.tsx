@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { useHeadingComponent } from "components/HeadingLevel";
 import {
   RichTextToolbarProps,
   RtcRichTextEditor,
@@ -8,6 +7,7 @@ import {
 import type { SecretsConfig } from "components/RichTextEditor/secrets/useSecretsCompanion";
 
 import { Alert } from "ui/components/Alert";
+import { useHeadingComponent } from "ui/components/HeadingOffset";
 import { Skeleton } from "ui/components/Skeleton";
 import { Text } from "ui/components/Text";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";

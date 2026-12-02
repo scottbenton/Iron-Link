@@ -30,7 +30,7 @@ export type ConfirmButtonProps = Omit<
   "onClick" | "children" | "variant"
 >;
 
-/** What a confirm says. Names follow material-ui-confirm's options. */
+/** What a confirm says. */
 export interface ConfirmOptions {
   /** The question. */
   title?: ReactNode;

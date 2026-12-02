@@ -1,7 +1,8 @@
-import { LinearProgress } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { EmptyState } from "components/Layout/EmptyState";
+import { Progress } from "ui/components/Progress";
+import { WarningCircleIcon } from "ui/icons";
+import { EmptyState } from "ui/layout";
 
 import {
   PageCategory,
@@ -24,12 +25,13 @@ export default function CharacterSheetPage() {
   const { t } = useTranslation();
 
   if (!hasCharacter && !error) {
-    return <LinearProgress />;
+    return <Progress />;
   }
 
   if (error) {
     return (
       <EmptyState
+        icon={<WarningCircleIcon />}
         message={t(
           "character.error-loading-character",
           "Error loading character",

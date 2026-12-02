@@ -1,17 +1,14 @@
-import { ThemeProvider } from "@mui/material";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getTheme } from "providers/ThemeProvider/themes/themeConfig";
+import { ThemeProvider } from "providers/ThemeProvider";
 
 import {
   AppSettingsContribution,
   useAppSettingsMenuStore,
 } from "stores/appSettingsMenu.store";
-
-import { ColorScheme } from "repositories/shared.types";
 
 import { AppSettingsMenu } from "../AppSettingsMenu";
 
@@ -34,7 +31,7 @@ vi.mock("stores/admin.store", () => ({
 
 function renderMenu() {
   return render(
-    <ThemeProvider theme={getTheme(ColorScheme.Default)}>
+    <ThemeProvider>
       <MemoryRouter>
         <AppSettingsMenu />
       </MemoryRouter>

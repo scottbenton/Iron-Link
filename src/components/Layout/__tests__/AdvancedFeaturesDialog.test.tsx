@@ -1,13 +1,10 @@
-import { ThemeProvider } from "@mui/material";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getTheme } from "providers/ThemeProvider/themes/themeConfig";
+import { ThemeProvider } from "providers/ThemeProvider";
 
 import { useAdvancedFeatureToggles } from "hooks/advancedFeatures/advancedFeatures";
-
-import { ColorScheme } from "repositories/shared.types";
 
 import { AdvancedFeaturesDialog } from "../AdvancedFeaturesDialog";
 
@@ -17,7 +14,7 @@ vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
 function renderDialog(onClose: () => void = () => {}) {
   return render(
-    <ThemeProvider theme={getTheme(ColorScheme.Default)}>
+    <ThemeProvider>
       <AdvancedFeaturesDialog open onClose={onClose} />
     </ThemeProvider>,
   );

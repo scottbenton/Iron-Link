@@ -52,7 +52,7 @@ export interface TextFieldProps
   value?: string;
   /** The starting text when uncontrolled. */
   defaultValue?: string;
-  /** The native change event, as with MUI. */
+  /** The native change event. */
   onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
   /** The new text, after `onChange`. Also called with "" when cleared. */
   onValueChange?: (value: string) => void;

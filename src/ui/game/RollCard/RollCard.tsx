@@ -1,12 +1,21 @@
-import { DotsThree, Skull, Sparkle, X } from "@phosphor-icons/react";
+import { Collapsible as BaseCollapsible } from "@base-ui/react/collapsible";
+import {
+  CaretRight,
+  DotsThree,
+  Skull,
+  Sparkle,
+  X,
+} from "@phosphor-icons/react";
 import { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
+import { focusRing } from "ui/styles/focus";
 
 import { css, cx } from "styled-system/css";
 
 import { Button } from "../../components/Button";
+import { collapsiblePanelStyles } from "../../components/Collapsible/collapsibleStyles";
 import { IconButton } from "../../components/IconButton";
 import {
   Menu,
@@ -14,6 +23,7 @@ import {
   MenuItem,
   MenuTrigger,
 } from "../../components/Menu";
+import { VisuallyHidden } from "../../components/VisuallyHidden";
 import { ChallengeDieColors, DiceDisplay } from "../DiceDisplay/DiceDisplay";
 import { OracleDice } from "../DiceDisplay/OracleDice";
 import { DiceDisplayStrings } from "../DiceDisplay/diceDisplayStrings";
@@ -26,12 +36,13 @@ import {
 } from "./getRollSummary";
 import {
   RollData,
+  RollOutcome,
   getRollCritical,
   isChallengeRoll,
   isRollMatch,
 } from "./rollTypes";
 
-const cardStyles = css({
+const cardRaw = css.raw({
   "--outcome": "{colors.fg.default}",
   position: "relative",
   display: "grid",
@@ -81,6 +92,158 @@ const contentStyles = css({
   gap: "2",
   minWidth: 0,
   "[data-variant=compact] &": { gap: "1" },
+});
+
+const cardStyles = css(cardRaw);
+
+/**
+ * A collapsible card is its header button and a panel, each with the card's
+ * padding, so the whole closed card is the button. It is merged with
+ * `cardRaw` in one `css()` call, which is what lets its zero padding replace
+ * the card's.
+ */
+const collapsibleCardRaw = css.raw({
+  gap: 0,
+  paddingBlock: 0,
+  paddingInline: 0,
+  overflow: "hidden",
+});
+
+const triggerStyles = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "2",
+  minWidth: 0,
+  width: "100%",
+  margin: 0,
+  // The card's own padding, inside the button, so the closed card is as
+  // roomy as any other card and all of it is clickable.
+  paddingBlock: "3",
+  paddingInline: "4",
+  border: 0,
+  background: "transparent",
+  color: "inherit",
+  font: "inherit",
+  textAlign: "start",
+  cursor: "pointer",
+  WebkitTapHighlightColor: "transparent",
+  outline: "none",
+  transition: "background-color token(durations.fast) linear",
+  _hover: { background: "overlay.hover" },
+  _focusVisible: focusRing.inset,
+  _touch: { minHeight: "touch" },
+  "& [data-caret]": {
+    flex: "none",
+    width: "14px",
+    height: "14px",
+    color: "fg.muted",
+    transition: "rotate token(durations.normal) token(easings.out)",
+    _reducedMotion: { transition: "none" },
+  },
+  "&[data-panel-open] [data-caret]": { rotate: "90deg" },
+});
+
+const triggerTextStyles = css({
+  display: "grid",
+  flex: "1 1 auto",
+  minWidth: 0,
+});
+
+/**
+ * The outcome (or an oracle's answer) at the header's end, so a closed card
+ * still says how the roll went. It gives way to the body once open.
+ */
+const peekStyles = css({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "1.5",
+  flex: "0 1 auto",
+  minWidth: 0,
+  maxWidth: "50%",
+  "[data-panel-open] &": { display: "none" },
+  "& > [data-peek-text]": {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
+
+const peekOutcomeStyles = css({
+  fontFamily: "heading",
+  fontWeight: "bold",
+  fontSize: "sm",
+  lineHeight: "snug",
+  textTransform: "uppercase",
+  letterSpacing: "label",
+  color: "var(--outcome)",
+});
+
+const peekResultStyles = css({
+  fontSize: "sm",
+  fontWeight: "semibold",
+  lineHeight: "snug",
+  color: "fg.muted",
+  "[data-cursed-result] &": { color: "cursed.fg" },
+});
+
+const panelBodyStyles = css({
+  display: "grid",
+  gap: "2",
+  minWidth: 0,
+  paddingInline: "4",
+  paddingBlockStart: 0,
+  paddingBlockEnd: "3",
+});
+
+/** Who rolled it, over the title. */
+const eyebrowStyles = css({
+  display: "block",
+  fontFamily: "heading",
+  fontWeight: "bold",
+  fontSize: "2xs",
+  lineHeight: "snug",
+  textTransform: "uppercase",
+  letterSpacing: "label",
+  color: "fg.muted",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+/**
+ * With `details`, the card measures itself: the roll and its details sit
+ * side by side where there is room for both, and stack where there isn't.
+ */
+const withDetailsStyles = css({
+  containerType: "inline-size",
+  containerName: "roll-card",
+});
+
+const rollAndDetailsStyles = css({
+  display: "grid",
+  gap: "3",
+  minWidth: 0,
+  "@container roll-card (min-width: 34rem)": {
+    gridTemplateColumns: "minmax(12rem, 18rem) minmax(0, 1fr)",
+    alignItems: "start",
+    columnGap: "5",
+  },
+});
+
+const detailsStyles = css({
+  minWidth: 0,
+  paddingBlockStart: "3",
+  borderBlockStartWidth: "1px",
+  borderBlockStartStyle: "solid",
+  borderColor: "border.subtle",
+  "@container roll-card (min-width: 34rem)": {
+    paddingBlockStart: 0,
+    paddingInlineStart: "5",
+    borderBlockStartWidth: 0,
+    borderInlineStartWidth: "1px",
+    borderInlineStartStyle: "solid",
+  },
 });
 
 /** What was rolled: "Face Danger · Edge". Quieter than the outcome. */
@@ -310,6 +473,25 @@ export interface RollCardProps extends Omit<CssProp, "width"> {
   summaryPrefix?: string;
   /** Translated words for the card and its summary. */
   text?: RollTextOverrides;
+  /**
+   * A small label over the title, such as who rolled it. Pass the same
+   * words in `summaryPrefix` so screen readers hear them too.
+   */
+  eyebrow?: string;
+  /**
+   * More about the roll, such as the move's outcome text. It sits beside
+   * the roll where the card is wide enough for both, and under it where it
+   * isn't. Readable by screen readers, unlike the card's drawn parts.
+   */
+  details?: ReactNode;
+  /**
+   * Makes the title a button that opens and closes the card, for rolls kept
+   * among other content (a note). Closed, the header still shows the
+   * outcome or the oracle's answer. Not for cards with `onDismiss`.
+   */
+  collapsible?: boolean;
+  /** Whether a collapsible card starts open. Closed by default. */
+  defaultOpen?: boolean;
   diceStrings?: Partial<DiceDisplayStrings>;
   /**
    * Adds a "One on the action die" chip when the die shows a 1. Off by
@@ -352,6 +534,10 @@ export function RollCard(props: RollCardProps) {
     animateIn,
     summaryPrefix,
     text: textProp,
+    eyebrow,
+    details,
+    collapsible,
+    defaultOpen = false,
     diceStrings,
     oneOnActionDieMatters,
     oneOnActionDieLabel = t(
@@ -472,92 +658,150 @@ export function RollCard(props: RollCardProps) {
 
   const cursed = roll.kind === "oracle" && (roll.cursed || !!roll.cursedResult);
 
-  return (
-    <div
-      className={cx(cardStyles, className)}
-      data-outcome={isChallengeRoll(roll) ? roll.outcome : undefined}
-      data-variant={variant}
-      data-width={width}
-      data-elevated={elevated || undefined}
-      data-animate={animateIn || undefined}
-      data-dismissable={onDismiss ? "" : undefined}
-      data-cursed={cursed || undefined}
-      data-cursed-result={(roll.kind === "oracle" && roll.cursed) || undefined}
-    >
-      <div className={contentStyles} aria-hidden>
-        <p className={headStyles}>
-          <span>{title}</span>
-          {context && <span className={contextStyles}>{context}</span>}
-        </p>
-        {body}
+  const cardData = {
+    "data-outcome": isChallengeRoll(roll) ? roll.outcome : undefined,
+    "data-variant": variant,
+    "data-width": width,
+    "data-elevated": elevated || undefined,
+    "data-animate": animateIn || undefined,
+    "data-dismissable": onDismiss ? "" : undefined,
+    "data-cursed": cursed || undefined,
+    "data-cursed-result": (roll.kind === "oracle" && roll.cursed) || undefined,
+  };
+
+  const head = (
+    <>
+      {eyebrow && <span className={eyebrowStyles}>{eyebrow}</span>}
+      <span>
+        <span>{title}</span>
+        {context && <span className={contextStyles}>{context}</span>}
+      </span>
+    </>
+  );
+
+  const content = (
+    <div className={contentStyles} aria-hidden>
+      {!collapsible && <p className={headStyles}>{head}</p>}
+      {body}
+    </div>
+  );
+
+  const contentAndDetails =
+    details != null ? (
+      <div className={rollAndDetailsStyles}>
+        {content}
+        <div className={detailsStyles}>{details}</div>
       </div>
+    ) : (
+      content
+    );
 
-      <div className={summaryStyles}>{summary}</div>
-
-      {actions && actions.length > 0 && (
-        <div className={actionsStyles}>
-          {rowActions.map((action) =>
-            compact && action.icon ? (
+  const actionRow = actions && actions.length > 0 && (
+    <div className={actionsStyles}>
+      {rowActions.map((action) =>
+        compact && action.icon ? (
+          <IconButton
+            key={action.id}
+            label={action.label}
+            size="sm"
+            disabled={action.disabled}
+            onClick={action.onClick}
+          >
+            {action.icon}
+          </IconButton>
+        ) : (
+          <Button
+            key={action.id}
+            size="sm"
+            variant="ghost"
+            startIcon={action.icon}
+            disabled={action.disabled}
+            onClick={action.onClick}
+          >
+            {action.label}
+          </Button>
+        ),
+      )}
+      {menuActions.length > 0 && (
+        <Menu>
+          <MenuTrigger
+            render={
               <IconButton
-                key={action.id}
-                label={action.label}
+                label={
+                  moreActionsLabel ??
+                  t("ui.roll-card.more-actions", "More actions for {{title}}", {
+                    title,
+                  })
+                }
                 size="sm"
-                disabled={action.disabled}
-                onClick={action.onClick}
               >
-                {action.icon}
+                <DotsThree weight="bold" />
               </IconButton>
-            ) : (
-              <Button
+            }
+          />
+          <MenuContent align="start">
+            {menuActions.map((action) => (
+              <MenuItem
                 key={action.id}
-                size="sm"
-                variant="ghost"
-                startIcon={action.icon}
+                icon={action.icon}
+                tone={action.tone}
                 disabled={action.disabled}
                 onClick={action.onClick}
               >
                 {action.label}
-              </Button>
-            ),
-          )}
-          {menuActions.length > 0 && (
-            <Menu>
-              <MenuTrigger
-                render={
-                  <IconButton
-                    label={
-                      moreActionsLabel ??
-                      t(
-                        "ui.roll-card.more-actions",
-                        "More actions for {{title}}",
-                        {
-                          title,
-                        },
-                      )
-                    }
-                    size="sm"
-                  >
-                    <DotsThree weight="bold" />
-                  </IconButton>
-                }
-              />
-              <MenuContent align="start">
-                {menuActions.map((action) => (
-                  <MenuItem
-                    key={action.id}
-                    icon={action.icon}
-                    tone={action.tone}
-                    disabled={action.disabled}
-                    onClick={action.onClick}
-                  >
-                    {action.label}
-                  </MenuItem>
-                ))}
-              </MenuContent>
-            </Menu>
-          )}
-        </div>
+              </MenuItem>
+            ))}
+          </MenuContent>
+        </Menu>
       )}
+    </div>
+  );
+
+  if (collapsible) {
+    return (
+      <BaseCollapsible.Root
+        defaultOpen={defaultOpen}
+        className={cx(
+          css(cardRaw, collapsibleCardRaw),
+          details != null && withDetailsStyles,
+          className,
+        )}
+        {...cardData}
+      >
+        <BaseCollapsible.Trigger className={triggerStyles}>
+          <CaretRight data-caret="" weight="bold" aria-hidden />
+          <span className={cx(headStyles, triggerTextStyles)} aria-hidden>
+            {head}
+          </span>
+          <span className={peekStyles} aria-hidden>
+            {getRollPeek(roll, text.outcomes)}
+          </span>
+          <VisuallyHidden>{summary}</VisuallyHidden>
+        </BaseCollapsible.Trigger>
+        <BaseCollapsible.Panel className={collapsiblePanelStyles}>
+          <div className={panelBodyStyles}>
+            {contentAndDetails}
+            {actionRow}
+          </div>
+        </BaseCollapsible.Panel>
+      </BaseCollapsible.Root>
+    );
+  }
+
+  return (
+    <div
+      className={cx(
+        cardStyles,
+        details != null && withDetailsStyles,
+        className,
+      )}
+      {...cardData}
+    >
+      {contentAndDetails}
+
+      <div className={summaryStyles}>{summary}</div>
+
+      {actionRow}
 
       {onDismiss && (
         <span className={dismissStyles}>
@@ -575,5 +819,31 @@ export function RollCard(props: RollCardProps) {
         </span>
       )}
     </div>
+  );
+}
+
+/** What a closed card shows at its header's end. */
+function getRollPeek(roll: RollData, outcomes: Record<RollOutcome, string>) {
+  if (isChallengeRoll(roll)) {
+    return (
+      <>
+        {isRollMatch(roll) && <Sparkle weight="fill" />}
+        <span className={peekOutcomeStyles} data-peek-text="">
+          {outcomes[roll.outcome]}
+        </span>
+      </>
+    );
+  }
+  const result =
+    typeof roll.result === "string"
+      ? roll.result
+      : roll.result.map((part) => part.text).join(" · ");
+  return (
+    <>
+      {roll.kind === "oracle" && roll.cursed && <Skull weight="fill" />}
+      <span className={peekResultStyles} data-peek-text="">
+        {result}
+      </span>
+    </>
   );
 }

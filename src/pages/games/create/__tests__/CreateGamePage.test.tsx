@@ -19,7 +19,7 @@ import CreateGamePage from "../CreateGamePage";
 
 // Characterization tests for create game (slice 8): its steps for each game
 // type, moving between them, and creating a co-op game. The character step
-// stays on MUI until slice 16, so it is stubbed here.
+// has its own tests, so it is stubbed here.
 
 const mocks = vi.hoisted(() => ({
   createGame: vi.fn(),

@@ -1,12 +1,14 @@
 import { Datasworn } from "@datasworn-community/core";
-import RollIcon from "@mui/icons-material/Casino";
-import { Box, Paper, Typography } from "@mui/material";
 import { useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 
-import { ConditionMeter } from "components/datasworn/ConditonMeter";
-import { Stat } from "components/datasworn/Stat";
+import { Surface } from "ui/components/Surface";
+import { Text } from "ui/components/Text";
+import { AddsControl, ConditionMeter } from "ui/game/ConditionMeter";
+import { StatCard } from "ui/game/StatCard";
+import { capitalize } from "ui/game/shared";
+import { Box, Stack } from "ui/primitives";
 
 import { useRollStatAndAddToLog } from "pages/games/hooks/useRollStatAndAddToLog";
 
@@ -71,23 +73,18 @@ export function ReferenceMoveRolls(props: ReferenceMoveRollsProps) {
 
   if (rollOptions.kind === "none") return null;
 
-  const rollAction = {
-    ActionIcon: RollIcon,
-    actionLabel: t("datasworn.roll", "Roll"),
-  };
-
   let content: React.ReactNode = null;
 
   if (rollOptions.kind === "action") {
     // The same boxes as a character's sheet: set a value with - and +, then
     // press it to roll.
     content = (
-      <Box display="flex" flexWrap="wrap" gap={1}>
+      <Box display="flex" flexWrap="wrap" alignItems="start" gap="2">
         {rollOptions.options.map((option) => {
           const value =
             option.fixedValue ?? values[option.key] ?? option.defaultValue;
           const roll = () => {
-            rollStat({
+            const result = rollStat({
               statId: option.statId,
               statLabel: option.label,
               statModifier: value,
@@ -96,35 +93,33 @@ export function ReferenceMoveRolls(props: ReferenceMoveRollsProps) {
               momentum: 0,
             });
             setAdds(0);
+            return result.action;
           };
+          const label = capitalize(option.label);
           return option.fixedValue !== undefined ? (
-            <Stat
+            <StatCard
               key={option.key}
-              label={option.label}
+              name={label}
               value={value}
-              action={rollAction}
-              onActionClick={roll}
+              adds={adds}
+              onRoll={roll}
             />
           ) : (
             <ConditionMeter
               key={option.key}
-              label={option.label}
-              defaultValue={option.defaultValue}
+              label={label}
               value={value}
               min={0}
               max={MAX_STAT_VALUE}
+              adds={adds}
               onChange={(next) => setValue(option.key, next)}
-              action={rollAction}
-              onActionClick={roll}
+              onRoll={roll}
             />
           );
         })}
-        <ConditionMeter
+        <AddsControl
           label={t("character.character-sidebar.adds", "Adds")}
-          defaultValue={0}
           value={adds}
-          min={-9}
-          max={9}
           onChange={setAdds}
         />
       </Box>
@@ -146,20 +141,19 @@ export function ReferenceMoveRolls(props: ReferenceMoveRollsProps) {
           ];
 
     content = (
-      <Box display="flex" flexWrap="wrap" gap={1}>
+      <Box display="flex" flexWrap="wrap" alignItems="start" gap="2">
         {tracks.map((track) => {
           const score = values[track.key] ?? 0;
           return (
             <ConditionMeter
               key={track.key}
-              label={track.label}
-              defaultValue={0}
+              label={capitalize(track.label)}
               value={score}
               min={0}
               max={MAX_PROGRESS_SCORE}
+              formatValue={String}
               onChange={(next) => setValue(track.key, next)}
-              action={rollAction}
-              onActionClick={() =>
+              onRoll={() => {
                 rollProgress({
                   moveId: move._id,
                   moveName: move.name,
@@ -169,8 +163,8 @@ export function ReferenceMoveRolls(props: ReferenceMoveRollsProps) {
                       ? rollOptions.trackType
                       : undefined,
                   specialTrack: track.specialTrack,
-                })
-              }
+                });
+              }}
             />
           );
         })}
@@ -179,34 +173,33 @@ export function ReferenceMoveRolls(props: ReferenceMoveRollsProps) {
   }
 
   return (
-    <Paper
-      variant="outlined"
-      component="section"
+    <Surface
+      render={<section />}
       aria-labelledby={headingId}
-      sx={{ p: 2, mb: 2, display: "flex", flexDirection: "column", gap: 1.5 }}
+      tone="flat"
+      radius="lg"
+      padding="md"
+      css={{ marginBottom: "4" }}
     >
-      <Box>
-        <Typography
-          id={headingId}
-          variant="h6"
-          component="h3"
-          fontFamily={(theme) => theme.typography.fontFamilyTitle}
-        >
-          {t("reference.roll.heading", "Roll this move")}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {rollOptions.kind === "action"
-            ? t(
-                "reference.roll.action-help",
-                "Set your character's values with − and +, then press one to roll. Nothing is saved.",
-              )
-            : t(
-                "reference.roll.progress-help",
-                "Set your progress score with − and +, then press it to roll against the challenge dice. Nothing is saved.",
-              )}
-        </Typography>
-      </Box>
-      {content}
-    </Paper>
+      <Stack gap="3">
+        <Stack gap="1">
+          <Text id={headingId} variant="h4" as="h3">
+            {t("reference.roll.heading", "Roll this move")}
+          </Text>
+          <Text variant="bodySm" color="muted">
+            {rollOptions.kind === "action"
+              ? t(
+                  "reference.roll.action-help",
+                  "Set your character's values with − and +, then press one to roll. Nothing is saved.",
+                )
+              : t(
+                  "reference.roll.progress-help",
+                  "Set your progress score with − and +, then press it to roll against the challenge dice. Nothing is saved.",
+                )}
+          </Text>
+        </Stack>
+        {content}
+      </Stack>
+    </Surface>
   );
 }
