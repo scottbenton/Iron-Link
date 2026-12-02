@@ -1,18 +1,15 @@
-import AddIcon from "@mui/icons-material/Add";
-import {
-  Alert,
-  Button,
-  Card,
-  List,
-  ListItem,
-  ListItemText,
-} from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { WorldSettingsSection } from "components/worlds/WorldSettingsSection";
 
+import { Alert } from "ui/components/Alert";
+import { Button } from "ui/components/Button";
 import { useConfirm } from "ui/components/ConfirmDialog";
+import { List, ListItem, ListItemText } from "ui/components/List";
+import { Surface } from "ui/components/Surface";
+import { PlusIcon } from "ui/icons";
+import { Box } from "ui/primitives";
 
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 
@@ -30,19 +27,16 @@ import {
   getReferencingFields,
 } from "./categoryEditor.utils";
 
-export function WorldCategoryFields({
-  category,
-  fields,
-  canEdit,
-  canDelete,
-  configurationReady,
-}: {
+export interface WorldCategoryFieldsProps {
   category: IWorldCategory;
   fields: IWorldFieldDefinition[];
   canEdit: boolean;
   canDelete: boolean;
   configurationReady: boolean;
-}) {
+}
+
+export function WorldCategoryFields(props: WorldCategoryFieldsProps) {
+  const { category, fields, canEdit, canDelete, configurationReady } = props;
   const { t } = useTranslation();
   const confirm = useConfirm();
   const reorderFields = useWorldCategoriesStore(
@@ -148,7 +142,8 @@ export function WorldCategoryFields({
       action={
         canEdit && (
           <Button
-            startIcon={<AddIcon />}
+            size="sm"
+            startIcon={<PlusIcon />}
             disabled={busy || !configurationReady}
             onClick={() => setEditor({ valueCount: 0, multiValueCount: 0 })}
           >
@@ -158,16 +153,12 @@ export function WorldCategoryFields({
       }
     >
       {error && (
-        <Alert
-          severity="error"
-          onClose={() => setError(undefined)}
-          sx={{ mb: 2 }}
-        >
+        <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>
           {error}
         </Alert>
       )}
-      <Card variant="outlined">
-        <List disablePadding>
+      <Surface tone="flat" radius="lg" css={{ overflow: "hidden" }}>
+        <List divided>
           <WorldConfigurationSortList
             items={fields}
             getLabel={(field) => fieldChoiceLabel(field, fields, t)}
@@ -181,13 +172,12 @@ export function WorldCategoryFields({
                 canEdit={canEdit}
                 disabled={busy || !configurationReady}
                 busy={busy}
-                divider
                 onEdit={() => edit(field)}
               />
             )}
           />
           {fields.length === 0 && (
-            <ListItem divider>
+            <ListItem>
               <ListItemText
                 secondary={t(
                   "worlds.fields.empty-state",
@@ -196,19 +186,22 @@ export function WorldCategoryFields({
               />
             </ListItem>
           )}
-          <ListItem sx={{ bgcolor: "action.hover" }}>
+          {/* Every entry has Notes; the row sets it apart as fixed. */}
+          <Box as={ListItem} bg="bg.muted">
             <ListItemText
-              sx={{ pl: canEdit ? 5 : 0 }}
-              primary={t("worlds.fields.intrinsic-notes", "Notes")}
+              primary={
+                <Box as="span" color="fg.muted">
+                  {t("worlds.fields.intrinsic-notes", "Notes")}
+                </Box>
+              }
               secondary={t(
                 "worlds.fields.intrinsic-notes-help",
                 "Included with every entry. Notes cannot be removed or reordered.",
               )}
-              slotProps={{ primary: { color: "text.secondary" } }}
             />
-          </ListItem>
+          </Box>
         </List>
-      </Card>
+      </Surface>
       {editor && (
         <WorldFieldEditor
           key={editor.field?.id ?? "new"}

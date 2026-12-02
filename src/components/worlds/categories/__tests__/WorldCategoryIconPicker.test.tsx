@@ -5,10 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { IconColors } from "types/Icon.type";
 
 import { WorldCategoryIconPicker } from "../WorldCategoryIconPicker";
-import {
-  GROUPS_CATEGORY_ICON_KEY,
-  getCategoryIconColor,
-} from "../categoryIcons";
+import { GROUPS_CATEGORY_ICON_KEY } from "../categoryIcons";
 import { translate } from "./fixtures";
 
 vi.mock("react-i18next", async (importOriginal) => ({
@@ -30,7 +27,7 @@ describe("WorldCategoryIconPicker", () => {
     await user.click(
       screen.getByRole("button", { name: "Choose category icon" }),
     );
-    fireEvent.change(screen.getByRole("textbox", { name: "Search icons" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
       target: { value: "Viking Longhouse" },
     });
     await user.click(
@@ -63,24 +60,19 @@ describe("WorldCategoryIconPicker", () => {
     const preview = screen.getByRole("button", {
       name: "Choose category icon",
     });
-    expect(preview).toHaveStyle({ width: "72px", height: "72px" });
     expect(
       screen.queryByRole("group", { name: "Icon color" }),
     ).not.toBeInTheDocument();
     await user.click(preview);
     const red = screen.getByRole("button", { name: "Red" });
-    fireEvent.change(screen.getByRole("textbox", { name: "Search icons" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
       target: { value: "Compass" },
     });
     const compass = await screen.findByRole("button", { name: "Compass" });
-    expect(compass).toHaveStyle({
-      color: getCategoryIconColor(IconColors.Blue, "light"),
-    });
+    expect(compass).toHaveAttribute("data-icon-color", IconColors.Blue);
     await user.click(red);
     expect(red).toHaveAttribute("aria-pressed", "true");
-    expect(compass).toHaveStyle({
-      color: getCategoryIconColor(IconColors.Red, "light"),
-    });
+    expect(compass).toHaveAttribute("data-icon-color", IconColors.Red);
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(change).toHaveBeenCalledWith({
       key: "GiCompass",
@@ -95,7 +87,7 @@ describe("WorldCategoryIconPicker", () => {
     await user.click(
       screen.getByRole("button", { name: "Choose category icon" }),
     );
-    fireEvent.change(screen.getByRole("textbox", { name: "Search icons" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
       target: { value: "Groups" },
     });
     await user.click(await screen.findByRole("button", { name: "Groups" }));

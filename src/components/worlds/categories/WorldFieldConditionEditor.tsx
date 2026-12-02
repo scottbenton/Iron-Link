@@ -1,14 +1,10 @@
-import CloseIcon from "@mui/icons-material/Close";
-import {
-  Alert,
-  Box,
-  IconButton,
-  MenuItem,
-  Stack,
-  TextField,
-  Tooltip,
-} from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "ui/components/Alert";
+import { IconButton } from "ui/components/IconButton";
+import { Select } from "ui/components/Select";
+import { XIcon } from "ui/icons";
+import { Grid, HStack, Stack } from "ui/primitives";
 
 import {
   type WorldFieldRule,
@@ -28,19 +24,23 @@ import {
 
 type Condition = WorldFieldRule["conditions"][number];
 
-export function WorldFieldConditionEditor({
-  condition,
-  fields,
-  disabled,
-  onChange,
-  onRemove,
-}: {
+export interface WorldFieldConditionEditorProps {
   condition: Condition;
   fields: IWorldFieldDefinition[];
   disabled: boolean;
   onChange: (condition: Condition) => void;
   onRemove: () => void;
-}) {
+}
+
+/**
+ * One condition of a rule: where to read the value, which field, how to
+ * compare it and with what, plus the ancestor to read from when it reads an
+ * ancestor's value.
+ */
+export function WorldFieldConditionEditor(
+  props: WorldFieldConditionEditorProps,
+) {
+  const { condition, fields, disabled, onChange, onRemove } = props;
   const { t } = useTranslation();
   const source = fields.find((field) => field.id === condition.fieldId);
   const selectable = fields.filter(canWorldFieldBeConditionSource);
@@ -53,116 +53,111 @@ export function WorldFieldConditionEditor({
     !source ||
     (condition.source === "ancestor" &&
       !fields.some((field) => field.id === condition.ancestor?.fieldId));
-  const small = { size: "small" as const, fullWidth: true, disabled };
+  const missingField = t("worlds.fields.missing-field", "Missing field");
   const removeLabel = t("worlds.fields.remove-condition", "Remove condition");
   return (
-    <Stack spacing={1}>
+    <Stack gap="2">
       {missingSource && (
-        <Alert severity="warning">
+        <Alert tone="warning">
           {t(
             "worlds.fields.missing-reference",
             "Choose a source field. A referenced field is missing.",
           )}
         </Alert>
       )}
-      <Box
-        sx={{
-          display: "grid",
-          gap: 1,
-          alignItems: "start",
-          gridTemplateColumns: {
-            xs: "1fr auto",
-            sm: "minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1fr) auto",
-          },
-          "& > .condition-control": { gridColumn: { xs: "1", sm: "auto" } },
-        }}
-      >
-        <TextField
-          {...small}
-          select
-          className="condition-control"
-          label={t("worlds.fields.source", "Read value from")}
-          value={condition.source}
-          onChange={(event) =>
-            onChange({
-              ...condition,
-              source: event.target.value as Condition["source"],
-              ancestor:
-                event.target.value === "ancestor"
-                  ? { fieldId: selectors[0]?.id ?? "", value: "" }
-                  : undefined,
-            })
-          }
+      <HStack alignItems="flex-end" gap="2">
+        {/* Auto-fill keeps an empty track where a comparison takes no
+            value, so the controls of every condition line up. */}
+        <Grid
+          flex="1"
+          minWidth="0"
+          gap="2"
+          alignItems="start"
+          gridTemplateColumns="repeat(auto-fill, minmax(160px, 1fr))"
         >
-          <MenuItem value="entry">
-            {t("worlds.fields.current-entry", "This entry")}
-          </MenuItem>
-          <MenuItem value="ancestor">
-            {t("worlds.fields.ancestor", "Nearest matching ancestor")}
-          </MenuItem>
-        </TextField>
-        <TextField
-          {...small}
-          select
-          className="condition-control"
-          label={t("worlds.fields.source-field", "Source field")}
-          value={condition.fieldId}
-          onChange={(event) => {
-            const field = fields.find(
-              (candidate) => candidate.id === event.target.value,
-            );
-            const available = field
-              ? getWorldFieldConditionOperators(field)
-              : [];
-            // Values are picked from the source's own options, so they never
-            // carry over to another field.
-            onChange({
-              ...condition,
-              fieldId: event.target.value,
-              operator: available.includes(condition.operator)
-                ? condition.operator
-                : (available[0] ?? "isNotEmpty"),
-              value: "",
-            });
-          }}
-        >
-          {!source && condition.fieldId && (
-            <MenuItem value={condition.fieldId}>
-              {t("worlds.fields.missing-field", "Missing field")}
-            </MenuItem>
-          )}
-          {selectable.map((field) => (
-            <MenuItem key={field.id} value={field.id}>
-              {fieldChoiceLabel(field, fields, t)}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          {...small}
-          select
-          className="condition-control"
-          label={t("worlds.fields.comparison", "Comparison")}
-          value={condition.operator}
-          onChange={(event) =>
-            onChange({
-              ...condition,
-              operator: event.target.value as Condition["operator"],
-            })
-          }
-        >
-          {!operators.includes(condition.operator) && (
-            <MenuItem value={condition.operator} disabled>
-              {getConditionOperatorLabel(t, condition.operator)}
-            </MenuItem>
-          )}
-          {operators.map((operator) => (
-            <MenuItem key={operator} value={operator}>
-              {getConditionOperatorLabel(t, operator)}
-            </MenuItem>
-          ))}
-        </TextField>
-        {doesWorldFieldConditionOperatorTakeValue(condition.operator) ? (
-          <Box className="condition-control">
+          <Select<Condition["source"]>
+            label={t("worlds.fields.source", "Read value from")}
+            options={[
+              {
+                value: "entry",
+                label: t("worlds.fields.current-entry", "This entry"),
+              },
+              {
+                value: "ancestor",
+                label: t("worlds.fields.ancestor", "Nearest matching ancestor"),
+              },
+            ]}
+            value={condition.source}
+            disabled={disabled}
+            onValueChange={(value) =>
+              value &&
+              onChange({
+                ...condition,
+                source: value,
+                ancestor:
+                  value === "ancestor"
+                    ? { fieldId: selectors[0]?.id ?? "", value: "" }
+                    : undefined,
+              })
+            }
+          />
+          <Select
+            label={t("worlds.fields.source-field", "Source field")}
+            options={[
+              ...(!source && condition.fieldId
+                ? [{ value: condition.fieldId, label: missingField }]
+                : []),
+              ...selectable.map((field) => ({
+                value: field.id,
+                label: fieldChoiceLabel(field, fields, t),
+              })),
+            ]}
+            value={condition.fieldId || null}
+            disabled={disabled}
+            onValueChange={(fieldId) => {
+              if (fieldId === null) return;
+              const field = fields.find(
+                (candidate) => candidate.id === fieldId,
+              );
+              const available = field
+                ? getWorldFieldConditionOperators(field)
+                : [];
+              // Values are picked from the source's own options, so they never
+              // carry over to another field.
+              onChange({
+                ...condition,
+                fieldId,
+                operator: available.includes(condition.operator)
+                  ? condition.operator
+                  : (available[0] ?? "isNotEmpty"),
+                value: "",
+              });
+            }}
+          />
+          <Select<Condition["operator"]>
+            label={t("worlds.fields.comparison", "Comparison")}
+            options={[
+              ...(!operators.includes(condition.operator)
+                ? [
+                    {
+                      value: condition.operator,
+                      label: getConditionOperatorLabel(t, condition.operator),
+                      disabled: true,
+                    },
+                  ]
+                : []),
+              ...operators.map((operator) => ({
+                value: operator,
+                label: getConditionOperatorLabel(t, operator),
+              })),
+            ]}
+            value={condition.operator}
+            disabled={disabled}
+            onValueChange={(operator) =>
+              operator && onChange({ ...condition, operator })
+            }
+          />
+          {doesWorldFieldConditionOperatorTakeValue(condition.operator) && (
             <WorldFieldConditionValueInput
               field={source}
               label={t("worlds.fields.comparison-value", "Comparison value")}
@@ -170,67 +165,48 @@ export function WorldFieldConditionEditor({
               disabled={disabled}
               onChange={(value) => onChange({ ...condition, value })}
             />
-          </Box>
-        ) : (
-          <Box
-            className="condition-control"
-            sx={{ display: { xs: "none", sm: "block" } }}
-          />
-        )}
+          )}
+        </Grid>
         {!disabled && (
-          <Tooltip title={removeLabel}>
-            <IconButton
-              aria-label={removeLabel}
-              size="small"
-              onClick={onRemove}
-              sx={{
-                mt: 0.5,
-                gridColumn: { xs: 2, sm: "auto" },
-                gridRow: { xs: 1, sm: "auto" },
-              }}
-            >
-              <CloseIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
+          <IconButton label={removeLabel} onClick={onRemove}>
+            <XIcon />
+          </IconButton>
         )}
-      </Box>
+      </HStack>
       {condition.source === "ancestor" && (
-        <Box
-          sx={{
-            display: "grid",
-            gap: 1,
-            pl: { sm: 2 },
-            borderLeft: { sm: 2 },
-            borderColor: { sm: "divider" },
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-          }}
+        <Grid
+          gap="2"
+          alignItems="start"
+          gridTemplateColumns="repeat(auto-fill, minmax(220px, 1fr))"
+          paddingInlineStart={{ base: "0", sm: "4" }}
+          borderInlineStartWidth={{ base: "0", sm: "2px" }}
+          borderInlineStartStyle="solid"
+          borderColor="border.default"
         >
-          <TextField
-            {...small}
-            select
+          <Select
             label={t(
               "worlds.fields.ancestor-selector",
               "Ancestor selector field",
             )}
-            value={condition.ancestor?.fieldId ?? ""}
-            onChange={(event) =>
+            options={[
+              ...(condition.ancestor?.fieldId && !selector
+                ? [{ value: condition.ancestor.fieldId, label: missingField }]
+                : []),
+              ...selectors.map((field) => ({
+                value: field.id,
+                label: fieldChoiceLabel(field, fields, t),
+              })),
+            ]}
+            value={condition.ancestor?.fieldId || null}
+            disabled={disabled}
+            onValueChange={(fieldId) =>
+              fieldId !== null &&
               onChange({
                 ...condition,
-                ancestor: { fieldId: event.target.value, value: "" },
+                ancestor: { fieldId, value: "" },
               })
             }
-          >
-            {condition.ancestor?.fieldId && !selector && (
-              <MenuItem value={condition.ancestor.fieldId}>
-                {t("worlds.fields.missing-field", "Missing field")}
-              </MenuItem>
-            )}
-            {selectors.map((field) => (
-              <MenuItem key={field.id} value={field.id}>
-                {fieldChoiceLabel(field, fields, t)}
-              </MenuItem>
-            ))}
-          </TextField>
+          />
           <WorldFieldConditionValueInput
             field={selector}
             label={t(
@@ -249,7 +225,7 @@ export function WorldFieldConditionEditor({
               })
             }
           />
-        </Box>
+        </Grid>
       )}
     </Stack>
   );

@@ -1,3 +1,5 @@
+import type { ReactElement } from "react";
+
 import type { ProgressRank } from "../ProgressTrack";
 
 /** Progress tracks the Tracks tab adds. */
@@ -76,6 +78,8 @@ export interface ConnectionItem {
   description?: string;
   /** Links the name to the NPC's entry in Notes. */
   href?: string;
+  /** Renders that link as a router link: `<RouterLink to={path} />`. */
+  linkRender?: ReactElement;
   rank: ProgressRank;
   ticks: number;
   bonded: boolean;
@@ -91,4 +95,6 @@ export interface BondItem {
   label: string;
   /** The entry's page in Notes. */
   href?: string;
+  /** Renders that link as a router link: `<RouterLink to={path} />`. */
+  linkRender?: ReactElement;
 }

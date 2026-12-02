@@ -1,17 +1,16 @@
-import { InputBase, Typography } from "@mui/material";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { Text } from "ui/components/Text";
+import { TextArea } from "ui/components/TextArea";
+import { OracleRollButton } from "ui/game/OracleTextField";
 
 import {
   type ResolvedWorldFieldDefinition,
   WORLD_FIELD_VALUE_MAX_LENGTH,
 } from "lib/worldFieldRules";
 
-import {
-  WorldEntryFieldShell,
-  getWorldEntryFieldHelpId,
-  useEmptyFieldText,
-  worldEntryValueInputSx,
-} from "./WorldEntryFieldShell";
+import { WorldEntryFieldShell } from "./WorldEntryFieldShell";
+import { useEmptyFieldText, useRollFieldLabel } from "./worldEntryFieldStrings";
 
 const SAVE_DELAY_MS = 1000;
 
@@ -33,8 +32,8 @@ export function WorldEntryTextField({
   // Rolls the field's oracle; offered only where it has one.
   roll?: () => string | undefined;
 }) {
-  const inputId = useId();
   const emptyText = useEmptyFieldText();
+  const rollLabel = useRollFieldLabel(field.label);
   const [draft, setDraft] = useState(value);
   const [focused, setFocused] = useState(false);
   const [seenValue, setSeenValue] = useState(value);
@@ -84,68 +83,58 @@ export function WorldEntryTextField({
   if (!canEdit) {
     return (
       <WorldEntryFieldShell label={field.label}>
-        <Typography sx={{ fontSize: 15, overflowWrap: "anywhere" }}>
-          {value}
-        </Typography>
+        <Text css={{ overflowWrap: "anywhere" }}>{value}</Text>
       </WorldEntryFieldShell>
     );
   }
 
   return (
-    <WorldEntryFieldShell
+    <TextArea
       label={field.label}
-      helpText={field.helpText || undefined}
-      inputId={inputId}
-      onRoll={
-        roll
-          ? () => {
+      description={field.helpText || undefined}
+      size="sm"
+      variant="quiet"
+      minRows={1}
+      value={draft}
+      placeholder={emptyText}
+      maxLength={WORLD_FIELD_VALUE_MAX_LENGTH}
+      endAdornment={
+        roll && (
+          <OracleRollButton
+            label={rollLabel}
+            onRoll={() => {
               const rolled = roll();
               if (rolled) replace(rolled);
-            }
-          : undefined
+            }}
+          />
+        )
       }
-      empty={!draft}
-    >
-      <InputBase
-        id={inputId}
-        value={draft}
-        placeholder={emptyText}
-        multiline
-        fullWidth
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          const saving = pending.current?.value.trim();
-          flush();
-          setFocused(false);
-          // Leaving shows what was saved: the text just sent, a save whose
-          // change has not arrived yet, or otherwise the stored value, which
-          // takes in changes made elsewhere while the field had focus.
-          setDraft(saving ?? unconfirmed ?? value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            (event.target as HTMLElement).blur();
-          }
-        }}
-        onChange={(event) => {
-          // Pasted line breaks become spaces: the value is one line.
-          const next = event.target.value.replace(/\r?\n/g, " ");
-          setDraft(next);
-          if (pending.current) clearTimeout(pending.current.timeout);
-          pending.current = {
-            value: next,
-            timeout: setTimeout(flush, SAVE_DELAY_MS),
-          };
-        }}
-        inputProps={{
-          maxLength: WORLD_FIELD_VALUE_MAX_LENGTH,
-          "aria-describedby": field.helpText
-            ? getWorldEntryFieldHelpId(inputId)
-            : undefined,
-        }}
-        sx={worldEntryValueInputSx}
-      />
-    </WorldEntryFieldShell>
+      onFocus={() => setFocused(true)}
+      onBlur={() => {
+        const saving = pending.current?.value.trim();
+        flush();
+        setFocused(false);
+        // Leaving shows what was saved: the text just sent, a save whose
+        // change has not arrived yet, or otherwise the stored value, which
+        // takes in changes made elsewhere while the field had focus.
+        setDraft(saving ?? unconfirmed ?? value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+      }}
+      onValueChange={(text) => {
+        // Pasted line breaks become spaces: the value is one line.
+        const next = text.replace(/\r?\n/g, " ");
+        setDraft(next);
+        if (pending.current) clearTimeout(pending.current.timeout);
+        pending.current = {
+          value: next,
+          timeout: setTimeout(flush, SAVE_DELAY_MS),
+        };
+      }}
+    />
   );
 }

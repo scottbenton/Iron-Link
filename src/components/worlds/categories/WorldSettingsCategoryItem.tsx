@@ -1,39 +1,38 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
-import FolderIcon from "@mui/icons-material/Folder";
-import {
-  Box,
-  IconButton,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-} from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { LinkComponent } from "components/LinkComponent";
 import type { WorldLinkProps } from "components/worlds/worldNavigation";
 
+import { IconButton } from "ui/components/IconButton";
+import {
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+} from "ui/components/List";
+import { DotsSixVerticalIcon, FolderIcon } from "ui/icons";
+import { Box } from "ui/primitives";
+
 import { IWorldCategory } from "services/worldCategories.service";
 
 import { WorldCategoryIcon } from "./WorldCategoryIcon";
 
-// A settings sidebar entry. The drag handle only appears for editors and is
-// the only draggable part, so the row itself stays a normal link.
-export function WorldSettingsCategoryItem({
-  category,
-  selected,
-  sortable,
-  disabled,
-  linkProps,
-}: {
+export interface WorldSettingsCategoryItemProps {
   category: IWorldCategory;
   selected: boolean;
   sortable: boolean;
   disabled: boolean;
   linkProps?: WorldLinkProps;
-}) {
+}
+
+// A settings sidebar entry. The drag handle only appears for editors and is
+// the only draggable part, so the row itself stays a normal link.
+export function WorldSettingsCategoryItem(
+  props: WorldSettingsCategoryItemProps,
+) {
+  const { category, selected, sortable, disabled, linkProps } = props;
   const { t } = useTranslation();
   const {
     setNodeRef,
@@ -49,74 +48,74 @@ export function WorldSettingsCategoryItem({
   });
   const content = (
     <>
-      <ListItemIcon sx={{ minWidth: 36 }}>
+      <ListItemIcon>
         {category.icon?.key ? (
           <WorldCategoryIcon icon={category.icon} size="small" />
         ) : (
-          <FolderIcon color="action" />
+          <FolderIcon />
         )}
       </ListItemIcon>
       <ListItemText
-        primary={category.name}
-        slotProps={{ primary: { sx: { overflowWrap: "anywhere" } } }}
+        primary={
+          <Box as="span" overflowWrap="anywhere">
+            {category.name}
+          </Box>
+        }
       />
     </>
   );
+  let row = content;
+  if (linkProps) {
+    const { href, ...handlers } = linkProps;
+    row = (
+      <ListItemButton
+        render={<LinkComponent href={href} />}
+        {...handlers}
+        selected={selected}
+        aria-current={selected ? "page" : undefined}
+      >
+        {content}
+      </ListItemButton>
+    );
+  }
   return (
     <ListItem
       ref={setNodeRef}
-      disablePadding
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      sx={{
-        position: "relative",
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
         zIndex: isDragging ? 1 : undefined,
-        bgcolor: isDragging ? "background.paper" : undefined,
-        boxShadow: isDragging ? 4 : undefined,
       }}
+      startAction={
+        sortable && (
+          <IconButton
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            size="sm"
+            label={dragLabel}
+            disabled={disabled}
+            css={{ cursor: "grab", touchAction: "none" }}
+          >
+            <DotsSixVerticalIcon />
+          </IconButton>
+        )
+      }
     >
-      {linkProps ? (
-        <ListItemButton
-          LinkComponent={LinkComponent}
-          {...linkProps}
-          selected={selected}
-          aria-current={selected ? "page" : undefined}
-          sx={{ pr: sortable ? 6 : 2 }}
-        >
-          {content}
-        </ListItemButton>
-      ) : (
+      {/* Lifts the row off the list while it is dragged. */}
+      {isDragging && (
         <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            py: 1,
-            px: 2,
-            pr: 6,
-            flexGrow: 1,
-          }}
-        >
-          {content}
-        </Box>
+          as="span"
+          aria-hidden
+          position="absolute"
+          inset="0"
+          zIndex="-1"
+          bg="bg.surface"
+          boxShadow="popover"
+          borderRadius="inherit"
+        />
       )}
-      {sortable && (
-        <IconButton
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          size="small"
-          aria-label={dragLabel}
-          title={dragLabel}
-          disabled={disabled}
-          sx={{
-            position: "absolute",
-            right: 8,
-            cursor: "grab",
-            touchAction: "none",
-          }}
-        >
-          <DragIndicatorIcon fontSize="small" />
-        </IconButton>
-      )}
+      {row}
     </ListItem>
   );
 }

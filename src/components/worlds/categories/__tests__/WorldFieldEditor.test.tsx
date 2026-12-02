@@ -101,7 +101,7 @@ describe("WorldFieldEditor", () => {
   it("hides Guide-only sources and ancestor selectors from a public field", async () => {
     const user = userEvent.setup();
     renderGuideOnlySources(false);
-    await user.click(screen.getByRole("button", { name: /Rule 1:/ }));
+    await user.click(screen.getByRole("button", { name: /^Rule 1 / }));
     await user.click(screen.getByRole("combobox", { name: "Source field" }));
     expect(
       screen.queryByRole("option", { name: "Secret type" }),
@@ -118,7 +118,7 @@ describe("WorldFieldEditor", () => {
   it("offers a Guide-only field compatible Guide-only sources and ancestor selectors", async () => {
     const user = userEvent.setup();
     renderGuideOnlySources(true);
-    await user.click(screen.getByRole("button", { name: /Rule 1:/ }));
+    await user.click(screen.getByRole("button", { name: /^Rule 1 / }));
     await user.click(screen.getByRole("combobox", { name: "Source field" }));
     expect(
       screen.getByRole("option", { name: "Secret name" }),
@@ -142,7 +142,7 @@ describe("WorldFieldEditor", () => {
   it("saves a Guide-only field's conditions on Guide-only sources", async () => {
     const user = userEvent.setup();
     const { secret, onSave } = renderGuideOnlySources(true);
-    await user.click(screen.getByRole("button", { name: /Rule 1:/ }));
+    await user.click(screen.getByRole("button", { name: /^Rule 1 / }));
     await user.click(screen.getByRole("combobox", { name: "Source field" }));
     await user.click(screen.getByRole("option", { name: "Secret type" }));
     await user.click(
@@ -396,7 +396,7 @@ describe("WorldFieldEditor", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await user.click(
-      screen.getByRole("button", { name: /Rule 1: Type Equals/ }),
+      screen.getByRole("button", { name: /^Rule 1 Type Equals/ }),
     );
     expect(
       await screen.findByRole("combobox", { name: "Source field" }),
@@ -487,7 +487,7 @@ describe("WorldFieldEditor", () => {
     expect(screen.queryByText("Oracle picker")).toBeNull();
     await user.click(screen.getByRole("combobox", { name: /Category/ }));
     await user.click(screen.getByRole("option", { name: "Locations" }));
-    await user.click(screen.getByRole("button", { name: /Rule 1:/ }));
+    await user.click(screen.getByRole("button", { name: /^Rule 1 / }));
     expect(
       screen.queryByRole("checkbox", { name: "Use a different oracle" }),
     ).toBeNull();
@@ -549,6 +549,12 @@ describe("WorldFieldEditor field types", () => {
     expect(
       radios.filter((radio) => radio.getAttribute("tabindex") === "0"),
     ).toEqual([screen.getByRole("radio", { name: "Text" })]);
+    // The dialog moves focus to the label once it has opened.
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Field label" }),
+      ).toHaveFocus(),
+    );
     act(() => screen.getByRole("radio", { name: "Text" }).focus());
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("radio", { name: "Option list" })).toBeChecked();
@@ -692,7 +698,7 @@ describe("WorldFieldEditor field types", () => {
     expect(screen.getByRole("radio", { name: "Text" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Option list" })).toBeEnabled();
     const linked = screen.getByRole("radio", { name: "Linked entry" });
-    expect(linked).toBeDisabled();
+    expect(linked).toHaveAttribute("aria-disabled", "true");
     expect(linked).toHaveAccessibleDescription(
       expect.stringContaining("Has 7 values. Create a new field instead."),
     );
@@ -703,7 +709,7 @@ describe("WorldFieldEditor field types", () => {
     await user.keyboard("{ArrowRight}");
     expect(screen.getByRole("radio", { name: "Text" })).toBeChecked();
 
-    const linkedCard = linked.closest(".MuiCard-root") as HTMLElement;
+    const linkedCard = linked.parentElement as HTMLElement;
     await user.click(
       within(linkedCard).getByRole("button", { name: "Create new field" }),
     );
@@ -780,7 +786,9 @@ describe("WorldFieldEditor field types", () => {
       screen.getByRole("region", { name: "Field type" }),
     ).toHaveTextContent("Option list");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Myriads" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove Myriads" }),
+    ).toBeInTheDocument();
   });
 
   it("limits and cleans up options", async () => {
@@ -845,7 +853,7 @@ describe("WorldFieldEditor field types", () => {
     );
     expect(
       screen.getByRole("checkbox", { name: "Allow more than one" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     expect(
       screen.getByText(
         "2 entries store more than one value. Create a new field instead.",

@@ -3,7 +3,9 @@ import { useState } from "react";
 
 import { Grid, Stack } from "ui/primitives";
 
+import { TextArea } from "../../../components/TextArea";
 import { starforgedRules } from "../../../docs/fixtures/datasworn";
+import { OracleRollButton } from "../OracleRollButton";
 import { OracleTextField } from "../OracleTextField";
 
 interface OracleRow {
@@ -152,6 +154,33 @@ export const QuietDetails: Story = {
       />
     </Stack>
   ),
+};
+
+/**
+ * `OracleRollButton` alone, for a field that is not a TextField: here a
+ * TextArea's `endAdornment`, as a world entry's longer fields use it. The
+ * caller sets the value and announces the roll.
+ */
+export const RollButtonInATextArea: Story = {
+  render: function Render() {
+    const [value, setValue] = useState("A ruined watchtower above the ford");
+    return (
+      <TextArea
+        size="sm"
+        variant="quiet"
+        label="Trouble"
+        minRows={1}
+        value={value}
+        onValueChange={setValue}
+        endAdornment={
+          <OracleRollButton
+            label="Roll Settlement Trouble"
+            onRoll={() => setValue(rollTable(settlementTrouble) ?? value)}
+          />
+        }
+      />
+    );
+  },
 };
 
 export const States: Story = {

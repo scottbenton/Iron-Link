@@ -135,4 +135,5 @@ the file under 150 lines; to add one past that, cut a weaker one.
 - Pages name the browser tab with `useDocumentTitle`. Filters announce
   their result count with `useAnnounceSearchResults`.
 - Sortable lists pass dnd-kit `accessibility` announcements that use item
-  names; the defaults read ids.
+  names; the defaults read ids. Take sensors from `useSortableSensors`
+  (`ui/hooks`): dnd-kit's own keyboard sensor never hears arrows in a dialog.

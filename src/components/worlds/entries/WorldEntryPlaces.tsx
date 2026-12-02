@@ -1,8 +1,9 @@
-import { Alert } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyState } from "components/Layout/EmptyState";
+import { Alert } from "ui/components/Alert";
+import { EmptyState } from "ui/layout/EmptyState";
+import { Stack } from "ui/primitives";
 
 import { useWorldIsGuided } from "stores/world.store";
 import { useWorldEntryLayout } from "stores/worldEntryLayout.store";
@@ -47,16 +48,18 @@ export function WorldEntryPlaces({
       : inside.map(rowOf);
 
   return (
-    <section
+    <Stack
+      as="section"
+      gap="2"
       aria-label={t("worlds.entries.places-in", "Places in {{name}}", {
         name: entry.name,
       })}
     >
       {actionError && (
         <Alert
-          severity="error"
+          role="alert"
+          tone="danger"
           onClose={() => setActionError(undefined)}
-          sx={{ mb: 1 }}
         >
           {actionError}
         </Alert>
@@ -68,7 +71,7 @@ export function WorldEntryPlaces({
             "Nothing is inside {{name}} yet.",
             { name: entry.name },
           )}
-          sx={{ py: 4 }}
+          size="sm"
         />
       ) : layout === "list" ? (
         <WorldEntryList
@@ -91,6 +94,6 @@ export function WorldEntryPlaces({
           onError={(cause) => setActionError(getEditorErrorMessage(cause))}
         />
       )}
-    </section>
+    </Stack>
   );
 }

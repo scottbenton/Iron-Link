@@ -487,6 +487,9 @@ describe("WorldCategoryManager", () => {
       screen.queryByRole("button", { name: "Reorder Locations" }),
     ).not.toBeInTheDocument();
     expect(categoryName()).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "Nesting" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Nesting" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 });

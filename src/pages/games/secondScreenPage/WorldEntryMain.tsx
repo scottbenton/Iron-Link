@@ -1,7 +1,9 @@
-import { Box, LinearProgress, Typography } from "@mui/material";
-
 import { WorldEntryIcon } from "components/worlds/entries/WorldEntryIcon";
 import { WorldMapScreen } from "components/worlds/maps/WorldMapScreen";
+
+import { Progress } from "ui/components/Progress";
+import { Text } from "ui/components/Text";
+import { Stack } from "ui/primitives";
 
 import { useGameStore } from "stores/game.store";
 import { useListenToWorld } from "stores/world.store";
@@ -46,7 +48,7 @@ export function WorldEntryMain(props: WorldEntryMainProps) {
   const loading = useWorldEntriesStore((store) => store.entryState.loading);
 
   if (!linked) return <Default />;
-  if (loading) return <LinearProgress sx={{ flexGrow: 1 }} />;
+  if (loading) return <Progress css={{ flex: "1 1 auto" }} />;
   if (!entry || entry.readPermissions === ReadPermissions.OnlyGuides)
     return <Default />;
 
@@ -64,26 +66,11 @@ export function WorldEntryMain(props: WorldEntryMainProps) {
       />
     );
   return (
-    <Box
-      sx={{
-        flexGrow: 1,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 2,
-        p: 4,
-      }}
-    >
+    <Stack flex="1 1 auto" align="center" justify="center" gap="4" padding="8">
       <WorldEntryIcon entry={entry} size="xlarge" />
-      <Typography
-        variant="h1"
-        component="h1"
-        fontFamily="fontFamilyTitle"
-        textAlign="center"
-      >
+      <Text variant="display" as="h1" align="center">
         {entry.name}
-      </Typography>
-    </Box>
+      </Text>
+    </Stack>
   );
 }

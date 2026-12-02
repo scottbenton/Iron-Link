@@ -1,8 +1,15 @@
-import { Box, ButtonBase, Dialog, Tooltip } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogDoneButton,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { IconTileButton } from "ui/game/IconTileButton";
+import { Box } from "ui/primitives";
 
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
@@ -46,38 +53,42 @@ export function WorldEntryHeaderIcon({
     : t("worlds.entries.choose-icon", "Choose icon");
   return (
     <>
-      <Tooltip title={label}>
-        <ButtonBase
-          aria-label={label}
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-          sx={(theme) => ({
-            flexShrink: 0,
-            borderRadius: 1,
-            "&.Mui-focusVisible": {
-              outline: `2px solid ${theme.palette.primary.main}`,
-              outlineOffset: 2,
-            },
-          })}
-        >
-          <WorldEntryIcon entry={entry} size="large" />
-        </ButtonBase>
-      </Tooltip>
+      <IconTileButton
+        size="md"
+        label={label}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <WorldEntryIcon entry={entry} size="large" />
+      </IconTileButton>
       {open && entry.imageFilename && (
-        <Dialog open maxWidth="md" onClose={() => setOpen(false)}>
-          <DialogTitleWithCloseButton onClose={() => setOpen(false)}>
-            {entry.name}
-          </DialogTitleWithCloseButton>
-          <Box
-            component="img"
-            src={WorldEntriesService.getWorldEntryImageUrl(
-              entry.worldId,
-              entry.id,
-              entry.imageFilename,
-            )}
-            alt={entry.name}
-            sx={{ display: "block", maxWidth: "100%", maxHeight: "80vh" }}
-          />
+        <Dialog open size="lg" onClose={() => setOpen(false)}>
+          <DialogHeader title={entry.name} />
+          <DialogBody>
+            <Box
+              css={{
+                "& > img": {
+                  display: "block",
+                  maxWidth: "100%",
+                  // As large as the dialog allows without scrolling.
+                  maxHeight: "70vh",
+                  marginInline: "auto",
+                },
+              }}
+            >
+              <img
+                src={WorldEntriesService.getWorldEntryImageUrl(
+                  entry.worldId,
+                  entry.id,
+                  entry.imageFilename,
+                )}
+                alt={entry.name}
+              />
+            </Box>
+          </DialogBody>
+          <DialogActions>
+            <DialogDoneButton label={t("common.done", "Done")} />
+          </DialogActions>
         </Dialog>
       )}
       {open && !entry.imageFilename && (

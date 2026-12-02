@@ -1,4 +1,5 @@
 import { UserMinusIcon } from "@phosphor-icons/react";
+import { useTranslation } from "react-i18next";
 
 import { css } from "styled-system/css";
 
@@ -6,7 +7,10 @@ import { IconButton } from "../../components/IconButton";
 import { Link } from "../../components/Link";
 import { EmptyState } from "../../layout/EmptyState";
 import { TracksPanelSection } from "./TracksPanelSection";
-import type { TracksPanelStrings } from "./tracksPanelStrings";
+import {
+  TracksPanelStrings,
+  getDefaultTracksPanelStrings,
+} from "./tracksPanelStrings";
 import type { BondItem } from "./tracksPanelTypes";
 
 const listStyles = css({
@@ -31,18 +35,28 @@ const rowStyles = css({
 
 export interface BondsSectionProps {
   bonds: BondItem[];
-  readOnly: boolean;
+  readOnly?: boolean;
   onClear?: (id: string) => void;
-  headingAs: "h2" | "h3" | "h4";
-  strings: TracksPanelStrings;
+  /** h3 under a column's h2. */
+  headingAs?: "h2" | "h3" | "h4";
+  strings?: Partial<TracksPanelStrings>;
 }
 
 /**
  * Ironsworn bonds with world entries: each links to its entry, where bonds
- * are formed, and can be cleared here.
+ * are formed, and can be cleared here. TracksPanel shows it under the
+ * tracks; a screen that keeps its bonds apart renders it alone.
  */
 export function BondsSection(props: BondsSectionProps) {
-  const { bonds, readOnly, onClear, headingAs, strings } = props;
+  const {
+    bonds,
+    readOnly = false,
+    onClear,
+    headingAs = "h3",
+    strings: stringsProp,
+  } = props;
+  const { t } = useTranslation();
+  const strings = { ...getDefaultTracksPanelStrings(t), ...stringsProp };
   return (
     <TracksPanelSection
       title={strings.bonds}
@@ -59,8 +73,13 @@ export function BondsSection(props: BondsSectionProps) {
         <ul className={listStyles}>
           {bonds.map((bond) => (
             <li key={bond.id} className={rowStyles}>
-              {bond.href ? (
-                <Link href={bond.href} color="default" underline="hover">
+              {bond.href || bond.linkRender ? (
+                <Link
+                  href={bond.href}
+                  render={bond.linkRender}
+                  color="default"
+                  underline="hover"
+                >
                   {bond.label}
                 </Link>
               ) : (

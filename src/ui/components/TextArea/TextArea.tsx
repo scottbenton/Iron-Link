@@ -2,6 +2,7 @@ import { Field as BaseField } from "@base-ui/react/field";
 import {
   ChangeEvent,
   ComponentProps,
+  ReactNode,
   forwardRef,
   useCallback,
   useLayoutEffect,
@@ -10,16 +11,31 @@ import {
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 
-import { cx } from "styled-system/css";
+import { cva, cx } from "styled-system/css";
 
 import { useControllableState } from "../../hooks/useControllableState";
 import { mergeRefs } from "../../utils/mergeRefs";
 import {
   FieldOwnProps,
   FieldShell,
+  fieldAdornmentStyles,
   fieldInputRecipe,
   fieldShellStyles,
 } from "../Field";
+
+/**
+ * A button at the end of a growing well stays beside the first line: it
+ * takes the height of a one-line field and centres in that.
+ */
+const endAdornmentRecipe = cva({
+  base: { alignSelf: "flex-start" },
+  variants: {
+    size: {
+      sm: { height: "calc(token(sizes.control.sm) - 2px)" },
+      md: { height: "calc(token(sizes.control.md) - 2px)" },
+    },
+  },
+});
 
 type NativeTextAreaProps = Omit<
   ComponentProps<"textarea">,
@@ -56,6 +72,8 @@ export interface TextAreaProps
   shellClassName?: string;
   /** Class for the textarea element itself. */
   inputClassName?: string;
+  /** A button at the end of the well, beside the first line, such as a roll. */
+  endAdornment?: ReactNode;
   validate?: ComponentProps<typeof BaseField.Root>["validate"];
   validationMode?: ComponentProps<typeof BaseField.Root>["validationMode"];
 }
@@ -87,6 +105,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
       className,
       shellClassName,
       inputClassName,
+      endAdornment,
       readOnly,
       name,
       validate,
@@ -178,6 +197,13 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
               unknown
             >)}
           />
+          {endAdornment && (
+            <span
+              className={cx(fieldAdornmentStyles, endAdornmentRecipe({ size }))}
+            >
+              {endAdornment}
+            </span>
+          )}
         </div>
       </FieldShell>
     );

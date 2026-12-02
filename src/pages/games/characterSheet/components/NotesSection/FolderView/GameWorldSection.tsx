@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 
 import { WorldCategoryIcon } from "components/worlds/categories/WorldCategoryIcon";
+import { useCategoryEntryCountLabel } from "components/worlds/categories/useCategoryEntryCountLabel";
 import { useWorldTruthsCard } from "components/worlds/truths/useWorldTruthsCard";
 import type { WorldView } from "components/worlds/worldNavigation";
 
@@ -19,7 +20,6 @@ import { getNotesItemLinkProps } from "pages/games/gamePageLayout/hooks/notesDes
 import { useNotesStore } from "stores/notes.store";
 import { useWorldPermission, useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
-import { useWorldEntriesStore } from "stores/worldEntries.store";
 
 import { isGuideEquivalent } from "repositories/shared.types";
 
@@ -52,16 +52,7 @@ export function GameWorldSection() {
       .filter((category) => category.worldId === worldId)
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id)),
   );
-  const entriesLoading = useWorldEntriesStore(
-    (store) => store.entryState.loading,
-  );
-  const entryCounts = useWorldEntriesStore((store) => {
-    const counts: Record<string, number> = {};
-    Object.values(store.entryState.entries).forEach((entry) => {
-      counts[entry.categoryId] = (counts[entry.categoryId] ?? 0) + 1;
-    });
-    return counts;
-  });
+  const entryCountLabel = useCategoryEntryCountLabel();
 
   if (!worldId || worldUnavailable) return null;
 
@@ -154,14 +145,7 @@ export function GameWorldSection() {
                   )
                 }
                 title={card.name}
-                subtitle={
-                  entriesLoading
-                    ? undefined
-                    : t("worlds.categories.entry-count", "{{count}} entries", {
-                        count: entryCounts[card.id] ?? 0,
-                        defaultValue_one: "{{count}} entry",
-                      })
-                }
+                subtitle={entryCountLabel(card.id)}
                 link={linkProps({ type: "category", categoryId: card.id })}
               />
             ),
