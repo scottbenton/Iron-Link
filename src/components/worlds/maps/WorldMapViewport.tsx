@@ -20,6 +20,7 @@ import { useEffectiveColorScheme } from "stores/appTheme.store";
 import {
   Camera,
   DEFAULT_CAMERA,
+  MAX_SCALE,
   ViewSize,
   boundsIntersect,
   fitCamera,
@@ -100,8 +101,9 @@ export interface WorldMapViewportProps<T> {
   // Spots whose cells are outlined in the accent colour, such as the
   // selected pin's.
   selectedPoints?: Point[];
-  // Fits everything again whenever the content grows or shrinks, for a
-  // screen nobody steers (the second screen).
+  // Fits everything again whenever the content or the view grows or
+  // shrinks, zoomed in as far as it fits, for a screen nobody steers (the
+  // second screen).
   autoFit?: boolean;
   // Back to the map and the minimap; off where the map is only shown.
   controls?: boolean;
@@ -279,25 +281,32 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
   // The first view: fit what is there once it has loaded (and its
   // background has loaded, since that sets its size).
   const fitted = useRef(false);
+  // A screen nobody steers fills itself; elsewhere a small map opens at the
+  // default size, so its cells read as cells.
+  const fitScale = autoFit ? MAX_SCALE : 1;
   const backgroundPending = !!background?.url && !image;
   useEffect(() => {
     if (fitted.current || !ready || backgroundPending || !view.width) return;
     fitted.current = true;
-    setCamera(fitCamera(boundsRef.current, view));
-  }, [ready, backgroundPending, view]);
+    setCamera(fitCamera(boundsRef.current, view, fitScale));
+  }, [ready, backgroundPending, view, fitScale]);
   const boundsKey = bounds
     ? [bounds.minX, bounds.minY, bounds.maxX, bounds.maxY].join(",")
     : "";
   useEffect(() => {
     if (!autoFit || !fitted.current || !view.width) return;
-    setCamera(fitCamera(boundsRef.current, view));
-  }, [autoFit, boundsKey, view]);
+    setCamera(fitCamera(boundsRef.current, view, fitScale));
+  }, [autoFit, boundsKey, view, fitScale]);
   const fit = useCallback(
     () =>
       setCamera(
-        fitCamera(boundsRef.current, getViewSize(containerRef.current)),
+        fitCamera(
+          boundsRef.current,
+          getViewSize(containerRef.current),
+          fitScale,
+        ),
       ),
-    [],
+    [fitScale],
   );
 
   // Drawing, at most once a frame.
@@ -668,7 +677,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       "+": () => zoomAt(camera, view, center, ZOOM_STEP),
       "=": () => zoomAt(camera, view, center, ZOOM_STEP),
       "-": () => zoomAt(camera, view, center, 1 / ZOOM_STEP),
-      "0": () => fitCamera(bounds, view),
+      "0": () => fitCamera(bounds, view, fitScale),
     };
     const move = moves[event.key];
     if (!move) return;
