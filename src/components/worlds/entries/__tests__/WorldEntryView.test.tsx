@@ -209,7 +209,7 @@ describe("WorldEntryActions", () => {
     const onDeleted = renderActions("strip");
 
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
     expect(
       await screen.findByText(
         'Delete "Hollowmere"? Hollowmere is linked from 2 entries: Ash, Kell. Those links will be removed. This cannot be undone.',
@@ -241,9 +241,11 @@ describe("WorldEntryActions", () => {
     );
     expect(options).toEqual(["Guides only", "Everyone"]);
     expect(
-      screen.getByRole("menuitemradio", { name: "Guides only" }),
+      await screen.findByRole("menuitemradio", { name: "Guides only" }),
     ).toBeChecked();
-    await user.click(screen.getByRole("menuitemradio", { name: "Everyone" }));
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Everyone" }),
+    );
     expect(update).toHaveBeenCalledWith("entry-1", {
       readPermissions: ReadPermissions.AllPlayers,
       editPermissions: EditPermissions.AllPlayers,
@@ -264,10 +266,10 @@ describe("WorldEntryActions", () => {
       await screen.findByRole("menuitemradio", { name: "Guides only" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitemradio", { name: "Everyone" }),
+      await screen.findByRole("menuitemradio", { name: "Everyone" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Delete" }),
+      await screen.findByRole("menuitem", { name: "Delete" }),
     ).toBeInTheDocument();
   });
 });
@@ -289,7 +291,7 @@ describe("Move to", () => {
     loadEntries(places());
     renderActions("strip", { canMove: true });
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Move to" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Move Hollowmere",
     });
@@ -318,7 +320,7 @@ describe("Move to", () => {
     await user.click(
       screen.getByRole("button", { name: "Hollowmere actions" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: "Move to" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     await user.click(await screen.findByText("Top of Locations"));
     await user.click(screen.getByRole("button", { name: "Move" }));
     expect(move).toHaveBeenCalledWith("entry-1", null);
@@ -332,7 +334,7 @@ describe("Move to", () => {
     loadEntries(places());
     renderActions("strip", { canMove: true });
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Move to" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     await user.click(await screen.findByText("The South"));
     const save = screen.getByRole("button", { name: "Move" });
     await user.click(save);
@@ -383,7 +385,7 @@ describe("entry images", () => {
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(
-      screen.getByRole("menuitem", { name: "Change image" }),
+      await screen.findByRole("menuitem", { name: "Change image" }),
     ).toBeInTheDocument();
     const file = new File(["png"], "map.png", { type: "image/png" });
     await user.upload(screen.getByTestId("world-entry-image-input"), file);
@@ -422,7 +424,9 @@ describe("entry images", () => {
       .mockResolvedValue();
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Crop image" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Crop image" }),
+    );
     const dialog = await screen.findByRole("dialog", { name: "Crop image" });
     await user.click(within(dialog).getByRole("button", { name: "Zoom out" }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -443,7 +447,9 @@ describe("entry images", () => {
     const update = vi.spyOn(WorldEntriesService, "updateWorldEntry");
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Crop image" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Crop image" }),
+    );
     const dialog = await screen.findByRole("dialog", { name: "Crop image" });
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
@@ -458,7 +464,7 @@ describe("entry images", () => {
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(
-      screen.getByRole("menuitem", { name: "Add image" }),
+      await screen.findByRole("menuitem", { name: "Add image" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("menuitem", { name: "Remove image" }),
@@ -475,7 +481,9 @@ describe("entry images", () => {
       .mockResolvedValue();
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Choose icon" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Choose icon" }),
+    );
     const dialog = await screen.findByRole("dialog", {
       name: "Choose entry icon",
     });
@@ -499,7 +507,9 @@ describe("entry images", () => {
       .mockResolvedValue();
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Remove image" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Remove image" }),
+    );
     await waitFor(() => expect(removeImage).toHaveBeenCalled());
     expect(update).toHaveBeenCalledWith("entry-1", {
       imageFilename: null,
