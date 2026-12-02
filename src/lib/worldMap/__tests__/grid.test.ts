@@ -106,6 +106,12 @@ describe("world map camera", () => {
     expect(large.x).toBe(0);
   });
 
+  it("zooms a small map in to fill the view when asked", () => {
+    const bounds = { minX: 0, minY: 0, maxX: 400, maxY: 200 };
+    expect(fitCamera(bounds, view).scale).toBe(1);
+    expect(fitCamera(bounds, view, 4).scale).toBeCloseTo(704 / 400);
+  });
+
   it("zooms around the pointer", () => {
     const anchor = { x: 100, y: 450 };
     const before = screenToMap(DEFAULT_CAMERA, view, anchor);

@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { useEffect } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,6 +28,32 @@ vi.mock("pages/games/hooks/useSyncColorScheme", () => ({
 vi.mock("stores/secondScreen.store", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useSyncSecondScreenSettings: () => {},
+}));
+// Records each world subscription the page starts and stops.
+const worldListeners = vi.hoisted(() => ({
+  started: [] as string[],
+  stopped: [] as string[],
+}));
+function useFakeWorldListener(worldId: string | undefined) {
+  useEffect(() => {
+    if (!worldId) return;
+    worldListeners.started.push(worldId);
+    return () => {
+      worldListeners.stopped.push(worldId);
+    };
+  }, [worldId]);
+}
+vi.mock("stores/world.store", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useListenToWorld: (worldId?: string) => useFakeWorldListener(worldId),
+}));
+vi.mock("stores/worldCategories.store", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useListenToWorldConfiguration: () => {},
+}));
+vi.mock("stores/worldEntries.store", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useListenToWorldEntries: () => {},
 }));
 vi.mock("../CharacterSidebar", () => ({
   CharacterSidebar: () => <p>Characters column</p>,
@@ -73,6 +100,8 @@ function setDisplay(
 beforeEach(() => {
   useGameStore.setState({ game: { name: "Ashen Reach" } as never });
   setDisplay(null);
+  worldListeners.started = [];
+  worldListeners.stopped = [];
 });
 afterEach(() => {
   document.title = "";
@@ -142,5 +171,35 @@ describe("SecondScreenPage", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Ashen Reach",
     );
+  });
+
+  // The world stores hold one subscription each, and a listener's cleanup
+  // resets the store. Listening from each entry screen, the picture screen
+  // fading out reset the world the map screen had just started reading.
+  it("keeps one world subscription when an entry switches to its map", () => {
+    useGameStore.setState({
+      game: { name: "Ashen Reach", worldId: "w-1" } as never,
+    });
+    setDisplay({ type: "world_entry", worldId: "w-1", entryId: "e-1" });
+    renderSecondScreen();
+    act(() =>
+      setDisplay({
+        type: "world_entry",
+        worldId: "w-1",
+        entryId: "e-1",
+        map: true,
+      }),
+    );
+    expect(worldListeners.started).toEqual(["w-1"]);
+    expect(worldListeners.stopped).toEqual([]);
+  });
+
+  it("does not listen to a world the game no longer uses", () => {
+    useGameStore.setState({
+      game: { name: "Ashen Reach", worldId: "w-2" } as never,
+    });
+    setDisplay({ type: "world_entry", worldId: "w-1", entryId: "e-1" });
+    renderSecondScreen();
+    expect(worldListeners.started).toEqual([]);
   });
 });

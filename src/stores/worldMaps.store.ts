@@ -144,12 +144,19 @@ export const useWorldMapsStore = createWithEqualityFn<WorldMapsStore>()(
               map.loading = false;
               map.error = error.message;
             });
+          // The map, its chunks and its pins load separately; the map has
+          // loaded once all three have, so its first view sees everything.
+          const unloaded = new Set(["map", "chunks", "pins"]);
+          const markLoaded = (state: WorldMapState, part: string) => {
+            unloaded.delete(part);
+            if (unloaded.size === 0) state.loading = false;
+          };
           const stops = [
             WorldMapsService.listenToWorldMap(
               entryId,
               (map) =>
                 update(entryId, (state) => {
-                  state.loading = false;
+                  markLoaded(state, "map");
                   state.error = undefined;
                   state.map = map;
                 }),
@@ -158,14 +165,20 @@ export const useWorldMapsStore = createWithEqualityFn<WorldMapsStore>()(
             WorldMapsService.listenToWorldMapChunks(
               entryId,
               (chunks, replace) =>
-                update(entryId, (state) => applyChunks(state, chunks, replace)),
+                update(entryId, (state) => {
+                  if (replace) markLoaded(state, "chunks");
+                  applyChunks(state, chunks, replace);
+                }),
               onError,
             ),
             WorldMapsService.listenToWorldMapPins(
               entryId,
               (changed, removed, replace) =>
                 update(entryId, (state) => {
-                  if (replace) state.pins = {};
+                  if (replace) {
+                    markLoaded(state, "pins");
+                    state.pins = {};
+                  }
                   removed.forEach((id) => delete state.pins[id]);
                   changed.forEach((pin) => {
                     state.pins[pin.entryId] = pin;

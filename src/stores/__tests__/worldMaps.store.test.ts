@@ -19,6 +19,7 @@ const store = () => useWorldMapsStore.getState();
 const map = () => store().maps.region;
 
 let onChunks: (chunks: WorldMapChunk[], replace: boolean) => void;
+let onPins: Parameters<typeof WorldMapsService.listenToWorldMapPins>[1];
 let stop: () => void;
 
 beforeEach(() => {
@@ -41,7 +42,12 @@ beforeEach(() => {
       return () => {};
     },
   );
-  vi.spyOn(WorldMapsService, "listenToWorldMapPins").mockReturnValue(() => {});
+  vi.spyOn(WorldMapsService, "listenToWorldMapPins").mockImplementation(
+    (_, callback) => {
+      onPins = callback;
+      return () => {};
+    },
+  );
   stop = store().listenToWorldMap("region");
 });
 
@@ -55,6 +61,16 @@ const chunk = (
   cells: WorldMapChunk["cells"],
   version: number,
 ): WorldMapChunk => ({ x: 0, y: 0, cells, version });
+
+describe("world map loading", () => {
+  it("loads once the map, its chunks and its pins have all arrived", () => {
+    expect(map().loading).toBe(true);
+    onPins([], [], true);
+    expect(map().loading).toBe(true);
+    onChunks([chunk({ "0,0": { c: "snow" } }, 1)], true);
+    expect(map().loading).toBe(false);
+  });
+});
 
 describe("world map painting", () => {
   it("shows paint at once and saves it after a pause", async () => {

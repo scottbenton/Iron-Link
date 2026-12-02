@@ -1,12 +1,13 @@
-import { Card } from "ui/components/Card";
 import { Text } from "ui/components/Text";
-import { Box, Center } from "ui/primitives";
+import { Center } from "ui/primitives";
 
 import {
   useCharacterPortrait,
   useLoadCharacterPortrait,
 } from "stores/character.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
+
+import { NoteImageMain } from "./NoteImageMain";
 
 interface CharacterMainProps {
   characterId: string;
@@ -36,40 +37,5 @@ export function CharacterMain(props: CharacterMainProps) {
     );
   }
 
-  return (
-    <Box
-      flex="1 1 auto"
-      position="relative"
-      overflow="hidden"
-      css={{
-        "& > img": {
-          width: "100%",
-          height: "100%",
-          objectFit: "contain",
-          objectPosition: "top",
-        },
-      }}
-    >
-      <img
-        src={portraitUrl}
-        // The name is the heading below, so the portrait doesn't repeat it.
-        alt=""
-      />
-      <Card
-        padding="sm"
-        raised
-        css={{
-          position: "absolute",
-          bottom: "4",
-          left: "50%",
-          transform: "translateX(-50%)",
-          paddingX: "4",
-        }}
-      >
-        <Text variant="h1" as="h1" css={{ whiteSpace: "nowrap" }}>
-          {characterName}
-        </Text>
-      </Card>
-    </Box>
-  );
+  return <NoteImageMain url={portraitUrl} label={characterName} />;
 }

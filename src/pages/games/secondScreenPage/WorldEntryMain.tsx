@@ -6,12 +6,7 @@ import { Text } from "ui/components/Text";
 import { Stack } from "ui/primitives";
 
 import { useGameStore } from "stores/game.store";
-import { useListenToWorld } from "stores/world.store";
-import { useListenToWorldConfiguration } from "stores/worldCategories.store";
-import {
-  useListenToWorldEntries,
-  useWorldEntriesStore,
-} from "stores/worldEntries.store";
+import { useWorldEntriesStore } from "stores/worldEntries.store";
 
 import { ReadPermissions } from "repositories/shared.types";
 
@@ -31,16 +26,13 @@ export interface WorldEntryMainProps {
 // with its name, or its icon and name when it has no picture. An entry only
 // Guides can see, or one from a world this game no longer uses, shows the
 // game's default screen instead. Sent as a map, it shows the entry's map.
+// The page listens to the entry's world (`useListenToSecondScreenWorld`), so
+// this screen only reads it.
 export function WorldEntryMain(props: WorldEntryMainProps) {
   const { worldId, entryId, map } = props;
 
   const gameWorldId = useGameStore((store) => store.game?.worldId);
   const linked = gameWorldId === worldId;
-  // The world's permission decides which entries load; its configuration holds
-  // the category icon an entry without its own falls back to.
-  useListenToWorld(linked ? worldId : undefined);
-  useListenToWorldConfiguration(linked ? worldId : undefined);
-  useListenToWorldEntries(linked ? worldId : undefined);
 
   const entry = useWorldEntriesStore(
     (store) => store.entryState.entries[entryId],

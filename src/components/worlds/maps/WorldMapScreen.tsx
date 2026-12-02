@@ -25,8 +25,9 @@ import { WorldMapViewport } from "./WorldMapViewport";
 // An entry's map for the whole table, on the second screen: the painted
 // cells, the background and the pins of places everyone can read. The
 // second screen signs in as the Guide, so Guide prep places are left out
-// here rather than by the database. Nobody steers it, so it fits everything
-// again as the Guide paints and pins.
+// here rather than by the database. Nobody steers it, so it zooms to fill the
+// screen and fits everything again as the Guide paints and pins, and as the
+// characters sidebar opens or closes.
 export interface WorldMapScreenProps {
   entry: IWorldEntry;
   /** Shown while the entry has no map. */

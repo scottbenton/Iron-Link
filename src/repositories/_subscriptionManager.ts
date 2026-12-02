@@ -12,6 +12,19 @@ export interface SubscriptionOptions {
   loadBeforeJoin?: boolean;
 }
 
+// Supabase hands back the channel already open for a topic rather than a new
+// one, and that channel takes no more listeners once it has subscribed. Two
+// subscriptions to the same rows (a screen and the one replacing it, mounted
+// together while they cross-fade) would then share a channel: the second
+// throws "cannot add `postgres_changes` callbacks ... after `subscribe()`",
+// and the first one's cleanup closes the other's channel. So every channel
+// gets a topic of its own.
+let channelCount = 0;
+function getUniqueChannelName(channelName: string) {
+  channelCount += 1;
+  return `${channelName}:${channelCount}`;
+}
+
 // Realtime never replays changes missed while a channel was not joined. Each
 // time the channel (re)joins, the snapshot is read after the join, so every
 // change is either in that snapshot or arrives as an event. Supabase rejoins
@@ -42,7 +55,7 @@ export function createSubscription<T extends { [key: string]: any }>(
   // `loadedBeforeJoin` stops a failed first join from reading a second time
   // while the early read is still the newest data.
   const createSubscription = (loadedBeforeJoin = false) => {
-    let channel = supabase.channel(channelName);
+    let channel = supabase.channel(getUniqueChannelName(channelName));
     let loaded = loadedBeforeJoin;
 
     (Array.isArray(filter) ? filter : [filter]).forEach((f) => {
