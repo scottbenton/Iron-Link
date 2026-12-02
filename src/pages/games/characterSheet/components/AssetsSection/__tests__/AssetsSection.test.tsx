@@ -1,6 +1,6 @@
 /**
  * The character sheet's assets, read through roles and names: shared
- * assets first, Show all abilities, adding through the picker, deleting
+ * assets in their own section before the character's, Show all abilities, adding through the picker, deleting
  * with a confirmation, and what a reader without edit rights sees.
  */
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -19,6 +19,7 @@ import {
 import { toast } from "ui/components/Toast";
 
 import { useAssetsStore } from "stores/assets.store";
+import { useGameCharactersStore } from "stores/gameCharacters.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 import { RULESETS, loadRules } from "tests/datasworn/rulesets";
@@ -88,10 +89,20 @@ async function renderSection() {
   });
 }
 
-function assetHeadings() {
-  return screen
-    .getAllByRole("heading", { level: 3 })
-    .map((heading) => heading.textContent?.trim());
+/** Each section's title with the asset names under it. */
+function assetSections() {
+  // The toaster is a region too, without a heading.
+  const sections = screen
+    .getAllByRole("region")
+    .filter((section) => within(section).queryByRole("heading", { level: 3 }));
+  return sections.map((section) => ({
+    title: within(section)
+      .getByRole("heading", { level: 3 })
+      .textContent?.trim(),
+    assets: within(section)
+      .getAllByRole("heading", { level: 4 })
+      .map((heading) => heading.textContent?.trim()),
+  }));
 }
 
 /** Opens the picker and adds an asset from one of its collections. */
@@ -127,6 +138,9 @@ describe("AssetsSection", () => {
   beforeEach(() => {
     mockCharacterId.mockReturnValue("character-1");
     mockCanEdit.mockReturnValue(true);
+    useGameCharactersStore.setState({
+      characters: { "character-1": { name: "Kira" } },
+    } as never);
     addAsset.mockClear();
     deleteAsset.mockClear();
     seedAssets([
@@ -141,9 +155,15 @@ describe("AssetsSection", () => {
     act(() => toast.dismissAll());
   });
 
-  it("lists shared assets first, then the character's in order", async () => {
+  it("lists shared assets apart from the character's, each in order", async () => {
     await renderSection();
-    expect(assetHeadings()).toEqual(["Starship", "Protocol Bot", "Banshee"]);
+    expect(assetSections()).toEqual([
+      { title: "Shared Assets", assets: ["Starship"] },
+      { title: "Kira's Assets", assets: ["Protocol Bot", "Banshee"] },
+    ]);
+    expect(
+      screen.getByText("Shared by every character in this game."),
+    ).toBeInTheDocument();
   });
 
   it("hides unchecked abilities until Show all abilities is ticked", async () => {
@@ -196,7 +216,9 @@ describe("AssetsSection", () => {
     mockCharacterId.mockReturnValue(undefined);
     await renderSection();
     // The overview lists only the shared assets.
-    expect(assetHeadings()).toEqual(["Starship"]);
+    expect(assetSections()).toEqual([
+      { title: "Shared Assets", assets: ["Starship"] },
+    ]);
     await addFromPicker(user, "Companion Assets", "Protocol Bot");
     expect(
       await screen.findByText(
@@ -216,6 +238,18 @@ describe("AssetsSection", () => {
     expect(within(confirm).getByText("Delete Asset")).toBeInTheDocument();
     await user.click(within(confirm).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleteAsset).toHaveBeenCalledWith("a1"));
+  });
+
+  it("warns that deleting a shared asset removes it for everyone", async () => {
+    const user = userEvent.setup();
+    await renderSection();
+    await user.click(screen.getByRole("button", { name: "Delete Starship" }));
+    const confirm = await screen.findByRole("alertdialog");
+    expect(
+      within(confirm).getByText(
+        "This shared asset will be removed for every character in the game.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("keeps the asset when the deletion is cancelled", async () => {

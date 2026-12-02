@@ -23,6 +23,7 @@ export interface AssetsSectionCardProps {
 function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
   const { canEditCharacter, assetId, assetDocument, showUnavailableAbilities } =
     props;
+  const isShared = !!assetDocument.gameId;
   const { t } = useTranslation();
   const assetName = useAsset(assetDocument.dataswornAssetId)?.name;
 
@@ -62,10 +63,16 @@ function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
         "character.character-sidebar.delete-asset-dialog-title",
         "Delete Asset",
       ),
-      description: t(
-        "character.character-sidebar.delete-asset-dialog-description",
-        "Are you sure you want to delete this asset?",
-      ),
+      // A shared asset is one record for the whole game.
+      description: isShared
+        ? t(
+            "character.character-sidebar.delete-shared-asset-dialog-description",
+            "This shared asset will be removed for every character in the game.",
+          )
+        : t(
+            "character.character-sidebar.delete-asset-dialog-description",
+            "Are you sure you want to delete this asset?",
+          ),
       confirmationText: t("common.delete", "Delete"),
     })
       .then(({ confirmed }) => {
@@ -73,11 +80,13 @@ function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
         deleteAsset(assetId).catch(() => {});
       })
       .catch(() => {});
-  }, [confirm, t, assetId, deleteAsset]);
+  }, [confirm, t, isShared, assetId, deleteAsset]);
 
   return (
     <AssetCard
       showSharedIcon
+      // Under its group's h3.
+      headingAs="h4"
       headerActions={
         canEditCharacter && (
           <IconButton

@@ -1,21 +1,27 @@
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-import { Grid, Stack } from "ui/primitives";
+import { Stack } from "ui/primitives";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 
 import { useAssetsStore } from "stores/assets.store";
+import { useGameCharactersStore } from "stores/gameCharacters.store";
 
 import { filterObject } from "lib/filterObject";
 
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
 import { AssetSectionHeader } from "./AssetSectionHeader";
-import { AssetsSectionCard } from "./AssetsSectionCard";
+import { AssetsGroup } from "./AssetsGroup";
 
 export function AssetsSection() {
+  const { t } = useTranslation();
   const characterId = useCharacterIdOptional();
   const gameId = useGameId();
+  const characterName = useGameCharactersStore((store) =>
+    characterId ? store.characters[characterId]?.name : undefined,
+  );
 
   const sortedCharacterAssets = useAssetsStore((store) => {
     return Object.entries(
@@ -57,7 +63,7 @@ export function AssetsSection() {
   const [showAllAbilities, setShowAllAbilities] = useState(false);
 
   return (
-    <Stack gap="3">
+    <Stack gap="6">
       <AssetSectionHeader
         gameId={gameId}
         characterId={characterId}
@@ -67,23 +73,40 @@ export function AssetsSection() {
         lastSharedAssetOrder={lastSharedAssetOrder}
         canEditCharacter={canEditCharacter}
       />
-      {/* As many cards to a row as fit at 300px. */}
-      <Grid
-        gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 300px), 1fr))"
-        gap="3"
-      >
-        {[...sortedSharedAssets, ...sortedCharacterAssets].map(
-          ([assetId, assetDocument]) => (
-            <AssetsSectionCard
-              key={assetId}
-              canEditCharacter={canEditCharacter}
-              assetId={assetId}
-              assetDocument={assetDocument}
-              showUnavailableAbilities={showAllAbilities}
-            />
-          ),
-        )}
-      </Grid>
+      {sortedSharedAssets.length > 0 && (
+        <AssetsGroup
+          title={t(
+            "character.character-sidebar.shared-assets",
+            "Shared Assets",
+          )}
+          description={t(
+            "character.character-sidebar.shared-assets-description",
+            "Shared by every character in this game.",
+          )}
+          assets={sortedSharedAssets}
+          canEdit={canEditCharacter}
+          showAllAbilities={showAllAbilities}
+        />
+      )}
+      {sortedCharacterAssets.length > 0 && (
+        <AssetsGroup
+          title={
+            characterName
+              ? t(
+                  "character.character-sidebar.named-character-assets",
+                  "{{name}}'s Assets",
+                  { name: characterName },
+                )
+              : t(
+                  "character.character-sidebar.character-assets",
+                  "Character Assets",
+                )
+          }
+          assets={sortedCharacterAssets}
+          canEdit={canEditCharacter}
+          showAllAbilities={showAllAbilities}
+        />
+      )}
     </Stack>
   );
 }
