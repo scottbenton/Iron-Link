@@ -165,6 +165,10 @@ rest of the app). Import as `ui/components/Button`.
     template (`"Roll {{oracle}}"`), not a sentence glued together in code.
   - Rules text and names from Datasworn, fixtures, samples and stories are not
     translated here.
+  - `src/i18n/locales/en/translation.json` holds every key and its English.
+    It is generated (`npm run extract:i18n`) and committed by CI after a
+    merge, so leave it out of PRs. CI fails a PR when two calls give one key
+    different English.
   - The `i18next/no-literal-string` lint rule flags JSX text and label-like
     attributes in `src/ui` (not stories, tests or docs). It cannot see default
     parameter values, so check those by eye.
