@@ -1,17 +1,13 @@
 /**
- * Placeholder screens for the layout stories: enough of a character sheet,
- * the reference and the notes to show how the columns hold real content.
- * Story-only.
+ * A placeholder for the layout stories, enough to show how a column holds
+ * real content. Story-only.
  */
 import { Grid, HStack, Stack } from "ui/primitives";
 
-import { Text } from "../../components/Text";
-import { VisuallyHidden } from "../../components/VisuallyHidden";
-import {
-  SampleCharacter,
-  sampleCharacters,
-} from "../../docs/fixtures/characters";
-import { cardStyles } from "./storyPlaceholderStyles";
+import { Text } from "../../../components/Text";
+import { VisuallyHidden } from "../../../components/VisuallyHidden";
+import { SampleCharacter, sampleCharacters } from "../characters";
+import { cardStyles } from "./placeholderStyles";
 
 const statNames = ["edge", "heart", "iron", "shadow", "wits"] as const;
 

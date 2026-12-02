@@ -3,8 +3,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Box } from "ui/primitives";
 
 import { Text } from "../../../components/Text";
-import { PhoneFrame } from "../../Examples/PhoneFrame";
-import { getNavItems } from "../../Examples/storyData";
+import { PhoneFrame } from "../../../docs/fixtures/PhoneFrame";
+import { getNavItems } from "../../../docs/fixtures/storyData";
 import { MobileNav } from "../../MobileNav";
 import { NavBar } from "../../NavBar";
 import { NavRail } from "../../NavRail";

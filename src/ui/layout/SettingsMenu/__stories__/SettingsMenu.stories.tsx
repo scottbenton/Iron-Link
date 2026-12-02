@@ -9,9 +9,10 @@ import { css } from "styled-system/css";
 
 import { Text } from "../../../components/Text";
 import { sampleCharacters } from "../../../docs/fixtures/characters";
-import { PhoneGamePage } from "../../Examples/PhoneGamePage";
-import { getNavItems } from "../../Examples/storyData";
+import { getNavItems } from "../../../docs/fixtures/storyData";
+import { NavBar } from "../../NavBar";
 import { NavRail } from "../../NavRail";
+import { shellContainer } from "../../shared/shell";
 import { DemoCharacterSettingsMenu } from "../DemoCharacterSettingsMenu";
 import { DemoSettingsMenu } from "../DemoSettingsMenu";
 import { SettingsMenu } from "../SettingsMenu";
@@ -294,7 +295,8 @@ export const DeleteGameConfirm: Story = {
 /**
  * The phone: the top bar's gear opens the same combined menu, Second Screen
  * included (phones have no Reference tab for it). Phones have no rail, so
- * Dark Mode stays in App Settings.
+ * Dark Mode stays in App Settings, and one game page layout, so Game Page
+ * Layout is left out.
  */
 export const Phone: Story = {
   parameters: {
@@ -309,7 +311,15 @@ export const Phone: Story = {
     },
   },
   globals: { viewport: { value: "phoneFrame", isRotated: false } },
-  render: () => <PhoneGamePage />,
+  render: () => (
+    <div className={shellContainer}>
+      <NavBar
+        title={guideScenario.character?.name ?? ""}
+        backHref="#games"
+        actions={<DemoSettingsMenu scenario={guideScenario} />}
+      />
+    </div>
+  ),
   play: openSettings,
 };
 
