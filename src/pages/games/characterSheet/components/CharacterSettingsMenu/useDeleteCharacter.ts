@@ -2,44 +2,51 @@ import { useCallback } from "react";
 import { useNavigate } from "react-router";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
+import { useHasGameOverview } from "pages/games/gamePageLayout/hooks/useHasGameOverview";
+import { useSortedGameCharacters } from "pages/games/gamePageLayout/hooks/useSortedGameCharacters";
 import { pathConfig } from "pages/pathConfig";
 
-import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
 
 /**
- * Deletes the open character and leaves its page. A game's last character
- * takes the game with it. Callers confirm first.
+ * Deletes the open character and leaves its page. Callers confirm first. The
+ * game stays: where the person can delete it, its only character offers
+ * Delete Game instead (`deleteTakesGame`). A solo game has no overview to go
+ * back to, so it opens the next character.
  */
 export function useDeleteCharacter() {
   const navigate = useNavigate();
   const gameId = useGameId();
   const characterId = useCharacterIdOptional();
-  const hasMoreThanOneCharacter = useGameCharactersStore(
-    (store) => Object.keys(store.characters).length > 1,
-  );
+  const hasOverview = useHasGameOverview();
+  const nextCharacterId = useSortedGameCharacters().find(
+    (character) => character.id !== characterId,
+  )?.id;
   const deleteCharacter = useGameCharactersStore(
     (state) => state.deleteCharacter,
   );
-  const deleteGame = useGameStore((state) => state.deleteGame);
 
   return useCallback(() => {
     if (!characterId) return;
-    navigate(
-      hasMoreThanOneCharacter ? pathConfig.game(gameId) : pathConfig.gameSelect,
-    );
-    deleteCharacter(characterId);
-    if (!hasMoreThanOneCharacter) {
-      deleteGame(gameId).catch(() => {});
+    // A solo game goes straight to the next character, or Add Character:
+    // through the game's own address, its redirect could still find the
+    // deleted one.
+    if (hasOverview) {
+      navigate(pathConfig.game(gameId));
+    } else if (nextCharacterId) {
+      navigate(pathConfig.gameCharacter(gameId, nextCharacterId));
+    } else {
+      navigate(pathConfig.gameCharacterCreate(gameId));
     }
+    deleteCharacter(characterId);
   }, [
     characterId,
     navigate,
-    hasMoreThanOneCharacter,
+    nextCharacterId,
+    hasOverview,
     gameId,
     deleteCharacter,
-    deleteGame,
   ]);
 }

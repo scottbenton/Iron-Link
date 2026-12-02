@@ -31,6 +31,11 @@ interface UsersGamesState {
 
 interface UsersGamesActions {
   loadUsersGames: (uid: string) => Promise<void>;
+  /**
+   * Drops a game the person just deleted, so the games list doesn't show it
+   * until its next load finishes.
+   */
+  removeGame: (gameId: string) => void;
 }
 
 const defaultValues: UsersGamesState = {
@@ -45,6 +50,13 @@ export const useUsersGames = createWithEqualityFn<
 >()(
   immer((set) => ({
     ...defaultValues,
+
+    removeGame: (gameId) => {
+      set((state) => {
+        delete state.games[gameId];
+        delete state.characterDisplayDetails[gameId];
+      });
+    },
 
     loadUsersGames: async (uid) => {
       try {

@@ -81,7 +81,8 @@ export interface CharacterSwitcherProps extends CssProp {
   current: string;
   /** The button's text when no character is open, such as the game's name. */
   gameName: string;
-  overviewHref: string;
+  /** Left out for games with no overview page, such as solo games. */
+  overviewHref?: string;
   /** Left out for people who can't add characters. */
   addCharacterHref?: string;
   charactersLabel?: string;
@@ -93,9 +94,10 @@ export interface CharacterSwitcherProps extends CssProp {
 
 /**
  * The phone top bar's title: the open character's portrait and name as a
- * button that opens a menu of the game's characters, Add Character and the
- * game's overview. Wider screens have the game's page tabs instead. Put it
- * in NavBar's `title`, so the button's text is the page's h1.
+ * button that opens a menu of the game's characters, Add Character and,
+ * when it has one, the game's overview. Wider screens have the game's page
+ * tabs instead. Put it in NavBar's `title`, so the button's text is the
+ * page's h1.
  */
 export function CharacterSwitcher(props: CharacterSwitcherProps) {
   const { t } = useTranslation();
@@ -157,15 +159,19 @@ export function CharacterSwitcher(props: CharacterSwitcherProps) {
             </MenuLinkItem>
           )}
         </MenuGroup>
-        <MenuSeparator />
-        <MenuLinkItem
-          icon={<UsersThreeIcon />}
-          render={<Link href={overviewHref} />}
-          aria-current={current === "overview" ? "page" : undefined}
-          shortcut={current === "overview" ? check : undefined}
-        >
-          {overviewLabel}
-        </MenuLinkItem>
+        {overviewHref && (
+          <>
+            <MenuSeparator />
+            <MenuLinkItem
+              icon={<UsersThreeIcon />}
+              render={<Link href={overviewHref} />}
+              aria-current={current === "overview" ? "page" : undefined}
+              shortcut={current === "overview" ? check : undefined}
+            >
+              {overviewLabel}
+            </MenuLinkItem>
+          </>
+        )}
       </MenuContent>
     </Menu>
   );

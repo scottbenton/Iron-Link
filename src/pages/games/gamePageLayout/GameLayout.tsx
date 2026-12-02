@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Outlet } from "react-router";
+import { Navigate, Outlet } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
 import { useFillShell } from "components/Layout/useFillShell";
@@ -15,17 +15,24 @@ import { GameTabs } from "pages/games/gamePageLayout/components/GameTabs";
 import { PhoneGamePage } from "pages/games/gamePageLayout/components/PhoneGamePage";
 import { useSyncGame } from "pages/games/gamePageLayout/hooks/useSyncGame";
 import { useSyncColorScheme } from "pages/games/hooks/useSyncColorScheme";
+import { pathConfig } from "pages/pathConfig";
 
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameStore } from "stores/game.store";
-import { useGameCharacter } from "stores/gameCharacters.store";
+import {
+  useGameCharacter,
+  useGameCharactersStore,
+} from "stores/gameCharacters.store";
 import { useSyncSecondScreenSettingsIfActive } from "stores/secondScreen.store";
 
+import { useGameId } from "./hooks/useGameId";
 import { useGameKeybinds } from "./hooks/useGameKeybinds";
 import { useGamePageTier } from "./hooks/useGamePageTier";
+import { useHasGameOverview } from "./hooks/useHasGameOverview";
 import { useIsOnCharacterCreatePage } from "./hooks/useIsOnCharacterCreatePage";
+import { useSortedGameCharacters } from "./hooks/useSortedGameCharacters";
 import { useSyncOpenNoteItem } from "./hooks/useSyncOpenNoteItem";
 
 export default function GameLayout() {
@@ -39,6 +46,10 @@ export default function GameLayout() {
 
   const characterId = useCharacterIdOptional();
   const isOnCreatePage = useIsOnCharacterCreatePage();
+  const gameId = useGameId();
+  const hasOverview = useHasGameOverview();
+  const areCharactersLoading = useGameCharactersStore((store) => store.loading);
+  const firstCharacterId = useSortedGameCharacters()[0]?.id;
   const tier = useGamePageTier();
   const phone = tier === "phone";
 
@@ -90,6 +101,25 @@ export default function GameLayout() {
       <EmptyState
         title={t("game.rules-load-failure", "Failed to load rules package.")}
         titleAs="h1"
+      />
+    );
+  }
+
+  // A solo game has no overview: the game's own address opens its first
+  // character, or Add Character when it has none. Game cards, the back
+  // button and deleting a character all lead here.
+  if (!hasOverview && !characterId && !isOnCreatePage) {
+    if (areCharactersLoading) {
+      return <Progress />;
+    }
+    return (
+      <Navigate
+        replace
+        to={
+          firstCharacterId
+            ? pathConfig.gameCharacter(gameId, firstCharacterId)
+            : pathConfig.gameCharacterCreate(gameId)
+        }
       />
     );
   }

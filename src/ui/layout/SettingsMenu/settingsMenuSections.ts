@@ -6,6 +6,12 @@ export interface SettingsMenuCharacter {
    * Delete Character. Someone it was shared with gets the rest.
    */
   isOwner: boolean;
+  /**
+   * The game's only character, for someone who can delete the game.
+   * Deleting it would delete the game, so Delete Character is left out and
+   * Delete Game covers it.
+   */
+  deleteTakesGame?: boolean;
 }
 
 /** The game the page is in. */
@@ -92,7 +98,9 @@ export function getCharacterItems(
 ): SettingsMenuItemId[] {
   const items: SettingsMenuItemId[] = ["characterDetails", "characterStats"];
   if (character.isOwner && !game?.solo) items.push("characterAccess");
-  if (character.isOwner) items.push("deleteCharacter");
+  if (character.isOwner && !character.deleteTakesGame) {
+    items.push("deleteCharacter");
+  }
   return items;
 }
 

@@ -67,6 +67,12 @@ describe("getSettingsMenuSections", () => {
       "characterStats",
       "deleteCharacter",
     ]);
+    // The game's only character: Delete Game covers it.
+    const only = { ...kira, deleteTakesGame: true };
+    expect(itemsOf({ character: only, game }, "character")).toEqual([
+      "characterDetails",
+      "characterStats",
+    ]);
   });
 
   it("keeps Edit Access and Delete Character for the owner", () => {
