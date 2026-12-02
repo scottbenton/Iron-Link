@@ -25,7 +25,7 @@ import { isGuideEquivalent } from "repositories/shared.types";
 
 import { useGameWorldId } from "../hooks/useGameWorld";
 
-// The linked world at the top of the viewer's root Notes folder: its name
+// The linked world after the notes in the viewer's root Notes folder: its name
 // (which opens the world home), a cog for people who manage it, and its
 // Truths card and its categories as folder cards, so players reach them in
 // one click.

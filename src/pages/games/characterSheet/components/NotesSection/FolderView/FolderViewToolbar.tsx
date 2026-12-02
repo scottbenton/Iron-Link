@@ -8,13 +8,11 @@ import {
 } from "ui/layout/ActionToolbar";
 import { Box } from "ui/primitives";
 
-import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
-
-import { useUID } from "stores/auth.store";
 import { useNotesStore } from "stores/notes.store";
 
 import { NoteToolbar } from "../Layout";
 import { NameItemDialog, useNoteItemActions } from "../NoteItemActions";
+import { useCreateFolderItems } from "./useCreateFolderItems";
 import { useFolderPermission } from "./useFolderPermissions";
 
 export interface FolderViewToolbarProps {
@@ -25,24 +23,7 @@ export function FolderViewToolbar(props: FolderViewToolbarProps) {
   const { folderId } = props;
   const { t } = useTranslation();
 
-  const uid = useUID();
-  const gameId = useGameId();
-
   const folder = useNotesStore((store) => store.folderState.folders[folderId]);
-
-  const nextNoteOrder = useNotesStore((store) => {
-    // After the folder's last note, or 1 in an empty folder.
-    let highestOrder: number | undefined;
-    Object.values(store.noteState.notes).forEach((note) => {
-      if (
-        note.parentFolderId === folderId &&
-        (highestOrder === undefined || note.order > highestOrder)
-      ) {
-        highestOrder = note.order;
-      }
-    });
-    return (highestOrder ?? 0) + 1;
-  });
 
   const { canEdit } = useFolderPermission(folderId);
   const { actions, dialogs } = useNoteItemActions({
@@ -50,8 +31,7 @@ export function FolderViewToolbar(props: FolderViewToolbarProps) {
     id: folderId,
   });
 
-  const addFolder = useNotesStore((store) => store.createFolder);
-  const addNote = useNotesStore((store) => store.createNote);
+  const { createFolder, createNote } = useCreateFolderItems(folderId);
 
   const [creating, setCreating] = useState<"folder" | "note" | null>(null);
 
@@ -59,19 +39,10 @@ export function FolderViewToolbar(props: FolderViewToolbarProps) {
   if (!folder) return null;
 
   const create = (name: string) => {
-    if (!uid) return;
     if (creating === "folder") {
-      addFolder(
-        uid,
-        gameId,
-        folderId,
-        name,
-        1,
-        folder.readPermissions,
-        folder.editPermissions,
-      ).catch(() => {});
+      createFolder(name);
     } else {
-      addNote(gameId, uid, folderId, name, nextNoteOrder).catch(() => {});
+      createNote(name);
     }
   };
 

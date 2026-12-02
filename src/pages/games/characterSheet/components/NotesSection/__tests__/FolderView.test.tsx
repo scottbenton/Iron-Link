@@ -23,6 +23,10 @@ import { NoteActionsMenu } from "../NoteView/NoteActionsMenu";
 
 const confirm = vi.hoisted(() => vi.fn());
 const game = vi.hoisted(() => ({ gameType: "guided" as string }));
+const world = vi.hoisted(() => ({
+  showWorldItem: false,
+  worldId: undefined as string | undefined,
+}));
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 // Loaded through the notes store; jsdom cannot load audio.
@@ -46,8 +50,11 @@ vi.mock("ui/components/ConfirmDialog", async (importOriginal) => ({
   useConfirm: () => confirm,
 }));
 vi.mock("../hooks/useGameWorld", () => ({
-  useGameWorldId: () => undefined,
-  useShowWorldItem: () => false,
+  useGameWorldId: () => world.worldId,
+  useShowWorldItem: () => world.showWorldItem,
+}));
+vi.mock("../WorldView/LinkWorldDialog", () => ({
+  LinkWorldDialog: () => null,
 }));
 
 const allowed = { canEdit: true, canDelete: true, canChangePermissions: true };
@@ -144,6 +151,8 @@ const renderInRouter = (ui: React.ReactNode) =>
 beforeEach(() => {
   useNotesStore.getState().reset();
   game.gameType = GameType.Guided;
+  world.showWorldItem = false;
+  world.worldId = undefined;
   confirm.mockReset();
 });
 
@@ -221,6 +230,52 @@ describe("Notes folder view", () => {
     expect(screen.getByText("Orphan")).toBeInTheDocument();
     expect(screen.getByText("Lost")).toBeInTheDocument();
     expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+  });
+
+  it("lays out the root folder as Your notes, Shared with you, then World", () => {
+    world.showWorldItem = true;
+    seed();
+    useNotesStore.setState((store) => {
+      store.noteState.notes.handout = note("Handout", 1, {
+        parentFolderId: "hidden",
+      });
+    });
+    renderInRouter(<FolderView folderId="root" />);
+    expect(
+      screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent),
+    ).toEqual(["Your notes", "Shared with you", "World"]);
+    within(screen.getByRole("region", { name: "World" })).getByRole("button", {
+      name: "Link a World",
+    });
+  });
+
+  it("offers to create a note or folder while the viewer's own notes are empty", async () => {
+    const user = userEvent.setup();
+    seed();
+    useNotesStore.setState((store) => {
+      store.noteState.notes = {};
+      store.folderState.folders = {
+        root: store.folderState.folders.root,
+      };
+    });
+    const createNote = vi.fn(() => Promise.resolve("journal"));
+    useNotesStore.setState({ createNote });
+    renderInRouter(<FolderView folderId="root" />);
+
+    expect(screen.getByText("No notes yet")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Create Folder" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Create Note" }));
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Journal");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(createNote).toHaveBeenCalledWith(
+      "game-a",
+      "reader",
+      "root",
+      "Journal",
+      1,
+    );
   });
 
   it("offers a drag handle for each note only to people who can edit the folder", () => {
