@@ -116,9 +116,10 @@ const triggerStyles = css({
   minWidth: 0,
   width: "100%",
   margin: 0,
-  paddingBlock: "2.5",
-  paddingInlineStart: "3",
-  paddingInlineEnd: "4",
+  // The card's own padding, inside the button, so the closed card is as
+  // roomy as any other card and all of it is clickable.
+  paddingBlock: "3",
+  paddingInline: "4",
   border: 0,
   background: "transparent",
   color: "inherit",
@@ -191,7 +192,7 @@ const panelBodyStyles = css({
   gap: "2",
   minWidth: 0,
   paddingInline: "4",
-  paddingBlockStart: "1",
+  paddingBlockStart: 0,
   paddingBlockEnd: "3",
 });
 
