@@ -17,6 +17,10 @@ export interface AssetPickerStrings {
   addAsset: (name: string) => string;
   /** Beside the list before anything is picked. */
   pickPrompt: string;
+  /** The tag on a shared asset's row. */
+  shared: string;
+  /** Above a shared asset's card: what adding it does. */
+  sharedNote: string;
   /** The phone's way back from a card to the list. */
   backToResults: string;
   backToAssets: string;
@@ -59,6 +63,11 @@ export function getDefaultAssetPickerStrings(t: TFunction): AssetPickerStrings {
     pickPrompt: t(
       "ui.asset-picker-dialog.pick-prompt",
       "Pick an asset to read its card.",
+    ),
+    shared: t("ui.asset-picker-dialog.shared", "Shared"),
+    sharedNote: t(
+      "ui.asset-picker-dialog.shared-note",
+      "A shared asset is added once for the whole game, for every character to use.",
     ),
     backToResults: t("ui.asset-picker-dialog.back-to-results", "Results"),
     backToAssets: t("ui.asset-picker-dialog.back-to-assets", "Assets"),

@@ -1,6 +1,8 @@
 import type { Datasworn } from "@datasworn-community/core";
+import { UsersThree } from "@phosphor-icons/react";
 
 import { Button } from "ui/components/Button";
+import { Chip } from "ui/components/Chip";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -172,6 +174,16 @@ export function AssetPickerGroups(props: AssetPickerGroupsProps) {
                             }
                             truncate
                           />
+                          {asset.shared && (
+                            <Chip
+                              size="sm"
+                              variant="soft"
+                              icon={<UsersThree weight="bold" />}
+                              css={{ flex: "none" }}
+                            >
+                              {strings.shared}
+                            </Chip>
+                          )}
                         </ListItemButton>
                         <Button
                           size="sm"

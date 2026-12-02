@@ -12,6 +12,8 @@ export interface AssetCardDialogProps {
   handleAssetSelection: (
     asset: Omit<IAsset, "order" | "id" | "characterId" | "gameId">,
     shared: boolean,
+    /** The asset's name, for a message about where it went. */
+    name: string,
   ) => void;
 }
 
@@ -57,6 +59,7 @@ export function AssetCardDialog(props: AssetCardDialogProps) {
             optionValues: {},
           },
           asset.shared,
+          asset.name,
         )
       }
     />

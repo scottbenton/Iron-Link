@@ -214,10 +214,23 @@ describe("AssetsSection", () => {
     );
   });
 
-  it("adds a shared asset to the game", async () => {
+  it("marks shared assets in the picker and says where one was added", async () => {
     const user = userEvent.setup();
     await renderSection();
-    await addFromPicker(user, "Command Vehicle Assets", "Starship");
+    await user.click(screen.getByRole("button", { name: /^add assets?$/i }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: /^Command Vehicle Assets/ }),
+    );
+    await user.click(
+      await within(dialog).findByRole("button", { name: /^Starship.*Shared$/ }),
+    );
+    expect(
+      within(dialog).getByText(/added once for the whole game/),
+    ).toBeInTheDocument();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Add Starship" }),
+    );
     await waitFor(() => expect(addAsset).toHaveBeenCalledTimes(1));
     expect(addAsset).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -227,6 +240,9 @@ describe("AssetsSection", () => {
         order: 2,
       }),
     );
+    expect(
+      await screen.findByText("Starship added to Shared Assets"),
+    ).toBeInTheDocument();
   });
 
   it("lists the shared assets, then each character's, on the game overview", async () => {

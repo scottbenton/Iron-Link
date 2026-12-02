@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useSnackbar } from "providers/SnackbarProvider";
+import { reportCaughtError, useSnackbar } from "providers/SnackbarProvider";
 
 import { AssetCardDialog } from "components/datasworn/AssetCardDialog/AssetCardDialog";
 
@@ -47,11 +47,12 @@ export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
 
   const addAsset = useAssetsStore((store) => store.addAsset);
 
-  const { error } = useSnackbar();
+  const { error, success } = useSnackbar();
   const handleAssetSelection = useCallback(
     (
       assetDocument: Omit<IAsset, "order" | "id" | "gameId" | "characterId">,
       shared: boolean,
+      name: string,
     ) => {
       // The rules decide whether an asset is shared, so a reader who may only
       // add one kind is told when they pick the other.
@@ -76,7 +77,20 @@ export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
         gameId: shared ? gameId : null,
         characterId: shared ? null : (characterId ?? null),
         order: shared ? lastSharedAssetOrder + 1 : lastCharacterAssetOrder + 1,
-      });
+      })
+        .then(() => {
+          // A shared asset lands in its own section, not the character's.
+          if (shared) {
+            success(
+              t(
+                "character.character-sidebar.shared-asset-added",
+                "{{name}} added to Shared Assets",
+                { name },
+              ),
+            );
+          }
+        })
+        .catch(reportCaughtError);
     },
     [
       canAddCharacterAssets,
@@ -86,6 +100,7 @@ export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
       lastSharedAssetOrder,
       addAsset,
       error,
+      success,
       t,
     ],
   );
