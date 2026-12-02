@@ -16,10 +16,9 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Divider } from "ui/components/Divider";
 import { Text } from "ui/components/Text";
 import { EmptyState } from "ui/layout/EmptyState";
-import { Grid, Stack } from "ui/primitives";
+import { Box, Grid, Stack } from "ui/primitives";
 
 import { useUID } from "stores/auth.store";
 import { getPlayerNotesFolder, useNotesStore } from "stores/notes.store";
@@ -192,12 +191,9 @@ export function FolderView(props: FolderViewProps) {
       )}
       {folderId === undefined &&
         (subFolders.length > 0 || sortedNoteIds.length > 0) && (
-          <>
-            <Divider css={{ marginBlock: SECTION_RULE_MARGIN }} />
-            <Text variant="label" as="h3">
-              {t("notes.shared-with-me", "Shared with you")}
-            </Text>
-          </>
+          <Text variant="label" as="h3" css={{ marginBlockStart: SECTION_GAP }}>
+            {t("notes.shared-with-me", "Shared with you")}
+          </Text>
         )}
       {subFolders.length > 0 && (
         <Grid gap="2" gridTemplateColumns={FOLDER_GRID_COLUMNS}>
@@ -262,18 +258,17 @@ export function FolderView(props: FolderViewProps) {
         ))}
       {isRootPlayerFolder && <FolderView folderId={undefined} />}
       {showWorldSection && (
-        <>
-          <Divider css={{ marginBlock: SECTION_RULE_MARGIN }} />
+        <Box marginBlockStart={SECTION_GAP}>
           {worldId ? <GameWorldSection /> : <LinkWorldSection />}
-        </>
+        </Box>
       )}
     </Stack>
   );
 }
 
-// The rules between Your notes, Shared with you and World sit midway between
-// sections: this margin plus the Stack gap on each side.
-const SECTION_RULE_MARGIN = "4";
+// Space, on top of the Stack gap, that sets Shared with you and World apart
+// from the section before them.
+const SECTION_GAP = "8";
 
 // Folder cards fill the row at 200px or more each, one per row on a phone.
 const FOLDER_GRID_COLUMNS = "repeat(auto-fill, minmax(min(100%, 200px), 1fr))";
