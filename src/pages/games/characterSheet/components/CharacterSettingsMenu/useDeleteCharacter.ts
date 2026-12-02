@@ -11,10 +11,10 @@ import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
 
 /**
- * Deletes the open character and leaves its page. Callers confirm first. A
- * game's only character is deleted through the game instead, where the
- * person can delete it (`deleteTakesGame`); otherwise the game stays. A solo
- * game has no overview to go back to, so it opens the next character.
+ * Deletes the open character and leaves its page. Callers confirm first. The
+ * game stays: where the person can delete it, its only character offers
+ * Delete Game instead (`deleteTakesGame`). A solo game has no overview to go
+ * back to, so it opens the next character.
  */
 export function useDeleteCharacter() {
   const navigate = useNavigate();

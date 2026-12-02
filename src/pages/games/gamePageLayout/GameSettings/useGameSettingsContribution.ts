@@ -105,7 +105,7 @@ export function useGameSettingsContribution() {
         ? {
             name: characterName ?? t("common.loading", "Loading"),
             isOwner: isCharacterOwner,
-            // A game's only character takes the game with it.
+            // Delete Game covers a game's only character.
             deleteTakesGame: characterCount === 1 && isGuide,
           }
         : undefined,

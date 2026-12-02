@@ -111,7 +111,6 @@ export function CharacterSettingsMenu(props: CharacterSettingsMenuProps) {
         onDone={() => setPendingDelete(null)}
         strings={strings}
         characterName={character.name}
-        deleteTakesGame={character.deleteTakesGame}
         game={game}
         onDeleteCharacter={onDeleteCharacter}
         onDeleteGame={onDeleteGame}

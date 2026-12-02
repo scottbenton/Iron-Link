@@ -175,21 +175,21 @@ describe("the character settings menu", () => {
     ).toEqual([
       "Change Name or Portrait",
       "Update Stats",
+      // The only character: Delete Game covers it.
       "Change Theme",
-      "Delete Character",
       "Edit Game Name",
       "Edit Rulesets",
       "Delete Game",
     ]);
   });
 
-  it("deletes the game with its only character", async () => {
+  it("deletes the game from the only character's menu", async () => {
     setGame(GameType.Solo, GamePermission.Guide);
     renderMenu();
     const { user, menu } = await openMenu();
 
     await user.click(
-      within(menu).getByRole("menuitem", { name: "Delete Character" }),
+      within(menu).getByRole("menuitem", { name: "Delete Game" }),
     );
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Delete Ashfall?");

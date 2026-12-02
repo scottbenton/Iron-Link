@@ -117,7 +117,7 @@ describe("useGameSettingsContribution", () => {
     const { result, rerender } = renderHook(() =>
       useGameSettingsContribution(),
     );
-    // The game's only character: deleting it deletes the game.
+    // The game's only character: Delete Game covers it.
     expect(result.current?.character).toEqual({
       name: "Kira",
       isOwner: true,
