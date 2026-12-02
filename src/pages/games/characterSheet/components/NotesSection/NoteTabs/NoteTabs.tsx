@@ -97,9 +97,6 @@ export function NoteTabs() {
   const defaultTab = useNotesStore((store) =>
     uid ? getPlayerNotesFolder(uid, store.folderState.folders) : null,
   );
-  const rootPlayerFolder = useNotesStore((store) =>
-    uid ? getPlayerNotesFolder(uid, store.folderState.folders) : undefined,
-  );
   const folders = useNotesStore((store) => store.folderState.folders);
 
   return (
@@ -151,9 +148,6 @@ export function NoteTabs() {
               <NoteTabContents
                 tabItem={openTabs[activeTab]}
                 folderExists={!!folders[openTabs[activeTab].itemId]}
-                isRootPlayerFolder={
-                  rootPlayerFolder?.id === openTabs[activeTab].itemId
-                }
               />
             </ErrorBoundary>
           </NoteTabBody>
