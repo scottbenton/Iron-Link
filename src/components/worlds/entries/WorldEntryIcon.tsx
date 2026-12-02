@@ -1,4 +1,5 @@
-import DescriptionIcon from "@mui/icons-material/Description";
+import { IconTile, iconTileGlyphSizes } from "ui/game/IconTile";
+import { FileTextIcon } from "ui/icons";
 
 import { useWorldSettingKey } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
@@ -16,6 +17,13 @@ import {
   type WorldCategoryIconSize,
 } from "../categories/WorldCategoryIcon";
 import { WorldEntryImage } from "./WorldEntryImage";
+
+const TILE_SIZE = {
+  small: "xs",
+  medium: "sm",
+  large: "md",
+  xlarge: "lg",
+} as const satisfies Record<WorldCategoryIconSize, string>;
 
 const PORTRAIT_SIZE: Record<WorldCategoryIconSize, number> = {
   small: 24,
@@ -61,10 +69,13 @@ export function WorldEntryIcon({
   return icon?.key ? (
     <WorldCategoryIcon icon={icon} size={size} />
   ) : (
-    <DescriptionIcon
-      sx={{ color: "primary.light" }}
-      fontSize={size === "small" ? "medium" : "large"}
-    />
+    <IconTile size={TILE_SIZE[size]}>
+      <FileTextIcon
+        size={iconTileGlyphSizes[TILE_SIZE[size]]}
+        aria-hidden
+        focusable={false}
+      />
+    </IconTile>
   );
 }
 

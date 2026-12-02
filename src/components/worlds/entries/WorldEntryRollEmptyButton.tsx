@@ -1,7 +1,8 @@
-import CasinoIcon from "@mui/icons-material/Casino";
-import { Button } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Button } from "ui/components/Button";
+import { DiceFiveIcon } from "ui/icons";
 
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 
@@ -58,8 +59,8 @@ export function WorldEntryRollEmptyButton({
 
   return (
     <Button
-      color="inherit"
-      startIcon={<CasinoIcon />}
+      variant="ghost"
+      startIcon={<DiceFiveIcon />}
       disabled={rolling}
       onClick={() => {
         handleRoll().catch(onError);

@@ -1,6 +1,7 @@
-import { Box, Card, CardActionArea, Typography } from "@mui/material";
-
 import { LinkComponent } from "components/LinkComponent";
+
+import { NoteCard } from "ui/game/NoteCard";
+import { HStack } from "ui/primitives";
 
 import { IWorldCategory } from "services/worldCategories.service";
 import { IWorldEntry } from "services/worldEntries.service";
@@ -11,108 +12,46 @@ import type { WorldLinkProps } from "../worldNavigation";
 import { WorldEntryGuidesOnlyIcon } from "./WorldEntryGuidesOnlyIcon";
 import { useWorldEntryItemActions } from "./useWorldEntryItemActions";
 
-// An entry in its category folder, drawn like a note card: its icon, its name
-// with the subtitle beside it in grey, a lock when only Guides can see it in a
-// guided world, and a menu with its actions. An entry holding other entries
-// is drawn as a folder card instead, its subtitle under its name.
-export function WorldCategoryEntryItem({
-  entry,
-  category,
-  subtitle,
-  guided,
-  linkProps,
-  folder = false,
-  onDeleted,
-  onError,
-}: {
+export interface WorldCategoryEntryItemProps {
   entry: IWorldEntry;
   category: Pick<IWorldCategory, "name" | "supportsHierarchy">;
   subtitle?: string;
   guided: boolean;
+  // Where the card goes: the entry, or its Places for an entry holding
+  // others.
   linkProps: WorldLinkProps;
-  folder?: boolean;
   onDeleted: () => void;
   onError: (cause: unknown) => void;
-}) {
+}
+
+// An entry in its category folder, as a note card: its icon, its name with
+// a lock when only Guides can see it in a guided world, its subtitle under
+// the name, and a menu with its actions.
+export function WorldCategoryEntryItem(props: WorldCategoryEntryItemProps) {
+  const { entry, category, subtitle, guided, linkProps, onDeleted, onError } =
+    props;
   const { canShare, canMove, canDelete, hasMenu, guidesOnly } =
     useWorldEntryItemActions(entry, category, guided);
+  const { href, ...handlers } = linkProps;
 
   return (
-    <Card
-      component="li"
-      variant="outlined"
-      sx={{
-        position: "relative",
-        display: "flex",
-        minWidth: 0,
-        bgcolor: folder ? "background.default" : undefined,
-      }}
-    >
-      <CardActionArea
-        LinkComponent={LinkComponent}
-        {...linkProps}
-        sx={{
-          py: folder ? 1.5 : 1,
-          pl: folder ? 2 : 1.5,
-          pr: hasMenu ? 6 : 1.5,
-          display: "flex",
-          alignItems: "center",
-          gap: 1.25,
-          minHeight: 48,
-        }}
-      >
-        <WorldEntryIcon entry={entry} size="small" />
-        <Box
-          component="span"
-          sx={{
-            flexGrow: 1,
-            minWidth: 0,
-            display: "flex",
-            flexDirection: folder ? "column" : "row",
-            alignItems: folder ? "flex-start" : "baseline",
-            gap: folder ? 0 : 1.25,
-            overflow: "hidden",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <Typography
-            component="span"
-            sx={{
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              flexShrink: 0,
-              maxWidth: "100%",
-            }}
-          >
+    <NoteCard
+      render={<li />}
+      icon={<WorldEntryIcon entry={entry} size="small" />}
+      title={
+        guidesOnly ? (
+          <HStack as="span" gap="1.5">
             {entry.name}
-          </Typography>
-          {subtitle && (
-            <Typography
-              component="span"
-              variant={folder ? "caption" : "body2"}
-              color="text.secondary"
-              sx={{
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                minWidth: 0,
-                maxWidth: "100%",
-              }}
-            >
-              {subtitle}
-            </Typography>
-          )}
-        </Box>
-        {guidesOnly && <WorldEntryGuidesOnlyIcon />}
-      </CardActionArea>
-      {hasMenu && (
-        <Box
-          sx={{
-            position: "absolute",
-            right: 8,
-            top: "50%",
-            transform: "translateY(-50%)",
-          }}
-        >
+            <WorldEntryGuidesOnlyIcon />
+          </HStack>
+        ) : (
+          entry.name
+        )
+      }
+      subtitle={subtitle}
+      link={{ ...handlers, render: <LinkComponent href={href} /> }}
+      action={
+        hasMenu && (
           <WorldEntryActions
             entry={entry}
             variant="card"
@@ -123,8 +62,8 @@ export function WorldCategoryEntryItem({
             onDeleted={onDeleted}
             onError={onError}
           />
-        </Box>
-      )}
-    </Card>
+        )
+      }
+    />
   );
 }

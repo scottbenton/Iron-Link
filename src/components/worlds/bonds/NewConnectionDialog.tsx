@@ -1,27 +1,24 @@
-import {
-  Autocomplete,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  MenuItem,
-  Stack,
-  TextField,
-} from "@mui/material";
-import { FormEvent, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { reportCaughtError } from "providers/SnackbarProvider";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import { Button } from "ui/components/Button";
+import { Combobox } from "ui/components/Combobox";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { Select } from "ui/components/Select";
+import { Stack } from "ui/primitives";
 
 import { useUID } from "stores/auth.store";
 import { useWorldPermission } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import { useWorldEntryConnections } from "stores/worldEntryBonds.store";
-
-import { getDialogFormSlotProps } from "lib/dialogForm.lib";
 
 import { WorldPermission } from "repositories/shared.types";
 import { Difficulty } from "repositories/tracks.repository";
@@ -32,6 +29,8 @@ import { getWorldEntryVisibilityPermissions } from "../entries/worldEntryPermiss
 import { CONNECTION_RANKS, getRankLabel } from "./worldBondLabels";
 
 const PARTY = "party";
+// The NPC field's value while it holds a name to create.
+const NEW_NPC = "new-npc";
 
 type NpcOption = { entryId: string; name: string } | { create: string };
 
@@ -85,8 +84,9 @@ export function NewConnectionDialog({
   const [input, setInput] = useState("");
   const [categoryId, setCategoryId] = useState(bondCategories[0]?.id ?? "");
   const [owner, setOwner] = useState(characterId);
-  const [rank, setRank] = useState<Difficulty | "">("");
+  const [rank, setRank] = useState<Difficulty | null>(null);
   const [saving, setSaving] = useState(false);
+  const npcRef = useRef<HTMLInputElement>(null);
 
   // Connections already made in this game, by entry.
   const taken = useMemo(() => {
@@ -124,11 +124,26 @@ export function NewConnectionDialog({
   }, [entries, worldId, bondCategories, taken, forParty, characterId]);
 
   const query = input.trim();
-  const ready = !!npc && !!rank && !saving;
+  const ready = !!npc && !!rank;
+  // A name can be added as a new NPC when no entry of the world has it.
+  const lowered = query.toLowerCase();
+  const nameTaken = Object.values(entries).some(
+    (entry) =>
+      entry.worldId === worldId && entry.name.toLowerCase() === lowered,
+  );
+  const canCreateNpc =
+    canCreateEntry && bondCategories.length > 0 && !!query && !nameTaken;
+  const npcOptions = [
+    ...options.map((option) => ({
+      value: "entryId" in option ? option.entryId : "",
+      label: "entryId" in option ? option.name : "",
+    })),
+    ...(npc && "create" in npc ? [{ value: NEW_NPC, label: npc.create }] : []),
+  ];
+  const npcValue = npc ? ("create" in npc ? NEW_NPC : npc.entryId) : null;
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!ready || !npc || !rank) return;
+  const handleSubmit = async () => {
+    if (!ready || saving || !npc || !rank) return;
     setSaving(true);
     try {
       let entryId: string;
@@ -165,117 +180,112 @@ export function NewConnectionDialog({
     <Dialog
       open
       onClose={onClose}
-      fullWidth
-      maxWidth="xs"
-      slotProps={getDialogFormSlotProps(handleSubmit)}
+      size="xs"
+      onSubmit={handleSubmit}
+      initialFocus={npcRef}
     >
-      <DialogTitleWithCloseButton onClose={onClose}>
-        {t("character.connections.new-title", "New Connection")}
-      </DialogTitleWithCloseButton>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <Autocomplete<NpcOption>
-            options={options}
-            value={npc}
-            onChange={(_, next) => setNpc(next)}
-            inputValue={input}
-            onInputChange={(_, next) => setInput(next)}
-            isOptionEqualToValue={(a, b) =>
-              "entryId" in a && "entryId" in b
-                ? a.entryId === b.entryId
-                : "create" in a && "create" in b && a.create === b.create
-            }
-            getOptionLabel={(option) =>
-              "create" in option
-                ? t("character.connections.create-npc", 'Create "{{name}}"', {
-                    name: option.create,
-                  })
-                : option.name
-            }
-            filterOptions={(list) => {
-              const search = query.toLowerCase();
-              const matches = list.filter(
-                (option) =>
-                  "entryId" in option &&
-                  option.name.toLowerCase().includes(search),
+      <DialogHeader
+        title={t("character.connections.new-title", "New Connection")}
+      />
+      <DialogBody>
+        <Stack gap="4">
+          <Combobox
+            ref={npcRef}
+            label={t("character.connections.npc", "NPC")}
+            options={npcOptions}
+            value={npcValue}
+            onValueChange={(next) => {
+              if (next === NEW_NPC) return;
+              const entry = options.find(
+                (option) => "entryId" in option && option.entryId === next,
               );
-              const exists = Object.values(entries).some(
-                (entry) =>
-                  entry.worldId === worldId &&
-                  entry.name.toLowerCase() === search,
-              );
-              return canCreateEntry &&
-                bondCategories.length > 0 &&
-                search &&
-                !exists
-                ? [...matches, { create: query }]
-                : matches;
+              setNpc(entry ?? null);
             }}
-            noOptionsText={t(
+            inputValue={input}
+            onInputValueChange={setInput}
+            onCreate={
+              canCreateNpc
+                ? (name) => {
+                    setNpc({ create: name });
+                    setInput(name);
+                  }
+                : undefined
+            }
+            createLabel={(name) =>
+              t("character.connections.create-npc", 'Create "{{name}}"', {
+                name,
+              })
+            }
+            emptyLabel={t(
               "character.connections.no-npcs",
               "Type a name to add an NPC",
             )}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                autoFocus
-                label={t("character.connections.npc", "NPC")}
-              />
-            )}
+            description={
+              npc && "create" in npc
+                ? t(
+                    "character.connections.new-npc",
+                    "A new NPC, added to the world.",
+                  )
+                : undefined
+            }
           />
           {npc && "create" in npc && bondCategories.length > 1 && (
-            <TextField
-              select
+            <Select
               label={t("character.connections.category", "Add to")}
+              options={bondCategories.map((category) => ({
+                value: category.id,
+                label: category.name,
+              }))}
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-            >
-              {bondCategories.map((category) => (
-                <MenuItem key={category.id} value={category.id}>
-                  {category.name}
-                </MenuItem>
-              ))}
-            </TextField>
+              onValueChange={(next) => next && setCategoryId(next)}
+            />
           )}
           {canShare && (
-            <TextField
-              select
+            <Select
               label={t("character.connections.for", "For")}
+              options={[
+                { value: characterId, label: characterName },
+                {
+                  value: PARTY,
+                  label: t("character.connections.for-party", "The party"),
+                },
+              ]}
               value={owner}
-              onChange={(event) => {
-                setOwner(event.target.value);
+              onValueChange={(next) => {
+                if (!next) return;
+                setOwner(next);
                 setNpc(null);
+                setInput("");
               }}
-            >
-              <MenuItem value={characterId}>{characterName}</MenuItem>
-              <MenuItem value={PARTY}>
-                {t("character.connections.for-party", "The party")}
-              </MenuItem>
-            </TextField>
+            />
           )}
-          <TextField
-            select
+          <Select<Difficulty>
             required
             label={t("worlds.bonds.rank", "Rank")}
+            options={CONNECTION_RANKS.map((option) => ({
+              value: option,
+              label: getRankLabel(option, t),
+            }))}
             value={rank}
-            onChange={(event) => setRank(event.target.value as Difficulty)}
-          >
-            {CONNECTION_RANKS.map((option) => (
-              <MenuItem key={option} value={option}>
-                {getRankLabel(option, t)}
-              </MenuItem>
-            ))}
-          </TextField>
+            onValueChange={setRank}
+          />
         </Stack>
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
-        <Button color="inherit" onClick={onClose}>
+        <Button variant="ghost" onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
-        <Button type="submit" variant="contained" disabled={!ready}>
-          {saving
-            ? t("character.connections.creating", "Creating Connection")
-            : t("character.connections.create", "Create Connection")}
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!ready}
+          loading={saving}
+          loadingLabel={t(
+            "character.connections.creating",
+            "Creating Connection",
+          )}
+        >
+          {t("character.connections.create", "Create Connection")}
         </Button>
       </DialogActions>
     </Dialog>

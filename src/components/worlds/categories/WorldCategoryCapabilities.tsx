@@ -1,5 +1,8 @@
-import { FormGroup, FormHelperText, FormLabel, Stack } from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { Fieldset, FieldsetLegend } from "ui/components/Field";
+import { Text } from "ui/components/Text";
+import { Stack } from "ui/primitives";
 
 import type { IWorldCategory } from "services/worldCategories.service";
 
@@ -10,18 +13,18 @@ export type CategoryCapabilities = Pick<
   "supportsHierarchy" | "supportsMap" | "supportsBonds"
 >;
 
-export function WorldCategoryCapabilities({
-  value,
-  disabled,
-  nestedEntryCount = 0,
-  onChange,
-}: {
+export interface WorldCategoryCapabilitiesProps {
   value: CategoryCapabilities;
   disabled?: boolean;
   // Nesting stays on while entries sit inside a parent.
   nestedEntryCount?: number;
   onChange: (changes: Partial<CategoryCapabilities>) => void;
-}) {
+}
+
+export function WorldCategoryCapabilities(
+  props: WorldCategoryCapabilitiesProps,
+) {
+  const { value, disabled, nestedEntryCount = 0, onChange } = props;
   const { t } = useTranslation();
   const options: {
     key: keyof CategoryCapabilities;
@@ -63,17 +66,17 @@ export function WorldCategoryCapabilities({
     },
   ];
   return (
-    <FormGroup>
-      <FormLabel component="legend">
+    <Fieldset>
+      <FieldsetLegend>
         {t("worlds.categories.capabilities", "Entry features")}
-      </FormLabel>
-      <FormHelperText sx={{ mx: 0, mt: 0, mb: 1.5 }}>
+      </FieldsetLegend>
+      <Text variant="bodySm" color="muted">
         {t(
           "worlds.categories.capabilities-help",
           "Controls which tools entries in this category offer.",
         )}
-      </FormHelperText>
-      <Stack spacing={1} sx={{ mb: 1 }}>
+      </Text>
+      <Stack gap="2" paddingBlockStart="2">
         {options.map((option) => (
           <WorldSettingCheckbox
             key={option.key}
@@ -86,6 +89,6 @@ export function WorldCategoryCapabilities({
           />
         ))}
       </Stack>
-    </FormGroup>
+    </Fieldset>
   );
 }

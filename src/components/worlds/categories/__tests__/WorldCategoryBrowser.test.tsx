@@ -154,7 +154,7 @@ describe("WorldCategoryBrowser routes", () => {
       screen.queryByRole("button", { name: "Frosthaven" }),
     ).not.toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Filter Locations" }),
+      screen.getByRole("searchbox", { name: "Filter Locations" }),
       "FROST",
     );
     expect(screen.getByText("Frosthaven")).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe("WorldCategoryBrowser routes", () => {
       `/worlds/${category.worldId}`,
     );
     expect(
-      screen.queryByRole("textbox", { name: "Filter Locations" }),
+      screen.queryByRole("searchbox", { name: "Filter Locations" }),
     ).not.toBeInTheDocument();
   });
   it("keeps add disabled during unavailable editor configuration and hides it for readers", () => {
@@ -295,7 +295,9 @@ describe("WorldCategoryBrowser routes", () => {
       "Worlds/Ironlands/Locations/Entry unavailable",
     );
     expect(
-      screen.getByText("Entry unavailable", { selector: "p.MuiTypography-h6" }),
+      screen.getByText(
+        "This entry was deleted, or you do not have access to it.",
+      ),
     ).toBeInTheDocument();
   });
   it("creates an entry straight away and opens it with its name selected, never as unavailable", async () => {
@@ -380,9 +382,9 @@ describe("WorldCategoryBrowser routes", () => {
     );
     await user.click(screen.getByRole("link", { name: /^The Hinterlands/ }));
     await user.click(screen.getByRole("link", { name: /^Kingsmark/ }));
-    expect(screen.getByRole("tab", { name: "Places 1" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(screen.getByRole("link", { name: "Places 1" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
     await user.click(screen.getByRole("link", { name: "Kingsmark Keep" }));
     const breadcrumbs = screen.getByRole("navigation", { name: "Breadcrumbs" });

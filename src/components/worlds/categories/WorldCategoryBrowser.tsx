@@ -1,9 +1,10 @@
-import { Button } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { GridLayout } from "components/Layout";
-import { EmptyState } from "components/Layout/EmptyState";
 import { LinkComponent } from "components/LinkComponent";
+
+import { Button } from "ui/components/Button";
+import { EmptyState } from "ui/layout/EmptyState";
+import { Grid } from "ui/primitives";
 
 import { IWorldCategory } from "services/worldCategories.service";
 
@@ -11,25 +12,32 @@ import { WorldTruthsFolder } from "../truths/WorldTruthsFolder";
 import { useWorldTruthsCard } from "../truths/useWorldTruthsCard";
 import type { WorldNavigation } from "../worldNavigation";
 import { WorldCategoryFolder } from "./WorldCategoryFolder";
+import { useCategoryEntryCountLabel } from "./useCategoryEntryCountLabel";
 
-export function WorldCategoryBrowser({
-  categories,
-  missingCategory,
-  worldId,
-  worldName,
-  settingKey,
-  navigation,
-}: {
+export interface WorldCategoryBrowserProps {
   categories: IWorldCategory[];
   missingCategory: boolean;
   worldId: string;
   worldName: string;
   settingKey: string | null;
   navigation: WorldNavigation;
-}) {
+}
+
+// A world's Truths card and its categories, as folder cards.
+export function WorldCategoryBrowser(props: WorldCategoryBrowserProps) {
+  const {
+    categories,
+    missingCategory,
+    worldId,
+    worldName,
+    settingKey,
+    navigation,
+  } = props;
   const { t } = useTranslation();
   const truthsCard = useWorldTruthsCard(worldId, settingKey);
-  if (missingCategory)
+  const entryCountLabel = useCategoryEntryCountLabel();
+  if (missingCategory) {
+    const { href, ...handlers } = navigation.getLinkProps({ type: "world" });
     return (
       <EmptyState
         title={t("worlds.category.missing", "Category unavailable")}
@@ -39,46 +47,57 @@ export function WorldCategoryBrowser({
         )}
         action={
           <Button
-            LinkComponent={LinkComponent}
-            {...navigation.getLinkProps({ type: "world" })}
+            variant="outline"
+            nativeButton={false}
+            render={<LinkComponent href={href} />}
+            {...handlers}
           >
             {t("worlds.categories.back", "Back to world")}
           </Button>
         }
-        sx={{ py: 4 }}
       />
     );
+  }
+  const cards = truthsCard ? [truthsCard, ...categories] : categories;
   return (
     <section
       aria-label={t("worlds.categories.browser", "{{name}} categories", {
         name: worldName,
       })}
     >
-      <GridLayout
-        items={truthsCard ? [truthsCard, ...categories] : categories}
-        minWidth={200}
-        gap={1}
-        renderItem={(item) =>
-          "truths" in item ? (
-            <WorldTruthsFolder
-              linkProps={navigation.getLinkProps({ type: "truths" })}
-              subtitle={item.subtitle}
-            />
-          ) : (
-            <WorldCategoryFolder
-              category={item}
-              linkProps={navigation.getLinkProps({
-                type: "category",
-                categoryId: item.id,
-              })}
-            />
-          )
-        }
-        emptyStateMessage={t(
-          "worlds.categories.empty-state",
-          "This world has no categories yet.",
-        )}
-      />
+      {cards.length === 0 ? (
+        <EmptyState
+          message={t(
+            "worlds.categories.empty-state",
+            "This world has no categories yet.",
+          )}
+        />
+      ) : (
+        <Grid
+          gap="2"
+          gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 200px), 1fr))"
+        >
+          {cards.map((card) =>
+            "truths" in card ? (
+              <WorldTruthsFolder
+                key="truths"
+                linkProps={navigation.getLinkProps({ type: "truths" })}
+                subtitle={card.subtitle}
+              />
+            ) : (
+              <WorldCategoryFolder
+                key={card.id}
+                category={card}
+                linkProps={navigation.getLinkProps({
+                  type: "category",
+                  categoryId: card.id,
+                })}
+                subtitle={entryCountLabel(card.id)}
+              />
+            ),
+          )}
+        </Grid>
+      )}
     </section>
   );
 }

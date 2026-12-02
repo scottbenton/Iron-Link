@@ -1,6 +1,9 @@
-import { Box, Button, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Button } from "ui/components/Button";
+import { Text } from "ui/components/Text";
+import { Box, HStack } from "ui/primitives";
 
 import {
   type WorldFieldKind,
@@ -19,19 +22,7 @@ import { WorldFieldSelectSettings } from "./WorldFieldSelectSettings";
 import { WorldFieldTypePicker } from "./WorldFieldTypePicker";
 import { getFieldKindHint, getFieldKindLabel } from "./categoryEditor.utils";
 
-// Chooses what the field is for. A new field shows every kind on offer; an
-// existing one summarizes its kind until the author asks to change it, and
-// kinds that would lose stored values say so instead of being selectable.
-export function WorldFieldTypeSection({
-  field,
-  draft,
-  counts,
-  categories,
-  invalidTarget,
-  disabled,
-  readOnly,
-  onChange,
-}: {
+export interface WorldFieldTypeSectionProps {
   field?: IWorldFieldDefinition;
   draft: FieldDraft;
   counts: WorldFieldValueCounts;
@@ -40,7 +31,22 @@ export function WorldFieldTypeSection({
   disabled: boolean;
   readOnly: boolean;
   onChange: (draft: FieldDraft) => void;
-}) {
+}
+
+// Chooses what the field is for. A new field shows every kind on offer; an
+// existing one summarizes its kind until the author asks to change it, and
+// kinds that would lose stored values say so instead of being selectable.
+export function WorldFieldTypeSection(props: WorldFieldTypeSectionProps) {
+  const {
+    field,
+    draft,
+    counts,
+    categories,
+    invalidTarget,
+    disabled,
+    readOnly,
+    onChange,
+  } = props;
   const { t } = useTranslation();
   const [changing, setChanging] = useState(false);
   const kind = getWorldFieldKind(draft);
@@ -114,14 +120,15 @@ export function WorldFieldTypeSection({
   const showPicker = !readOnly && (!field || changing);
 
   return (
-    <WorldEditorSection title={title}>
+    <WorldEditorSection quiet title={title}>
       {showPicker ? (
         <>
           {field && fieldKind && (
             <Button
-              size="small"
+              size="sm"
+              variant="text"
               disabled={disabled}
-              sx={{ alignSelf: "flex-end" }}
+              css={{ alignSelf: "flex-end" }}
               onClick={() => {
                 if (kind !== fieldKind) selectKind(fieldKind);
                 setChanging(false);
@@ -142,30 +149,24 @@ export function WorldFieldTypeSection({
           />
         </>
       ) : (
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 1,
-          }}
-        >
-          <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-            <Typography>{summary.join(" · ")}</Typography>
-            <Typography variant="body2" color="text.secondary">
+        <HStack flexWrap="wrap" gap="2">
+          <Box flex="1 1 auto" minWidth="0">
+            <Text>{summary.join(" · ")}</Text>
+            <Text variant="bodySm" color="muted">
               {getFieldKindHint(t, kind)}
-            </Typography>
+            </Text>
           </Box>
           {!readOnly && (
             <Button
-              size="small"
+              size="sm"
+              variant="text"
               disabled={disabled}
               onClick={() => setChanging(true)}
             >
               {t("worlds.fields.change-type", "Change type")}
             </Button>
           )}
-        </Box>
+        </HStack>
       )}
       {(kind === "optionList" || kind === "linkedEntry") && (
         <WorldFieldSelectSettings

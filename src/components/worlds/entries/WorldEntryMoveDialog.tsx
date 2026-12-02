@@ -1,15 +1,16 @@
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  Typography,
-} from "@mui/material";
-import { SimpleTreeView, TreeItem } from "@mui/x-tree-view";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import { Button } from "ui/components/Button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogDescription,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { TreeView, TreeViewItem } from "ui/components/TreeView";
+import { Stack } from "ui/primitives";
 
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 
@@ -26,15 +27,12 @@ const TOP_LEVEL = "top-level";
 // folders. The category's entries show as a tree; the entry itself and
 // anything inside it cannot be chosen. The database checks the move again,
 // and a refused move raises its own error and leaves the dialog open.
-export function WorldEntryMoveDialog({
-  entry,
-  categoryName,
-  onClose,
-}: {
+export function WorldEntryMoveDialog(props: {
   entry: IWorldEntry;
   categoryName: string;
   onClose: () => void;
 }) {
+  const { entry, categoryName, onClose } = props;
   const { t } = useTranslation();
   const entries = useWorldEntriesStore((store) => store.entryState.entries);
   const setEntryParent = useWorldEntriesStore((store) => store.setEntryParent);
@@ -51,24 +49,38 @@ export function WorldEntryMoveDialog({
   const parentId = selected === TOP_LEVEL ? null : selected;
   const unchanged = parentId === (entry.parentEntryId ?? null);
 
-  const renderItem = (candidate: IWorldEntry, seen: Set<string>) => {
+  const toItem = (
+    candidate: IWorldEntry,
+    seen: Set<string>,
+  ): TreeViewItem | null => {
     // Existing bad data may already hold a loop; draw each entry once.
     if (seen.has(candidate.id)) return null;
     seen.add(candidate.id);
-    return (
-      <TreeItem
-        key={candidate.id}
-        itemId={candidate.id}
-        label={candidate.name}
-        disabled={!isValidWorldEntryParent(entries, entry.id, candidate.id)}
-      >
-        {children[candidate.id]?.map((child) => renderItem(child, seen))}
-      </TreeItem>
-    );
+    const childItems = (children[candidate.id] ?? [])
+      .map((child) => toItem(child, seen))
+      .filter((item): item is TreeViewItem => item !== null);
+    return {
+      id: candidate.id,
+      label: candidate.name,
+      disabled: !isValidWorldEntryParent(entries, entry.id, candidate.id),
+      children: childItems.length ? childItems : undefined,
+    };
   };
   const seen = new Set<string>();
+  const items: TreeViewItem[] = [
+    {
+      id: TOP_LEVEL,
+      label: t("worlds.entries.move-top-level", "Top of {{category}}", {
+        category: categoryName,
+      }),
+    },
+    ...roots
+      .map((root) => toItem(root, seen))
+      .filter((item): item is TreeViewItem => item !== null),
+  ];
 
   const handleSave = async () => {
+    if (saving || unchanged) return;
     setSaving(true);
     try {
       await setEntryParent(entry.id, parentId);
@@ -80,44 +92,40 @@ export function WorldEntryMoveDialog({
   };
 
   return (
-    <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-      <DialogTitleWithCloseButton onClose={onClose}>
-        {t("worlds.entries.move-title", "Move {{name}}", {
+    <Dialog open size="xs" onClose={onClose} onSubmit={handleSave}>
+      <DialogHeader
+        title={t("worlds.entries.move-title", "Move {{name}}", {
           name: entry.name,
         })}
-      </DialogTitleWithCloseButton>
-      <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          {t(
-            "worlds.entries.move-description",
-            "Choose where {{name}} sits in {{category}}.",
-            { name: entry.name, category: categoryName },
-          )}
-        </Typography>
-        <SimpleTreeView
-          aria-label={t("worlds.entries.move-destinations", "Destinations")}
-          selectedItems={selected}
-          defaultExpandedItems={expandedItems}
-          disableSelection={saving}
-          onSelectedItemsChange={(_, itemId) => itemId && setSelected(itemId)}
-        >
-          <TreeItem
-            itemId={TOP_LEVEL}
-            label={t("worlds.entries.move-top-level", "Top of {{category}}", {
-              category: categoryName,
-            })}
+      />
+      <DialogBody>
+        <Stack gap="3">
+          <DialogDescription>
+            {t(
+              "worlds.entries.move-description",
+              "Choose where {{name}} sits in {{category}}.",
+              { name: entry.name, category: categoryName },
+            )}
+          </DialogDescription>
+          <TreeView
+            aria-label={t("worlds.entries.move-destinations", "Destinations")}
+            items={items}
+            defaultExpandedIds={expandedItems}
+            selectedId={selected}
+            onSelectedChange={setSelected}
+            disabled={saving}
           />
-          {roots.map((root) => renderItem(root, seen))}
-        </SimpleTreeView>
-      </DialogContent>
+        </Stack>
+      </DialogBody>
       <DialogActions>
-        <Button color="inherit" onClick={onClose}>
+        <Button variant="ghost" onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
         <Button
-          variant="contained"
-          disabled={saving || unchanged}
-          onClick={handleSave}
+          variant="primary"
+          type="submit"
+          loading={saving}
+          disabled={unchanged}
         >
           {t("worlds.entries.move", "Move")}
         </Button>

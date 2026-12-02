@@ -1,5 +1,6 @@
 import { PlusIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
@@ -7,13 +8,16 @@ import { EmptyState } from "../../layout/EmptyState";
 import { ProgressRank } from "../ProgressTrack";
 import { ConnectionEntry } from "./ConnectionEntry";
 import { TracksPanelSection } from "./TracksPanelSection";
-import type { TracksPanelStrings } from "./tracksPanelStrings";
+import {
+  TracksPanelStrings,
+  getDefaultTracksPanelStrings,
+} from "./tracksPanelStrings";
 import type { ConnectionItem, TrackMove } from "./tracksPanelTypes";
 
 export interface ConnectionsSectionProps {
   connections: ConnectionItem[];
-  readOnly: boolean;
-  moves: TrackMove[];
+  readOnly?: boolean;
+  moves?: TrackMove[];
   showBonded?: boolean;
   defaultShowBonded?: boolean;
   onShowBondedChange?: (show: boolean) => void;
@@ -23,28 +27,40 @@ export interface ConnectionsSectionProps {
   onRankChange?: (id: string, rank: ProgressRank) => void;
   onAction?: (id: string, key: string) => void;
   onRoll?: (id: string, moveId: string) => void;
-  headingAs: "h2" | "h3" | "h4";
+  /** h3 under a column's h2. */
+  headingAs?: "h2" | "h3" | "h4";
   rankLabels?: Partial<Record<ProgressRank, string>>;
-  strings: TracksPanelStrings;
+  strings?: Partial<TracksPanelStrings>;
 }
 
 /**
  * Starforged connections under the tracks: Show Bonded and Add, then each
  * connection's track with its roll (Forge a Bond) and Bonded box in view
- * and its sharing, removal and rank in its menu.
+ * and its sharing, removal and rank in its menu. TracksPanel shows it under
+ * the tracks; a screen that keeps its connections apart renders it alone.
+ * Its band decides once whether it starts open, so render it once the
+ * connections have loaded.
  */
 export function ConnectionsSection(props: ConnectionsSectionProps) {
   const {
     connections,
-    readOnly,
-    moves,
+    readOnly = false,
+    moves = [],
     showBonded: showBondedProp,
     defaultShowBonded = false,
     onShowBondedChange,
     onAdd,
-    headingAs,
-    strings,
+    onTicksChange,
+    onBondedChange,
+    onRankChange,
+    onAction,
+    onRoll,
+    headingAs = "h3",
+    rankLabels,
+    strings: stringsProp,
   } = props;
+  const { t } = useTranslation();
+  const strings = { ...getDefaultTracksPanelStrings(t), ...stringsProp };
   const [ownShowBonded, setOwnShowBonded] = useState(defaultShowBonded);
   const showBonded = showBondedProp ?? ownShowBonded;
   const setShowBonded = (show: boolean) => {
@@ -121,9 +137,16 @@ export function ConnectionsSection(props: ConnectionsSectionProps) {
         shown.map((connection) => (
           <ConnectionEntry
             key={connection.id}
-            {...props}
             connection={connection}
+            readOnly={readOnly}
             moves={moves}
+            onTicksChange={onTicksChange}
+            onBondedChange={onBondedChange}
+            onRankChange={onRankChange}
+            onAction={onAction}
+            onRoll={onRoll}
+            rankLabels={rankLabels}
+            strings={stringsProp}
           />
         ))
       )}

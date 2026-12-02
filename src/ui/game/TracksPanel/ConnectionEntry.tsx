@@ -1,5 +1,4 @@
 import { DotsThreeIcon } from "@phosphor-icons/react";
-import { ElementType } from "react";
 import { useTranslation } from "react-i18next";
 
 import { css } from "styled-system/css";
@@ -17,8 +16,11 @@ import {
 } from "../../components/Menu";
 import { ProgressRank, ProgressTrack, getRankLabels } from "../ProgressTrack";
 import { RollButton } from "../RollButton";
-import type { ConnectionsSectionProps } from "./ConnectionsSection";
-import type { ConnectionItem } from "./tracksPanelTypes";
+import {
+  TracksPanelStrings,
+  getDefaultTracksPanelStrings,
+} from "./tracksPanelStrings";
+import type { ConnectionItem, TrackMove } from "./tracksPanelTypes";
 
 const ranks: ProgressRank[] = [
   "troublesome",
@@ -35,25 +37,41 @@ const bondedNoteStyles = css({
 
 const actionsEndStyles = css({ marginInlineStart: "auto" });
 
-export function ConnectionEntry(
-  props: ConnectionsSectionProps & {
-    connection: ConnectionItem;
-    titleAs?: ElementType;
-  },
-) {
+export interface ConnectionEntryProps {
+  connection: ConnectionItem;
+  /** A viewer's view: no marking, menu, roll or Bonded box. */
+  readOnly?: boolean;
+  /** The progress moves it rolls (Forge a Bond). */
+  moves?: TrackMove[];
+  onTicksChange?: (id: string, ticks: number) => void;
+  onBondedChange?: (id: string, bonded: boolean) => void;
+  onRankChange?: (id: string, rank: ProgressRank) => void;
+  onAction?: (id: string, key: string) => void;
+  onRoll?: (id: string, moveId: string) => void;
+  rankLabels?: Partial<Record<ProgressRank, string>>;
+  strings?: Partial<TracksPanelStrings>;
+}
+
+/**
+ * One Starforged connection: its track, with its roll and Bonded box in view
+ * and its sharing, removal and rank in its menu. ConnectionsSection lists
+ * them on the character sheet; an NPC's page shows its own alone.
+ */
+export function ConnectionEntry(props: ConnectionEntryProps) {
   const {
     connection,
-    readOnly,
-    moves,
+    readOnly = false,
+    moves = [],
     onTicksChange,
     onBondedChange,
     onRankChange,
     onAction,
     onRoll,
     rankLabels: rankLabelsProp,
-    strings,
+    strings: stringsProp,
   } = props;
   const { t } = useTranslation();
+  const strings = { ...getDefaultTracksPanelStrings(t), ...stringsProp };
   const rankLabels = { ...getRankLabels(t), ...rankLabelsProp };
   const editable = !readOnly && connection.editable !== false;
   const menuActions = connection.menuActions ?? [];
@@ -126,7 +144,7 @@ export function ConnectionEntry(
             }
           >
             {ranks.map((rank) => (
-              <MenuRadioItem key={rank} value={rank}>
+              <MenuRadioItem key={rank} value={rank} closeOnClick>
                 {rankLabels[rank]}
               </MenuRadioItem>
             ))}
@@ -159,6 +177,7 @@ export function ConnectionEntry(
       ticks={connection.ticks}
       description={connection.description}
       titleHref={connection.href}
+      titleLinkRender={connection.linkRender}
       onChange={
         editable && onTicksChange
           ? (ticks) => onTicksChange(connection.id, ticks)

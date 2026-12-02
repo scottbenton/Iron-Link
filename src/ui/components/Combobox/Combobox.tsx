@@ -90,6 +90,17 @@ interface ComboboxCommonProps<V extends string> extends FieldOwnProps, CssProp {
   readOnly?: boolean;
   /** An icon before the input. */
   startAdornment?: ReactNode;
+  /** A button or unit at the end of the well, before Clear, such as a roll. */
+  endAdornment?: ReactNode;
+  /**
+   * What a chip shows for a value (multiple), in place of its label, such as
+   * a link to the record it names. The chip keeps its remove button.
+   */
+  renderChipLabel?: (value: V, label: string) => ReactNode;
+  /** The most characters the input takes. */
+  maxLength?: number;
+  /** Called as the list opens and closes, such as to load options. */
+  onOpenChange?: (open: boolean) => void;
   /** Shows a clear button while something is chosen. Default true. */
   clearable?: boolean;
   clearLabel?: string;
@@ -279,6 +290,10 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
     name,
     readOnly,
     startAdornment,
+    endAdornment,
+    renderChipLabel,
+    maxLength,
+    onOpenChange,
     clearable = true,
     clearLabel = t("ui.common.clear", "Clear"),
     openLabel = t("ui.combobox.open", "Show options"),
@@ -400,6 +415,30 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
     setValue((next as V | null) ?? null);
   };
 
+  // Leaving the field with text that names exactly one option picks it, as
+  // if it had been chosen from the list, in free text fields too; anything
+  // else is left as typed. Text that names nothing is never created this
+  // way: that stays the Create row's explicit choice. Base UI clears the text as the list
+  // closes, so this runs on the close, before the clear.
+  const pickExactMatch = () => {
+    if (readOnly || disabled || trimmed === "") return;
+    const matches = options.filter(
+      (option) =>
+        !option.disabled &&
+        option.value !== CREATE &&
+        option.label.toLocaleLowerCase() === lowered,
+    );
+    if (matches.length !== 1) return;
+    const match = matches[0].value;
+    if (selected.includes(match)) return;
+    if (multiple) {
+      setValue([...selected, match]);
+      setQuery("");
+    } else {
+      setValue(match);
+    }
+  };
+
   const renderItem = (item: string) => {
     if (item === CREATE) {
       return (
@@ -450,6 +489,7 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
       className={cx(fieldInputRecipe({ chips: multiple }), inputClassName)}
       placeholder={multiple && selected.length > 0 ? undefined : placeholder}
       aria-label={ariaLabel}
+      maxLength={maxLength}
     />
   );
 
@@ -474,8 +514,22 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
           multiple={multiple}
           value={(multiple ? selected : (value ?? null)) as never}
           onValueChange={handleValueChange}
-          inputValue={query}
+          // A single combobox the caller does not drive leaves its text to
+          // Base UI, which shows the chosen option's label and puts it back
+          // when the value changes. `query` follows along for the create row.
+          inputValue={
+            !multiple && inputValueProp === undefined ? undefined : query
+          }
           onInputValueChange={(next) => setQuery(next)}
+          onOpenChange={(next, details) => {
+            if (
+              !next &&
+              (details.reason === "focus-out" ||
+                details.reason === "outside-press")
+            )
+              pickExactMatch();
+            onOpenChange?.(next);
+          }}
           filter={filter}
           itemToStringLabel={(item) => (item === CREATE ? "" : labelOf(item))}
           autoHighlight={autoHighlight ?? (Boolean(onCreate) || freeText)}
@@ -548,7 +602,11 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
           <BaseCombobox.Chips className={chipsStyles}>
             {selected.map((v) => (
               <BaseCombobox.Chip key={v} className={chipStyles}>
-                <span>{labelOf(v)}</span>
+                <span>
+                  {renderChipLabel
+                    ? renderChipLabel(v, labelOf(v))
+                    : labelOf(v)}
+                </span>
                 <BaseCombobox.ChipRemove
                   className={chipRemoveStyles}
                   aria-label={removeLabel(labelOf(v))}
@@ -563,6 +621,7 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
           input
         )}
         <span className={cx(endButtonsStyles, firstRowStyles)}>
+          {endAdornment}
           {showClear && (
             <BaseCombobox.Clear
               className={fieldIconButtonStyles}

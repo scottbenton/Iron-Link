@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 
+import { MagnifyingGlassIcon } from "ui/icons";
 import { Stack } from "ui/primitives";
 
+import { IconButton } from "../../IconButton";
+import { Link } from "../../Link";
 import { Combobox, ComboboxOption, ComboboxProps } from "../Combobox";
 
 type SingleComboboxProps = Extract<ComboboxProps, { multiple?: false }>;
@@ -118,6 +121,34 @@ export const MultipleChips: Story = {
         hideSelected
       />
     </Stack>
+  ),
+};
+
+/**
+ * `renderChipLabel` draws each chip's label, such as a link to the entry it
+ * names (a world entry's linked entries); `endAdornment` adds a control
+ * before the field's own buttons; `maxLength` caps what can be typed.
+ */
+export const ChipLinksAndAdornment: Story = {
+  render: () => (
+    <Combobox
+      multiple
+      label="Ruled by"
+      options={regions}
+      defaultValue={["havens", "hinterlands"]}
+      hideSelected
+      maxLength={80}
+      renderChipLabel={(value, label) => (
+        <Link color="inherit" underline="hover" href={`#${value}`}>
+          {label}
+        </Link>
+      )}
+      endAdornment={
+        <IconButton label="Browse regions" size="sm">
+          <MagnifyingGlassIcon />
+        </IconButton>
+      }
+    />
   ),
 };
 

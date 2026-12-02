@@ -1,26 +1,15 @@
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { DndContext, closestCenter } from "@dnd-kit/core";
 import {
   SortableContext,
   arrayMove,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-export function WorldConfigurationSortList<T extends { id: string }>({
-  items,
-  getLabel,
-  onReorder,
-  renderItem,
-}: {
+import { useSortableSensors } from "ui/hooks/useSortableSensors";
+
+export interface WorldConfigurationSortListProps<T extends { id: string }> {
   items: T[];
   getLabel: (item: T) => string;
   // While a returned promise is pending, the dropped order stays on screen.
@@ -28,14 +17,14 @@ export function WorldConfigurationSortList<T extends { id: string }>({
   // if saving failed.
   onReorder: (ids: string[]) => Promise<unknown> | void;
   renderItem: (item: T, index: number) => ReactNode;
-}) {
+}
+
+export function WorldConfigurationSortList<T extends { id: string }>(
+  props: WorldConfigurationSortListProps<T>,
+) {
+  const { items, getLabel, onReorder, renderItem } = props;
   const { t } = useTranslation();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sensors = useSortableSensors();
 
   const [pendingIds, setPendingIds] = useState<string[]>();
   const itemsById = new Map(items.map((item) => [item.id, item]));

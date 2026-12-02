@@ -1,8 +1,10 @@
-import DeleteIcon from "@mui/icons-material/Delete";
-import { Button, Stack } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { WorldSettingsSection } from "components/worlds/WorldSettingsSection";
+
+import { Button } from "ui/components/Button";
+import { TrashIcon } from "ui/icons";
+import { Stack } from "ui/primitives";
 
 import type { IWorldCategory } from "services/worldCategories.service";
 import type { IWorldFieldDefinition } from "services/worldFieldDefinitions.service";
@@ -10,24 +12,21 @@ import type { IWorldFieldDefinition } from "services/worldFieldDefinitions.servi
 import { WorldCategoryDetails } from "./WorldCategoryDetails";
 import { WorldCategoryFields } from "./WorldCategoryFields";
 
-export function WorldCategorySettings({
-  category,
-  fields,
-  canEdit,
-  canDelete,
-  configurationReady,
-  onDelete,
-}: {
+export interface WorldCategorySettingsProps {
   category: IWorldCategory;
   fields: IWorldFieldDefinition[];
   canEdit: boolean;
   canDelete: boolean;
   configurationReady: boolean;
   onDelete: () => void;
-}) {
+}
+
+export function WorldCategorySettings(props: WorldCategorySettingsProps) {
+  const { category, fields, canEdit, canDelete, configurationReady, onDelete } =
+    props;
   const { t } = useTranslation();
   return (
-    <Stack spacing={4}>
+    <Stack gap="8">
       <WorldCategoryDetails
         category={category}
         fields={fields}
@@ -51,14 +50,14 @@ export function WorldCategorySettings({
           )}
         >
           <Button
-            color="error"
-            variant="outlined"
-            startIcon={<DeleteIcon />}
+            variant="danger"
+            startIcon={<TrashIcon />}
             disabled={!configurationReady}
             onClick={onDelete}
             aria-label={t("worlds.categories.delete-named", "Delete {{name}}", {
               name: category.name,
             })}
+            css={{ alignSelf: "flex-start" }}
           >
             {t("worlds.categories.delete", "Delete category")}
           </Button>

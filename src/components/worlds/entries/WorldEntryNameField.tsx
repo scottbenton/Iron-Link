@@ -1,16 +1,11 @@
-import CasinoIcon from "@mui/icons-material/Casino";
-import {
-  Box,
-  IconButton,
-  InputAdornment,
-  InputBase,
-  Tooltip,
-  Typography,
-} from "@mui/material";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useHeadingComponent } from "components/HeadingLevel";
+
+import { Text } from "ui/components/Text";
+import { TitleField } from "ui/components/TitleField";
+import { OracleRollButton } from "ui/game/OracleTextField";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
 
@@ -29,13 +24,11 @@ import { useWorldOracleRoller } from "./useWorldOracleRoller";
 // The entry's heading. Editors rename it in place; the name saves after a
 // pause, like the world name, and a blank name is never saved. Where the
 // world's rules have names for this kind of entry, dice roll one.
-export function WorldEntryNameField({
-  entry,
-  canEdit,
-}: {
+export function WorldEntryNameField(props: {
   entry: IWorldEntry;
   canEdit: boolean;
 }) {
+  const { entry, canEdit } = props;
   const { id: entryId, name } = entry;
   const { t } = useTranslation();
   const { lookup } = useWorldOracleRoller(entry.worldId);
@@ -80,55 +73,42 @@ export function WorldEntryNameField({
   const [value, setValue] = useDebouncedSync(persistName, name);
   const blank = canEdit && !value.trim();
 
-  return (
-    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-      <Typography
-        variant="h4"
-        component={headingComponent}
-        fontFamily={(theme) => theme.typography.fontFamilyTitle}
-        sx={{ overflowWrap: "anywhere" }}
+  if (!canEdit) {
+    return (
+      <Text
+        as={headingComponent}
+        variant="h1"
+        css={{ flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}
       >
-        {canEdit ? (
-          <InputBase
-            value={value}
-            onChange={(event) => setValue(event.currentTarget.value)}
-            error={blank}
-            fullWidth
-            inputRef={inputRef}
-            endAdornment={
-              nameGenerator && (
-                <InputAdornment position="end">
-                  <Tooltip title={rollLabel}>
-                    <IconButton
-                      aria-label={rollLabel}
-                      onClick={() => {
-                        const rolled = rollWorldEntryName(
-                          nameGenerator,
-                          lookup,
-                        );
-                        if (rolled) setValue(rolled);
-                      }}
-                    >
-                      <CasinoIcon />
-                    </IconButton>
-                  </Tooltip>
-                </InputAdornment>
-              )
-            }
-            slotProps={{
-              input: { "aria-label": t("worlds.entries.name", "Name") },
+        {name}
+      </Text>
+    );
+  }
+
+  return (
+    <TitleField
+      ref={inputRef}
+      as={headingComponent}
+      value={value}
+      onValueChange={setValue}
+      aria-label={t("worlds.entries.name", "Name")}
+      error={
+        blank
+          ? t("worlds.entries.name-required", "An entry needs a name.")
+          : undefined
+      }
+      endAdornment={
+        nameGenerator && (
+          <OracleRollButton
+            label={rollLabel}
+            onRoll={() => {
+              const rolled = rollWorldEntryName(nameGenerator, lookup);
+              if (rolled) setValue(rolled);
             }}
-            sx={{ font: "inherit", color: "inherit", p: 0 }}
           />
-        ) : (
-          name
-        )}
-      </Typography>
-      {blank && (
-        <Typography variant="body2" color="error" role="alert">
-          {t("worlds.entries.name-required", "An entry needs a name.")}
-        </Typography>
-      )}
-    </Box>
+        )
+      }
+      css={{ flex: "1 1 auto" }}
+    />
   );
 }
