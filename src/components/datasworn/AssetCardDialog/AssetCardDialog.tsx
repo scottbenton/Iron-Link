@@ -12,7 +12,11 @@ export interface AssetCardDialogProps {
   handleAssetSelection: (
     asset: Omit<IAsset, "order" | "id" | "characterId" | "gameId">,
     shared: boolean,
+    /** The asset's name, for a message about where it went. */
+    name: string,
   ) => void;
+  /** Whether shared assets are marked as such; on by default. */
+  markShared?: boolean;
 }
 
 /**
@@ -20,7 +24,7 @@ export interface AssetCardDialogProps {
  * type, headed by ruleset when the game plays more than one.
  */
 export function AssetCardDialog(props: AssetCardDialogProps) {
-  const { open, handleClose, handleAssetSelection } = props;
+  const { open, handleClose, handleAssetSelection, markShared } = props;
 
   const { rootAssetCollections, assetCollectionMap } = useAssets();
 
@@ -48,6 +52,7 @@ export function AssetCardDialog(props: AssetCardDialogProps) {
       open={open}
       onClose={handleClose}
       groups={groups}
+      markShared={markShared}
       onAdd={(asset) =>
         handleAssetSelection(
           {
@@ -57,6 +62,7 @@ export function AssetCardDialog(props: AssetCardDialogProps) {
             optionValues: {},
           },
           asset.shared,
+          asset.name,
         )
       }
     />

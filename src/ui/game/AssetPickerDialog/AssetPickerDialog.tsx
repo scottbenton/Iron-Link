@@ -1,8 +1,9 @@
 import type { Datasworn } from "@datasworn-community/core";
-import { CaretLeft } from "@phosphor-icons/react";
+import { CaretLeft, UsersThree } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alert } from "ui/components/Alert";
 import { Button } from "ui/components/Button";
 import {
   Dialog,
@@ -70,6 +71,12 @@ const detailStyles = css({
   borderInlineStart: "1px solid token(colors.border.subtle)",
 });
 
+const cardStyles = css({
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr)",
+  gap: "3",
+});
+
 const resultsStyles = css({
   display: "grid",
   gridTemplateColumns: "minmax(0, 1fr)",
@@ -85,6 +92,11 @@ export interface AssetPickerDialogProps {
   groups: AssetPickerGroup[];
   /** Adds the asset; the dialog then closes. */
   onAdd: (asset: Datasworn.Asset) => void;
+  /**
+   * Tags shared assets and notes what adding one does. Turn it off where no
+   * one shares them, such as a solo game with one character.
+   */
+  markShared?: boolean;
   strings?: Partial<AssetPickerStrings>;
 }
 
@@ -94,10 +106,18 @@ export interface AssetPickerDialogProps {
  * every group, counts the results and marks the match in each row. With
  * less than 640px of dialog the list and the card take turns, with a way
  * back to the list. Each row has its own Add; the footer adds the asset
- * whose card is showing.
+ * whose card is showing. Shared assets are tagged in the list, and their
+ * card says what adding one does.
  */
 export function AssetPickerDialog(props: AssetPickerDialogProps) {
-  const { open, onClose, groups, onAdd, strings: stringsProp } = props;
+  const {
+    open,
+    onClose,
+    groups,
+    onAdd,
+    markShared = true,
+    strings: stringsProp,
+  } = props;
   const { t } = useTranslation();
   const strings = { ...getDefaultAssetPickerStrings(t), ...stringsProp };
 
@@ -138,7 +158,14 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
   };
 
   const card = selected && (
-    <AssetCard asset={selected} readOnly headingAs="h3" />
+    <div className={cardStyles}>
+      {markShared && selected.shared && (
+        <Alert tone="info" icon={<UsersThree weight="bold" />}>
+          {strings.sharedNote}
+        </Alert>
+      )}
+      <AssetCard asset={selected} readOnly headingAs="h3" />
+    </div>
   );
 
   const list = (
@@ -172,6 +199,7 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
           currentId={wide ? selected?._id : undefined}
           onPick={pick}
           onAdd={add}
+          markShared={markShared}
           strings={strings}
         />
       )}

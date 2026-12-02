@@ -1,6 +1,8 @@
 import type { Datasworn } from "@datasworn-community/core";
+import { UsersThree } from "@phosphor-icons/react";
 
 import { Button } from "ui/components/Button";
+import { Chip } from "ui/components/Chip";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -92,6 +94,8 @@ export interface AssetPickerGroupsProps {
   currentId?: string;
   onPick: (asset: Datasworn.Asset) => void;
   onAdd: (asset: Datasworn.Asset) => void;
+  /** Tags shared assets in their rows. */
+  markShared: boolean;
   strings: AssetPickerStrings;
 }
 
@@ -99,7 +103,7 @@ export interface AssetPickerGroupsProps {
 export function AssetPickerGroups(props: AssetPickerGroupsProps) {
   const { groups, query, isOpen, onOpenChange, currentId, onPick, onAdd } =
     props;
-  const { strings } = props;
+  const { markShared, strings } = props;
 
   const sources = new Set(groups.map((group) => group.source ?? ""));
   const bySource = sources.size > 1;
@@ -172,6 +176,16 @@ export function AssetPickerGroups(props: AssetPickerGroupsProps) {
                             }
                             truncate
                           />
+                          {markShared && asset.shared && (
+                            <Chip
+                              size="sm"
+                              variant="soft"
+                              icon={<UsersThree weight="bold" />}
+                              css={{ flex: "none" }}
+                            >
+                              {strings.shared}
+                            </Chip>
+                          )}
                         </ListItemButton>
                         <Button
                           size="sm"
