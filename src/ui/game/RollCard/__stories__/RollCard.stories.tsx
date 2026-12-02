@@ -369,10 +369,15 @@ const strikeMissText =
 export const InANote: Story = {
   render: () => (
     <Stack gap="6">
-      {[720, 340].map((columnWidth) => (
-        <Stack key={columnWidth} gap="2" maxWidth={`${columnWidth}px`}>
+      {/* Panda reads style values when it builds, so each width is literal. */}
+      {(["720px", "340px"] as const).map((columnWidth) => (
+        <Stack
+          key={columnWidth}
+          gap="2"
+          maxWidth={columnWidth === "720px" ? "720px" : "340px"}
+        >
           <Text variant="label" color="muted">
-            {columnWidth}px
+            {columnWidth}
           </Text>
           <RollCard
             roll={sampleRolls.strikeMiss}
