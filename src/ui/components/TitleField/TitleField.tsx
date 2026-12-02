@@ -1,11 +1,11 @@
 import { ChangeEvent, ElementType, ReactNode, forwardRef, useId } from "react";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
-import { focusRing } from "ui/styles/focus";
 
 import { css, cx } from "styled-system/css";
 
 import { useControllableState } from "../../hooks/useControllableState";
+import { dangerHalo, focusHalo } from "../Field/fieldStyles";
 import { Text, TextVariant } from "../Text";
 
 const wellStyles = css({
@@ -13,21 +13,23 @@ const wellStyles = css({
   alignItems: "center",
   gap: "1",
   minWidth: 0,
-  // Reaches past its column by its padding and border, so the text lines up
-  // with what sits above and below it.
-  marginInline: "calc(-1 * (1px + token(spacing.2)))",
+  // Reaches back past its column's start by its padding and border, so the
+  // text lines up with what sits above and below it. Its end stays at the
+  // column's end, where the page's other edges are.
+  marginInlineStart: "calc(-1 * (1px + token(spacing.2)))",
   paddingInline: "2",
   borderWidth: "1px",
   borderStyle: "solid",
   borderColor: "transparent",
   borderRadius: "md",
-  transitionProperty: "background-color, border-color",
+  transitionProperty: "background-color, border-color, box-shadow",
   transitionDuration: "fast",
   transitionTimingFunction: "linear",
   "&:hover:not(:focus-within)": { background: "overlay.hover" },
-  "&:focus-within": { borderColor: "accent.fg" },
-  "&:has(> input:focus-visible)": focusRing.outset,
+  // Focused like a quiet field: the accent border and its halo.
+  "&:focus-within": { borderColor: "accent.fg", boxShadow: focusHalo },
   "&[data-invalid]": { borderColor: "danger.fg" },
+  "&[data-invalid]:focus-within": { boxShadow: dangerHalo },
 });
 
 const inputStyles = css({
