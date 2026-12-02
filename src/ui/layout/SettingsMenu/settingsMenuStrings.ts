@@ -51,6 +51,8 @@ export interface SettingsMenuStrings {
   keepCharacter: string;
   deleteGameTitle: (gameName: string) => string;
   deleteGameDescription: (solo: boolean) => string;
+  /** Delete Character on the game's only character, which deletes the game. */
+  deleteLastCharacterDescription: (characterName: string) => string;
   keepGame: string;
   closeLabel: string;
 }
@@ -145,6 +147,12 @@ export function getDefaultSettingsMenuStrings(
             "ui.settings-menu.delete-game-description",
             "The game is deleted for everyone in it. This can't be undone.",
           ),
+    deleteLastCharacterDescription: (characterName) =>
+      t(
+        "ui.settings-menu.delete-last-character-description",
+        "{{characterName}} is this game's only character, so the game is deleted with them. This can't be undone.",
+        { characterName },
+      ),
     keepGame: t("ui.settings-menu.keep-game", "Keep Game"),
     closeLabel: t("ui.common.close", "Close"),
   };

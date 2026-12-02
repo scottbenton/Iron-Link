@@ -32,6 +32,7 @@ import { CharacterSettingsMenu } from "../CharacterSettingsMenu";
 
 const session = vi.hoisted(() => ({ uid: "me" }));
 const deleteCharacter = vi.hoisted(() => vi.fn());
+const deleteGame = vi.hoisted(() => vi.fn());
 const setColorScheme = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
@@ -47,6 +48,9 @@ vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
 }));
 vi.mock("../useDeleteCharacter", () => ({
   useDeleteCharacter: () => deleteCharacter,
+}));
+vi.mock("pages/games/overviewSheet/gameSettings/useDeleteGame", () => ({
+  useDeleteGame: () => deleteGame,
 }));
 
 const updateCharacterColorScheme = vi.fn(() => Promise.resolve());
@@ -159,14 +163,41 @@ describe("the character settings menu", () => {
     expect(useMenuState.getState().isCharacterEditAccessDialogOpen).toBe(true);
   });
 
-  it("has no Edit Access in a solo game", async () => {
-    setGame(GameType.Solo);
+  it("adds the game's settings in a solo game, which has no overview", async () => {
+    setGame(GameType.Solo, GamePermission.Guide);
     renderMenu();
     const { menu } = await openMenu();
 
     expect(
-      within(menu).queryByRole("menuitem", { name: "Edit Access" }),
-    ).not.toBeInTheDocument();
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "Change Name or Portrait",
+      "Update Stats",
+      "Change Theme",
+      "Delete Character",
+      "Edit Game Name",
+      "Edit Rulesets",
+      "Delete Game",
+    ]);
+  });
+
+  it("deletes the game with its only character", async () => {
+    setGame(GameType.Solo, GamePermission.Guide);
+    renderMenu();
+    const { user, menu } = await openMenu();
+
+    await user.click(
+      within(menu).getByRole("menuitem", { name: "Delete Character" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Delete Ashfall?");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Delete Game" }),
+    );
+    await waitFor(() => expect(deleteGame).toHaveBeenCalledTimes(1));
+    expect(deleteCharacter).not.toHaveBeenCalled();
   });
 
   it("leaves Edit Access and Delete to the owner", async () => {

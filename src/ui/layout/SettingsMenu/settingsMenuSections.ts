@@ -6,6 +6,12 @@ export interface SettingsMenuCharacter {
    * Delete Character. Someone it was shared with gets the rest.
    */
   isOwner: boolean;
+  /**
+   * Deleting the character deletes the game too: it is the game's only
+   * character and the person can delete the game. Delete Character then
+   * asks to delete the game and calls `onDeleteGame`.
+   */
+  deleteTakesGame?: boolean;
 }
 
 /** The game the page is in. */

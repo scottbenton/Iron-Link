@@ -10,6 +10,8 @@ interface DeleteConfirmProps {
   onDone: () => void;
   strings: SettingsMenuStrings;
   characterName?: string;
+  /** Delete Character deletes the game, so it confirms that instead. */
+  deleteTakesGame?: boolean;
   game?: SettingsMenuGame;
   onDeleteCharacter?: () => void;
   onDeleteGame?: () => void;
@@ -22,6 +24,7 @@ export function DeleteConfirm(props: DeleteConfirmProps) {
     onDone,
     strings,
     characterName = "",
+    deleteTakesGame = false,
     game,
     onDeleteCharacter,
     onDeleteGame,
@@ -30,7 +33,8 @@ export function DeleteConfirm(props: DeleteConfirmProps) {
   const [shown, setShown] = useState<PendingDelete>(pending);
   if (pending && pending !== shown) setShown(pending);
 
-  const isGame = shown === "game";
+  const takesGame = shown === "character" && deleteTakesGame;
+  const isGame = shown === "game" || takesGame;
   return (
     <ConfirmDialog
       open={pending !== null}
@@ -41,9 +45,11 @@ export function DeleteConfirm(props: DeleteConfirmProps) {
           : strings.deleteCharacterTitle(characterName)
       }
       description={
-        isGame
-          ? strings.deleteGameDescription(game?.solo ?? false)
-          : strings.deleteCharacterDescription
+        takesGame
+          ? strings.deleteLastCharacterDescription(characterName)
+          : isGame
+            ? strings.deleteGameDescription(game?.solo ?? false)
+            : strings.deleteCharacterDescription
       }
       confirmationText={isGame ? strings.deleteGame : strings.deleteCharacter}
       cancellationText={isGame ? strings.keepGame : strings.keepCharacter}

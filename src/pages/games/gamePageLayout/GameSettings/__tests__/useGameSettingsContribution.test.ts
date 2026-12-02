@@ -69,6 +69,7 @@ beforeEach(() => {
   state.game = { name: "The Forsaken" };
   state.gamePermissions = "guide";
   state.gameType = "solo";
+  state.characters = { a: {} };
   state.characterId = undefined;
   state.canEdit = false;
   state.isOwner = false;
@@ -113,8 +114,18 @@ describe("useGameSettingsContribution", () => {
     state.characterId = "a";
     state.canEdit = true;
     state.isOwner = true;
-    const { result } = renderHook(() => useGameSettingsContribution());
-    expect(result.current?.character).toEqual({ name: "Kira", isOwner: true });
+    const { result, rerender } = renderHook(() =>
+      useGameSettingsContribution(),
+    );
+    // The game's only character: deleting it deletes the game.
+    expect(result.current?.character).toEqual({
+      name: "Kira",
+      isOwner: true,
+      deleteTakesGame: true,
+    });
+    state.characters = { a: {}, b: {} };
+    rerender();
+    expect(result.current?.character?.deleteTakesGame).toBe(false);
 
     // One Theme dialog covers the character, the game and the app.
     act(() => result.current?.onSelect("theme"));
