@@ -121,12 +121,14 @@ describe("WorldFieldEditor", () => {
     await user.click(screen.getByRole("button", { name: /^Rule 1 / }));
     await user.click(screen.getByRole("combobox", { name: "Source field" }));
     expect(
-      screen.getByRole("option", { name: "Secret name" }),
+      await screen.findByRole("option", { name: "Secret name" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("option", { name: "Secret tags" }),
+      await screen.findByRole("option", { name: "Secret tags" }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("option", { name: "Secret type" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Secret type" }),
+    );
     await user.click(
       screen.getByRole("combobox", { name: "Ancestor selector field" }),
     );
@@ -144,11 +146,15 @@ describe("WorldFieldEditor", () => {
     const { secret, onSave } = renderGuideOnlySources(true);
     await user.click(screen.getByRole("button", { name: /^Rule 1 / }));
     await user.click(screen.getByRole("combobox", { name: "Source field" }));
-    await user.click(screen.getByRole("option", { name: "Secret type" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Secret type" }),
+    );
     await user.click(
       screen.getByRole("combobox", { name: "Ancestor selector field" }),
     );
-    await user.click(screen.getByRole("option", { name: "Secret type" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Secret type" }),
+    );
     // Values are picked per field, so they reset with it and must be chosen.
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await user.type(
@@ -486,7 +492,7 @@ describe("WorldFieldEditor", () => {
     await user.click(screen.getByRole("radio", { name: "Linked entry" }));
     expect(screen.queryByText("Oracle picker")).toBeNull();
     await user.click(screen.getByRole("combobox", { name: /Category/ }));
-    await user.click(screen.getByRole("option", { name: "Locations" }));
+    await user.click(await screen.findByRole("option", { name: "Locations" }));
     await user.click(screen.getByRole("button", { name: /^Rule 1 / }));
     expect(
       screen.queryByRole("checkbox", { name: "Use a different oracle" }),
@@ -662,7 +668,7 @@ describe("WorldFieldEditor field types", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     await user.click(screen.getByRole("combobox", { name: /Category/ }));
     expect(screen.queryByRole("option", { name: "Other world" })).toBeNull();
-    await user.click(screen.getByRole("option", { name: "Locations" }));
+    await user.click(await screen.findByRole("option", { name: "Locations" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -717,7 +723,7 @@ describe("WorldFieldEditor field types", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("7 stored values");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await user.click(screen.getByRole("combobox", { name: /Category/ }));
-    await user.click(screen.getByRole("option", { name: "Locations" }));
+    await user.click(await screen.findByRole("option", { name: "Locations" }));
     // Only the dialog's own action remains once a new field is the outcome.
     await user.click(screen.getByRole("button", { name: "Create new field" }));
     await waitFor(() =>
@@ -826,7 +832,7 @@ describe("WorldFieldEditor field types", () => {
       screen.queryByRole("textbox", { name: /key/i }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: /Category/ }));
-    await user.click(screen.getByRole("option", { name: "Locations" }));
+    await user.click(await screen.findByRole("option", { name: "Locations" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -917,7 +923,7 @@ describe("WorldFieldEditor field types", () => {
       screen.getByRole("region", { name: "Field type" }),
     ).toHaveTextContent("Linked entry · Locations");
     await user.click(screen.getByRole("combobox", { name: /Category/ }));
-    await user.click(screen.getByRole("option", { name: "NPCs" }));
+    await user.click(await screen.findByRole("option", { name: "NPCs" }));
     expect(screen.getByRole("alert")).toHaveTextContent("5 stored values");
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Create new field" }));
@@ -1046,7 +1052,9 @@ describe("WorldFieldEditor condition values", () => {
       await user.click(screen.getByRole("button", { name: "Change type" }));
       await user.click(screen.getByRole("radio", { name: "Linked entry" }));
       await user.click(screen.getByRole("combobox", { name: /Category/ }));
-      await user.click(screen.getByRole("option", { name: "Locations" }));
+      await user.click(
+        await screen.findByRole("option", { name: "Locations" }),
+      );
       expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
       expect(screen.getByRole("alert")).toHaveTextContent(
         "conditions in Region",

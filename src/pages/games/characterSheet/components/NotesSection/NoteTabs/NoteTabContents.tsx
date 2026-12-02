@@ -13,12 +13,11 @@ import { GameWorldView } from "../WorldView/GameWorldView";
 export interface NoteTabContentsProps {
   tabItem: IOpenNoteItem;
   folderExists: boolean;
-  isRootPlayerFolder: boolean;
 }
 
 // What an open tab shows: a folder with its toolbar, a note, or the world.
 export function NoteTabContents(props: NoteTabContentsProps) {
-  const { tabItem, folderExists, isRootPlayerFolder } = props;
+  const { tabItem, folderExists } = props;
   const { t } = useTranslation();
 
   if (tabItem.type === "world") {
@@ -50,7 +49,6 @@ export function NoteTabContents(props: NoteTabContentsProps) {
       <FolderViewToolbar folderId={tabItem.itemId} />
       <OpenItemWrapper>
         <FolderView folderId={tabItem.itemId} />
-        {isRootPlayerFolder && <FolderView folderId={undefined} />}
       </OpenItemWrapper>
     </>
   );
