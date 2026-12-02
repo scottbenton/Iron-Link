@@ -20,26 +20,30 @@ describe("WorldCategoryIcon", () => {
     expect(view.container.querySelector("svg")).not.toBeNull();
   });
 
-  it("renders the curated Material icon directly", () => {
+  it("renders the curated groups icon directly", () => {
     const view = render(
       <WorldCategoryIcon
         icon={{ key: GROUPS_CATEGORY_ICON_KEY, color: null }}
       />,
     );
     expect(
-      view.container.querySelector('[data-testid="Groups2Icon"]'),
+      view.container.querySelector(
+        `[data-category-icon="${GROUPS_CATEGORY_ICON_KEY}"]`,
+      ),
     ).not.toBeNull();
     expect(
-      view.container.querySelector('[data-testid="CategoryOutlinedIcon"]'),
+      view.container.querySelector('[data-category-icon="fallback"]'),
     ).toBeNull();
   });
 
-  it("renders the curated Material map icon", () => {
+  it("renders the curated map icon", () => {
     const view = render(
       <WorldCategoryIcon icon={{ key: MAP_CATEGORY_ICON_KEY, color: null }} />,
     );
     expect(
-      view.container.querySelector('[data-testid="MapIcon"]'),
+      view.container.querySelector(
+        `[data-category-icon="${MAP_CATEGORY_ICON_KEY}"]`,
+      ),
     ).not.toBeNull();
   });
 
@@ -50,7 +54,7 @@ describe("WorldCategoryIcon", () => {
     );
     // No placeholder frame: a remounted icon must not flicker.
     expect(
-      view.container.querySelector('[data-testid="CategoryOutlinedIcon"]'),
+      view.container.querySelector('[data-category-icon="fallback"]'),
     ).toBeNull();
     expect(view.container.querySelector("svg")).not.toBeNull();
   });

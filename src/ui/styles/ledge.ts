@@ -71,6 +71,9 @@ export function ledgeLayers(radius = "token(radii.md)"): SystemStyleObject {
   return {
     "--ledge-height": ledgeHeight.rest,
     "--ledge-radius": radius,
+    // Custom properties inherit, so without this a control inside a chosen
+    // card would wear the card's selection ring.
+    "--ledge-inset": "none",
     isolation: "isolate",
     background: "transparent",
     borderColor: "transparent",

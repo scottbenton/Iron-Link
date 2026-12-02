@@ -52,6 +52,8 @@ export class GameService {
     rulesets: Record<string, boolean>,
     expansions: Record<string, Record<string, boolean>>,
     playset: PlaysetConfig,
+    /** In a guided game, whether the creator starts as its Guide. */
+    creatorIsGuide: boolean,
   ): Promise<string> {
     const enforcedExpansions = enforceExpansionDependencies(expansions);
 
@@ -63,13 +65,9 @@ export class GameService {
       playset,
     );
 
-    let role: GamePlayerDTO["role"] = "player";
-
-    if (gameType === GameType.Coop) {
-      role = "guide";
-    } else if (gameType === GameType.Solo) {
-      role = "guide";
-    }
+    // Every member of a solo or co-op game is a Guide.
+    const role: GamePlayerDTO["role"] =
+      gameType !== GameType.Guided || creatorIsGuide ? "guide" : "player";
 
     await GamePlayersRepository.addPlayerToGame(gameId, uid, role);
 

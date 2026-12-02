@@ -277,9 +277,12 @@ describe("WorldCategoryContents", () => {
       useWorldEntryLayoutStore.getState().setLayout(category.id, "grid");
       loadWorld(places, [], []);
       renderList();
+      // By name, as in the list; folders are not pulled to the front.
       expect(
         screen.getAllByRole("link").map((link) => link.textContent),
-      ).toEqual(["The Ironlands1 place", "The Havens"]);
+      ).toEqual(["The Havens", "The Ironlands"]);
+      // A card's link is its title; the subtitle sits under it.
+      expect(screen.getByText("1 place")).toBeInTheDocument();
       expect(row("The Ironlands")).toHaveAttribute(
         "href",
         `/worlds/${category.worldId}/categories/${category.id}/entries/ironlands/places`,

@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Stack } from "ui/primitives";
 
+import { CopyIcon } from "../../../icons";
+import { IconButton } from "../../IconButton";
 import { TextField } from "../../TextField";
 import { TextArea } from "../TextArea";
 
@@ -91,5 +93,24 @@ export const Quiet: Story = {
     minRows: 2,
     defaultValue:
       "The reeve hoards the winter stores. The Iron Wardens suspect it.",
+  },
+};
+
+/**
+ * `endAdornment` puts a control at the top of the field's end, where it
+ * stays as the text grows: here a copy button, and in a world entry an
+ * oracle die (see Game/OracleTextField).
+ */
+export const EndAdornment: Story = {
+  args: {
+    label: "Session Recap",
+    minRows: 2,
+    defaultValue:
+      "We crossed the Ford of Ashes at dusk and found Kingsmark Keep abandoned.",
+    endAdornment: (
+      <IconButton label="Copy recap" size="sm">
+        <CopyIcon />
+      </IconButton>
+    ),
   },
 };

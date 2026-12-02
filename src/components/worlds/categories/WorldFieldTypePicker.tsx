@@ -1,19 +1,10 @@
-import { RadioCardGroup } from "components/RadioCard";
+import { RadioCardGroup } from "ui/components/RadioCard";
 
 import { WORLD_FIELD_KINDS, type WorldFieldKind } from "lib/worldFieldRules";
 
 import { WorldFieldTypeCard } from "./WorldFieldTypeCard";
 
-// The field kinds as a radio group: a grid on wide screens and one column on
-// phones.
-export function WorldFieldTypePicker({
-  value,
-  label,
-  disabled,
-  getDisabledReason,
-  onChange,
-  onCreateNew,
-}: {
+export interface WorldFieldTypePickerProps {
   value: WorldFieldKind;
   label: string;
   disabled: boolean;
@@ -21,28 +12,31 @@ export function WorldFieldTypePicker({
   getDisabledReason: (kind: WorldFieldKind) => string | undefined;
   onChange: (kind: WorldFieldKind) => void;
   onCreateNew?: (kind: WorldFieldKind) => void;
-}) {
+}
+
+// The field kinds as a radio group of cards, as many to a row as fit.
+export function WorldFieldTypePicker(props: WorldFieldTypePickerProps) {
+  const { value, label, disabled, getDisabledReason, onChange, onCreateNew } =
+    props;
   return (
-    <RadioCardGroup
-      label={label}
-      options={WORLD_FIELD_KINDS}
+    <RadioCardGroup<WorldFieldKind>
+      aria-label={label}
       value={value}
       disabled={disabled}
-      isOptionDisabled={(kind) => !!getDisabledReason(kind)}
-      onChange={onChange}
-      sx={{
-        gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
-      }}
-      renderCard={(kind, control) => (
+      minCardWidth="220px"
+      onValueChange={onChange}
+    >
+      {WORLD_FIELD_KINDS.map((kind) => (
         <WorldFieldTypeCard
-          {...control}
+          key={kind}
           kind={kind}
+          selected={kind === value}
           disabledReason={getDisabledReason(kind)}
           onCreateNew={
             onCreateNew && !disabled ? () => onCreateNew(kind) : undefined
           }
         />
-      )}
-    />
+      ))}
+    </RadioCardGroup>
   );
 }

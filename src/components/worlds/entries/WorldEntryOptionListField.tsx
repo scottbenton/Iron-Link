@@ -1,12 +1,10 @@
-import {
-  Autocomplete,
-  type AutocompleteRenderInputParams,
-  Box,
-  Chip,
-  TextField,
-  Typography,
-} from "@mui/material";
-import { type ReactNode, useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+
+import { Chip } from "ui/components/Chip";
+import { Combobox } from "ui/components/Combobox";
+import { Text } from "ui/components/Text";
+import { OracleRollButton } from "ui/game/OracleTextField";
+import { Flex } from "ui/primitives";
 
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 
@@ -18,25 +16,16 @@ import {
 
 import type { WorldFieldValue } from "services/worldEntryFieldValues.service";
 
-import {
-  WorldEntryFieldShell,
-  getWorldEntryFieldHelpId,
-  useEmptyFieldText,
-  worldEntryValueInputSx,
-} from "./WorldEntryFieldShell";
+import { WorldEntryFieldShell } from "./WorldEntryFieldShell";
+import { useEmptyFieldText, useRollFieldLabel } from "./worldEntryFieldStrings";
 import { getWorldFieldValueList } from "./worldEntryFieldValue";
 
 // Picks from the field's options. An open list also offers values other
-// entries already use, fetched each time it opens, and accepts typed ones. A
+// entries already use, fetched each time it opens (quietly, while it already
+// has options to show), and accepts typed ones. A
 // strict list only offers its options, but keeps showing a stored value that
 // is no longer among them.
-export function WorldEntryOptionListField({
-  field,
-  value,
-  canEdit,
-  onSave,
-  onRoll,
-}: {
+export function WorldEntryOptionListField(props: {
   field: ResolvedWorldFieldDefinition;
   value: WorldFieldValue | null | undefined;
   canEdit: boolean;
@@ -44,31 +33,30 @@ export function WorldEntryOptionListField({
   // Rolls the field's oracle; offered only where it has one.
   onRoll?: () => void;
 }) {
+  const { field, value, canEdit, onSave, onRoll } = props;
   const getFieldOptions = useWorldCategoriesStore(
     (store) => store.getFieldOptions,
   );
   const { multiple, allowOther: open, suggestions } = field.configuration;
-  const inputId = useId();
   const emptyText = useEmptyFieldText();
+  const rollLabel = useRollFieldLabel(field.label);
   const [fetched, setFetched] = useState<string[]>();
   const [loading, setLoading] = useState(false);
-  // Stable between renders: the autocomplete clears typed text whenever its
-  // value changes identity.
   const selected = useMemo(() => getWorldFieldValueList(value), [value]);
 
   if (!canEdit) {
     return (
       <WorldEntryFieldShell label={field.label}>
         {multiple ? (
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.25 }}>
+          <Flex wrap="wrap" gap="1">
             {selected.map((option) => (
-              <Chip key={option} size="small" label={option} />
+              <Chip key={option} size="sm">
+                {option}
+              </Chip>
             ))}
-          </Box>
+          </Flex>
         ) : (
-          <Typography sx={{ fontSize: 15, overflowWrap: "anywhere" }}>
-            {selected[0]}
-          </Typography>
+          <Text css={{ overflowWrap: "anywhere" }}>{selected[0]}</Text>
         )}
       </WorldEntryFieldShell>
     );
@@ -76,9 +64,9 @@ export function WorldEntryOptionListField({
 
   const options = [
     ...new Set([...((open && fetched) || suggestions), ...selected]),
-  ];
-  const loadOptions = () => {
-    if (!open) return;
+  ].map((option) => ({ value: option, label: option }));
+  const loadOptions = (opening: boolean) => {
+    if (!opening || !open) return;
     setLoading(true);
     getFieldOptions(field.id)
       .then(setFetched)
@@ -86,73 +74,40 @@ export function WorldEntryOptionListField({
       .catch(() => {})
       .finally(() => setLoading(false));
   };
-  const input = (params: AutocompleteRenderInputParams) => (
-    <TextField
-      {...params}
-      variant="standard"
-      placeholder={selected.length ? undefined : emptyText}
-      inputProps={{
-        ...params.inputProps,
-        maxLength: WORLD_FIELD_VALUE_MAX_LENGTH,
-        "aria-describedby": field.helpText
-          ? getWorldEntryFieldHelpId(inputId)
-          : undefined,
-      }}
-      InputProps={{
-        ...params.InputProps,
-        disableUnderline: true,
-        sx: worldEntryValueInputSx,
-      }}
-    />
-  );
-  const shell = (control: ReactNode) => (
-    <WorldEntryFieldShell
-      label={field.label}
-      helpText={field.helpText || undefined}
-      inputId={inputId}
-      onRoll={onRoll}
-      empty={!selected.length}
-    >
-      {control}
-    </WorldEntryFieldShell>
-  );
+  const shared = {
+    label: field.label,
+    description: field.helpText || undefined,
+    size: "sm",
+    variant: "quiet",
+    options,
+    freeText: open,
+    // A loading row above options already shown would push them down.
+    loading: loading && options.length === 0,
+    onOpenChange: loadOptions,
+    maxLength: WORLD_FIELD_VALUE_MAX_LENGTH,
+    endAdornment: onRoll && (
+      <OracleRollButton label={rollLabel} onRoll={onRoll} />
+    ),
+  } as const;
 
   if (multiple) {
-    return shell(
-      <Autocomplete
-        id={inputId}
+    return (
+      <Combobox
+        {...shared}
         multiple
-        freeSolo={open}
-        autoSelect={open}
-        filterSelectedOptions
-        options={options}
+        hideSelected
+        placeholder={emptyText}
         value={selected}
-        loading={loading}
-        onOpen={loadOptions}
-        onChange={(_, next) => onSave(normalizeWorldFieldOptions(next))}
-        renderValue={(values, getItemProps) =>
-          values.map((option, index) => {
-            const { key, ...itemProps } = getItemProps({ index });
-            return (
-              <Chip key={key} size="small" label={option} {...itemProps} />
-            );
-          })
-        }
-        renderInput={input}
-      />,
+        onValueChange={(next) => onSave(normalizeWorldFieldOptions(next))}
+      />
     );
   }
-  return shell(
-    <Autocomplete
-      id={inputId}
-      freeSolo={open}
-      autoSelect={open}
-      options={options}
+  return (
+    <Combobox
+      {...shared}
+      placeholder={emptyText}
       value={selected[0] ?? null}
-      loading={loading}
-      onOpen={loadOptions}
-      onChange={(_, next) => onSave(next?.trim() || null)}
-      renderInput={input}
-    />,
+      onValueChange={(next) => onSave(next?.trim() || null)}
+    />
   );
 }

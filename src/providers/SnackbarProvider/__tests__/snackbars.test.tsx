@@ -5,12 +5,20 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { LiveRegion } from "ui/components/Announcer";
 import { toast } from "ui/components/Toast";
 
+import {
+  ErrorNoun,
+  ErrorReason,
+  ErrorVerb,
+  RepositoryError,
+} from "repositories/errors/RepositoryErrors";
+
 import { Providers } from "../../Providers";
 import {
   createErrorSnackbar,
   createInfoSnackbar,
   createSuccessSnackbar,
   createWarningSnackbar,
+  reportCaughtError,
 } from "../useSnackbar";
 
 // Pins what the app's snackbars do today (notistack through
@@ -133,5 +141,23 @@ describe("app snackbars", () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     expect(shown("An error occurred")).toHaveLength(1);
+  });
+
+  it("reports a caught error only if no toast has said so", async () => {
+    const showError = vi.spyOn(toast, "error");
+    renderApp();
+    // A repository error showed its toast when it was built.
+    reportCaughtError(
+      new RepositoryError(
+        ErrorReason.Unknown,
+        ErrorVerb.Create,
+        ErrorNoun.World,
+        false,
+      ),
+    );
+    expect(showError).not.toHaveBeenCalled();
+
+    act(() => reportCaughtError(new Error("offline")));
+    expect(await findShown("An error occurred")).toBeVisible();
   });
 });

@@ -54,11 +54,13 @@ export const RichTextEditor: Story = {
             <ToolbarButton
               label="Undo"
               shortcut="Ctrl+Z"
+              keyShortcuts="Control+Z"
               icon={<ArrowCounterClockwise />}
             />
             <ToolbarButton
               label="Redo"
               shortcut="Ctrl+Shift+Z"
+              keyShortcuts="Control+Shift+Z"
               icon={<ArrowClockwise />}
               disabled
             />
@@ -101,6 +103,7 @@ export const RichTextEditor: Story = {
             <ToolbarButton
               label="Link"
               shortcut="Ctrl+K"
+              keyShortcuts="Control+K"
               icon={<LinkSimple />}
             />
             <ToolbarButton label="Image" icon={<ImageSquare />} showLabel />

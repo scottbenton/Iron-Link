@@ -184,6 +184,41 @@ describe("WorldCategoryFields", () => {
     expect(actions.deleteFieldDefinition).not.toHaveBeenCalled();
   });
 
+  it("describes each field's kind, rules, Guide only and subtitle use", () => {
+    const description = field({
+      gmOnly: true,
+      configuration: {
+        ...field().configuration,
+        rules: [{}, {}] as never,
+      },
+    });
+    const region = optionList({ id: "region", label: "Region", sortOrder: 1 });
+    render(
+      <WorldCategoryFields
+        configurationReady
+        category={{ ...category, subtitleFieldDefinitionId: "region" }}
+        fields={[description, region]}
+        canEdit
+        canDelete
+      />,
+      { wrapper: ConfirmProvider },
+    );
+    const describedField = screen.getByRole("listitem", {
+      name: "Description field",
+    });
+    expect(describedField).toHaveTextContent("2 rules");
+    expect(describedField).toHaveTextContent("Guide only");
+    expect(describedField).not.toHaveTextContent("Subtitle");
+    const regionField = screen.getByRole("listitem", { name: "Region field" });
+    expect(regionField).toHaveTextContent("Subtitle");
+    expect(regionField).not.toHaveTextContent("rule");
+    expect(
+      screen.getByText(
+        "Included with every entry. Notes cannot be removed or reordered.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("reorders all field IDs with one atomic call", async () => {
     const user = userEvent.setup();
     const first = field({ label: "Type" });

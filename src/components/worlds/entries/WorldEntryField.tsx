@@ -1,6 +1,8 @@
-import { Alert, Stack } from "@mui/material";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "ui/components/Alert";
+import { Stack } from "ui/primitives";
 
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 
@@ -29,19 +31,14 @@ import { useWorldOracleRoller } from "./useWorldOracleRoller";
 
 // One field of an entry, with the input its kind needs. An emptied field
 // deletes its value rather than storing a blank one.
-export function WorldEntryField({
-  entry,
-  field,
-  value,
-  canEdit,
-  navigation,
-}: {
+export function WorldEntryField(props: {
   entry: IWorldEntry;
   field: ResolvedWorldFieldDefinition;
   value: IWorldEntryFieldValue | undefined;
   canEdit: boolean;
   navigation: WorldNavigation;
 }) {
+  const { entry, field, value, canEdit, navigation } = props;
   const { t } = useTranslation();
   const setFieldValue = useWorldEntriesStore((store) => store.setFieldValue);
   const deleteFieldValue = useWorldEntriesStore(
@@ -149,10 +146,10 @@ export function WorldEntryField({
   }
 
   return (
-    <Stack spacing={1}>
+    <Stack gap="2">
       {input}
       {error && (
-        <Alert severity="error" onClose={() => setError(undefined)}>
+        <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>
           {error}
         </Alert>
       )}

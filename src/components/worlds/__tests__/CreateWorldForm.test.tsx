@@ -109,6 +109,18 @@ describe("CreateWorldForm", () => {
     expect(createWorld).toHaveBeenCalledWith("Nowhere", undefined);
   });
 
+  it("lets the reader try again when creating fails", async () => {
+    const user = userEvent.setup();
+    createWorld.mockRejectedValue(new Error("offline"));
+    const { onCreated } = renderForm({});
+
+    await user.click(screen.getByRole("radio", { name: "The Forge" }));
+    await user.click(createButton());
+
+    await vi.waitFor(() => expect(createButton()).toBeEnabled());
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
   it("can be cancelled", async () => {
     const user = userEvent.setup();
     const { onCancel } = renderForm({});

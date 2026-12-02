@@ -11,6 +11,7 @@ import { ListBulletsIcon, TextBIcon, TextItalicIcon } from "ui/icons";
 import type { SecretsToolbarState } from "../richTextToolbar";
 import { InsertControls } from "./InsertControls";
 import { MoreFormattingMenu } from "./MoreFormattingMenu";
+import { useEditorShortcutHints } from "./useEditorShortcutHints";
 
 export interface MobileEditorControlsProps {
   editor: Editor;
@@ -27,6 +28,7 @@ export interface MobileEditorControlsProps {
 export function MobileEditorControls(props: MobileEditorControlsProps) {
   const { editor, upload, secrets } = props;
   const { t } = useTranslation();
+  const hint = useEditorShortcutHints();
 
   // Formatting acts on the caret, so a note being read offers only what
   // secrets allow.
@@ -44,12 +46,14 @@ export function MobileEditorControls(props: MobileEditorControlsProps) {
           icon={<TextBIcon />}
           pressed={editor.isActive("bold")}
           onClick={() => editor.chain().focus().toggleBold().run()}
+          {...hint("bold")}
         />
         <ToolbarButton
           label={t("note.editor-toolbar.italic", "Italic")}
           icon={<TextItalicIcon />}
           pressed={editor.isActive("italic")}
           onClick={() => editor.chain().focus().toggleItalic().run()}
+          {...hint("italic")}
         />
       </ToolbarGroup>
       <ToolbarSeparator />
@@ -58,6 +62,7 @@ export function MobileEditorControls(props: MobileEditorControlsProps) {
         icon={<ListBulletsIcon />}
         pressed={editor.isActive("bulletList")}
         onClick={() => editor.chain().focus().toggleBulletList().run()}
+        {...hint("bullet-list")}
       />
       <InsertControls editor={editor} upload={upload} secrets={secrets} />
       <MoreFormattingMenu editor={editor} />

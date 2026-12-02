@@ -1,4 +1,4 @@
-import { ReactNode, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OracleTree } from "components/datasworn/OracleTree";
@@ -8,7 +8,7 @@ import { Button } from "ui/components/Button";
 import { Progress } from "ui/components/Progress";
 import { Text } from "ui/components/Text";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
-import { Box, HStack } from "ui/primitives";
+import { Box } from "ui/primitives";
 
 import { useWorldOracles } from "hooks/useWorldOracles";
 
@@ -25,19 +25,16 @@ export interface WorldReferenceSidebarProps {
   worldId: string;
   // The open category, whose bound oracles are listed first.
   categoryId?: string;
-  headingId?: string;
-  // Beside the heading, such as a button that collapses the sidebar.
-  headingAction?: ReactNode;
-  // On phones the sidebar is a tab panel, so the tab names it on screen and
-  // the heading is for screen readers.
-  hideHeading?: boolean;
+  // On phones Reference is a tab panel, which the tab names on screen: this
+  // adds its h2 for screen readers. In a sidebar the panel has its own.
+  titled?: boolean;
 }
 
 // The Worlds page's Reference: the oracles of the world's effective playset,
 // the open category's bound ones first. Rolls work as they do in a game,
 // without a game log to write to: the result shows in a roll card.
 export function WorldReferenceSidebar(props: WorldReferenceSidebarProps) {
-  const { worldId, categoryId, headingId, headingAction, hideHeading } = props;
+  const { worldId, categoryId, titled } = props;
   const { t } = useTranslation();
 
   const { catalog, error, retry } = useWorldOracles(worldId);
@@ -71,29 +68,14 @@ export function WorldReferenceSidebar(props: WorldReferenceSidebarProps) {
     [bound, t],
   );
 
-  const heading = (
-    <Text id={headingId} as="h2" variant="eyebrow" color="muted">
-      {t("character.reference-sidebar-title", "Reference")}
-    </Text>
-  );
-
   return (
     <>
-      {hideHeading ? (
-        <VisuallyHidden>{heading}</VisuallyHidden>
-      ) : (
-        <HStack
-          justifyContent="space-between"
-          gap="2"
-          paddingInline="4"
-          paddingBlockStart="4"
-          paddingBlockEnd="2"
-          minHeight="14"
-          flexShrink="0"
-        >
-          {heading}
-          {headingAction}
-        </HStack>
+      {titled && (
+        <VisuallyHidden>
+          <Text as="h2">
+            {t("character.reference-sidebar-title", "Reference")}
+          </Text>
+        </VisuallyHidden>
       )}
       <Box flexGrow="1" minHeight="0" overflow="auto">
         {error && !ready ? (

@@ -69,11 +69,11 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
           }}
         />
       }
-      reference={(options) => (
+      reference={({ titled }) => (
         <WorldReferenceSidebar
           worldId={worldId}
           categoryId={categoryId}
-          {...options}
+          titled={titled}
         />
       )}
     />

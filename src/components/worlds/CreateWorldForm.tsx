@@ -93,8 +93,8 @@ export function CreateWorldForm(props: CreateWorldFormProps) {
           onCreated(worldId);
         })
         .catch(() => {
-          // RepositoryErrors already raise their own error snackbar as they
-          // are constructed, so this only has to undo the busy state.
+          // The repository shows the error toast as it builds the error, so
+          // this only has to undo the busy state.
           setSaving(false);
         });
     },
