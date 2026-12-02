@@ -10,7 +10,7 @@ import {
   ReleaseNote,
   getReleaseNotes,
   getUnseenReleaseNotes,
-} from "./releaseNotes";
+} from "./releaseNotes.lib";
 
 // The release notes the signed-in person has not seen, and a way to mark
 // them seen. Used only once useReleaseNotesBehind says they are behind; an
