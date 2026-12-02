@@ -44,7 +44,9 @@ export function A11ySettingsDialog(props: A11ySettingsDialogProps) {
   const handleCapture = useCallback(
     (actionKey: string, key: string) => {
       setKeybind(actionKey, key);
-      setAnnouncement(t("a11y.key-set", "Key set to {{key}}", { key }));
+      setAnnouncement(
+        t("a11y.key-set", "Key set to {{keyName}}", { keyName: key }),
+      );
     },
     [setKeybind, setAnnouncement, t],
   );

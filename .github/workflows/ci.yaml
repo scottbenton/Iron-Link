@@ -67,6 +67,15 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
+      # The English catalog is generated from the t() defaults; whoever adds
+      # or changes a string commits the regenerated file.
+      - name: Check translation file is up to date
+        run: |
+          if ! npm run check:i18n -- --silent; then
+            echo "::error::src/i18n/locales/en is out of date, or two t() calls give one key different English. Run npm run extract:i18n and commit the result."
+            exit 1
+          fi
+
   test:
     name: Supabase Tests
     runs-on: ubuntu-latest

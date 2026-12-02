@@ -40,7 +40,7 @@ export function useGameInvite(
         .catch((err) => {
           console.error(err);
           setLoading(false);
-          setError(t("game.load-failure", "Failed to load game"));
+          setError(t("game.join-load-failure", "Failed to load game"));
         });
     } else {
       setLoading(false);
