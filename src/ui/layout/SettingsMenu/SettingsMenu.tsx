@@ -15,6 +15,7 @@ import { PendingDelete, SharedMenuProps } from "./settingsMenuProps";
 import {
   SettingsMenuContext,
   SettingsMenuGame,
+  SettingsMenuGamePageLayout,
   SettingsMenuSection,
   getSettingsMenuSections,
 } from "./settingsMenuSections";
@@ -37,6 +38,8 @@ export interface SettingsMenuProps
   /** The device's log sound setting, checked when on (shared games only). */
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
+  /** Called with the layout chosen under Game Page Layout. */
+  onGamePageLayoutChange?: (layout: SettingsMenuGamePageLayout) => void;
   /** Called after the person confirms Delete Game. */
   onDeleteGame?: () => void;
 }
@@ -83,6 +86,8 @@ export function SettingsMenu(props: SettingsMenuProps) {
     signedIn,
     hideColorMode,
     hideTheme,
+    gamePageLayout,
+    onGamePageLayoutChange,
     colorMode,
     onColorModeChange,
     logSound,
@@ -108,6 +113,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
     signedIn,
     hideColorMode,
     hideTheme,
+    gamePageLayout,
   });
 
   return (
@@ -140,6 +146,8 @@ export function SettingsMenu(props: SettingsMenuProps) {
                   onColorModeChange={onColorModeChange}
                   logSound={logSound}
                   onLogSoundChange={onLogSoundChange}
+                  gamePageLayout={gamePageLayout}
+                  onGamePageLayoutChange={onGamePageLayoutChange}
                 />
               </MenuGroup>
             </Fragment>

@@ -8,6 +8,7 @@ import { useAuthStore } from "stores/auth.store";
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 import { mockWindowWidth } from "tests/mockWindowWidth";
@@ -321,6 +322,48 @@ describe.each([1280, 1000])("GameLayout at %spx", (width) => {
     expect(
       screen.getByRole("heading", { name: "Game Overview" }),
     ).toBeInTheDocument();
+  });
+});
+
+// The Game Page Layout setting: a character's sheet is the page (its notes
+// are a tab inside the sheet, not a column), the reference before it.
+describe("GameLayout in the Sheet First layout", () => {
+  beforeEach(() => {
+    useGamePageLayoutStore.getState().setArrangement("sheetFirst");
+  });
+  afterEach(() => {
+    useGamePageLayoutStore.getState().setArrangement("notesFirst");
+  });
+
+  it("makes the character sheet the page, and switches back", () => {
+    atWidth(1280);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(screen.getByText("Character page")).toBeVisible();
+    expect(screen.getByText("Reference column")).toBeVisible();
+    expect(screen.queryByText("Notes column")).toBeNull();
+
+    act(() => useGamePageLayoutStore.getState().setArrangement("notesFirst"));
+    expect(screen.getByText("Notes column")).toBeVisible();
+  });
+
+  it("puts the reference first on the overview, the notes still between", () => {
+    atWidth(1280);
+    renderGamePage(`/games/${GAME_ID}`);
+    const reference = screen.getByText("Reference column");
+    const notes = screen.getByText("Notes column");
+    const overview = screen.getByText("Overview page");
+    expect(reference.compareDocumentPosition(notes)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(notes.compareDocumentPosition(overview)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it("leaves phones as they are", () => {
+    atWidth(375);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(sectionButton(/Notes/)).toBeInTheDocument();
   });
 });
 
