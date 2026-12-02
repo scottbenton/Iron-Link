@@ -35,8 +35,10 @@ the file under 150 lines; to add one past that, cut a weaker one.
 - CI (`.github/workflows/ci.yaml`) runs those checks, then deploys to
   Cloudflare Pages; Cloudflare's Git builds are off and build variables live
   in GitHub environments.
-- After adding or changing a `t()` string, run `npm run extract:i18n` and
-  commit `src/i18n/locales/en`; CI runs `npm run check:i18n`.
+- `src/i18n/locales/en` is generated: the Translations workflow
+  regenerates and commits it after a merge to `redesign`, so PRs leave it
+  alone. CI's `npm run check:i18n` fails when two `t()` calls give one key
+  different English.
 - After changing a world template migration, run
   `npm run generate:world-defaults`, then `generate:bundled-game-icons`.
 

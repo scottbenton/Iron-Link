@@ -1,0 +1,69 @@
+name: Translations
+
+# After a merge, regenerate the English translation catalog from the t()
+# defaults and push it back to the branch, so nobody has to run
+# `npm run extract:i18n` by hand. A push made with the workflow's own token
+# starts no workflow runs, so this neither loops nor redeploys; the app
+# doesn't load the catalog at runtime, so a skipped deploy changes nothing.
+# Only redesign for now: main requires a pull request, which a plain push
+# can't satisfy (issue 553).
+on:
+  push:
+    branches:
+      - redesign
+    paths:
+      - "src/**"
+      - i18next-parser.config.js
+  workflow_dispatch:
+
+# A newer merge's run replaces an older one, which would only extract from
+# older code.
+concurrency:
+  group: i18n-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  extract:
+    name: Extract translation strings
+    if: github.event.repository.fork == false
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Commit the regenerated catalog
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Another merge can land while this runs; extract again from the
+          # branch's newest commit and retry.
+          for attempt in 1 2 3; do
+            npm run extract:i18n -- --silent
+            if git diff --quiet -- src/i18n/locales; then
+              echo "The catalog is already up to date."
+              exit 0
+            fi
+            git add src/i18n/locales
+            git commit -m "Update the English translation catalog"
+            if git push origin "HEAD:$BRANCH"; then
+              exit 0
+            fi
+            git fetch origin "$BRANCH"
+            git reset --hard "origin/$BRANCH"
+          done
+          echo "::error::Couldn't push the regenerated catalog to $BRANCH."
+          exit 1

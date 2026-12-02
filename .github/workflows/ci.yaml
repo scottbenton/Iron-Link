@@ -67,12 +67,15 @@ jobs:
       - name: Check formatting
         run: npm run format:check
 
-      # The English catalog is generated from the t() defaults; whoever adds
-      # or changes a string commits the regenerated file.
-      - name: Check translation file is up to date
+      # The Translations workflow regenerates the English catalog after a
+      # merge, so a PR needn't. It can't settle two t() calls that give one
+      # key different English, so that fails here.
+      - name: Check translation strings
         run: |
-          if ! npm run check:i18n -- --silent; then
-            echo "::error::src/i18n/locales/en is out of date, or two t() calls give one key different English. Run npm run extract:i18n and commit the result."
+          # The parser lists every file it reads; keep only its findings.
+          if ! npm run check:i18n > i18n-check.log 2>&1; then
+            grep -E "\[(warning|error)\]" i18n-check.log || cat i18n-check.log
+            echo "::error::Two t() calls give one key different English, or a key is both a string and a group. Give one of them its own key."
             exit 1
           fi
 

@@ -53,7 +53,7 @@ assets       | Stores static assets (like icons) that are used across the app
 components   | Stores components & hooks that are not specific to one page - generic components are kept under `components/shared`, while components that relate to a specific feature are under `components/features`
 data         | Mostly organizes and re-exports data from the datasworn library in a way that works well for our applications
 hooks        | Custom react hooks should go here. If the hook deals with logic that is specific to a certain component or a certain part of the application, it might be better suited to be stored with that component. Use your best judgement!
-i18n         | Contains translation configuration and the generated English catalog (`npm run extract:i18n`)
+i18n         | Contains translation configuration and the English catalog, which CI regenerates after each merge
 lib          | Contains shared functions and some configuration needed for third-party libraries
 pages        | Each page in our apps has a component here. If that page contains components or hooks that are only needed for that page, those should be contained here as well. If the component is needed across pages, the `components` folder should be used instead.
 providers    | A few React context providers. ThemeProvider houses the theme variables for the application
