@@ -1,7 +1,11 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { useAppState, useIsActiveRollCardHost } from "../appState.store";
+import {
+  ReferenceTabs,
+  useAppState,
+  useIsActiveRollCardHost,
+} from "../appState.store";
 
 describe("useIsActiveRollCardHost", () => {
   beforeEach(() => {
@@ -28,5 +32,23 @@ describe("useIsActiveRollCardHost", () => {
     dialog.rerender();
     expect(dialog.result.current).toBe(true);
     expect(page.result.current).toBe(false);
+  });
+});
+
+describe("setGameLogNotificationCount", () => {
+  beforeEach(() => {
+    useAppState.getState().resetReference();
+  });
+
+  it("keeps the count while another reference tab is open", () => {
+    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.Oracles);
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(useAppState.getState().gameLogNotificationCount).toBe(3);
+  });
+
+  it("clears the count while the Game Log is the open reference tab", () => {
+    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.GameLog);
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
   });
 });
