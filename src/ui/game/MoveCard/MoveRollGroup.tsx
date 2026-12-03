@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { Text } from "ui/components/Text";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
+import { DieRollResult } from "ui/game/DieFace";
 import { RollButton } from "ui/game/RollButton";
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 
@@ -36,7 +37,12 @@ export interface MoveRollGroupProps<O extends MoveRollOption = MoveRollOption>
   label: string;
   /** Ways to roll the move; each is a roll button. */
   options: O[];
-  onRoll?: (option: O) => void;
+  /**
+   * Rolls one option. Return the action die (1 to 6) and its button's die
+   * lands on it, as a stat card's does; return nothing (a progress roll) and
+   * it lands on a new face.
+   */
+  onRoll?: (option: O) => DieRollResult;
   /** Adds on the next roll, shown on each button's corner. */
   adds?: number;
   /** Controls on their own line above the buttons, such as Adds. */
@@ -75,7 +81,7 @@ export function MoveRollGroup<O extends MoveRollOption>(
             size="sm"
             disabled={option.disabled}
             adds={adds}
-            onClick={() => onRoll?.(option)}
+            onRoll={() => onRoll?.(option)}
           >
             <VisuallyHidden>{label} </VisuallyHidden>
             {option.label}
