@@ -1,0 +1,386 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  ModifierKeys,
+  useAccessibilityState,
+} from "stores/accessibility.store";
+import { ReferenceTabs, useAppState } from "stores/appState.store";
+import { useAuthStore } from "stores/auth.store";
+import { useDataswornTreeStore } from "stores/dataswornTree.store";
+import { useGameStore } from "stores/game.store";
+import { useGameCharactersStore } from "stores/gameCharacters.store";
+
+import { TestWrapper } from "tests/TestWrapper";
+import { mockWindowWidth } from "tests/mockWindowWidth";
+
+import CharacterSheetPage from "../../characterSheet/CharacterSheetPage";
+import GameOverviewSheet from "../../overviewSheet/GameOverviewSheet";
+import GameLayout from "../GameLayout";
+import { NOTES_ID } from "../hooks/useGameKeybinds";
+
+// Pins what the game page's three columns show today: which tabs each column
+// has, in what order, under which heading, what its rail offers when the
+// column is collapsed, where the keybinds send focus and when the Game Log
+// counts as seen. The tabs come from the columns' own components (the real
+// CharacterSheetPage, GameOverviewSheet and ReferenceSidebarContents); only
+// the content of each tab is a stand-in.
+
+vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
+
+vi.mock("../hooks/useSyncGame", () => ({ useSyncGame: () => {} }));
+vi.mock("../hooks/useSyncOpenNoteItem", () => ({
+  useSyncOpenNoteItem: () => {},
+}));
+vi.mock("pages/games/hooks/useSyncColorScheme", () => ({
+  useSyncColorScheme: () => {},
+}));
+vi.mock("stores/secondScreen.store", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useSyncSecondScreenSettingsIfActive: () => {},
+}));
+vi.mock("../GameSettings", () => ({ GameSettings: () => null }));
+vi.mock("components/Layout/AppSettingsMenu", () => ({
+  AppSettingsMenu: () => <button type="button">Settings</button>,
+}));
+
+const secondScreen = vi.hoisted(() => ({ on: false }));
+vi.mock("hooks/advancedFeatures/useSecondScreenFeature", () => ({
+  useSecondScreenFeature: () => secondScreen.on,
+}));
+
+// The tabs' contents.
+vi.mock("../../characterSheet/components/CharacterSection", () => ({
+  CharacterSection: () => <p>Character content</p>,
+}));
+vi.mock("../../characterSheet/components/AssetsSection", () => ({
+  AssetsSection: () => <p>Assets content</p>,
+}));
+vi.mock("../../characterSheet/components/TracksSection", () => ({
+  TracksSection: () => <p>Tracks content</p>,
+}));
+vi.mock("../../overviewSheet/CharactersAndUsersTab", () => ({
+  CharactersAndUsersTab: () => <p>Characters content</p>,
+}));
+vi.mock("../../overviewSheet/GameOverviewHeader", () => ({
+  GameOverviewHeader: () => null,
+}));
+vi.mock("../../characterSheet/components/NotesSection", () => ({
+  NotesSection: () => (
+    <a id={NOTES_ID} href="#notes">
+      Notes content
+    </a>
+  ),
+}));
+vi.mock("components/datasworn/MoveTree", () => ({
+  MoveTree: () => <p>Moves content</p>,
+}));
+vi.mock("components/datasworn/OracleTree", () => ({
+  OracleTree: () => <p>Oracles content</p>,
+}));
+vi.mock("../../characterSheet/components/GameLog", () => ({
+  GameLog: (props: { open: boolean }) => (
+    <p>{props.open ? "Game Log, open" : "Game Log, closed"}</p>
+  ),
+}));
+vi.mock("../../characterSheet/components/SecondScreenSection", () => ({
+  SecondScreenSectionSettings: () => <p>Screen content</p>,
+}));
+
+const GAME_ID = "game-1";
+
+function renderGamePage(path: string) {
+  return render(
+    <TestWrapper>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/games/:gameId" Component={GameLayout}>
+            <Route index Component={GameOverviewSheet} />
+            <Route path="c/:characterId" Component={CharacterSheetPage} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </TestWrapper>,
+  );
+}
+
+/** The names of a tab list's tabs, in order. */
+function tabNames(listName: string) {
+  const list = screen.getByRole("tablist", { name: listName, hidden: true });
+  return within(list)
+    .getAllByRole("tab", { hidden: true })
+    .map((tab) => tab.textContent);
+}
+
+let restoreWidth = () => {};
+
+beforeEach(() => {
+  Element.prototype.scrollBy ??= () => {};
+  secondScreen.on = false;
+  useAppState.getState().resetReference();
+  useAuthStore.setState({ uid: "me" });
+  useDataswornTreeStore.setState({ rulesError: null });
+  useGameStore.setState({
+    gameId: GAME_ID,
+    game: { name: "Ashen Reach", worldId: null, gameType: "co-op" } as never,
+    loading: false,
+    error: undefined,
+  });
+  useGameCharactersStore.setState({
+    loading: false,
+    characters: { "c-ash": { name: "Ash", uid: "someone" } as never },
+  });
+});
+
+afterEach(() => {
+  restoreWidth();
+});
+
+// Wide (1200px and up) keeps three columns, medium (from 900px) stacks the
+// two side columns, and compact (from 600px) puts them on a rail. All three
+// build the same tabs.
+describe.each([1280, 1000, 700])("the game page's tabs at %spx", (width) => {
+  beforeEach(() => {
+    restoreWidth = mockWindowWidth(width);
+  });
+
+  it("gives a character's page its three columns and their tabs", () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Character Sections")).toEqual([
+      "Overview",
+      "Assets",
+      "Tracks",
+    ]);
+    expect(tabNames("Reference Sections")).toEqual([
+      "Moves",
+      "Oracles",
+      "Game Log",
+    ]);
+    // The notes are one column with no tabs of their own for blocks.
+    expect(screen.getByText("Notes content")).toBeInTheDocument();
+    expect(screen.getByText("Character content")).toBeInTheDocument();
+    expect(screen.getByText("Moves content")).toBeInTheDocument();
+  });
+
+  it("gives the game's page its own first tab", () => {
+    renderGamePage(`/games/${GAME_ID}`);
+
+    expect(tabNames("Game Overview Sections")).toEqual([
+      "Characters",
+      "Assets",
+      "Tracks",
+    ]);
+    expect(tabNames("Reference Sections")).toEqual([
+      "Moves",
+      "Oracles",
+      "Game Log",
+    ]);
+    expect(screen.queryByRole("tablist", { name: "Character Sections" })).toBe(
+      null,
+    );
+  });
+
+  it("opens each column on its first tab", () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    const selected = (listName: string) =>
+      within(screen.getByRole("tablist", { name: listName, hidden: true }))
+        .getAllByRole("tab", { hidden: true })
+        .filter((tab) => tab.getAttribute("aria-selected") === "true")
+        .map((tab) => tab.textContent);
+    expect(selected("Character Sections")).toEqual(["Overview"]);
+    expect(selected("Reference Sections")).toEqual(["Moves"]);
+  });
+
+  it("adds a Screen tab to the reference with Second Screen on", () => {
+    secondScreen.on = true;
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Reference Sections")).toEqual([
+      "Moves",
+      "Oracles",
+      "Game Log",
+      "Screen",
+    ]);
+  });
+
+  it("keeps the same tabs when the reference opens on another", () => {
+    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.Oracles);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Reference Sections")).toEqual([
+      "Moves",
+      "Oracles",
+      "Game Log",
+    ]);
+  });
+});
+
+// The headings name the columns, and the Collapse and Expand buttons and the
+// rail's groups use the same titles. Wide puts the notes between the side
+// columns. Medium stacks the side columns in one column that comes first.
+describe.each([
+  [1280, ["Notes", "Reference"]],
+  [1000, ["Reference", "Notes"]],
+])("the column headings at %spx", (width, afterTheSheet) => {
+  beforeEach(() => {
+    restoreWidth = mockWindowWidth(width);
+  });
+
+  function headings() {
+    return screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
+  }
+
+  it("names a character's page's columns Character, Notes and Reference", () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(headings()).toEqual(["Character", ...afterTheSheet]);
+  });
+
+  it("names the game's page's columns Game Overview, Notes and Reference", () => {
+    renderGamePage(`/games/${GAME_ID}`);
+    expect(headings()).toEqual(["Game Overview", ...afterTheSheet]);
+  });
+});
+
+// At 700px the two side columns wait on one rail, a group of buttons for each
+// column titled as its heading, with one button for each of the column's tabs.
+describe("the rail at 700px", () => {
+  beforeEach(() => {
+    restoreWidth = mockWindowWidth(700);
+  });
+
+  function railButtons(group: string) {
+    return within(screen.getByRole("group", { name: group, hidden: true }))
+      .getAllByRole("button", { hidden: true })
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+  }
+
+  it("has a button for each tab of a character's page's columns", () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(railButtons("Character")).toEqual(["Overview", "Assets", "Tracks"]);
+    expect(railButtons("Reference")).toEqual(["Moves", "Oracles", "Game Log"]);
+  });
+
+  it("has a button for each tab of the game's page's columns", () => {
+    renderGamePage(`/games/${GAME_ID}`);
+    expect(railButtons("Game Overview")).toEqual([
+      "Characters",
+      "Assets",
+      "Tracks",
+    ]);
+    expect(railButtons("Reference")).toEqual(["Moves", "Oracles", "Game Log"]);
+  });
+
+  it("adds a Screen button with Second Screen on", () => {
+    secondScreen.on = true;
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(railButtons("Reference")).toEqual([
+      "Moves",
+      "Oracles",
+      "Game Log",
+      "Screen",
+    ]);
+  });
+});
+
+// Each keybind focuses the heading of its column, or the notes' first
+// breadcrumb. None of them changes a tab.
+describe("the keybinds at 1280px", () => {
+  beforeEach(() => {
+    restoreWidth = mockWindowWidth(1280);
+    useAccessibilityState.setState({
+      modifierKey: ModifierKeys.Alt,
+      keybinds: {
+        "overview-section": "1",
+        "notes-section": "2",
+        "reference-section": "3",
+      },
+    });
+  });
+  afterEach(() => {
+    useAccessibilityState.setState({ modifierKey: undefined, keybinds: {} });
+  });
+
+  it("focuses the character column's heading on a character's page", async () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    await userEvent.keyboard("{Alt>}1{/Alt}");
+    expect(screen.getByRole("heading", { name: "Character" })).toHaveFocus();
+  });
+
+  it("focuses the overview column's heading on the game's page", async () => {
+    renderGamePage(`/games/${GAME_ID}`);
+    await userEvent.keyboard("{Alt>}1{/Alt}");
+    expect(
+      screen.getByRole("heading", { name: "Game Overview" }),
+    ).toHaveFocus();
+  });
+
+  it("focuses the notes", async () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    await userEvent.keyboard("{Alt>}2{/Alt}");
+    expect(screen.getByText("Notes content")).toHaveFocus();
+  });
+
+  it("focuses the reference column's heading, leaving its tab alone", async () => {
+    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.Oracles);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    await userEvent.keyboard("{Alt>}3{/Alt}");
+    expect(screen.getByRole("heading", { name: "Reference" })).toHaveFocus();
+    expect(useAppState.getState().currentReferenceTab).toBe(
+      ReferenceTabs.Oracles,
+    );
+  });
+});
+
+// The log counts as seen while it is the reference's open tab, whether or not
+// the reference is on screen. At compact width the reference waits on the rail
+// with its open tab still the log, and that counts as seen too. Players'
+// unread counts depend on this, so these tests hold it in place.
+describe("the Game Log's seen state", () => {
+  function tab(name: string) {
+    return screen.getByRole("tab", { name: new RegExp(name), hidden: true });
+  }
+
+  describe.each([1280, 1000, 700])("at %spx", (width) => {
+    beforeEach(() => {
+      restoreWidth = mockWindowWidth(width);
+    });
+
+    it("tells the log it is open only while its tab is the open one", async () => {
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+      expect(screen.getByText("Game Log, closed")).toBeInTheDocument();
+
+      await userEvent.click(tab("Game Log"));
+      expect(screen.getByText("Game Log, open")).toBeInTheDocument();
+
+      await userEvent.click(tab("Oracles"));
+      expect(screen.getByText("Game Log, closed")).toBeInTheDocument();
+    });
+
+    it("opens the log when the reference was left on it", () => {
+      useAppState.getState().setCurrentReferenceTab(ReferenceTabs.GameLog);
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+      expect(screen.getByText("Game Log, open")).toBeInTheDocument();
+    });
+
+    it("counts unread entries on the log's tab, in a game with others", () => {
+      useAppState.setState({ gameLogNotificationCount: 3 });
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+      expect(tab("Game Log")).toHaveAccessibleName("Game Log, 3 new");
+    });
+
+    it("counts no unread entries in a solo game", () => {
+      useGameStore.setState({
+        game: { name: "Ashen Reach", worldId: null, gameType: "solo" } as never,
+      });
+      useAppState.setState({ gameLogNotificationCount: 3 });
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+      expect(tab("Game Log")).toHaveAccessibleName("Game Log");
+    });
+  });
+});
