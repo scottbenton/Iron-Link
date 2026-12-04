@@ -44,6 +44,9 @@ vi.mock("components/Layout/AppSettingsMenu", () => ({
 vi.mock("../../characterSheet/components/NotesSection", () => ({
   NotesSection: () => <p>Notes column</p>,
 }));
+vi.mock("../../characterSheet/components/CharacterSection", () => ({
+  CharacterSection: () => <p>Character page</p>,
+}));
 vi.mock("../../characterSheet/components/ReferenceSidebarContents", () => ({
   ReferenceSidebarContents: () => <p>Reference column</p>,
 }));
@@ -308,7 +311,7 @@ describe.each([1280, 1000])("GameLayout at %spx", (width) => {
   it("keeps the page and the reference open beside the notes", () => {
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
     expect(screen.getByText("Character page")).toBeVisible();
-    expect(screen.getByText("Reference column")).toBeVisible();
+    expect(screen.getByText("Moves list")).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Character" }),
     ).toBeInTheDocument();
@@ -374,7 +377,7 @@ describe("GameLayout at 700px", () => {
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
     // The flyouts stay mounted, so each keeps its place while closed.
     expect(screen.queryByText("Character page")).not.toBeVisible();
-    expect(screen.queryByText("Reference column")).not.toBeVisible();
+    expect(screen.queryByText("Moves list")).not.toBeVisible();
     expect(screen.getByText("Notes column")).toBeVisible();
   });
 });

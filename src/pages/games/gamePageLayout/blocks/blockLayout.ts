@@ -14,6 +14,11 @@ export type SlotId = "start" | "main" | "end";
 
 export const SLOT_IDS: readonly SlotId[] = ["start", "main", "end"];
 
+/** The id of a slot's heading, which the keybinds focus. */
+export function slotHeadingId(slot: SlotId): string {
+  return `game-${slot}-heading`;
+}
+
 /** Which blocks are in which slot, and in what order. */
 export interface BlockLayout {
   /** Changes when a saved layout could no longer be read as it is. */

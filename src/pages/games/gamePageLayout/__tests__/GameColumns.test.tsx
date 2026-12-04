@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,14 +19,16 @@ import { mockWindowWidth } from "tests/mockWindowWidth";
 import CharacterSheetPage from "../../characterSheet/CharacterSheetPage";
 import GameOverviewSheet from "../../overviewSheet/GameOverviewSheet";
 import GameLayout from "../GameLayout";
+import { BlockLayout, DEFAULT_BLOCK_LAYOUT } from "../blocks/blockLayout";
+import { useBlockLayoutStore } from "../blocks/blockLayout.store";
 import { NOTES_ID } from "../hooks/useGameKeybinds";
 
 // Pins what the game page's three columns show today: which tabs each column
 // has, in what order, under which heading, what its rail offers when the
 // column is collapsed, where the keybinds send focus and when the Game Log
-// counts as seen. The tabs come from the columns' own components (the real
-// CharacterSheetPage, GameOverviewSheet and ReferenceSidebarContents); only
-// the content of each tab is a stand-in.
+// counts as seen. The page is the real GameLayout, whose Notes First columns
+// build their tabs from the block registry; only the content of each tab is
+// a stand-in.
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
@@ -47,6 +49,7 @@ vi.mock("components/Layout/AppSettingsMenu", () => ({
 }));
 
 const secondScreen = vi.hoisted(() => ({ on: false }));
+const gameLogSeen = vi.hoisted(() => vi.fn());
 vi.mock("hooks/advancedFeatures/useSecondScreenFeature", () => ({
   useSecondScreenFeature: () => secondScreen.on,
 }));
@@ -81,9 +84,12 @@ vi.mock("components/datasworn/OracleTree", () => ({
   OracleTree: () => <p>Oracles content</p>,
 }));
 vi.mock("../../characterSheet/components/GameLog", () => ({
-  GameLog: (props: { open: boolean }) => (
-    <p>{props.open ? "Game Log, open" : "Game Log, closed"}</p>
-  ),
+  GameLog: (props: { open: boolean }) => {
+    // The real GameLog writes the last-seen time in an effect on `open`;
+    // its own test covers that. Here we record that the layout passed it.
+    if (props.open) gameLogSeen();
+    return <p>{props.open ? "Game Log, open" : "Game Log, closed"}</p>;
+  },
 }));
 vi.mock("../../characterSheet/components/SecondScreenSection", () => ({
   SecondScreenSectionSettings: () => <p>Screen content</p>,
@@ -114,6 +120,12 @@ function tabNames(listName: string) {
     .map((tab) => tab.textContent);
 }
 
+function railButtons(group: string) {
+  return within(screen.getByRole("group", { name: group, hidden: true }))
+    .getAllByRole("button", { hidden: true })
+    .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+}
+
 let restoreWidth = () => {};
 
 beforeEach(() => {
@@ -132,6 +144,11 @@ beforeEach(() => {
     loading: false,
     characters: { "c-ash": { name: "Ash", uid: "someone" } as never },
   });
+  useBlockLayoutStore.setState({
+    layout: DEFAULT_BLOCK_LAYOUT,
+    openBlocks: { start: "sheet", main: "notes", end: "moves" },
+  });
+  gameLogSeen.mockClear();
 });
 
 afterEach(() => {
@@ -254,12 +271,6 @@ describe("the rail at 700px", () => {
     restoreWidth = mockWindowWidth(700);
   });
 
-  function railButtons(group: string) {
-    return within(screen.getByRole("group", { name: group, hidden: true }))
-      .getAllByRole("button", { hidden: true })
-      .map((button) => button.getAttribute("aria-label") ?? button.textContent);
-  }
-
   it("has a button for each tab of a character's page's columns", () => {
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
     expect(railButtons("Character")).toEqual(["Overview", "Assets", "Tracks"]);
@@ -327,10 +338,11 @@ describe("the keybinds at 1280px", () => {
   });
 
   it("focuses the reference column's heading, leaving its tab alone", async () => {
-    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.Oracles);
+    useBlockLayoutStore.getState().setOpenBlock("end", "oracles");
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
     await userEvent.keyboard("{Alt>}3{/Alt}");
     expect(screen.getByRole("heading", { name: "Reference" })).toHaveFocus();
+    expect(useBlockLayoutStore.getState().openBlocks.end).toBe("oracles");
     expect(useAppState.getState().currentReferenceTab).toBe(
       ReferenceTabs.Oracles,
     );
@@ -363,7 +375,7 @@ describe("the Game Log's seen state", () => {
     });
 
     it("opens the log when the reference was left on it", () => {
-      useAppState.getState().setCurrentReferenceTab(ReferenceTabs.GameLog);
+      useBlockLayoutStore.getState().setOpenBlock("end", "game-log");
       renderGamePage(`/games/${GAME_ID}/c/c-ash`);
       expect(screen.getByText("Game Log, open")).toBeInTheDocument();
     });
@@ -382,5 +394,148 @@ describe("the Game Log's seen state", () => {
       renderGamePage(`/games/${GAME_ID}/c/c-ash`);
       expect(tab("Game Log")).toHaveAccessibleName("Game Log");
     });
+  });
+});
+
+// A layout with Game Log in the main slot and Assets in the end slot.
+const movedLayout: BlockLayout = {
+  format: 1,
+  start: ["sheet", "tracks"],
+  main: ["notes", "game-log"],
+  end: ["assets", "moves", "oracles", "second-screen"],
+};
+
+function showLayout(layout: BlockLayout) {
+  useBlockLayoutStore.setState({ layout });
+}
+
+describe("a layout with Game Log in main and Assets in the end slot", () => {
+  beforeEach(() => {
+    secondScreen.on = true;
+    showLayout(movedLayout);
+  });
+
+  it("renders each block's content in its slot", () => {
+    restoreWidth = mockWindowWidth(1280);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(screen.getByText("Character content")).toBeInTheDocument();
+    expect(screen.getByText("Notes content")).toBeInTheDocument();
+    expect(screen.getByText("Assets content")).toBeInTheDocument();
+    expect(screen.getByText("Game Log, closed")).toBeInTheDocument();
+  });
+
+  it("keeps Moves, Oracles and Screen in the end slot", () => {
+    restoreWidth = mockWindowWidth(1280);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Reference Sections")).toEqual([
+      "Assets",
+      "Moves",
+      "Oracles",
+      "Screen",
+    ]);
+    expect(tabNames("Character Sections")).toEqual(["Overview", "Tracks"]);
+  });
+
+  it("gives the rail one button per block of each side slot", () => {
+    restoreWidth = mockWindowWidth(700);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(railButtons("Character")).toEqual(["Overview", "Tracks"]);
+    expect(railButtons("Reference")).toEqual([
+      "Assets",
+      "Moves",
+      "Oracles",
+      "Screen",
+    ]);
+  });
+
+  it("counts the log as read while its tab is open, and not otherwise", () => {
+    restoreWidth = mockWindowWidth(1280);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    act(() => useAppState.getState().setGameLogNotificationCount(3));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(3);
+    expect(gameLogSeen).not.toHaveBeenCalled();
+
+    act(() => useBlockLayoutStore.getState().setOpenBlock("main", "game-log"));
+    act(() => useAppState.getState().setGameLogNotificationCount(4));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+    expect(gameLogSeen).toHaveBeenCalled();
+
+    gameLogSeen.mockClear();
+    act(() => useBlockLayoutStore.getState().setOpenBlock("main", "notes"));
+    act(() => useAppState.getState().setGameLogNotificationCount(5));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(5);
+    expect(gameLogSeen).not.toHaveBeenCalled();
+  });
+
+  it("leaves an empty side slot out of the page", () => {
+    restoreWidth = mockWindowWidth(1280);
+    showLayout({
+      format: 1,
+      start: [],
+      main: ["notes"],
+      end: ["sheet", "assets", "tracks", "moves", "oracles", "game-log"],
+    });
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(
+      screen.queryByRole("heading", { name: "Character" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Notes" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Reference" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows Notes in main when the only block there is unavailable", () => {
+    secondScreen.on = false;
+    restoreWidth = mockWindowWidth(1280);
+    showLayout({
+      format: 1,
+      start: ["sheet", "assets", "tracks"],
+      main: ["second-screen"],
+      end: ["moves", "oracles", "game-log"],
+    });
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(screen.getByText("Notes content")).toBeInTheDocument();
+  });
+
+  it("focuses the slot holding each keybind's block", async () => {
+    restoreWidth = mockWindowWidth(1280);
+    useAccessibilityState.setState({
+      modifierKey: ModifierKeys.Alt,
+      keybinds: {
+        "overview-section": "1",
+        "notes-section": "2",
+        "reference-section": "3",
+      },
+    });
+    showLayout({
+      format: 1,
+      start: ["moves", "oracles", "game-log"],
+      main: ["notes", "assets", "tracks", "second-screen"],
+      end: ["sheet"],
+    });
+    useBlockLayoutStore.getState().setOpenBlock("main", "game-log");
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    // The sheet is in the end slot, whose heading keeps today's title.
+    await userEvent.keyboard("{Alt>}1{/Alt}");
+    expect(screen.getByRole("heading", { name: "Reference" })).toHaveFocus();
+
+    // Moves is in the start slot.
+    await userEvent.keyboard("{Alt>}3{/Alt}");
+    expect(screen.getByRole("heading", { name: "Character" })).toHaveFocus();
+
+    // Notes opens its own tab first, then takes focus.
+    await userEvent.keyboard("{Alt>}2{/Alt}");
+    expect(useBlockLayoutStore.getState().openBlocks.main).toBe("notes");
+    expect(screen.getByText("Notes content")).toHaveFocus();
+
+    useAccessibilityState.setState({ modifierKey: undefined, keybinds: {} });
   });
 });
