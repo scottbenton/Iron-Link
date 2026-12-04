@@ -1,0 +1,106 @@
+import { LayoutSection } from "ui/layout";
+import { Box } from "ui/primitives";
+
+import { CharacterSheetGate } from "pages/games/characterSheet/CharacterSheetGate";
+
+import { BlockId } from "../blocks/blockLayout";
+import {
+  BlockContext,
+  BlockDefinition,
+  ColumnTabPanel,
+  ColumnTabs,
+} from "../columns";
+
+export type SlotSection = LayoutSection & { id: BlockId; unread?: number };
+
+// The reference's blocks and the notes fill the room they are given, and
+// bring no padding of their own. The sheet's blocks sit in a padded panel.
+const FILL_BLOCKS: readonly BlockId[] = [
+  "moves",
+  "oracles",
+  "game-log",
+  "second-screen",
+  "notes",
+];
+
+function fills(block: BlockId): boolean {
+  return FILL_BLOCKS.includes(block);
+}
+
+function BlockBody(props: {
+  block: BlockDefinition;
+  context: BlockContext;
+  open: boolean;
+}) {
+  const { block, context, open } = props;
+  const Content = block.content;
+  const content = <Content open={open} />;
+
+  // The character's own blocks need the character, wherever a layout puts
+  // them. The game overview's blocks don't.
+  if (
+    context === "character" &&
+    (block.id === "sheet" || block.id === "assets" || block.id === "tracks")
+  ) {
+    return <CharacterSheetGate>{content}</CharacterSheetGate>;
+  }
+  return content;
+}
+
+export interface SlotContentProps {
+  blocks: BlockDefinition[];
+  sections: SlotSection[];
+  active: BlockId;
+  onActiveChange: (block: BlockId) => void;
+  label: string;
+  context: BlockContext;
+}
+
+/** One slot's blocks: a tab strip when there is more than one. */
+export function SlotContent(props: SlotContentProps) {
+  const { blocks, sections, active, onActiveChange, label, context } = props;
+
+  if (blocks.length === 1) {
+    const block = blocks[0];
+    const body = <BlockBody block={block} context={context} open />;
+    // Notes lay themselves out. The others keep the padding or the fill
+    // they have in their own column today.
+    if (block.id === "notes") return body;
+    // A block that fills scrolls here. The scroller is positioned, so that
+    // anything positioned absolutely inside it, such as visually hidden
+    // text, stays in its scroll.
+    return fills(block.id) ? (
+      <Box height="100%" minHeight="0" overflowY="auto" position="relative">
+        {body}
+      </Box>
+    ) : (
+      <Box padding="4">{body}</Box>
+    );
+  }
+
+  const fill = blocks.some((block) => fills(block.id));
+  return (
+    <ColumnTabs
+      label={label}
+      sections={sections}
+      value={active}
+      onValueChange={(id) => onActiveChange(id as BlockId)}
+      fill={fill}
+    >
+      {blocks.map((block) => (
+        <ColumnTabPanel
+          key={block.id}
+          value={block.id}
+          fill={fill}
+          flush={fills(block.id)}
+        >
+          <BlockBody
+            block={block}
+            context={context}
+            open={block.id === active}
+          />
+        </ColumnTabPanel>
+      ))}
+    </ColumnTabs>
+  );
+}

@@ -20,8 +20,9 @@ import { CharactersAndUsersTab } from "./CharactersAndUsersTab";
 import { GameOverviewHeader } from "./GameOverviewHeader";
 import { SheetFirstOverview } from "./SheetFirstOverview";
 
-// The game overview column, in the character sheet's place on the game's
-// Overview page, or the page itself in the Sheet First layout.
+// The game overview on the phone page, or the page itself in the Sheet First
+// layout. Notes First from 600px builds the overview's column from the block
+// layout instead.
 export default function GameOverviewSheet() {
   const { t } = useTranslation();
   useSendPageViewEvent(PageCategory.GameOverview);

@@ -24,9 +24,9 @@ interface GamePageLayoutState {
   sheetCollapsed: boolean;
   referenceCollapsed: boolean;
   /**
-   * The tab the character sheet and the game overview show. Kept here,
-   * rather than in their columns, so a collapsed column's rail can open
-   * one of them. Not remembered between visits.
+   * The tab the character sheet and the game overview show on the phone
+   * page. Notes First from 600px keeps its columns' open tabs in the block
+   * layout store. Not remembered between visits.
    */
   characterSection: CharacterSheetSection;
   overviewSection: GameOverviewSection;
