@@ -50,7 +50,8 @@ vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
   useGameId: () => "game",
 }));
 
-const rollStat = vi.fn();
+// Returns the roll, as the real hook does, so its button can land the die.
+const rollStat = vi.fn(() => ({ action: 3 }));
 const rollProgress = vi.fn();
 const rollSpecial = vi.fn();
 vi.mock("pages/games/hooks/useRollStatAndAddToLog", () => ({

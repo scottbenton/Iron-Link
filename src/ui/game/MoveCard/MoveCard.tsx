@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
 import { Text } from "ui/components/Text";
+import { DieRollResult } from "ui/game/DieFace";
 import { RollButton } from "ui/game/RollButton";
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 
@@ -90,7 +91,8 @@ export interface MoveCardProps
   category?: string;
   /** Ways to roll this move; each is a roll button. */
   rollOptions?: MoveRollOption[];
-  onRoll?: (option: MoveRollOption) => void;
+  /** Rolls one option; return the action die so its button lands on it. */
+  onRoll?: (option: MoveRollOption) => DieRollResult;
   /**
    * The label above the roll buttons. By default it follows the move's roll
    * type: "Roll with" for an action roll, "Roll progress" for a progress

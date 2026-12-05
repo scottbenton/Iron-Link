@@ -95,7 +95,7 @@ export function ActionRolls(props: ActionRollsProps) {
       adds,
       momentum: character.data.momentum,
       characterId,
-    });
+    }).action;
 
   if (options.length === 0) return null;
 
