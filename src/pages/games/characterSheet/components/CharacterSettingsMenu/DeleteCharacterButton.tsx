@@ -6,10 +6,13 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
+import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 import { pathConfig } from "pages/pathConfig";
 
-import { useGameStore } from "stores/game.store";
+import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
+
+import { GameType } from "repositories/game.repository";
 
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
 
@@ -34,10 +37,15 @@ export function DeleteCharacterButton(props: DeleteCharacterButtonProps) {
   );
   const deleteGame = useGameStore((state) => state.deleteGame);
 
+  const { gameType, gamePermission } = useGamePermissions();
+  const isSolo = gameType === GameType.Solo;
+  const isGuide = gamePermission === GamePermission.Guide;
+
   const confirm = useConfirm();
-  const handleDeleteCharacter = useCallback(() => {
-    if (characterId) {
-      confirm({
+  const handleDeleteCharacter = useCallback(async () => {
+    if (!characterId) return;
+    try {
+      const { confirmed } = await confirm({
         title: t(
           "character.character-sidebar.delete-character",
           "Delete Character",
@@ -47,23 +55,45 @@ export function DeleteCharacterButton(props: DeleteCharacterButtonProps) {
           "Are you sure you want to delete this character? This action cannot be undone.",
         ),
         confirmationText: t("common.delete", "Delete"),
-      })
-        .then(({ confirmed }) => {
-          closeMenu();
-          if (!confirmed) return;
-          navigate(
-            hasMoreThanOneCharacter
-              ? pathConfig.game(gameId)
-              : pathConfig.gameSelect,
-          );
-          deleteCharacter(characterId);
-          if (!hasMoreThanOneCharacter) {
-            deleteGame(gameId).catch(() => {});
-          }
-        })
-        .catch(() => {
-          closeMenu();
+      });
+      closeMenu();
+      if (!confirmed) return;
+
+      // A solo game ends with its last character. In a shared game only a
+      // Guide may delete the game, and they choose whether to.
+      let alsoDeleteGame = !hasMoreThanOneCharacter && isSolo;
+      if (!hasMoreThanOneCharacter && !isSolo && isGuide) {
+        const { confirmed: deleteGameConfirmed } = await confirm({
+          title: t(
+            "character.character-sidebar.delete-game-too-title",
+            "Delete the game too?",
+          ),
+          description: t(
+            "character.character-sidebar.delete-game-too-description",
+            "This was the last character in the game. You can delete the game as well, or keep it so players can add new characters. Deleting the game cannot be undone.",
+          ),
+          confirmationText: t(
+            "character.character-sidebar.delete-game-too-confirm",
+            "Delete game",
+          ),
+          cancellationText: t(
+            "character.character-sidebar.delete-game-too-keep",
+            "Keep game",
+          ),
+          confirmationButtonProps: { color: "error" },
         });
+        alsoDeleteGame = deleteGameConfirmed;
+      }
+
+      navigate(
+        alsoDeleteGame ? pathConfig.gameSelect : pathConfig.game(gameId),
+      );
+      deleteCharacter(characterId);
+      if (alsoDeleteGame) {
+        deleteGame(gameId).catch(() => {});
+      }
+    } catch {
+      closeMenu();
     }
   }, [
     confirm,
@@ -75,6 +105,8 @@ export function DeleteCharacterButton(props: DeleteCharacterButtonProps) {
     deleteCharacter,
     deleteGame,
     hasMoreThanOneCharacter,
+    isSolo,
+    isGuide,
   ]);
 
   return (
