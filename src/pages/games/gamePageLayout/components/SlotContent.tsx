@@ -64,7 +64,7 @@ export function SlotContent(props: SlotContentProps) {
     const block = blocks[0];
     const body = <BlockBody block={block} context={context} open />;
     // Notes lay themselves out. The others keep the padding or the fill
-    // they have in their own column today.
+    // they need in a column.
     if (block.id === "notes") return body;
     // A block that fills scrolls here. The scroller is positioned, so that
     // anything positioned absolutely inside it, such as visually hidden

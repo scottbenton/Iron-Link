@@ -128,7 +128,7 @@ describe("useBlockLayoutStore", () => {
     expect(useBlockLayoutStore.getState().openBlocks.end).toBe("moves");
   });
 
-  it("keeps the open tabs out of storage, as they are today", () => {
+  it("keeps the open tabs out of storage", () => {
     useBlockLayoutStore.getState().setLayout(movedLayout);
     useBlockLayoutStore.getState().setOpenBlock("main", "game-log");
     expect(storedState().state.openBlocks).toBeUndefined();

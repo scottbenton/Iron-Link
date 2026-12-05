@@ -5,6 +5,7 @@ import { ReferenceTabs } from "stores/appState.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 
+import { DEFAULT_BLOCK_LAYOUT, SLOT_IDS } from "../../blocks/blockLayout";
 import {
   useBlocks,
   useCharacterSheetSections,
@@ -13,7 +14,7 @@ import {
 } from "../columnSections";
 
 // The registry is the game page's one list of blocks: what each tab is
-// called, its icon, the id the column has always used for it, whether it is
+// called, its icon, the id its column uses for it, whether it is
 // available, and the content it shows. The columns' existing section hooks
 // read it, so the phone and Sheet First paths keep their tab lists.
 
@@ -85,7 +86,19 @@ describe("the block registry", () => {
     ]);
   });
 
-  it("gives a character's blocks the tabs and titles they have today", () => {
+  it("registers exactly the blocks the default layout places", () => {
+    secondScreen.on = false;
+    const placed = SLOT_IDS.flatMap((slot) => DEFAULT_BLOCK_LAYOUT[slot]);
+    for (const context of ["character", "game"] as const) {
+      expect(
+        blocks(context)
+          .map((block) => block.id)
+          .sort(),
+      ).toEqual([...placed].sort());
+    }
+  });
+
+  it("gives a character's blocks the expected tabs and titles", () => {
     secondScreen.on = false;
     const character = blocks("character");
     expect(
@@ -162,7 +175,7 @@ describe("the block registry", () => {
 });
 
 describe("the columns' existing section hooks", () => {
-  it("give a character's column the same sections as before", () => {
+  it("give a character's column Overview, Assets and Tracks", () => {
     const sections = renderHook(() => useCharacterSheetSections(), {
       wrapper,
     }).result.current;
@@ -173,7 +186,7 @@ describe("the columns' existing section hooks", () => {
     ]);
   });
 
-  it("give the game overview column the same sections as before", () => {
+  it("give the game overview column Characters, Assets and Tracks", () => {
     const sections = renderHook(() => useGameOverviewSections(), {
       wrapper,
     }).result.current;
@@ -184,7 +197,7 @@ describe("the columns' existing section hooks", () => {
     ]);
   });
 
-  it("give the reference the same sections as before, with Screen only when it is on", () => {
+  it("give the reference its sections, with Screen only when it is on", () => {
     secondScreen.on = false;
     let sections = renderHook(() => useReferenceSections(), { wrapper }).result
       .current;

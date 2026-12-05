@@ -23,7 +23,7 @@ import { BlockLayout, DEFAULT_BLOCK_LAYOUT } from "../blocks/blockLayout";
 import { useBlockLayoutStore } from "../blocks/blockLayout.store";
 import { NOTES_ID } from "../hooks/useGameKeybinds";
 
-// Pins what the game page's three columns show today: which tabs each column
+// Pins what the game page's three columns show: which tabs each column
 // has, in what order, under which heading, what its rail offers when the
 // column is collapsed, where the keybinds send focus and when the Game Log
 // counts as seen. The page is the real GameLayout, whose Notes First columns
@@ -523,7 +523,7 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     useBlockLayoutStore.getState().setOpenBlock("main", "game-log");
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
 
-    // The sheet is in the end slot, whose heading keeps today's title.
+    // The sheet is in the end slot, whose heading is still Reference.
     await userEvent.keyboard("{Alt>}1{/Alt}");
     expect(screen.getByRole("heading", { name: "Reference" })).toHaveFocus();
 

@@ -28,7 +28,7 @@ interface BlockLayoutState {
   /**
    * The block each slot is showing. Kept here, rather than in the slots, so
    * a collapsed column's rail can open one of them. Not saved between
-   * visits, as the columns' open tabs aren't today.
+   * visits.
    */
   openBlocks: OpenBlocks;
   setLayout: (layout: BlockLayout) => void;
