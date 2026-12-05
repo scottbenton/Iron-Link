@@ -240,7 +240,17 @@ select pg_temp.as_user(1);
 select is(pg_temp.try($$update public.characters set edit_permissions='guides_and_owner' where id=pg_temp.ch('guided')$$),
   'rows 1','the owner changes who edits their character');
 select is(pg_temp.try($$update public.characters set game_id=pg_temp.game('co-op') where id=pg_temp.ch('guided')$$),
-  'rows 1','the owner can still move their character to another game');
+  '42501','the owner cannot move their character into a game they do not play in');
+select is(pg_temp.try($$update public.characters set id='c7200000-0000-4000-8000-000000000097' where id=pg_temp.ch('guided')$$),
+  '42501','the owner cannot change their character''s id');
+reset role;
+insert into public.game_players(game_id,user_id,role) values (pg_temp.game('co-op'),pg_temp.u(1),'player');
+set local role authenticated;
+select is(pg_temp.try($$update public.characters set game_id=pg_temp.game('co-op') where id=pg_temp.ch('guided')$$),
+  'rows 1','the owner can still move their character into another game they play in');
+reset role;
+delete from public.game_players where game_id=pg_temp.game('co-op') and user_id=pg_temp.u(1);
+set local role authenticated;
 select is(pg_temp.try($$update public.characters set uid=pg_temp.u(2) where id=pg_temp.ch('guided')$$),
   '42501','the owner cannot give their character to someone else');
 select is(pg_temp.try($$update public.characters set uid=pg_temp.u(2), edit_permissions='all_players' where id=pg_temp.ch('guided')$$),
