@@ -152,6 +152,10 @@ describe("World Notes navigation", () => {
       </MemoryRouter>,
     );
     const section = screen.getByRole("region", { name: "Ironlands" });
+    // Heading navigation reaches the world, like the notes around it.
+    expect(
+      within(section).getByRole("heading", { level: 3, name: "Ironlands" }),
+    ).toBeInTheDocument();
     const links = within(section).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Ironlands",

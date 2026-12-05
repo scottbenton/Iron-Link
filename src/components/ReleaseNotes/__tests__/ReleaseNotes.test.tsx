@@ -23,8 +23,8 @@ vi.mock("services/user.service", () => ({
   },
 }));
 vi.mock("stores/auth.store", () => ({ useUID: () => "reader" }));
-vi.mock("../releaseNotes", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../releaseNotes")>()),
+vi.mock("../releaseNotes.lib", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../releaseNotes.lib")>()),
   getReleaseNotes: () => [
     {
       version: "0.3.0",
