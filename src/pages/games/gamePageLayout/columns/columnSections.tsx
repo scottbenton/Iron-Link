@@ -46,7 +46,7 @@ export type BlockContext = "character" | "game";
 /** One tab's worth of content, wherever a layout puts it. */
 export interface BlockDefinition {
   id: BlockId;
-  /** The id this block's tab has always had in its column. */
+  /** The id of this block's tab in its column. */
   sectionId: string;
   title: string;
   icon: ReactNode;
@@ -56,8 +56,8 @@ export interface BlockDefinition {
 }
 
 /**
- * Every block the game page can show, with its title, icon, the id its tab
- * has had in its column, and its content. The titles differ by context only
+ * Every block the game page can show, with its title, icon, the id of its tab
+ * in its column, and its content. The titles differ by context only
  * for the first block: Overview on a character's page, Characters on the
  * game's.
  */
@@ -147,8 +147,8 @@ const REFERENCE_BLOCKS: readonly BlockId[] = [
   "second-screen",
 ];
 
-// The sections a column has always shown, read from the registry so there is
-// one list of tabs. A block that isn't available is left out here.
+// The sections of a column, read from the registry so there is one list of
+// tabs. A block that isn't available is left out here.
 function sectionsFor<Id extends string>(
   blocks: BlockDefinition[],
   ids: readonly BlockId[],

@@ -28,7 +28,7 @@ export interface BlockLayout {
   end: BlockId[];
 }
 
-/** Notes First, the game page as it was before layouts. */
+/** Notes First: the sheet's tabs in the start column, the Notes in main. */
 export const DEFAULT_BLOCK_LAYOUT: BlockLayout = {
   format: 1,
   start: ["sheet", "assets", "tracks"],
