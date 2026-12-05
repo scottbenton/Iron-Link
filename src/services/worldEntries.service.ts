@@ -166,9 +166,9 @@ export class WorldEntriesService {
     return WorldEntriesRepository.deleteWorldEntry(entryId);
   }
 
-  // Removes an entry's portrait, Notes images and map background. Run after
-  // the entry is deleted; the storage policies decide what this person may
-  // remove, so a refusal leaves those files for a later cleanup.
+  // Removes an entry's portrait, Notes images and map background. Run before
+  // the entry is deleted, because the storage policies check the entry row;
+  // a refusal leaves those files for a later cleanup.
   public static async deleteWorldEntryFiles(
     worldId: string,
     entryId: string,

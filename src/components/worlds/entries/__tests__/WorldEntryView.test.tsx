@@ -219,6 +219,10 @@ describe("WorldEntryActions", () => {
     await waitFor(() => expect(onDeleted).toHaveBeenCalled());
     expect(remove).toHaveBeenCalledWith("entry-1");
     expect(removeFiles).toHaveBeenCalledWith(category.worldId, "entry-1");
+    // Files go first: storage access is checked against the entry row.
+    expect(removeFiles.mock.invocationCallOrder[0]).toBeLessThan(
+      remove.mock.invocationCallOrder[0],
+    );
   });
 
   it("sets who can see the entry from the strip", async () => {
