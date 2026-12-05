@@ -329,13 +329,16 @@ export const useWorldEntriesStore = createWithEqualityFn<
     },
     deleteEntry: async (entryId) => {
       const entry = get().entryState.entries[entryId];
-      await WorldEntriesService.deleteWorldEntry(entryId);
-      // Its stored images go with it, without holding up the delete.
+      // Its stored images go first: the storage policies read the entry row
+      // to decide who may see and remove them, so once the row is gone they
+      // can no longer be removed. A failure here never blocks the delete.
       if (entry) {
-        WorldEntriesService.deleteWorldEntryFiles(entry.worldId, entryId).catch(
-          () => undefined,
-        );
+        await WorldEntriesService.deleteWorldEntryFiles(
+          entry.worldId,
+          entryId,
+        ).catch(() => undefined);
       }
+      await WorldEntriesService.deleteWorldEntry(entryId);
     },
 
     getEntryNotesContent: (entryId) => {
