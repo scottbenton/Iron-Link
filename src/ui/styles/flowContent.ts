@@ -29,5 +29,9 @@ export const flowContentStyles = {
     borderStyle: "inset",
     borderColor: "currentColor",
   },
-  "& a": { color: "accent.fg", textDecoration: "underline" },
+  // A chip that links (a mention) keeps the chip's own quieter look.
+  "& a:not([data-chip-main])": {
+    color: "accent.fg",
+    textDecoration: "underline",
+  },
 } satisfies SystemStyleObject;

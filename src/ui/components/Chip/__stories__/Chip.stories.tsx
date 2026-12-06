@@ -114,12 +114,19 @@ export const Removable: Story = {
 
 /**
  * A chip that leads somewhere, such as a mention, renders a link through
- * `render` (a router link in the app).
+ * `render` (a router link in the app). A mention sits in running text, so
+ * it is soft with a quiet icon and its name in the body colour.
  */
 export const Links: Story = {
   render: () => (
     <HStack gap="2">
-      <Chip size="sm" icon={<AtIcon />} render={<a href="#mentions" />}>
+      <Chip
+        size="sm"
+        variant="soft"
+        icon={<AtIcon />}
+        quietIcon
+        render={<a href="#mentions" />}
+      >
         The Iron Wardens
       </Chip>
       <Chip size="sm" tone="danger" icon={<AtIcon />}>
