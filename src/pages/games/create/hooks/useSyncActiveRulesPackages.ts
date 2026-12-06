@@ -1,13 +1,11 @@
 import { Datasworn } from "@datasworn-community/core";
 import { useEffect, useState } from "react";
 
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
+
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 
-import {
-  allDefaultPackages,
-  enforceExpansionDependencies,
-  includedExpansions,
-} from "data/package.config";
+import { enforceExpansionDependencies } from "data/package.config";
 
 import {
   ExpansionConfig,
@@ -26,6 +24,7 @@ export function useSyncActiveRulesPackages(
 
   const setTree = useDataswornTreeStore((store) => store.setActiveRules);
   const setTreeError = useDataswornTreeStore((store) => store.setRulesError);
+  const registry = useRulesPackageRegistry();
 
   useEffect(() => {
     setTreeError(null);
@@ -33,12 +32,15 @@ export function useSyncActiveRulesPackages(
     const activeExpansions = enforceExpansionDependencies(expansions ?? {});
 
     Object.entries(rulesets ?? {}).forEach(([id, isActive]) => {
-      if (isActive) {
-        packagePromises.push(allDefaultPackages[id].load());
+      // A game can name packages this client lacks; those are skipped.
+      const ruleset = registry.rulesets[id];
+      if (isActive && ruleset) {
+        packagePromises.push(ruleset.load());
         Object.entries(activeExpansions[id] ?? {}).forEach(
           ([expansionId, isExpansionActive]) => {
-            if (isExpansionActive && includedExpansions[id]?.[expansionId]) {
-              packagePromises.push(allDefaultPackages[expansionId].load());
+            const expansion = registry.expansions[id]?.[expansionId];
+            if (isExpansionActive && expansion) {
+              packagePromises.push(expansion.load());
             }
           },
         );
@@ -57,7 +59,7 @@ export function useSyncActiveRulesPackages(
       .catch(() => {
         setTreeError("Failed to load rules packages");
       });
-  }, [rulesets, expansions, setTreeError]);
+  }, [rulesets, expansions, registry, setTreeError]);
 
   useEffect(() => {
     setTree(activeRulesPackages, playset);
