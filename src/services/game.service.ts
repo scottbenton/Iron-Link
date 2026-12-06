@@ -1,4 +1,7 @@
-import { enforceExpansionDependencies } from "data/package.config";
+import {
+  enforceExpansionDependencies,
+  pickKnownRulesPackages,
+} from "data/package.config";
 
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
 import {
@@ -258,6 +261,11 @@ export class GameService {
       colorScheme = gameDTO.color_scheme as ColorScheme;
     }
 
+    const knownPackages = pickKnownRulesPackages(
+      (gameDTO.rulesets ?? {}) as Record<string, boolean>,
+      (gameDTO.expansions ?? {}) as Record<string, Record<string, boolean>>,
+    );
+
     return {
       id: gameDTO.id,
       name: gameDTO.name,
@@ -272,10 +280,8 @@ export class GameService {
       >,
       gameType,
       colorScheme,
-      rulesets: gameDTO.rulesets as Record<string, boolean>,
-      expansions: enforceExpansionDependencies(
-        gameDTO.expansions as Record<string, Record<string, boolean>>,
-      ),
+      rulesets: knownPackages.rulesets,
+      expansions: enforceExpansionDependencies(knownPackages.expansions),
       playset: gameDTO.playset as PlaysetConfig,
     };
   }

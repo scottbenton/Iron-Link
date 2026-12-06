@@ -235,6 +235,42 @@ export function enforceExpansionDependencies<
   return next as T;
 }
 
+/**
+ * Drops rulesets and expansions this build does not know, such as a package
+ * a preview branch added. Games store package ids freely, so every read of a
+ * game goes through this before anything looks a config up by id.
+ */
+export function pickKnownRulesPackages(
+  rulesets: Record<string, boolean>,
+  expansions: Record<string, Record<string, boolean>>,
+): {
+  rulesets: Record<string, boolean>;
+  expansions: Record<string, Record<string, boolean>>;
+} {
+  const knownRulesets: Record<string, boolean> = {};
+  const knownExpansions: Record<string, Record<string, boolean>> = {};
+
+  Object.entries(rulesets).forEach(([rulesetId, isActive]) => {
+    if (!includedRulesets[rulesetId]) return;
+    knownRulesets[rulesetId] = isActive;
+  });
+
+  Object.entries(expansions).forEach(([rulesetId, rulesetExpansions]) => {
+    if (!includedRulesets[rulesetId]) return;
+    const known: Record<string, boolean> = {};
+    Object.entries(rulesetExpansions ?? {}).forEach(
+      ([expansionId, isActive]) => {
+        if (includedExpansions[rulesetId]?.[expansionId]) {
+          known[expansionId] = isActive;
+        }
+      },
+    );
+    knownExpansions[rulesetId] = known;
+  });
+
+  return { rulesets: knownRulesets, expansions: knownExpansions };
+}
+
 export const allDefaultPackages: Record<string, IPackageConfig> = {
   ...includedRulesets,
   [ironswornDelveConfig.id]: ironswornDelveConfig,

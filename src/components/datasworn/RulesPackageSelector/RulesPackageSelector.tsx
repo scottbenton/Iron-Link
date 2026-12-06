@@ -57,13 +57,14 @@ export function RulesPackageSelector(props: RulesPackageSelectorProps) {
     const activeExpansions: Record<string, IExpansionConfig> = {};
 
     Object.entries(activeRulesetConfig).forEach(([rulesetId, isActive]) => {
-      if (isActive) {
-        activeRulesets[rulesetId] = rulesets[rulesetId];
+      const ruleset = rulesets[rulesetId];
+      if (isActive && ruleset) {
+        activeRulesets[rulesetId] = ruleset;
         Object.entries(activeExpansionConfig[rulesetId] ?? {}).forEach(
           ([expansionId, isActive]) => {
-            if (isActive) {
-              activeExpansions[expansionId] =
-                expansions[rulesetId][expansionId];
+            const expansion = expansions[rulesetId]?.[expansionId];
+            if (isActive && expansion) {
+              activeExpansions[expansionId] = expansion;
             }
           },
         );

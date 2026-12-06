@@ -36,13 +36,14 @@ export function GameCard(props: GameCardProps) {
     Object.entries(rulesets).forEach(([rulesetId, isRulesetActive]) => {
       if (isRulesetActive) {
         const ruleset = includedRulesets[rulesetId];
+        if (!ruleset) return;
         packageNames.push(ruleset.name);
 
         Object.entries(expansions[rulesetId] ?? {}).forEach(
           ([expansionId, isExpansionActive]) => {
             if (isExpansionActive) {
               const expansion = includedExpansions[rulesetId]?.[expansionId];
-              packageNames.push(expansion.name);
+              if (expansion) packageNames.push(expansion.name);
             }
           },
         );
