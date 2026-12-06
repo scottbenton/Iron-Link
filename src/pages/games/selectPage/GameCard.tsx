@@ -4,9 +4,8 @@ import { useTranslation } from "react-i18next";
 import { LinkComponent } from "components/LinkComponent";
 
 import { Card, CardHeader, CardLinkOverlay } from "ui/components/Card";
-import { Chip } from "ui/components/Chip";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
-import { GlobeHemisphereWestIcon } from "ui/icons";
+import { GlobeHemisphereWestIcon, WarningCircleIcon } from "ui/icons";
 import { Box } from "ui/primitives";
 
 import { pathConfig } from "pages/pathConfig";
@@ -100,7 +99,7 @@ export function GameCard(props: GameCardProps) {
           </CardLinkOverlay>
         }
         subtitle={
-          <Box as="span" display="grid" gap="1" justifyItems="start">
+          <Box as="span" display="grid" gap="1">
             <Box
               as="span"
               display="inline-flex"
@@ -123,17 +122,35 @@ export function GameCard(props: GameCardProps) {
               )}
             </Box>
             {unknownPackageIds.length > 0 && (
-              <Chip size="sm" tone="warning">
-                {t(
-                  "game.list.unknown-packages",
-                  "Unknown packages: {{packages}}",
-                  {
-                    packages: unknownPackageIds.join(", "),
-                    count: unknownPackageIds.length,
-                    defaultValue_one: "Unknown package: {{packages}}",
-                  },
-                )}
-              </Chip>
+              // A line of text rather than a chip, so a long list wraps
+              // inside the card.
+              <Box
+                as="span"
+                display="grid"
+                gridTemplateColumns="auto minmax(0, 1fr)"
+                alignItems="start"
+                gap="1"
+              >
+                <Box
+                  as="span"
+                  display="inline-flex"
+                  color="warning.fg"
+                  paddingBlockStart="0.5"
+                >
+                  <WarningCircleIcon aria-hidden />
+                </Box>
+                <Box as="span" overflowWrap="anywhere">
+                  {t(
+                    "game.list.unknown-packages",
+                    "Unknown packages: {{packages}}",
+                    {
+                      packages: unknownPackageIds.join(", "),
+                      count: unknownPackageIds.length,
+                      defaultValue_one: "Unknown package: {{packages}}",
+                    },
+                  )}
+                </Box>
+              </Box>
             )}
           </Box>
         }
