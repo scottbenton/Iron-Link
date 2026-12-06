@@ -1,4 +1,4 @@
-import { Box, Card, CardActionArea, Typography } from "@mui/material";
+import { Box, Card, CardActionArea, Chip, Typography } from "@mui/material";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -9,7 +9,11 @@ import { pathConfig } from "pages/pathConfig";
 
 import { useUsersGames } from "stores/users.games.store";
 
-import { includedExpansions, includedRulesets } from "data/package.config";
+import {
+  getActiveUnknownPackageIds,
+  includedExpansions,
+  includedRulesets,
+} from "data/package.config";
 
 import { IGame } from "services/game.service";
 
@@ -52,6 +56,11 @@ export function GameCard(props: GameCardProps) {
 
     return packageNames.join(", ");
   }, [rulesets, expansions]);
+
+  const unknownPackageIds = useMemo(
+    () => getActiveUnknownPackageIds(rulesets, game.unknownRulesPackages),
+    [rulesets, game.unknownRulesPackages],
+  );
 
   // The portraits are pictures only, so their names are read here.
   const characterNames = useMemo(
@@ -96,6 +105,23 @@ export function GameCard(props: GameCardProps) {
             >
               {rulesPackageString}
             </Typography>
+            {unknownPackageIds.length > 0 && (
+              <Chip
+                size="small"
+                color="warning"
+                variant="outlined"
+                sx={{ mt: 0.5 }}
+                label={t(
+                  "game.list.unknown-packages",
+                  "Unknown packages: {{packages}}",
+                  {
+                    packages: unknownPackageIds.join(", "),
+                    count: unknownPackageIds.length,
+                    defaultValue_one: "Unknown package: {{packages}}",
+                  },
+                )}
+              />
+            )}
             {characterNames && (
               <ScreenReaderOnly>
                 {t("game.list.characters", "Characters: {{names}}", {

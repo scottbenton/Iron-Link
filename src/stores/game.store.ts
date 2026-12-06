@@ -97,7 +97,7 @@ const defaultGameStoreState: GameStoreState = {
 export const useGameStore = createWithEqualityFn<
   GameStoreState & GameStoreActions
 >()(
-  immer((set) => ({
+  immer((set, get) => ({
     ...defaultGameStoreState,
     listenToGame: (gameId: string) => {
       set((state) => {
@@ -187,7 +187,14 @@ export const useGameStore = createWithEqualityFn<
       );
     },
     updateGameRulesPackages: (gameId, rulesets, expansions, playset) => {
-      return GameService.updateRules(gameId, rulesets, expansions, playset);
+      const game = get().game;
+      return GameService.updateRules(
+        gameId,
+        rulesets,
+        expansions,
+        playset,
+        game?.id === gameId ? game.unknownRulesPackages : undefined,
+      );
     },
     deleteGame: (gameId) => {
       return GameService.deleteGame(gameId);

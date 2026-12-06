@@ -1,5 +1,7 @@
 import {
+  UnknownRulesPackages,
   enforceExpansionDependencies,
+  mergeUnknownRulesPackages,
   pickKnownRulesPackages,
 } from "data/package.config";
 
@@ -30,6 +32,8 @@ export type IGame = {
 
   rulesets: RulesetConfig;
   expansions: ExpansionConfig;
+  /** Packages this build has no config for; never look these up by id. */
+  unknownRulesPackages: UnknownRulesPackages;
   playset: PlaysetConfig;
 };
 
@@ -225,12 +229,17 @@ export class GameService {
     rulesets: RulesetConfig,
     expansions: ExpansionConfig,
     playset: PlaysetConfig,
+    unknownRulesPackages?: UnknownRulesPackages,
   ): Promise<void> {
-    const enforcedExpansions = enforceExpansionDependencies(expansions);
+    const merged = mergeUnknownRulesPackages(
+      rulesets,
+      enforceExpansionDependencies(expansions),
+      unknownRulesPackages,
+    );
 
     await GameRepository.updateGame(gameId, {
-      rulesets,
-      expansions: enforcedExpansions,
+      rulesets: merged.rulesets,
+      expansions: merged.expansions,
       playset,
     });
   }
@@ -282,6 +291,7 @@ export class GameService {
       colorScheme,
       rulesets: knownPackages.rulesets,
       expansions: enforceExpansionDependencies(knownPackages.expansions),
+      unknownRulesPackages: knownPackages.unknown,
       playset: gameDTO.playset as PlaysetConfig,
     };
   }

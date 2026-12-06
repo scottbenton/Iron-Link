@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   Dialog,
@@ -14,6 +15,8 @@ import { useSnackbar } from "providers/SnackbarProvider";
 import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
 import { RulesPackageSelector } from "components/datasworn/RulesPackageSelector";
 import { WorldOracleChangeWarning } from "components/worlds/WorldOracleChangeWarning";
+
+import { useUnknownRulesPackageIds } from "pages/games/hooks/useUnknownRulesPackageIds";
 
 import { useGameStore } from "stores/game.store";
 
@@ -41,6 +44,7 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
   const initialExpansions = useGameStore((store) => store.game?.expansions);
   const initialPlayset = useGameStore((store) => store.game?.playset);
   const linkedToWorld = useGameStore((store) => !!store.game?.worldId);
+  const unknownPackageIds = useUnknownRulesPackageIds();
 
   const [rulesets, setRulesets] = useState<RulesetConfig>(
     initialRulesets ?? {},
@@ -100,6 +104,20 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
         {t("game.overview-sidebar.change-ruleset", "Change Game Ruleset")}
       </DialogTitleWithCloseButton>
       <DialogContent>
+        {unknownPackageIds.length > 0 && (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            {t(
+              "game.unknown-packages.dialog",
+              "This game also uses rules packages this version of Iron Link doesn't have: {{packages}}. Saving keeps them.",
+              {
+                packages: unknownPackageIds.join(", "),
+                count: unknownPackageIds.length,
+                defaultValue_one:
+                  "This game also uses a rules package this version of Iron Link doesn't have: {{packages}}. Saving keeps it.",
+              },
+            )}
+          </Alert>
+        )}
         <RulesPackageSelector
           activeRulesetConfig={rulesets}
           activeExpansionConfig={expansions}
