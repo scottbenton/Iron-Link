@@ -1605,7 +1605,6 @@
   "worlds.panel.world-deleted": "This world has been deleted.",
   "worlds.panel.world-deleted-title": "World Deleted",
   "worlds.panel.world-name": "World Name",
-  "worlds.reference.bound-to-category": "Bound to this category",
   "worlds.reference.loading": "Loading oracles",
   "worlds.settings.danger-zone": "Danger zone",
   "worlds.settings.delete-help": "Deleting this world permanently removes its contents and unlinks it from every game.",
