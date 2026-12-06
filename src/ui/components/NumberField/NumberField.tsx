@@ -187,9 +187,10 @@ export function NumberField(props: NumberFieldProps) {
       name={name}
       className={className}
       size={size}
+      variant={variant}
       wrap={(content) => (
         <BaseNumberField.Root
-          className={fieldRootRecipe({ size })}
+          className={fieldRootRecipe({ size, variant })}
           id={id}
           value={value}
           defaultValue={defaultValue}

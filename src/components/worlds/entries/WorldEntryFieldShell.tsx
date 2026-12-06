@@ -4,7 +4,8 @@ import { Text } from "ui/components/Text";
 import { Stack } from "ui/primitives";
 
 // A read-only field of an entry: its label above its value, as a group named
-// by the label. Editable fields are library fields with the same label.
+// by the label. Editable fields are compact quiet library fields with the
+// same label, so a value here is `bodySm` text, as theirs is.
 export function WorldEntryFieldShell(props: {
   label: string;
   children: ReactNode;

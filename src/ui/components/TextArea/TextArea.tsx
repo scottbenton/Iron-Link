@@ -34,7 +34,18 @@ const endAdornmentRecipe = cva({
       sm: { height: "calc(token(sizes.control.sm) - 2px)" },
       md: { height: "calc(token(sizes.control.md) - 2px)" },
     },
+    variant: { outline: {}, quiet: {} },
   },
+  compoundVariants: [
+    {
+      size: "sm",
+      variant: "quiet",
+      css: {
+        height: "calc(token(sizes.control.xs) - 2px)",
+        _touch: { height: "calc(token(sizes.control.sm) - 2px)" },
+      },
+    },
+  ],
 });
 
 type NativeTextAreaProps = Omit<
@@ -166,6 +177,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         validate={validate}
         validationMode={validationMode}
         size={size}
+        variant={variant}
       >
         <div
           className={cx(
@@ -179,7 +191,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
             render={<textarea />}
             ref={mergeRefs<HTMLElement>(ref as never, elementRef as never)}
             className={cx(
-              fieldInputRecipe({ size, multiline: true }),
+              fieldInputRecipe({ size, variant, multiline: true }),
               inputClassName,
             )}
             value={value}
@@ -199,7 +211,10 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
           />
           {endAdornment && (
             <span
-              className={cx(fieldAdornmentStyles, endAdornmentRecipe({ size }))}
+              className={cx(
+                fieldAdornmentStyles,
+                endAdornmentRecipe({ size, variant }),
+              )}
             >
               {endAdornment}
             </span>

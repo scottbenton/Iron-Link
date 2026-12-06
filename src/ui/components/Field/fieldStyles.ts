@@ -216,6 +216,27 @@ export const fieldShellStyles = cva({
       },
     },
     {
+      // A compact quiet field is a value under its label in a details panel:
+      // a shorter well with snug lines keeps the text close to its label, so
+      // each label and value read as a pair. Touch keeps the full target.
+      variant: "quiet",
+      size: "sm",
+      css: {
+        minHeight: "control.xs",
+        lineHeight: "snug",
+        _touch: { minHeight: "control.md", lineHeight: "normal" },
+      },
+    },
+    {
+      variant: "quiet",
+      size: "sm",
+      chips: true,
+      css: {
+        "--field-height": "{sizes.control.xs}",
+        _touch: { "--field-height": "40px" },
+      },
+    },
+    {
       // The first chip's edge lines up with the label.
       variant: "quiet",
       chips: true,
@@ -301,6 +322,8 @@ export const fieldInputRecipe = cva({
       },
       false: {},
     },
+    /** Matches the well's `variant`. */
+    variant: { outline: {}, quiet: {} },
   },
   compoundVariants: [
     {
@@ -308,8 +331,29 @@ export const fieldInputRecipe = cva({
       size: "sm",
       css: { paddingBlock: "1.5", scrollPaddingBlock: "1.5" },
     },
+    {
+      // One line fills a compact quiet well exactly, as a text field does.
+      multiline: true,
+      size: "sm",
+      variant: "quiet",
+      css: {
+        paddingBlock: "1",
+        scrollPaddingBlock: "1",
+        lineHeight: "snug",
+        _touch: {
+          paddingBlock: "1.5",
+          scrollPaddingBlock: "1.5",
+          lineHeight: "normal",
+        },
+      },
+    },
   ],
-  defaultVariants: { size: "md", multiline: false, chips: false },
+  defaultVariants: {
+    size: "md",
+    multiline: false,
+    chips: false,
+    variant: "outline",
+  },
 });
 
 /** The bare input inside a field well, at its default size. */
@@ -468,8 +512,14 @@ export const fieldRootRecipe = cva({
   },
   variants: {
     size: { sm: { gap: "1" }, md: {} },
+    variant: { outline: {}, quiet: {} },
   },
-  defaultVariants: { size: "md" },
+  compoundVariants: [
+    // A compact quiet value sits right under its label, so the two read as
+    // one; the space between fields is left to the layout around them.
+    { size: "sm", variant: "quiet", css: { gap: "0.5" } },
+  ],
+  defaultVariants: { size: "md", variant: "outline" },
 });
 
 /** The field grid at the default size. */

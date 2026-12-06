@@ -13,7 +13,7 @@ import {
   fieldLabelRowStyles,
   fieldRequiredStyles,
 } from "./fieldStyles";
-import { FieldOwnProps, FieldSize } from "./fieldTypes";
+import { FieldOwnProps, FieldSize, FieldVariant } from "./fieldTypes";
 import { resolveFieldError } from "./resolveFieldError";
 import { useInField } from "./useInField";
 
@@ -38,6 +38,8 @@ export interface FieldShellProps extends FieldOwnProps {
   validationMode?: ComponentProps<typeof BaseField.Root>["validationMode"];
   /** `sm` gives a smaller, muted label and tighter spacing. */
   size?: FieldSize;
+  /** The control's variant, which sets how close it sits to its label. */
+  variant?: FieldVariant;
 }
 
 const hiddenLabelRow = css({ display: "contents" });
@@ -66,6 +68,7 @@ export function FieldShell(props: FieldShellProps) {
     validate,
     validationMode,
     size = "md",
+    variant,
   } = props;
   const inField = useInField();
   if (inField) return <>{wrap(children)}</>;
@@ -122,6 +125,7 @@ export function FieldShell(props: FieldShellProps) {
     <FieldRoot
       className={className}
       size={size}
+      variant={variant}
       invalid={invalid || undefined}
       disabled={disabled}
       name={name}

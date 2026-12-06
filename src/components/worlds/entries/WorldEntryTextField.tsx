@@ -83,7 +83,9 @@ export function WorldEntryTextField({
   if (!canEdit) {
     return (
       <WorldEntryFieldShell label={field.label}>
-        <Text css={{ overflowWrap: "anywhere" }}>{value}</Text>
+        <Text variant="bodySm" css={{ overflowWrap: "anywhere" }}>
+          {value}
+        </Text>
       </WorldEntryFieldShell>
     );
   }

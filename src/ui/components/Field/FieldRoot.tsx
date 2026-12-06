@@ -6,7 +6,7 @@ import { CssProp, withCssProp } from "ui/styles/cssProp";
 import { cx } from "styled-system/css";
 
 import { fieldRootRecipe } from "./fieldStyles";
-import { FieldSize } from "./fieldTypes";
+import { FieldSize, FieldVariant } from "./fieldTypes";
 import { InFieldContext } from "./inFieldContext";
 
 export interface FieldRootProps
@@ -15,6 +15,8 @@ export interface FieldRootProps
   className?: string;
   /** `sm` sets the parts closer together. */
   size?: FieldSize;
+  /** `quiet` with `sm` sets the control right under its label. */
+  variant?: FieldVariant;
 }
 
 /**
@@ -22,11 +24,16 @@ export interface FieldRootProps
  * aria. Most callers want `Field`, or a control's own `label` props.
  */
 export function FieldRoot(props: FieldRootProps) {
-  const { className, size = "md", ...rest } = withCssProp(props);
+  const {
+    className,
+    size = "md",
+    variant = "outline",
+    ...rest
+  } = withCssProp(props);
   return (
     <InFieldContext.Provider value>
       <BaseField.Root
-        className={cx(fieldRootRecipe({ size }), className)}
+        className={cx(fieldRootRecipe({ size, variant }), className)}
         {...rest}
       />
     </InFieldContext.Provider>

@@ -166,6 +166,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
         validate={validate}
         validationMode={validationMode}
         size={size}
+        variant={variant}
       >
         <div
           className={cx(fieldShellStyles({ size, variant }), shellClassName)}
