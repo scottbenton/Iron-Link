@@ -1,5 +1,4 @@
 import {
-  Alert,
   Box,
   Button,
   Dialog,
@@ -7,7 +6,7 @@ import {
   DialogContent,
 } from "@mui/material";
 import deepEqual from "fast-deep-equal";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useSnackbar } from "providers/SnackbarProvider";
@@ -16,7 +15,13 @@ import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButto
 import { RulesPackageSelector } from "components/datasworn/RulesPackageSelector";
 import { WorldOracleChangeWarning } from "components/worlds/WorldOracleChangeWarning";
 
-import { useGameStore, useGameUnknownRulesPackages } from "stores/game.store";
+import { useGameStore } from "stores/game.store";
+import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
+
+import {
+  getUnknownRulesPackages,
+  removeRulesPackage,
+} from "data/rulesPackageRegistry";
 
 import {
   ExpansionConfig,
@@ -25,6 +30,10 @@ import {
 } from "repositories/game.repository";
 
 import { useGameIdOptional } from "../../gamePageLayout/hooks/useGameId";
+import {
+  UnknownRulesPackageRef,
+  UnknownRulesPackagesRemover,
+} from "./UnknownRulesPackagesRemover";
 
 export interface GameRulesetChooserDialogProps {
   open: boolean;
@@ -42,11 +51,8 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
   const initialExpansions = useGameStore((store) => store.game?.expansions);
   const initialPlayset = useGameStore((store) => store.game?.playset);
   const linkedToWorld = useGameStore((store) => !!store.game?.worldId);
-  const unknownPackages = useGameUnknownRulesPackages();
-  const unknownPackageIds = [
-    ...unknownPackages.rulesetIds,
-    ...unknownPackages.expansionIds,
-  ];
+  const registry = useRulesPackageRegistry();
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
 
   const [rulesets, setRulesets] = useState<RulesetConfig>(
     initialRulesets ?? {},
@@ -65,6 +71,20 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
   useEffect(() => {
     setPlayset(initialPlayset ?? {});
   }, [initialPlayset]);
+
+  // Read from the draft, so a removed package leaves the list at once.
+  const unknownPackages = useMemo(
+    () => getUnknownRulesPackages(rulesets, expansions, registry),
+    [rulesets, expansions, registry],
+  );
+  const handleRemoveUnknownPackage = useCallback(
+    (rulesPackage: UnknownRulesPackageRef) => {
+      const next = removeRulesPackage(rulesets, expansions, rulesPackage);
+      setRulesets(next.rulesets);
+      setExpansions(next.expansions);
+    },
+    [rulesets, expansions],
+  );
 
   const updateRulesPackages = useGameStore(
     (store) => store.updateGameRulesPackages,
@@ -106,20 +126,11 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
         {t("game.overview-sidebar.change-ruleset", "Change Game Ruleset")}
       </DialogTitleWithCloseButton>
       <DialogContent>
-        {unknownPackageIds.length > 0 && (
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            {t(
-              "game.unknown-packages.dialog",
-              "This game also uses rules packages this version of Iron Link doesn't have: {{packages}}. Saving keeps them.",
-              {
-                packages: unknownPackageIds.join(", "),
-                count: unknownPackageIds.length,
-                defaultValue_one:
-                  "This game also uses a rules package this version of Iron Link doesn't have: {{packages}}. Saving keeps it.",
-              },
-            )}
-          </Alert>
-        )}
+        <UnknownRulesPackagesRemover
+          unknownPackages={unknownPackages}
+          onRemove={handleRemoveUnknownPackage}
+          fallbackFocusRef={saveButtonRef}
+        />
         <RulesPackageSelector
           activeRulesetConfig={rulesets}
           activeExpansionConfig={expansions}
@@ -150,7 +161,7 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
         <Button color="inherit" onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
-        <Button color="primary" onClick={handleSave}>
+        <Button color="primary" onClick={handleSave} ref={saveButtonRef}>
           {t("common.save", "Save")}
         </Button>
       </DialogActions>

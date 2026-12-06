@@ -26,16 +26,21 @@ export const bundledRulesPackageRegistry: RulesPackageRegistry = {
   expansions: includedExpansions,
 };
 
+export interface UnknownExpansion {
+  rulesetId: string;
+  expansionId: string;
+}
+
 export interface UnknownRulesPackages {
   /** Active rulesets the registry does not have. */
   rulesetIds: string[];
   /** Active expansions, of any active ruleset, the registry does not have. */
-  expansionIds: string[];
+  expansions: UnknownExpansion[];
 }
 
 const NO_UNKNOWN_PACKAGES: UnknownRulesPackages = {
   rulesetIds: [],
-  expansionIds: [],
+  expansions: [],
 };
 
 /** The packages a game has turned on that the registry cannot load. */
@@ -47,7 +52,7 @@ export function getUnknownRulesPackages(
   if (!registry.loaded) return NO_UNKNOWN_PACKAGES;
 
   const rulesetIds: string[] = [];
-  const expansionIds: string[] = [];
+  const unknownExpansions: UnknownExpansion[] = [];
 
   Object.entries(rulesets).forEach(([rulesetId, isRulesetActive]) => {
     if (!isRulesetActive) return;
@@ -58,11 +63,51 @@ export function getUnknownRulesPackages(
           isExpansionActive &&
           !registry.expansions[rulesetId]?.[expansionId]
         ) {
-          expansionIds.push(expansionId);
+          unknownExpansions.push({ rulesetId, expansionId });
         }
       },
     );
   });
 
-  return { rulesetIds, expansionIds };
+  return { rulesetIds, expansions: unknownExpansions };
+}
+
+/** Every unknown package id, rulesets first, for showing to people. */
+export function getUnknownRulesPackageIds(
+  unknown: UnknownRulesPackages,
+): string[] {
+  return [
+    ...unknown.rulesetIds,
+    ...unknown.expansions.map(({ expansionId }) => expansionId),
+  ];
+}
+
+/**
+ * Takes a package off a game's flags entirely (not just turned off), for
+ * packages that no longer exist. Removing a ruleset removes its expansions.
+ */
+export function removeRulesPackage(
+  rulesets: Record<string, boolean>,
+  expansions: Record<string, Record<string, boolean>>,
+  rulesPackage: { rulesetId: string; expansionId?: string },
+): {
+  rulesets: Record<string, boolean>;
+  expansions: Record<string, Record<string, boolean>>;
+} {
+  const { rulesetId, expansionId } = rulesPackage;
+
+  if (expansionId === undefined) {
+    const nextRulesets = { ...rulesets };
+    const nextExpansions = { ...expansions };
+    delete nextRulesets[rulesetId];
+    delete nextExpansions[rulesetId];
+    return { rulesets: nextRulesets, expansions: nextExpansions };
+  }
+
+  const nextRulesetExpansions = { ...expansions[rulesetId] };
+  delete nextRulesetExpansions[expansionId];
+  return {
+    rulesets,
+    expansions: { ...expansions, [rulesetId]: nextRulesetExpansions },
+  };
 }

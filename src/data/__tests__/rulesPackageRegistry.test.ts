@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   bundledRulesPackageRegistry,
   getUnknownRulesPackages,
+  removeRulesPackage,
 } from "../rulesPackageRegistry";
 
 describe("getUnknownRulesPackages", () => {
@@ -19,7 +20,10 @@ describe("getUnknownRulesPackages", () => {
 
     expect(result).toEqual({
       rulesetIds: ["futureRuleset"],
-      expansionIds: ["cyberforged", "futureExpansion"],
+      expansions: [
+        { rulesetId: "starforged", expansionId: "cyberforged" },
+        { rulesetId: "futureRuleset", expansionId: "futureExpansion" },
+      ],
     });
   });
 
@@ -30,6 +34,37 @@ describe("getUnknownRulesPackages", () => {
       { ...bundledRulesPackageRegistry, loaded: false },
     );
 
-    expect(result).toEqual({ rulesetIds: [], expansionIds: [] });
+    expect(result).toEqual({ rulesetIds: [], expansions: [] });
+  });
+});
+
+describe("removeRulesPackage", () => {
+  it("removes an expansion and leaves the rest", () => {
+    const result = removeRulesPackage(
+      { starforged: true },
+      { starforged: { starsmith: true, cyberforged: true } },
+      { rulesetId: "starforged", expansionId: "cyberforged" },
+    );
+
+    expect(result).toEqual({
+      rulesets: { starforged: true },
+      expansions: { starforged: { starsmith: true } },
+    });
+  });
+
+  it("removes a ruleset together with its expansions", () => {
+    const result = removeRulesPackage(
+      { starforged: true, futureRuleset: true },
+      {
+        starforged: { starsmith: true },
+        futureRuleset: { futureExpansion: true },
+      },
+      { rulesetId: "futureRuleset" },
+    );
+
+    expect(result).toEqual({
+      rulesets: { starforged: true },
+      expansions: { starforged: { starsmith: true } },
+    });
   });
 });

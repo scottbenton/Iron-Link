@@ -3,14 +3,17 @@ import { useTranslation } from "react-i18next";
 
 import { useGameUnknownRulesPackages } from "stores/game.store";
 
+import { getUnknownRulesPackageIds } from "data/rulesPackageRegistry";
+
 /**
  * Warns that the game turns on packages this client cannot load, such as
  * one added on a preview branch. Their content is missing here.
  */
 export function UnknownRulesPackagesAlert() {
   const { t } = useTranslation();
-  const { rulesetIds, expansionIds } = useGameUnknownRulesPackages();
-  const unknownPackageIds = [...rulesetIds, ...expansionIds];
+  const unknownPackageIds = getUnknownRulesPackageIds(
+    useGameUnknownRulesPackages(),
+  );
 
   if (unknownPackageIds.length === 0) {
     return null;

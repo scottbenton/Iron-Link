@@ -10,7 +10,10 @@ import { pathConfig } from "pages/pathConfig";
 import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 import { useUsersGames } from "stores/users.games.store";
 
-import { getUnknownRulesPackages } from "data/rulesPackageRegistry";
+import {
+  getUnknownRulesPackageIds,
+  getUnknownRulesPackages,
+} from "data/rulesPackageRegistry";
 
 import { IGame } from "services/game.service";
 
@@ -55,10 +58,13 @@ export function GameCard(props: GameCardProps) {
     return packageNames.join(", ");
   }, [rulesets, expansions, registry]);
 
-  const unknownPackageIds = useMemo(() => {
-    const unknown = getUnknownRulesPackages(rulesets, expansions, registry);
-    return [...unknown.rulesetIds, ...unknown.expansionIds];
-  }, [rulesets, expansions, registry]);
+  const unknownPackageIds = useMemo(
+    () =>
+      getUnknownRulesPackageIds(
+        getUnknownRulesPackages(rulesets, expansions, registry),
+      ),
+    [rulesets, expansions, registry],
+  );
 
   // The portraits are pictures only, so their names are read here.
   const characterNames = useMemo(
