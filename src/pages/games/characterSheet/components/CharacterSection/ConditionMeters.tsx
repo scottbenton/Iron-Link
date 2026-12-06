@@ -70,14 +70,16 @@ export function ConditionMeters() {
         as="h3"
       />
       {/* As many meters to a row as fit, each at least as wide as Momentum
-          needs: two steppers either side of its value and menu caret. The
-          steppers grow on touch; a viewer's meters have no steppers. */}
+          needs: two steppers either side of its value and menu caret (144px
+          with a mouse, so two fit in the default 350px sidebar even with a
+          scrollbar showing). The steppers grow on touch; a viewer's meters
+          have no steppers. */}
       <Grid
         gap="2"
         gridTemplateColumns={
           canEditCharacter
             ? {
-                base: "repeat(auto-fill, minmax(152px, 1fr))",
+                base: "repeat(auto-fill, minmax(144px, 1fr))",
                 _touch: "repeat(auto-fill, minmax(168px, 1fr))",
               }
             : "repeat(auto-fill, minmax(112px, 1fr))"
