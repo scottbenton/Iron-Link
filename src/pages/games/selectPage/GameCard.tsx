@@ -91,9 +91,9 @@ export function GameCard(props: GameCardProps) {
         }}
         href={pathConfig.game(gameId)}
       >
-        <Box display="flex" alignItems="center">
+        <Box display="flex" alignItems="center" maxWidth="100%">
           <GameCharacterPortraits gameCharacterDetails={gameCharacters} />
-          <Box ml={2}>
+          <Box ml={2} minWidth={0}>
             <Typography
               variant={"h5"}
               component={"h2"}
@@ -114,7 +114,14 @@ export function GameCard(props: GameCardProps) {
                 size="small"
                 color="warning"
                 variant="outlined"
-                sx={{ mt: 0.5 }}
+                // Long package lists wrap inside the card instead of
+                // running past its edge.
+                sx={{
+                  mt: 0.5,
+                  maxWidth: "100%",
+                  height: "auto",
+                  "& .MuiChip-label": { whiteSpace: "normal", py: 0.25 },
+                }}
                 label={t(
                   "game.list.unknown-packages",
                   "Unknown packages: {{packages}}",
