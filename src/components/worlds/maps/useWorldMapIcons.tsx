@@ -12,9 +12,9 @@ import { Point, WorldMapGrid } from "lib/worldMap/grid";
 
 import { IWorldMapIcon } from "services/worldMaps.service";
 
-import { categoryIconName } from "../categories/categoryIcons";
 import { WorldMapIconDialog } from "./WorldMapIconDialog";
 import { WorldMapPointerEvent } from "./WorldMapViewport";
+import { getWorldMapIconName } from "./worldMapSpots";
 
 type IconDialogState =
   | { type: "new"; point: Point }
@@ -36,9 +36,6 @@ export function useWorldMapIcons(
   const removeIcon = useWorldMapsStore((store) => store.removeIcon);
   const [dialog, setDialog] = useState<IconDialogState>();
   const [lastIcon, setLastIcon] = useState<RequiredIconDefinition>();
-
-  const nameOf = (icon: IWorldMapIcon) =>
-    icon.label ?? categoryIconName(icon.icon.key);
 
   const onToolPointer = (event: WorldMapPointerEvent) => {
     if (event.phase !== "end") return;
@@ -69,22 +66,17 @@ export function useWorldMapIcons(
     updateIcon({ ...previous, icon, label }).catch(onError);
   };
 
-  // Moves an icon and offers to put it back.
-  const moveIcon = (id: string, point: Point) => {
-    const before = icons[id];
-    if (!before) return;
+  // Moves icons to a new spot. Returns how to put them back, or undefined
+  // when nothing moved.
+  const moveIcons = (ids: string[], point: Point): (() => void) | undefined => {
     const moved = snapToGrid(grid, point);
-    if (before.x === moved.x && before.y === moved.y) return;
-    updateIcon({ ...before, ...moved }).catch(onError);
-    createInfoSnackbar(
-      t("worlds.maps.icons.moved", "Moved {{name}}", { name: nameOf(before) }),
-      {
-        action: {
-          label: t("worlds.maps.pins.undo", "Undo"),
-          onClick: () => updateIcon(before).catch(onError),
-        },
-      },
-    );
+    const before = ids.flatMap((id) => {
+      const icon = icons[id];
+      return icon && (icon.x !== moved.x || icon.y !== moved.y) ? [icon] : [];
+    });
+    if (before.length === 0) return undefined;
+    before.forEach((icon) => updateIcon({ ...icon, ...moved }).catch(onError));
+    return () => before.forEach((icon) => updateIcon(icon).catch(onError));
   };
 
   // Removes an icon and offers to bring it back as it was.
@@ -92,7 +84,7 @@ export function useWorldMapIcons(
     removeIcon(icon).catch(onError);
     createInfoSnackbar(
       t("worlds.maps.icons.removed", "Removed {{name}}", {
-        name: nameOf(icon),
+        name: getWorldMapIconName(icon),
       }),
       {
         action: {
@@ -125,7 +117,7 @@ export function useWorldMapIcons(
 
   return {
     onToolPointer,
-    moveIcon,
+    moveIcons,
     edit: (icon: IWorldMapIcon) => setDialog({ type: "edit", icon }),
     dialog: dialogElement,
   };

@@ -244,6 +244,28 @@ describe("WorldEntryMap", () => {
     ).toEqual(["Old Mill", "Well"]);
   });
 
+  it("groups an icon with a place on its spot, and edits it from there", async () => {
+    loadMap(town.id, {
+      map: worldMap({ grid: "square" }),
+      pins: [{ entryId: inn.id, mapEntryId: town.id, x: 0, y: 0 }],
+      icons: [{ ...ford, x: 0, y: 0 }],
+    });
+    renderEntryMap();
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 place and 1 icon" }),
+    );
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["The Hearth", "Ford"]);
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Ford" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Edit icon" }),
+    ).toBeInTheDocument();
+  });
+
   it("lets editors relabel an icon, and remove it with an undo", async () => {
     const actions = loadMap(town.id, {
       map: worldMap({ grid: "square" }),
