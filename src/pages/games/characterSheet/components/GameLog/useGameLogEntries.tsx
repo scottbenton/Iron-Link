@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CharacterPortraitAvatar } from "components/characters/CharacterPortraitAvatar";
 import { useRollCardActions } from "components/characters/rolls/useRollCardActions";
 
 import type { GameLogEntry } from "ui/game/GameLog";
@@ -81,9 +82,25 @@ export function useGameLogEntries(): GameLogEntry[] {
         loadingName,
         strings,
       });
+      // A character with a portrait shows it; everyone else keeps the
+      // log's initials.
+      const portrait =
+        character && log.characterId && character.profileImage ? (
+          <CharacterPortraitAvatar
+            characterId={log.characterId}
+            name={character.name}
+            portraitSettings={character.profileImage}
+            size="sm"
+            decorative
+          />
+        ) : undefined;
       const base = {
         id: logId,
-        author: { ...author, id: log.characterId ?? log.uid ?? undefined },
+        author: {
+          ...author,
+          id: log.characterId ?? log.uid ?? undefined,
+          ...(portrait ? { portrait } : {}),
+        },
         timestamp: log.timestamp,
       };
 

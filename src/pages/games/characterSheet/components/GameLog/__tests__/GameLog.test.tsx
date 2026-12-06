@@ -9,12 +9,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "stores/auth.store";
 import { GamePermission, useGameStore } from "stores/game.store";
+import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useGameLogStore } from "stores/gameLog.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 
 import { RollResult, RollType } from "repositories/shared.types";
 
+import { ICharacter } from "services/character.service";
 import { IGameLog, LogType } from "services/gameLog.service";
 
 import { GameLog } from "../GameLog";
@@ -27,6 +29,16 @@ vi.mock("stores/users.store", async (importOriginal) => ({
       uids.map((uid) => [uid, uid === "me" ? "Scott" : "Robin"]),
     ),
 }));
+vi.mock("repositories/character.repository", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("repositories/character.repository")>();
+  class CharacterRepository extends original.CharacterRepository {
+    static getCharacterImageLink(characterId: string, filename: string) {
+      return `https://portraits.test/${characterId}/${filename}`;
+    }
+  }
+  return { ...original, CharacterRepository };
+});
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
   useGameId: () => "game",
   useGameIdOptional: () => "game",
@@ -94,6 +106,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   useAuthStore.setState({ uid: "me" });
   useGameStore.setState({ gamePermissions: GamePermission.Player });
+  useGameCharactersStore.setState({ characters: {} });
   seed({});
 });
 
@@ -105,6 +118,28 @@ describe("GameLog", () => {
     expect(screen.getByText("Watch the door")).toBeInTheDocument();
     expect(screen.getAllByText(/edge/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/robin/i).length).toBeGreaterThan(0);
+  });
+
+  it("shows the portrait of the character who rolled", () => {
+    useGameCharactersStore.setState({
+      characters: {
+        kai: {
+          name: "Kai",
+          uid: "me",
+          profileImage: {
+            filename: "kai.png",
+            position: { x: 0, y: 0 },
+            scale: 1,
+          },
+        } as ICharacter,
+      },
+    });
+    seed({ logs: { roll: { ...roll, characterId: "kai" } } });
+    const { container } = renderLog();
+
+    expect(
+      container.querySelector('img[src="https://portraits.test/kai/kai.png"]'),
+    ).toBeInTheDocument();
   });
 
   it("gives players a composer", async () => {
