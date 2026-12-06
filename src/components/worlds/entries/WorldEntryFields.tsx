@@ -81,12 +81,14 @@ export function WorldEntryFields({
       />
     </Box>
   );
-  // As many columns as fit at 200px, but never more than three.
+  // As many columns as fit at 200px, but never more than three. Fields sit
+  // well apart, much further than each value from its own label, so every
+  // label reads with the value under it.
   const renderGrid = (groupFields: ResolvedWorldFieldDefinition[]) => (
     <Grid
       gridTemplateColumns="repeat(auto-fill, minmax(max(min(100%, 200px), calc((100% - 3rem) / 3)), 1fr))"
       columnGap="6"
-      rowGap="3"
+      rowGap="5"
     >
       {groupFields.map(renderField)}
     </Grid>

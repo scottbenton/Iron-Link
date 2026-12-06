@@ -508,6 +508,7 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
       name={name}
       className={className}
       size={size}
+      variant={variant}
       wrap={(content) => (
         <BaseCombobox.Root<string, boolean>
           items={items}

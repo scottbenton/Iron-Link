@@ -213,7 +213,7 @@ function SettlementDetails() {
       <Grid
         columns={{ base: 1, sm: 2 }}
         columnGap="6"
-        rowGap="3"
+        rowGap="5"
         paddingInline="4"
         paddingBottom="4"
       >

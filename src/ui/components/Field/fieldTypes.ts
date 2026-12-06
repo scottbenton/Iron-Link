@@ -4,6 +4,12 @@ import { ReactNode } from "react";
 export type FieldSize = "sm" | "md";
 
 /**
+ * A field's look: `outline` by default, `quiet` for values that read as text
+ * in a details panel until hovered or focused.
+ */
+export type FieldVariant = "outline" | "quiet";
+
+/**
  * The props every form control shares for its label, help text and error.
  * Controls take them directly (`<TextField label error />`), and
  * wire them to the control with aria for you.

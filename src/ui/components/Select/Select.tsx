@@ -293,6 +293,7 @@ export function Select<V extends SelectValue = string>(props: SelectProps<V>) {
       name={name}
       className={className}
       size={size}
+      variant={variant}
       labelPart={BaseSelect.Label}
       wrap={(content) => (
         <BaseSelect.Root<V, boolean>

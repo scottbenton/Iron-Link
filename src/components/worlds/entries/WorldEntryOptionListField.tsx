@@ -56,7 +56,9 @@ export function WorldEntryOptionListField(props: {
             ))}
           </Flex>
         ) : (
-          <Text css={{ overflowWrap: "anywhere" }}>{selected[0]}</Text>
+          <Text variant="bodySm" css={{ overflowWrap: "anywhere" }}>
+            {selected[0]}
+          </Text>
         )}
       </WorldEntryFieldShell>
     );
