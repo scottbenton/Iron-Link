@@ -171,12 +171,6 @@ export interface ReferenceCategoryProps extends CssProp {
    */
   headingLevel?: CategoryHeadingLevel;
   disabled?: boolean;
-  /**
-   * Draws a top-level category as a nested one: a plain row with a bold
-   * name, its contents on a rule. For a group listed among rows, such as a
-   * field that rolls one of several oracles.
-   */
-  nested?: boolean;
   /** Rows (`MoveListItem`, `OracleListItem`) and nested categories. */
   children: ReactNode;
   /** The wrapper element; `li` inside a list. */
@@ -203,14 +197,13 @@ export function ReferenceCategory(props: ReferenceCategoryProps) {
     onOpenChange,
     headingLevel: headingLevelProp,
     disabled,
-    nested = false,
     children,
     as: Wrapper = "section",
     className,
   } = withCssProp(props);
 
   const parent = useContext(CategoryContext);
-  const depth = parent ? parent.depth + 1 : nested ? 1 : 0;
+  const depth = parent ? parent.depth + 1 : 0;
   // A written level is shifted by any surrounding HeadingOffset; a nested
   // category follows its parent, which already was.
   const offsetLevel = useHeadingLevel(headingLevelProp ?? 3);

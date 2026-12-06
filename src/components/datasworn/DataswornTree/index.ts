@@ -6,4 +6,3 @@ export type {
   RenderMoveRow,
   RenderOracleRow,
 } from "./dataswornTreeContext";
-export type { DataswornFeaturedItem } from "./featuredOracles";

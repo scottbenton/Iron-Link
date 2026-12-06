@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 
 import {
-  DataswornFeaturedItem,
   DataswornOracleTree,
   RenderOracleRow,
 } from "components/datasworn/DataswornTree";
@@ -16,19 +15,9 @@ import { GamePermission } from "stores/game.store";
 import { OracleTreeRow } from "./OracleTreeRow";
 import { OracleTreeSharedTextRow } from "./OracleTreeSharedTextRow";
 
-export interface OracleTreeProps {
-  // Things that roll oracles, such as a world's fields, listed first under
-  // their own heading, above the rules packages.
-  featured?: {
-    title: string;
-    items: DataswornFeaturedItem[];
-  };
-}
-
 // The oracles in a game: every row rolls into the game log, a Guide's rolls
 // staying with the Guide.
-export function OracleTree(props: OracleTreeProps) {
-  const { featured } = props;
+export function OracleTree() {
   const rollOracleAndAddToLog = useRollOracleAndAddToLog();
   const isGuide = useGamePermissions().gamePermission === GamePermission.Guide;
 
@@ -43,7 +32,6 @@ export function OracleTree(props: OracleTreeProps) {
         <OracleTreeRow
           id={oracle.id}
           name={oracle.name}
-          description={oracle.description}
           rollOracle={rollOracle}
         />
       ) : (
@@ -59,7 +47,6 @@ export function OracleTree(props: OracleTreeProps) {
   return (
     <Box padding="3">
       <DataswornOracleTree
-        featured={featured}
         renderOracle={renderOracle}
         rollOracle={rollOracle}
       />

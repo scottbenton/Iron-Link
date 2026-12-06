@@ -18,7 +18,6 @@ import { useAnnounceSearchResults } from "hooks/useAnnounceSearchResults";
 import { useOracles } from "stores/dataswornTree.store";
 
 import { AskTheOracleButtons } from "./AskTheOracleButtons";
-import { DataswornFeaturedOracles } from "./DataswornFeaturedOracles";
 import { DataswornOracleCollection } from "./DataswornOracleCollection";
 import { DataswornTreeGroup } from "./DataswornTreeGroup";
 import {
@@ -26,19 +25,9 @@ import {
   DataswornTreeContextValue,
   RenderOracleRow,
 } from "./dataswornTreeContext";
-import type { DataswornFeaturedItem } from "./featuredOracles";
-import { useFeaturedOracleEntries } from "./useFeaturedOracleEntries";
 import { DataswornTreeOptions, useFilteredTree } from "./useFilteredTree";
 
 export interface DataswornOracleTreeProps extends DataswornTreeOptions {
-  // Things that roll oracles, such as a world's fields, listed first under
-  // their own heading, above the rules packages. Each is a row named for it,
-  // or a group of versions when it rolls one of several. The filter narrows
-  // them; oracles not in the rules are left out.
-  featured?: {
-    title: string;
-    items: DataswornFeaturedItem[];
-  };
   // Draws one oracle's row, such as a link to its page with a quick roll.
   renderOracle: RenderOracleRow;
   // Rolls an oracle from the Ask the Oracle buttons, which show only with it.
@@ -49,7 +38,7 @@ export interface DataswornOracleTreeProps extends DataswornTreeOptions {
 // collections, with their counts, open state and filter matches. The caller
 // draws the rows.
 export function DataswornOracleTree(props: DataswornOracleTreeProps) {
-  const { selectedId, renderOracle, rollOracle, featured } = props;
+  const { selectedId, renderOracle, rollOracle } = props;
   const { t } = useTranslation();
 
   const [searchValue, setSearchValue] = useState("");
@@ -113,20 +102,13 @@ export function DataswornOracleTree(props: DataswornOracleTreeProps) {
         }),
   );
 
-  const featuredEntries = useFeaturedOracleEntries(
-    featured?.items,
-    oracles.oracleCollectionMap,
-    oracleRollableMap,
-    search,
-  );
-
   const contextValue = useMemo<DataswornTreeContextValue>(
     () => ({ selectedId, openCollectionIds, visibilitySettings, search }),
     [selectedId, openCollectionIds, visibilitySettings, search],
   );
 
   const groups = Object.entries(rootOracleCollections);
-  const showGroupTitles = groups.length > 1 || featuredEntries.length > 0;
+  const showGroupTitles = groups.length > 1;
 
   return (
     <DataswornTreeContext.Provider value={contextValue}>
@@ -138,13 +120,6 @@ export function DataswornOracleTree(props: DataswornOracleTreeProps) {
           value={searchValue}
           onValueChange={setSearchValue}
         />
-        {featured && featuredEntries.length > 0 && (
-          <DataswornFeaturedOracles
-            title={featured.title}
-            entries={featuredEntries}
-            renderOracle={renderOracle}
-          />
-        )}
         {groups.map(([packageId, ruleset]) => (
           <DataswornTreeGroup
             key={packageId}

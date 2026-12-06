@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { OracleTree } from "components/datasworn/OracleTree";
@@ -12,50 +11,24 @@ import { Box } from "ui/primitives";
 
 import { useWorldOracles } from "hooks/useWorldOracles";
 
-import { useWorldReferenceBoundFields } from "./useWorldReferenceBoundFields";
 import { useWorldReferenceRules } from "./useWorldReferenceRules";
 
 export interface WorldReferenceSidebarProps {
   worldId: string;
-  // The open category, whose fields' oracles are listed first.
-  categoryId?: string;
-  // The open entry, whose fields' oracles for it are listed instead.
-  entryId?: string;
   // On phones Reference is a tab panel, which the tab names on screen: this
   // adds its h2 for screen readers. In a sidebar the panel has its own.
   titled?: boolean;
 }
 
-// The Worlds page's Reference: the oracles of the world's effective playset,
-// the open category's or entry's fields first, each named for its field. Rolls work as they do in a game,
-// without a game log to write to: the result shows in a roll card.
+// The Worlds page's Reference: the oracles of the world's effective playset.
+// Rolls work as they do in a game, without a game log to write to: the
+// result shows in a roll card.
 export function WorldReferenceSidebar(props: WorldReferenceSidebarProps) {
-  const { worldId, categoryId, entryId, titled } = props;
+  const { worldId, titled } = props;
   const { t } = useTranslation();
 
   const { catalog, error, retry } = useWorldOracles(worldId);
   const ready = useWorldReferenceRules(catalog);
-
-  const bound = useWorldReferenceBoundFields(worldId, categoryId, entryId);
-  const featured = useMemo(
-    () =>
-      bound.length > 0
-        ? {
-            title: entryId
-              ? t("worlds.reference.bound-to-entry", "Bound to this entry")
-              : t(
-                  "worlds.reference.bound-to-category",
-                  "Bound to this category",
-                ),
-            items: bound.map(({ fieldId, label, oracleIds }) => ({
-              key: fieldId,
-              label,
-              oracleIds,
-            })),
-          }
-        : undefined,
-    [bound, entryId, t],
-  );
 
   return (
     <>
@@ -81,7 +54,7 @@ export function WorldReferenceSidebar(props: WorldReferenceSidebarProps) {
             </Alert>
           </Box>
         ) : ready ? (
-          <OracleTree featured={featured} />
+          <OracleTree />
         ) : (
           <Progress label={t("worlds.reference.loading", "Loading oracles")} />
         )}
