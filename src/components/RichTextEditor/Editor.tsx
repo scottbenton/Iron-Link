@@ -124,6 +124,9 @@ const textStyles = {
       height: 0,
     },
     "& > :first-of-type": { marginTop: 0 },
+    // A quote's paragraph margin collapses through the quote, so a note
+    // opening with one would start with a blank line.
+    "& > blockquote:first-child > p:first-child": { marginTop: 0 },
     "& > *": { maxWidth: "65ch" },
     "& > p:last-child": { marginBottom: 0 },
   },
