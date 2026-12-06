@@ -32,7 +32,7 @@ export function WorldEntryMention({ entryId }: { entryId: string }) {
 
   if (!entry) {
     return loading ? (
-      <Chip size="sm" icon={<AtIcon />}>
+      <Chip size="sm" icon={<AtIcon />} quietIcon>
         {t("worlds.mentions.loading", "Loading entry")}
       </Chip>
     ) : (
@@ -53,7 +53,7 @@ export function WorldEntryMention({ entryId }: { entryId: string }) {
     return (
       <PreviewCard>
         <PreviewCardTrigger delay={HOVER_CARD_DELAY} render={<span />}>
-          <Chip size="sm" variant="soft" icon={<AtIcon />}>
+          <Chip size="sm" variant="soft" icon={<AtIcon />} quietIcon>
             {entry.name}
           </Chip>
         </PreviewCardTrigger>
@@ -68,6 +68,7 @@ export function WorldEntryMention({ entryId }: { entryId: string }) {
         size="sm"
         variant="soft"
         icon={<AtIcon />}
+        quietIcon
         render={
           <PreviewCardTrigger
             delay={HOVER_CARD_DELAY}

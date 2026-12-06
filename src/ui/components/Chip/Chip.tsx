@@ -129,6 +129,9 @@ const chipStyles = cva({
     removable: {
       true: {},
     },
+    quietIcon: {
+      true: { "& [data-chip-icon]": { color: "fg.muted" } },
+    },
   },
   compoundVariants: [
     // A leading icon is a square, so it sits a little closer to the edge
@@ -233,6 +236,11 @@ export interface ChipProps extends CssProp {
   size?: "sm" | "md";
   /** An icon before the text. */
   icon?: ReactNode;
+  /**
+   * Draws the icon in the secondary text colour, so a chip in running text,
+   * such as a mention, reads as part of the sentence.
+   */
+  quietIcon?: boolean;
   /** Makes the chip a button. */
   onClick?: (event: MouseEvent<HTMLElement>) => void;
   /**
@@ -263,6 +271,7 @@ export function Chip(props: ChipProps) {
     tone,
     size,
     icon,
+    quietIcon,
     onClick,
     render,
     selected,
@@ -308,7 +317,7 @@ export function Chip(props: ChipProps) {
   return (
     <span
       className={cx(
-        chipStyles({ variant, tone, size, removable: !!onRemove }),
+        chipStyles({ variant, tone, size, removable: !!onRemove, quietIcon }),
         className,
       )}
     >

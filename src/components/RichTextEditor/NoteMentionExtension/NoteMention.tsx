@@ -66,6 +66,7 @@ function NoteMentionChip(props: NodeViewProps) {
         size="sm"
         variant="soft"
         icon={<AtIcon />}
+        quietIcon
         render={
           <button
             type="button"

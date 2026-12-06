@@ -188,10 +188,10 @@ describe("world entry mentions", () => {
         </WorldEntryMentionLinksContext.Provider>
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Ashfall" })).toHaveAttribute(
-      "href",
-      "/entry/a",
-    );
+    const link = screen.getByRole("link", { name: "Ashfall" });
+    expect(link).toHaveAttribute("href", "/entry/a");
+    // The notes' link colour and underline skip chip links by this mark.
+    expect(link).toHaveAttribute("data-chip-main");
   });
 
   it("shows an entry this reader cannot see as unavailable", () => {
