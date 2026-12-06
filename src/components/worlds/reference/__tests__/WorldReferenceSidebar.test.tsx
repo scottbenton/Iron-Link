@@ -1,19 +1,16 @@
 import type { Datasworn } from "@datasworn-community/core";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAppState } from "stores/appState.store";
-import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldOraclesStore } from "stores/worldOracles.store";
 
 import { computeEffectivePlayset } from "lib/effectivePlayset";
 import { buildWorldOracleCatalog } from "lib/worldOracleCatalog";
 
 import { TestWrapper } from "tests/TestWrapper";
-
-import { WorldFieldType } from "services/worldFieldDefinitions.service";
 
 import { WorldReferenceSidebar } from "../WorldReferenceSidebar";
 
@@ -59,12 +56,6 @@ const base = {
   },
 } as unknown as Datasworn.RulesPackage;
 
-const binding = {
-  packageId: "base",
-  oracleId: "oracle_rollable:base/names/family",
-  resolvedOracleId: "oracle_rollable:base/names/family",
-};
-
 beforeEach(() => {
   useWorldOraclesStore.setState({
     worldId: "world",
@@ -74,79 +65,31 @@ beforeEach(() => {
       computeEffectivePlayset([], ["base"]),
     ),
   });
-  useWorldCategoriesStore.setState({
-    worldId: "world",
-    fieldDefinitions: {
-      surname: {
-        id: "surname",
-        categoryId: "npcs",
-        worldId: "world",
-        key: "surname",
-        label: "Surname",
-        type: WorldFieldType.Text,
-        binding,
-        gmOnly: false,
-        sortOrder: 0,
-        configuration: {
-          version: 1,
-          suggestions: [],
-          helpText: "",
-          visible: true,
-          rules: [],
-        },
-      },
-    },
-  });
 });
 
 afterEach(() => {
   useWorldOraclesStore.getState().reset();
-  useWorldCategoriesStore.getState().reset();
   useAppState.getState().clearAllRolls();
 });
 
-function renderSidebar(categoryId?: string) {
+function renderSidebar() {
   return render(
     <MemoryRouter initialEntries={["/worlds/world"]}>
-      <WorldReferenceSidebar worldId="world" categoryId={categoryId} />
+      <WorldReferenceSidebar worldId="world" />
     </MemoryRouter>,
     { wrapper: TestWrapper },
   );
 }
 
 describe("WorldReferenceSidebar", () => {
-  it("lists the open category's bound oracles first", async () => {
-    await act(async () => {
-      renderSidebar("npcs");
-    });
-    const bound = screen.getByRole("list", { name: "Bound to this category" });
-    expect(
-      within(bound).getByRole("button", { name: /^(roll )?family name/i }),
-    ).toHaveTextContent("Surname");
-    expect(
-      within(bound).queryByRole("button", { name: /^Given Name/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("has no bound list outside a category", async () => {
-    await act(async () => {
-      renderSidebar();
-    });
-    // The oracles have loaded.
-    expect(screen.getByText("Ask the Oracle")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("list", { name: "Bound to this category" }),
-    ).not.toBeInTheDocument();
-  });
-
   it("rolls outside a game into a roll card, with no game log", async () => {
     const user = userEvent.setup();
     await act(async () => {
-      renderSidebar("npcs");
+      renderSidebar();
     });
-    const bound = screen.getByRole("list", { name: "Bound to this category" });
+    await user.click(screen.getByRole("button", { name: /^Names/ }));
     await user.click(
-      within(bound).getByRole("button", { name: /^(roll )?family name/i }),
+      screen.getByRole("button", { name: /^(roll )?family name/i }),
     );
     expect(useAppState.getState().visibleRolls).toEqual([
       expect.objectContaining({

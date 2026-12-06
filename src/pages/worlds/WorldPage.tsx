@@ -48,14 +48,6 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
     navigate: (target) => navigate(getWorldViewPath(worldId, target)),
   };
 
-  const view = parsed.view;
-  const categoryId =
-    view.type === "category" ||
-    view.type === "entry" ||
-    view.type === "category-settings"
-      ? view.categoryId
-      : undefined;
-
   return (
     // Destination state belongs to the URL; the shared panel also renders
     // these destinations as independent Notes tabs inside a game.
@@ -70,11 +62,7 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
         />
       }
       reference={({ titled }) => (
-        <WorldReferenceSidebar
-          worldId={worldId}
-          categoryId={categoryId}
-          titled={titled}
-        />
+        <WorldReferenceSidebar worldId={worldId} titled={titled} />
       )}
     />
   );

@@ -2,15 +2,9 @@
 import type { Datasworn } from "@datasworn-community/core";
 import { describe, expect, it, vi } from "vitest";
 
-import type { IWorldFieldDefinition } from "services/worldFieldDefinitions.service";
-import { WorldFieldType } from "services/worldFieldDefinitions.service";
-
 import { computeEffectivePlayset } from "../effectivePlayset";
 import { buildWorldOracleCatalog } from "../worldOracleCatalog";
-import {
-  getCategoryBoundOracles,
-  getWorldReferenceRules,
-} from "../worldReference";
+import { getWorldReferenceRules } from "../worldReference";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
@@ -72,96 +66,5 @@ describe("getWorldReferenceRules", () => {
       computeEffectivePlayset([], ["base"]),
     );
     expect(getWorldReferenceRules(catalog).playset).toEqual({});
-  });
-});
-
-function field(
-  overrides: Partial<IWorldFieldDefinition> & { id: string },
-): IWorldFieldDefinition {
-  return {
-    categoryId: "npcs",
-    worldId: "world",
-    key: overrides.id,
-    label: overrides.id,
-    type: WorldFieldType.Text,
-    binding: null,
-    gmOnly: false,
-    sortOrder: 0,
-    configuration: {
-      version: 1,
-      suggestions: [],
-      helpText: "",
-      visible: true,
-      rules: [],
-    },
-    ...overrides,
-  };
-}
-
-const binding = (oracleId: string) => ({
-  packageId: "base",
-  oracleId,
-  resolvedOracleId: oracleId,
-});
-
-describe("getCategoryBoundOracles", () => {
-  const fields = [
-    field({
-      id: "role",
-      label: "Role",
-      sortOrder: 2,
-      binding: binding("role"),
-    }),
-    field({
-      id: "name",
-      label: "Name",
-      sortOrder: 1,
-      binding: binding("given"),
-      configuration: {
-        version: 1,
-        suggestions: [],
-        helpText: "",
-        visible: true,
-        rules: [
-          { conditions: [], binding: binding("family") },
-          { conditions: [], binding: null },
-        ],
-      },
-    }),
-    field({
-      id: "alias",
-      label: "Alias",
-      sortOrder: 3,
-      binding: binding("given"),
-    }),
-    field({
-      id: "secret",
-      label: "Secret",
-      sortOrder: 4,
-      gmOnly: true,
-      binding: binding("secret"),
-    }),
-    field({ id: "notes", label: "Notes", sortOrder: 5 }),
-    field({
-      id: "other",
-      categoryId: "places",
-      binding: binding("place"),
-    }),
-  ];
-
-  it("lists each oracle once, in field order, with the fields that roll it", () => {
-    expect(getCategoryBoundOracles(fields, "npcs", false)).toEqual([
-      { oracleId: "given", fieldLabels: ["Name", "Alias"] },
-      { oracleId: "family", fieldLabels: ["Name"] },
-      { oracleId: "role", fieldLabels: ["Role"] },
-    ]);
-  });
-
-  it("includes Guide-only fields for Guides", () => {
-    expect(
-      getCategoryBoundOracles(fields, "npcs", true).map(
-        (oracle) => oracle.oracleId,
-      ),
-    ).toEqual(["given", "family", "role", "secret"]);
   });
 });

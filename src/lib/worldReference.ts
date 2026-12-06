@@ -2,8 +2,6 @@ import type { Datasworn } from "@datasworn-community/core";
 
 import type { PlaysetConfig } from "repositories/game.repository";
 
-import type { IWorldFieldDefinition } from "services/worldFieldDefinitions.service";
-
 import type { WorldOracleCatalog } from "./worldOracleCatalog";
 
 export interface WorldReferenceRules {
@@ -37,42 +35,4 @@ export function getWorldReferenceRules(
     tree,
     playset: Object.keys(oracles).length > 0 ? { excludes: { oracles } } : {},
   };
-}
-
-export interface WorldBoundOracle {
-  oracleId: string;
-  // The fields that roll this oracle, in field order.
-  fieldLabels: string[];
-}
-
-// The oracles a category's fields roll, in field order, each listed once with
-// the labels of the fields that roll it. A rule's oracle counts with its
-// field's. Guide-only fields count only for Guides, as only they see them.
-export function getCategoryBoundOracles(
-  fieldDefinitions: IWorldFieldDefinition[],
-  categoryId: string,
-  isGuide: boolean,
-): WorldBoundOracle[] {
-  const bound = new Map<string, WorldBoundOracle>();
-  fieldDefinitions
-    .filter(
-      (field) => field.categoryId === categoryId && (isGuide || !field.gmOnly),
-    )
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .forEach((field) => {
-      [
-        field.binding,
-        ...field.configuration.rules.map((rule) => rule.binding),
-      ].forEach((binding) => {
-        if (!binding) return;
-        const oracleId = binding.resolvedOracleId;
-        const existing = bound.get(oracleId);
-        if (!existing) {
-          bound.set(oracleId, { oracleId, fieldLabels: [field.label] });
-        } else if (!existing.fieldLabels.includes(field.label)) {
-          existing.fieldLabels.push(field.label);
-        }
-      });
-    });
-  return [...bound.values()];
 }

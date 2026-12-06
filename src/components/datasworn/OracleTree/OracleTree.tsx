@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 
 import {
-  DataswornFeaturedOracle,
   DataswornOracleTree,
   RenderOracleRow,
 } from "components/datasworn/DataswornTree";
@@ -16,21 +15,9 @@ import { GamePermission } from "stores/game.store";
 import { OracleTreeRow } from "./OracleTreeRow";
 import { OracleTreeSharedTextRow } from "./OracleTreeSharedTextRow";
 
-export type OracleTreeFeaturedOracle = DataswornFeaturedOracle;
-
-export interface OracleTreeProps {
-  // Oracles listed first under their own heading, above the rules packages.
-  // The filter narrows them by name; ones not in the rules are left out.
-  featured?: {
-    title: string;
-    oracles: OracleTreeFeaturedOracle[];
-  };
-}
-
 // The oracles in a game: every row rolls into the game log, a Guide's rolls
 // staying with the Guide.
-export function OracleTree(props: OracleTreeProps) {
-  const { featured } = props;
+export function OracleTree() {
   const rollOracleAndAddToLog = useRollOracleAndAddToLog();
   const isGuide = useGamePermissions().gamePermission === GamePermission.Guide;
 
@@ -45,7 +32,6 @@ export function OracleTree(props: OracleTreeProps) {
         <OracleTreeRow
           id={oracle.id}
           name={oracle.name}
-          description={oracle.description}
           rollOracle={rollOracle}
         />
       ) : (
@@ -61,7 +47,6 @@ export function OracleTree(props: OracleTreeProps) {
   return (
     <Box padding="3">
       <DataswornOracleTree
-        featured={featured}
         renderOracle={renderOracle}
         rollOracle={rollOracle}
       />

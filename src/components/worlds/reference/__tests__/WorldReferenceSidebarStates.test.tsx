@@ -25,19 +25,11 @@ vi.mock("hooks/useWorldOracles", () => ({
   useWorldOracles: () => mocks.oracles,
 }));
 vi.mock("lib/worldReference", () => ({
-  getCategoryBoundOracles: () => [],
   getWorldReferenceRules: () => ({ tree: {}, playset: {} }),
 }));
 vi.mock("stores/dataswornTree.store", () => ({
   useDataswornTreeStore: (selector: (state: unknown) => unknown) =>
     selector({ setActiveRules: mocks.setActiveRules }),
-}));
-vi.mock("stores/world.store", () => ({
-  useWorldPermission: () => "owner",
-}));
-vi.mock("stores/worldCategories.store", () => ({
-  useWorldCategoriesStore: (selector: (state: unknown) => unknown) =>
-    selector({ worldId: "w", fieldDefinitions: {} }),
 }));
 vi.mock("components/datasworn/OracleTree", () => ({
   OracleTree: () => <p>Oracle tree</p>,
