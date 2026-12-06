@@ -55,6 +55,7 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
     view.type === "category-settings"
       ? view.categoryId
       : undefined;
+  const entryId = view.type === "entry" ? view.entryId : undefined;
 
   return (
     // Destination state belongs to the URL; the shared panel also renders
@@ -73,6 +74,7 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
         <WorldReferenceSidebar
           worldId={worldId}
           categoryId={categoryId}
+          entryId={entryId}
           titled={titled}
         />
       )}

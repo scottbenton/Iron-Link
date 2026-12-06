@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 
 import {
-  DataswornFeaturedOracle,
+  DataswornFeaturedItem,
   DataswornOracleTree,
   RenderOracleRow,
 } from "components/datasworn/DataswornTree";
@@ -16,14 +16,12 @@ import { GamePermission } from "stores/game.store";
 import { OracleTreeRow } from "./OracleTreeRow";
 import { OracleTreeSharedTextRow } from "./OracleTreeSharedTextRow";
 
-export type OracleTreeFeaturedOracle = DataswornFeaturedOracle;
-
 export interface OracleTreeProps {
-  // Oracles listed first under their own heading, above the rules packages.
-  // The filter narrows them by name; ones not in the rules are left out.
+  // Things that roll oracles, such as a world's fields, listed first under
+  // their own heading, above the rules packages.
   featured?: {
     title: string;
-    oracles: OracleTreeFeaturedOracle[];
+    items: DataswornFeaturedItem[];
   };
 }
 

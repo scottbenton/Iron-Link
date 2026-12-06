@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAppState } from "stores/appState.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
+import { useWorldEntriesStore } from "stores/worldEntries.store";
 import { useWorldOraclesStore } from "stores/worldOracles.store";
 
 import { computeEffectivePlayset } from "lib/effectivePlayset";
@@ -59,11 +60,11 @@ const base = {
   },
 } as unknown as Datasworn.RulesPackage;
 
-const binding = {
+const bindTo = (key: string) => ({
   packageId: "base",
-  oracleId: "oracle_rollable:base/names/family",
-  resolvedOracleId: "oracle_rollable:base/names/family",
-};
+  oracleId: `oracle_rollable:base/names/${key}`,
+  resolvedOracleId: `oracle_rollable:base/names/${key}`,
+});
 
 beforeEach(() => {
   useWorldOraclesStore.setState({
@@ -84,7 +85,7 @@ beforeEach(() => {
         key: "surname",
         label: "Surname",
         type: WorldFieldType.Text,
-        binding,
+        binding: bindTo("family"),
         gmOnly: false,
         sortOrder: 0,
         configuration: {
@@ -102,30 +103,96 @@ beforeEach(() => {
 afterEach(() => {
   useWorldOraclesStore.getState().reset();
   useWorldCategoriesStore.getState().reset();
+  useWorldEntriesStore.getState().reset();
   useAppState.getState().clearAllRolls();
 });
 
-function renderSidebar(categoryId?: string) {
+function renderSidebar(categoryId?: string, entryId?: string) {
   return render(
     <MemoryRouter initialEntries={["/worlds/world"]}>
-      <WorldReferenceSidebar worldId="world" categoryId={categoryId} />
+      <WorldReferenceSidebar
+        worldId="world"
+        categoryId={categoryId}
+        entryId={entryId}
+      />
     </MemoryRouter>,
     { wrapper: TestWrapper },
   );
 }
 
 describe("WorldReferenceSidebar", () => {
-  it("lists the open category's bound oracles first", async () => {
+  it("lists the open category's fields first, named for the field", async () => {
     await act(async () => {
       renderSidebar("npcs");
     });
     const bound = screen.getByRole("list", { name: "Bound to this category" });
     expect(
-      within(bound).getByRole("button", { name: /^(roll )?family name/i }),
-    ).toHaveTextContent("Surname");
+      within(bound).getByRole("button", { name: /^(roll )?surname/i }),
+    ).toHaveTextContent("Names, Family Name");
+    expect(within(bound).getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("groups a field's versions, and lists an entry's own", async () => {
+    const user = userEvent.setup();
+    const surname = useWorldCategoriesStore.getState().fieldDefinitions.surname;
+    useWorldCategoriesStore.setState({
+      fieldDefinitions: {
+        surname: {
+          ...surname,
+          configuration: {
+            ...surname.configuration,
+            rules: [
+              {
+                conditions: [
+                  {
+                    source: "entry",
+                    fieldId: "surname",
+                    operator: "isNotEmpty",
+                  },
+                ],
+                binding: bindTo("given"),
+              },
+            ],
+          },
+        },
+      },
+    });
+    const view = await act(async () => renderSidebar("npcs"));
+    const bound = screen.getByRole("list", { name: "Bound to this category" });
+    const group = within(bound).getByRole("button", {
+      name: /^Surname\s*, 2 versions$/,
+    });
+    await user.click(group);
     expect(
-      within(bound).queryByRole("button", { name: /^Given Name/ }),
-    ).not.toBeInTheDocument();
+      within(bound)
+        .getAllByRole("button", { name: /^(roll )?names/i })
+        .map((row) => row.textContent),
+    ).toEqual(["Roll NamesFamily Name", "Roll NamesGiven Name"]);
+
+    useWorldEntriesStore.setState((state) => ({
+      entryState: {
+        ...state.entryState,
+        entries: {
+          kim: { id: "kim", parentEntryId: null } as never,
+        },
+      },
+      fieldValueState: {
+        ...state.fieldValueState,
+        valuesByEntry: {
+          kim: { surname: { value: "Kim" } as never },
+        },
+      },
+    }));
+    view.unmount();
+    await act(async () => {
+      renderSidebar("npcs", "kim");
+    });
+    const entryBound = screen.getByRole("list", {
+      name: "Bound to this entry",
+    });
+    expect(
+      within(entryBound).getByRole("button", { name: /^(roll )?surname/i }),
+    ).toHaveTextContent("Names, Given Name");
   });
 
   it("has no bound list outside a category", async () => {
@@ -146,7 +213,7 @@ describe("WorldReferenceSidebar", () => {
     });
     const bound = screen.getByRole("list", { name: "Bound to this category" });
     await user.click(
-      within(bound).getByRole("button", { name: /^(roll )?family name/i }),
+      within(bound).getByRole("button", { name: /^(roll )?surname/i }),
     );
     expect(useAppState.getState().visibleRolls).toEqual([
       expect.objectContaining({
