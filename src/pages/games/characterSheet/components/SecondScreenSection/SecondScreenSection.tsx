@@ -94,8 +94,12 @@ export function SecondScreenSectionSettings(
         <Text variant="eyebrow" as="p">
           {t("game.second-screen.current-state", "Current View")}
         </Text>
+        {/* The frame sits out of the flow, so its 1920px width never widens
+            the column holding it (a dialog body's grid track grows to fit
+            its content); the box takes its height from the scale. */}
         <Box
           ref={container}
+          position="relative"
           overflow="hidden"
           borderWidth="1px"
           borderStyle="solid"
@@ -108,7 +112,13 @@ export function SecondScreenSectionSettings(
             src={link}
             width={DISPLAY_WIDTH}
             height={DISPLAY_HEIGHT}
-            style={{ border: "none", transformOrigin: "0 0" }}
+            style={{
+              position: "absolute",
+              insetBlockStart: 0,
+              insetInlineStart: 0,
+              border: "none",
+              transformOrigin: "0 0",
+            }}
           />
         </Box>
       </Stack>
