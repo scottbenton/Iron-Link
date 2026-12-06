@@ -33,6 +33,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@datasworn-community/core": "^0.3.0",
+    "@datasworn-community/cyberforged": "^0.3.0-experimental.19.b972b30bbe1c",
     "@datasworn-community/elegy": "^0.3.1",
     "@datasworn-community/fe-runners": "^0.3.0",
     "@datasworn-community/ironsworn-classic": "^0.3.0",

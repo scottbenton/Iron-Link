@@ -143,6 +143,23 @@ export const starsmithConfig: IExpansionConfig = {
   },
 };
 
+export const cyberforgedConfig: IExpansionConfig = {
+  id: "cyberforged",
+  name: "Cyberforged",
+  type: "expansion",
+  load: async () => {
+    const { cyberforged } = await import("@datasworn-community/cyberforged");
+    return { ...cyberforged };
+  },
+  isHomebrew: true,
+  licenseInfo: {
+    license: " CC BY 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+    url: "https://the-homebrewster.itch.io/cyberforged",
+    author: "Tim Tuinstra",
+  },
+};
+
 export const elegyRulesetConfig: IRulesetConfig = {
   id: "elegy",
   name: "Elegy",
@@ -181,6 +198,7 @@ export const includedExpansions: Record<
     [sunderedIslesConfig.id]: sunderedIslesConfig,
     [starforgedGiveawaysConfig.id]: starforgedGiveawaysConfig,
     [starsmithConfig.id]: starsmithConfig,
+    [cyberforgedConfig.id]: cyberforgedConfig,
   },
 };
 
@@ -243,6 +261,7 @@ export const allDefaultPackages: Record<string, IPackageConfig> = {
   [sunderedIslesConfig.id]: sunderedIslesConfig,
   [starforgedGiveawaysConfig.id]: starforgedGiveawaysConfig,
   [starsmithConfig.id]: starsmithConfig,
+  [cyberforgedConfig.id]: cyberforgedConfig,
 };
 
 // Deterministic package ordering: rulesets in their declared order, and

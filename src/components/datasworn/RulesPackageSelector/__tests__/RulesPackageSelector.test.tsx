@@ -101,7 +101,13 @@ describe("RulesPackageSelector", () => {
     for (const name of ["Ironsworn", "Starforged", "Elegy"]) {
       expect(getCheckbox(name)).not.toBeChecked();
     }
-    for (const name of ["Delve", "Lodestar", "Sundered Isles", "Starsmith"]) {
+    for (const name of [
+      "Delve",
+      "Lodestar",
+      "Sundered Isles",
+      "Starsmith",
+      "Cyberforged",
+    ]) {
       expectDisabled(getCheckbox(name));
     }
     // Ironsworn and Starforged each have their own giveaways.
@@ -117,7 +123,11 @@ describe("RulesPackageSelector", () => {
     expect(
       screen.getByRole("link", { name: /^Moro de Oliveira/ }),
     ).toHaveAttribute("href", "https://miraclem.itch.io/elegy");
-    expect(screen.getAllByRole("link", { name: /CC BY 4.0/ })).toHaveLength(2);
+    expect(screen.getByRole("link", { name: /^Tim Tuinstra/ })).toHaveAttribute(
+      "href",
+      "https://the-homebrewster.itch.io/cyberforged",
+    );
+    expect(screen.getAllByRole("link", { name: /CC BY 4.0/ })).toHaveLength(3);
   });
 
   it("turns rulesets on, which lets their expansions be chosen", async () => {

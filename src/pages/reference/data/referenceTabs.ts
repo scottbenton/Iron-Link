@@ -1,5 +1,6 @@
 import { ironLinkAskTheOracleRulesPackage } from "data/askTheOracle";
 import {
+  cyberforgedConfig,
   elegyRulesetConfig,
   ironswornDelveConfig,
   ironswornGiveawaysConfig,
@@ -101,6 +102,7 @@ export const referenceTabs: ReferenceTab[] = [
       sunderedIslesConfig.id,
       starforgedGiveawaysConfig.id,
       starsmithConfig.id,
+      cyberforgedConfig.id,
     ],
     primaryPackageIds: [starforgedRulesetConfig.id],
     playset: starforgedPlayset,
@@ -125,6 +127,12 @@ export const referenceTabs: ReferenceTab[] = [
         key: starsmithConfig.id,
         packageId: starsmithConfig.id,
         label: starsmithConfig.name,
+        defaultVisible: false,
+      },
+      {
+        key: cyberforgedConfig.id,
+        packageId: cyberforgedConfig.id,
+        label: cyberforgedConfig.name,
         defaultVisible: false,
       },
     ],
@@ -190,6 +198,7 @@ const packageHomeTabs: Record<string, string> = {
   [starforgedRulesetConfig.id]: starforgedRulesetConfig.id,
   [starforgedGiveawaysConfig.id]: starforgedRulesetConfig.id,
   [starsmithConfig.id]: starforgedRulesetConfig.id,
+  [cyberforgedConfig.id]: starforgedRulesetConfig.id,
   [sunderedIslesConfig.id]: sunderedIslesConfig.id,
   [elegyRulesetConfig.id]: elegyRulesetConfig.id,
 };
