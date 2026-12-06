@@ -1,9 +1,4 @@
-import {
-  UnknownRulesPackages,
-  enforceExpansionDependencies,
-  mergeUnknownRulesPackages,
-  pickKnownRulesPackages,
-} from "data/package.config";
+import { enforceExpansionDependencies } from "data/package.config";
 
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
 import {
@@ -32,8 +27,6 @@ export type IGame = {
 
   rulesets: RulesetConfig;
   expansions: ExpansionConfig;
-  /** Packages this build has no config for; never look these up by id. */
-  unknownRulesPackages: UnknownRulesPackages;
   playset: PlaysetConfig;
 };
 
@@ -229,17 +222,12 @@ export class GameService {
     rulesets: RulesetConfig,
     expansions: ExpansionConfig,
     playset: PlaysetConfig,
-    unknownRulesPackages?: UnknownRulesPackages,
   ): Promise<void> {
-    const merged = mergeUnknownRulesPackages(
-      rulesets,
-      enforceExpansionDependencies(expansions),
-      unknownRulesPackages,
-    );
+    const enforcedExpansions = enforceExpansionDependencies(expansions);
 
     await GameRepository.updateGame(gameId, {
-      rulesets: merged.rulesets,
-      expansions: merged.expansions,
+      rulesets,
+      expansions: enforcedExpansions,
       playset,
     });
   }
@@ -270,11 +258,6 @@ export class GameService {
       colorScheme = gameDTO.color_scheme as ColorScheme;
     }
 
-    const knownPackages = pickKnownRulesPackages(
-      (gameDTO.rulesets ?? {}) as Record<string, boolean>,
-      (gameDTO.expansions ?? {}) as Record<string, Record<string, boolean>>,
-    );
-
     return {
       id: gameDTO.id,
       name: gameDTO.name,
@@ -289,9 +272,10 @@ export class GameService {
       >,
       gameType,
       colorScheme,
-      rulesets: knownPackages.rulesets,
-      expansions: enforceExpansionDependencies(knownPackages.expansions),
-      unknownRulesPackages: knownPackages.unknown,
+      rulesets: gameDTO.rulesets as Record<string, boolean>,
+      expansions: enforceExpansionDependencies(
+        gameDTO.expansions as Record<string, Record<string, boolean>>,
+      ),
       playset: gameDTO.playset as PlaysetConfig,
     };
   }

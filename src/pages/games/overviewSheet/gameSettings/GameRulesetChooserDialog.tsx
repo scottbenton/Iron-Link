@@ -16,9 +16,7 @@ import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButto
 import { RulesPackageSelector } from "components/datasworn/RulesPackageSelector";
 import { WorldOracleChangeWarning } from "components/worlds/WorldOracleChangeWarning";
 
-import { useUnknownRulesPackageIds } from "pages/games/hooks/useUnknownRulesPackageIds";
-
-import { useGameStore } from "stores/game.store";
+import { useGameStore, useGameUnknownRulesPackages } from "stores/game.store";
 
 import {
   ExpansionConfig,
@@ -44,7 +42,11 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
   const initialExpansions = useGameStore((store) => store.game?.expansions);
   const initialPlayset = useGameStore((store) => store.game?.playset);
   const linkedToWorld = useGameStore((store) => !!store.game?.worldId);
-  const unknownPackageIds = useUnknownRulesPackageIds();
+  const unknownPackages = useGameUnknownRulesPackages();
+  const unknownPackageIds = [
+    ...unknownPackages.rulesetIds,
+    ...unknownPackages.expansionIds,
+  ];
 
   const [rulesets, setRulesets] = useState<RulesetConfig>(
     initialRulesets ?? {},

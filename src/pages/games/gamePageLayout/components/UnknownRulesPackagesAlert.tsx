@@ -1,15 +1,16 @@
 import { Alert } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { useUnknownRulesPackageIds } from "pages/games/hooks/useUnknownRulesPackageIds";
+import { useGameUnknownRulesPackages } from "stores/game.store";
 
 /**
- * Warns that the game turns on packages this build has no config for, such
- * as one added on a preview branch. Their content is missing here.
+ * Warns that the game turns on packages this client cannot load, such as
+ * one added on a preview branch. Their content is missing here.
  */
 export function UnknownRulesPackagesAlert() {
   const { t } = useTranslation();
-  const unknownPackageIds = useUnknownRulesPackageIds();
+  const { rulesetIds, expansionIds } = useGameUnknownRulesPackages();
+  const unknownPackageIds = [...rulesetIds, ...expansionIds];
 
   if (unknownPackageIds.length === 0) {
     return null;

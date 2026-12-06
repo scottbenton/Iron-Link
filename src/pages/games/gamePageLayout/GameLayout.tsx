@@ -19,8 +19,9 @@ import { useSyncColorScheme } from "pages/games/hooks/useSyncColorScheme";
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
-import { useGameStore } from "stores/game.store";
+import { useGameStore, useGameUnknownRulesPackages } from "stores/game.store";
 import { useGameCharacter } from "stores/gameCharacters.store";
+import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 import { useSyncSecondScreenSettingsIfActive } from "stores/secondScreen.store";
 
 import { useGameKeybinds } from "./hooks/useGameKeybinds";
@@ -42,14 +43,13 @@ export default function GameLayout() {
   const rulesPackageLoadError = useDataswornTreeStore(
     (store) => store.rulesError,
   );
-  const unknownActiveRulesetIds = useGameStore((state) =>
-    Object.entries(state.game?.unknownRulesPackages.rulesets ?? {})
-      .filter(([, isActive]) => isActive)
-      .map(([rulesetId]) => rulesetId)
-      .join(", "),
-  );
+  const registry = useRulesPackageRegistry();
+  const unknownActiveRulesetIds =
+    useGameUnknownRulesPackages().rulesetIds.join(", ");
   const hasKnownActiveRuleset = useGameStore((state) =>
-    Object.values(state.game?.rulesets ?? {}).some((isActive) => isActive),
+    Object.entries(state.game?.rulesets ?? {}).some(
+      ([rulesetId, isActive]) => isActive && !!registry.rulesets[rulesetId],
+    ),
   );
 
   const { pathname } = useLocation();

@@ -7,13 +7,10 @@ import { ScreenReaderOnly } from "components/ScreenReaderOnly";
 
 import { pathConfig } from "pages/pathConfig";
 
+import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 import { useUsersGames } from "stores/users.games.store";
 
-import {
-  getActiveUnknownPackageIds,
-  includedExpansions,
-  includedRulesets,
-} from "data/package.config";
+import { getUnknownRulesPackages } from "data/rulesPackageRegistry";
 
 import { IGame } from "services/game.service";
 
@@ -29,6 +26,7 @@ export function GameCard(props: GameCardProps) {
 
   const { rulesets, expansions } = game;
   const { t } = useTranslation();
+  const registry = useRulesPackageRegistry();
 
   const gameCharacters = useUsersGames(
     (store) => store.characterDisplayDetails[gameId] ?? {},
@@ -39,14 +37,14 @@ export function GameCard(props: GameCardProps) {
 
     Object.entries(rulesets).forEach(([rulesetId, isRulesetActive]) => {
       if (isRulesetActive) {
-        const ruleset = includedRulesets[rulesetId];
+        const ruleset = registry.rulesets[rulesetId];
         if (!ruleset) return;
         packageNames.push(ruleset.name);
 
         Object.entries(expansions[rulesetId] ?? {}).forEach(
           ([expansionId, isExpansionActive]) => {
             if (isExpansionActive) {
-              const expansion = includedExpansions[rulesetId]?.[expansionId];
+              const expansion = registry.expansions[rulesetId]?.[expansionId];
               if (expansion) packageNames.push(expansion.name);
             }
           },
@@ -55,12 +53,12 @@ export function GameCard(props: GameCardProps) {
     });
 
     return packageNames.join(", ");
-  }, [rulesets, expansions]);
+  }, [rulesets, expansions, registry]);
 
-  const unknownPackageIds = useMemo(
-    () => getActiveUnknownPackageIds(rulesets, game.unknownRulesPackages),
-    [rulesets, game.unknownRulesPackages],
-  );
+  const unknownPackageIds = useMemo(() => {
+    const unknown = getUnknownRulesPackages(rulesets, expansions, registry);
+    return [...unknown.rulesetIds, ...unknown.expansionIds];
+  }, [rulesets, expansions, registry]);
 
   // The portraits are pictures only, so their names are read here.
   const characterNames = useMemo(
