@@ -38,7 +38,7 @@ export interface SettingsMenuProps
   /** The device's log sound setting, checked when on (shared games only). */
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
-  /** Called with the layout chosen under Game Page Layout. */
+  /** Called with the layout chosen under Game Layout. */
   onGamePageLayoutChange?: (layout: SettingsMenuGamePageLayout) => void;
   /** Called after the person confirms Delete Game. */
   onDeleteGame?: () => void;

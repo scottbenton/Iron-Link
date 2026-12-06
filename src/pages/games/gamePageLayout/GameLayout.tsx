@@ -190,9 +190,10 @@ export default function GameLayout() {
             )
           }
         />
-      ) : sheetFirst && characterId ? (
+      ) : sheetFirst ? (
         <SheetFirstColumns
           tier={tier}
+          onCharacter={!!characterId}
           tabs={<GameTabs />}
           banner={unknownPackagesAlert || undefined}
         />
@@ -202,7 +203,6 @@ export default function GameLayout() {
           onCharacter={!!characterId}
           tabs={<GameTabs />}
           banner={unknownPackagesAlert || undefined}
-          referenceFirst={sheetFirst}
         />
       )}
     </>

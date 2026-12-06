@@ -18,7 +18,11 @@ import {
   MenuTrigger,
 } from "../../components/Menu";
 import { EmptyState } from "../../layout/EmptyState";
-import type { ProgressRank } from "../ProgressTrack";
+import {
+  type ProgressRank,
+  TrackGrid,
+  trackGridFullRowStyles,
+} from "../ProgressTrack";
 import { BondsSection } from "./BondsSection";
 import { ClockEntry } from "./ClockEntry";
 import { ConnectionsSection } from "./ConnectionsSection";
@@ -52,20 +56,7 @@ const toolbarStyles = css({
   gap: "2",
 });
 
-/**
- * One column in a sidebar; side by side wherever there is room for two
- * tracks at a comfortable width (a sheet's tab across the main column),
- * each row as tall as its tallest track. The empty state spans the row.
- */
-const listStyles = css({
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 22rem), 1fr))",
-  gap: "3",
-  alignItems: "stretch",
-  minWidth: 0,
-  outline: "none",
-  "& > :only-child": { gridColumn: "1 / -1" },
-});
+const listStyles = css({ outline: "none" });
 
 const sectionsStyles = css({
   display: "grid",
@@ -284,10 +275,11 @@ export function TracksPanel(props: TracksPanelProps) {
         )}
       </div>
 
-      <div ref={listRef} tabIndex={-1} className={listStyles}>
+      <TrackGrid ref={listRef} tabIndex={-1} className={listStyles}>
         {shown.length === 0 ? (
           <EmptyState
             size="sm"
+            className={trackGridFullRowStyles}
             title={
               tracks.length === 0 ? strings.noTracks : strings.noActiveTracks
             }
@@ -371,7 +363,7 @@ export function TracksPanel(props: TracksPanelProps) {
             ),
           )
         )}
-      </div>
+      </TrackGrid>
 
       {(bonds || connections) && (
         <div className={sectionsStyles}>

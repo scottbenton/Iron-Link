@@ -102,7 +102,7 @@ describe("getSettingsMenuSections", () => {
     ]);
   });
 
-  it("offers Game Page Layout after Dark Mode only where it applies", () => {
+  it("offers Game Layout after Dark Mode only where it applies", () => {
     expect(itemsOf({ gamePageLayout: "notesFirst" }, "app")).toEqual([
       "colorMode",
       "gamePageLayout",
@@ -191,7 +191,7 @@ describe("SettingsMenu", () => {
       />,
     );
     await userEvent.click(
-      await screen.findByRole("menuitem", { name: /Game Page Layout/ }),
+      await screen.findByRole("menuitem", { name: /Game Layout/ }),
     );
     expect(
       await screen.findByRole("menuitemradio", { name: /Notes First/ }),

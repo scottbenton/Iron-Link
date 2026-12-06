@@ -29,11 +29,6 @@ export interface GameColumnsProps {
   onCharacter: boolean;
   tabs: ReactNode;
   banner?: ReactNode;
-  /**
-   * Put the reference before the notes and the sheet (or overview) after
-   * them, as the Sheet First layout does on the game's overview.
-   */
-  referenceFirst?: boolean;
 }
 
 /**
@@ -42,7 +37,7 @@ export interface GameColumnsProps {
  * collapsed state is kept per device.
  */
 export function GameColumns(props: GameColumnsProps) {
-  const { tier, onCharacter, tabs, banner, referenceFirst } = props;
+  const { tier, onCharacter, tabs, banner } = props;
   const { t } = useTranslation();
 
   const characterSections = useCharacterSheetSections();
@@ -117,8 +112,8 @@ export function GameColumns(props: GameColumnsProps) {
           </ErrorBoundary>
         ),
       }}
-      startSidebar={referenceFirst ? referenceSidebar : sheetSidebar}
-      endSidebar={referenceFirst ? sheetSidebar : referenceSidebar}
+      startSidebar={sheetSidebar}
+      endSidebar={referenceSidebar}
     />
   );
 }
