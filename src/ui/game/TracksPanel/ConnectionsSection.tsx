@@ -5,7 +5,11 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
 import { EmptyState } from "../../layout/EmptyState";
-import { ProgressRank } from "../ProgressTrack";
+import {
+  ProgressRank,
+  TrackGrid,
+  trackGridFullRowStyles,
+} from "../ProgressTrack";
 import { ConnectionEntry } from "./ConnectionEntry";
 import { TracksPanelSection } from "./TracksPanelSection";
 import {
@@ -106,50 +110,55 @@ export function ConnectionsSection(props: ConnectionsSectionProps) {
         </>
       }
     >
-      {shown.length === 0 ? (
-        <EmptyState
-          size="sm"
-          title={
-            connections.length === 0 ? strings.noConnections : strings.allBonded
-          }
-          message={
-            connections.length === 0
-              ? readOnly || !onAdd
-                ? undefined
-                : strings.noConnectionsMessage
-              : strings.allBondedMessage(connections.length)
-          }
-          action={
-            connections.length > 0 && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  setShowBonded(true);
-                  setRefocus((count) => count + 1);
-                }}
-              >
-                {strings.showBonded}
-              </Button>
-            )
-          }
-        />
-      ) : (
-        shown.map((connection) => (
-          <ConnectionEntry
-            key={connection.id}
-            connection={connection}
-            readOnly={readOnly}
-            moves={moves}
-            onTicksChange={onTicksChange}
-            onBondedChange={onBondedChange}
-            onRankChange={onRankChange}
-            onAction={onAction}
-            onRoll={onRoll}
-            rankLabels={rankLabels}
-            strings={stringsProp}
+      <TrackGrid>
+        {shown.length === 0 ? (
+          <EmptyState
+            size="sm"
+            className={trackGridFullRowStyles}
+            title={
+              connections.length === 0
+                ? strings.noConnections
+                : strings.allBonded
+            }
+            message={
+              connections.length === 0
+                ? readOnly || !onAdd
+                  ? undefined
+                  : strings.noConnectionsMessage
+                : strings.allBondedMessage(connections.length)
+            }
+            action={
+              connections.length > 0 && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setShowBonded(true);
+                    setRefocus((count) => count + 1);
+                  }}
+                >
+                  {strings.showBonded}
+                </Button>
+              )
+            }
           />
-        ))
-      )}
+        ) : (
+          shown.map((connection) => (
+            <ConnectionEntry
+              key={connection.id}
+              connection={connection}
+              readOnly={readOnly}
+              moves={moves}
+              onTicksChange={onTicksChange}
+              onBondedChange={onBondedChange}
+              onRankChange={onRankChange}
+              onAction={onAction}
+              onRoll={onRoll}
+              rankLabels={rankLabels}
+              strings={stringsProp}
+            />
+          ))
+        )}
+      </TrackGrid>
     </TracksPanelSection>
   );
 }

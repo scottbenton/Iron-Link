@@ -110,9 +110,9 @@ export function getDefaultSettingsMenuStrings(
           : t("ui.settings-menu.theme-description-app", "The whole app"),
 
     darkMode: t("ui.settings-menu.dark-mode", "Dark Mode"),
-    gamePageLayout: t("ui.settings-menu.game-page-layout", "Game Page Layout"),
+    gamePageLayout: t("ui.settings-menu.game-layout", "Game Layout"),
     gamePageLayoutDescription: t(
-      "ui.settings-menu.game-page-layout-description",
+      "ui.settings-menu.game-layout-description",
       "On this device only",
     ),
     notesFirst: t("ui.settings-menu.notes-first", "Notes First"),

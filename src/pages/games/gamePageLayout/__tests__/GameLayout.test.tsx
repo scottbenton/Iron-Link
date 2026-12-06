@@ -325,8 +325,9 @@ describe.each([1280, 1000])("GameLayout at %spx", (width) => {
   });
 });
 
-// The Game Page Layout setting: a character's sheet is the page (its notes
-// are a tab inside the sheet, not a column), the reference before it.
+// The Game Layout setting: a character's sheet (or the game's overview) is
+// the page, its notes a tab inside it rather than a column, the reference
+// before it.
 describe("GameLayout in the Sheet First layout", () => {
   beforeEach(() => {
     useGamePageLayoutStore.getState().setArrangement("sheetFirst");
@@ -346,18 +347,15 @@ describe("GameLayout in the Sheet First layout", () => {
     expect(screen.getByText("Notes column")).toBeVisible();
   });
 
-  it("puts the reference first on the overview, the notes still between", () => {
+  it("makes the overview the page too, the reference before it", () => {
     atWidth(1280);
     renderGamePage(`/games/${GAME_ID}`);
     const reference = screen.getByText("Reference column");
-    const notes = screen.getByText("Notes column");
     const overview = screen.getByText("Overview page");
-    expect(reference.compareDocumentPosition(notes)).toBe(
+    expect(reference.compareDocumentPosition(overview)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(notes.compareDocumentPosition(overview)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    expect(screen.queryByText("Notes column")).toBeNull();
   });
 
   it("leaves phones as they are", () => {

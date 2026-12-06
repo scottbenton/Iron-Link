@@ -5,6 +5,7 @@ import {
   ColumnTabs,
   useGameOverviewSections,
 } from "pages/games/gamePageLayout/columns";
+import { useIsSheetFirst } from "pages/games/gamePageLayout/hooks/useIsSheetFirst";
 
 import {
   PageCategory,
@@ -17,9 +18,10 @@ import { AssetsSection } from "../characterSheet/components/AssetsSection";
 import { TracksSection } from "../characterSheet/components/TracksSection";
 import { CharactersAndUsersTab } from "./CharactersAndUsersTab";
 import { GameOverviewHeader } from "./GameOverviewHeader";
+import { SheetFirstOverview } from "./SheetFirstOverview";
 
 // The game overview column, in the character sheet's place on the game's
-// Overview page.
+// Overview page, or the page itself in the Sheet First layout.
 export default function GameOverviewSheet() {
   const { t } = useTranslation();
   useSendPageViewEvent(PageCategory.GameOverview);
@@ -29,6 +31,9 @@ export default function GameOverviewSheet() {
   const setSection = useGamePageLayoutStore(
     (state) => state.setOverviewSection,
   );
+  const sheetFirst = useIsSheetFirst();
+
+  if (sheetFirst) return <SheetFirstOverview />;
 
   return (
     <ColumnTabs

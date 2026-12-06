@@ -58,7 +58,7 @@ export interface SettingsMenuContext {
    */
   hideColorMode?: boolean;
   /**
-   * The game page's layout on this device: offers Game Page Layout in App
+   * The game page's layout on this device: offers Game Layout in App
    * Settings. Leave out where the choice does not apply, such as on a
    * phone, which has one layout.
    */
@@ -91,7 +91,7 @@ export type SettingsMenuItemId =
 /**
  * An item the caller handles. Deletes go through the menu's own confirm
  * (`onDeleteCharacter`, `onDeleteGame`), the two checkboxes through
- * `onColorModeChange` and `onLogSoundChange`, and Game Page Layout through
+ * `onColorModeChange` and `onLogSoundChange`, and Game Layout through
  * `onGamePageLayoutChange`, so they are not actions.
  */
 export type SettingsMenuAction = Exclude<

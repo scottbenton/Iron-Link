@@ -14,21 +14,23 @@ import { GamePageTier } from "../hooks/useGamePageTier";
 
 export interface SheetFirstColumnsProps {
   tier: Exclude<GamePageTier, "phone">;
+  /** A character's page, rather than the game's overview. */
+  onCharacter: boolean;
   tabs: ReactNode;
   /** A notice above the columns, such as the unknown rules packages alert. */
   banner?: ReactNode;
 }
 
 /**
- * A character's page in the Sheet First layout, for players who play from
- * the sheet: the reference first, then the character sheet as the main
- * column, its notes the sheet's last tab. From 900px the reference can
+ * The game page in the Sheet First layout, for players who play from the
+ * sheet: the reference first, then the character sheet (or the game's
+ * overview) as the main column, the notes its last tab. From 900px the reference can
  * stay open beside the sheet; below that it keeps to its rail and opens
  * over the sheet. Its width and collapsed state are the reference column's
  * in the Notes First layout.
  */
 export function SheetFirstColumns(props: SheetFirstColumnsProps) {
-  const { tier, tabs, banner } = props;
+  const { tier, onCharacter, tabs, banner } = props;
   const { t } = useTranslation();
   const referencePanel = useReferencePanel();
   const layout = useGamePageLayoutStore();
@@ -39,7 +41,9 @@ export function SheetFirstColumns(props: SheetFirstColumnsProps) {
       banner={banner}
       main={{
         id: "sheet",
-        title: t("character.character-sidebar.header", "Character"),
+        title: onCharacter
+          ? t("character.character-sidebar.header", "Character")
+          : t("game.overview-sidebar.header", "Game Overview"),
         hideTitle: true,
         headingId: OVERVIEW_ID,
         content: (

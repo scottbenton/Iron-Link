@@ -1,8 +1,9 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
+import { TrackGrid } from "ui/game/ProgressTrack";
 import { SectionHeading } from "ui/layout";
-import { Grid, Stack } from "ui/primitives";
+import { Stack } from "ui/primitives";
 
 import { useSpecialTrackRules } from "stores/dataswornTree.store";
 import {
@@ -56,7 +57,7 @@ export function LegacyTracks() {
         }
         as="h3"
       />
-      <Grid gap="2" gridTemplateColumns="repeat(auto-fill, minmax(260px, 1fr))">
+      <TrackGrid>
         {tracks.map(([key, rule]) => (
           <SpecialTrack
             key={key}
@@ -67,7 +68,7 @@ export function LegacyTracks() {
             onChange={canEditCharacter ? handleChange : undefined}
           />
         ))}
-      </Grid>
+      </TrackGrid>
     </Stack>
   );
 }

@@ -27,12 +27,17 @@ export function focusFirstElement(ids: string[]) {
   return false;
 }
 
-// The Sheet First layout keeps a character's notes in the sheet's last tab,
-// mounted but hidden while another tab is open: open that tab first.
+// The Sheet First layout keeps the notes in the sheet's (or the overview's)
+// last tab, mounted but hidden while another tab is open: open that tab
+// first.
 export function focusNotes() {
   if (focusFirstElement([NOTES_ID])) return;
   if (!document.getElementById(NOTES_ID)) return;
-  flushSync(() => useGamePageLayoutStore.getState().setSheetFirstTab("notes"));
+  flushSync(() => {
+    const layout = useGamePageLayoutStore.getState();
+    layout.setSheetFirstTab("notes");
+    layout.setSheetFirstOverviewTab("notes");
+  });
   focusFirstElement([NOTES_ID]);
 }
 
