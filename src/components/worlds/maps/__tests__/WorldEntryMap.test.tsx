@@ -2,13 +2,17 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { IconColors } from "types/Icon.type";
+
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 
 import { ReadPermissions } from "repositories/shared.types";
 
 import { IWorldEntry } from "services/worldEntries.service";
+import { IWorldMapIcon } from "services/worldMaps.service";
 
 import { category, translate } from "../../categories/__tests__/fixtures";
+import { MAP_CATEGORY_ICON_KEY } from "../../categories/categoryIcons";
 import { worldEntry } from "../../entries/__tests__/fixtures";
 import { WorldEntryMap } from "../WorldEntryMap";
 import { WorldMapScreen } from "../WorldMapScreen";
@@ -39,6 +43,14 @@ const mill = worldEntry({
   parentEntryId: town.id,
 });
 const well = worldEntry({ id: "well", name: "Well", parentEntryId: town.id });
+const ford: IWorldMapIcon = {
+  id: "ford",
+  mapEntryId: town.id,
+  x: 100,
+  y: 100,
+  icon: { key: MAP_CATEGORY_ICON_KEY, color: IconColors.Blue },
+  label: "Ford",
+};
 
 function loadEntries(entries: IWorldEntry[]) {
   useWorldEntriesStore.setState((store) => ({
@@ -123,11 +135,12 @@ describe("WorldEntryMap", () => {
     renderEntryMap();
     const toolbar = screen.getByRole("toolbar", { name: "Map tools" });
     for (const name of [
-      "Move around, or drag a place",
+      "Move around, or drag a place or icon",
       "Paint Grass",
       "Draw paths (start on a path to remove it)",
       "Erase",
       "Add places to the map",
+      "Add icons to the map",
     ])
       expect(within(toolbar).getByRole("button", { name })).toBeInTheDocument();
     // There is no background image to move.
@@ -209,8 +222,11 @@ describe("WorldEntryMap", () => {
         { entryId: mill.id, mapEntryId: town.id, x: 200, y: 0 },
         { entryId: well.id, mapEntryId: town.id, x: 200, y: 0 },
       ],
+      icons: [ford],
     });
     renderEntryMap(false);
+    // Readers see icons, but cannot open them.
+    expect(screen.getByRole("img", { name: "Ford" })).toBeInTheDocument();
     expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
     expect(
       screen.getByRole("application", { name: "Map of Hollowmere" }),
@@ -227,6 +243,40 @@ describe("WorldEntryMap", () => {
         .map((item) => item.textContent),
     ).toEqual(["Old Mill", "Well"]);
   });
+
+  it("lets editors relabel an icon, and remove it with an undo", async () => {
+    const actions = loadMap(town.id, {
+      map: worldMap({ grid: "square" }),
+      icons: [ford],
+    });
+    renderEntryMap();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit icon Ford" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Edit icon" });
+    const label = within(dialog).getByRole("textbox", {
+      name: "Label (optional)",
+    });
+    await userEvent.clear(label);
+    await userEvent.type(label, "Old ford{Enter}");
+    expect(actions.updateIcon).toHaveBeenCalledWith({
+      ...ford,
+      label: "Old ford",
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit icon Ford" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove from map" }),
+    );
+    expect(actions.removeIcon).toHaveBeenCalledWith(ford);
+    await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(actions.addIcon).toHaveBeenCalledWith(ford);
+  });
 });
 
 describe("WorldMapScreen", () => {
@@ -236,7 +286,7 @@ describe("WorldMapScreen", () => {
     expect(screen.getByText("No map")).toBeInTheDocument();
   });
 
-  it("shows places everyone can read, and only as pictures", () => {
+  it("shows icons and places everyone can read, only as pictures", () => {
     loadEntries([
       town,
       inn,
@@ -248,9 +298,11 @@ describe("WorldMapScreen", () => {
         { entryId: inn.id, mapEntryId: town.id, x: 0, y: 0 },
         { entryId: mill.id, mapEntryId: town.id, x: 200, y: 0 },
       ],
+      icons: [ford],
     });
     renderMap(<WorldMapScreen entry={town} fallback={null} />);
     expect(screen.getByRole("img", { name: "The Hearth" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Ford" })).toBeInTheDocument();
     expect(
       screen.queryByRole("img", { name: "Old Mill" }),
     ).not.toBeInTheDocument();

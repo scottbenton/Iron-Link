@@ -11,7 +11,11 @@ import { WorldMapGrid } from "lib/worldMap/grid";
 
 import { TestWrapper } from "tests/TestWrapper";
 
-import { IWorldMap, IWorldMapPin } from "services/worldMaps.service";
+import {
+  IWorldMap,
+  IWorldMapIcon,
+  IWorldMapPin,
+} from "services/worldMaps.service";
 
 import type { WorldNavigation } from "../../worldNavigation";
 
@@ -35,6 +39,7 @@ export function loadMap(
     error?: string;
     map?: IWorldMap | null;
     pins?: IWorldMapPin[];
+    icons?: IWorldMapIcon[];
   } = {},
 ) {
   const actions = {
@@ -47,6 +52,9 @@ export function loadMap(
     clearMap: vi.fn(() => Promise.resolve()),
     setPin: vi.fn(() => Promise.resolve()),
     removePin: vi.fn(() => Promise.resolve()),
+    addIcon: vi.fn(() => Promise.resolve()),
+    updateIcon: vi.fn(() => Promise.resolve()),
+    removeIcon: vi.fn(() => Promise.resolve()),
   };
   useWorldMapsStore.setState({
     ...actions,
@@ -59,6 +67,9 @@ export function loadMap(
         pending: {},
         pins: Object.fromEntries(
           (state.pins ?? []).map((pin) => [pin.entryId, pin]),
+        ),
+        icons: Object.fromEntries(
+          (state.icons ?? []).map((icon) => [icon.id, icon]),
         ),
       },
     },

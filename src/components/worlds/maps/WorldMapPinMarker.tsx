@@ -15,62 +15,26 @@ import { Menu, MenuContent, MenuItem, MenuLinkItem } from "ui/components/Menu";
 import { Text } from "ui/components/Text";
 import { Box } from "ui/primitives";
 
-import { Point, SQUARE_SIZE } from "lib/worldMap/grid";
+import { Point } from "lib/worldMap/grid";
 
 import { IWorldEntry } from "services/worldEntries.service";
 
 import type { WorldNavigation } from "../worldNavigation";
 import { WorldMapPinIcon } from "./WorldMapPinIcon";
+import {
+  DOT,
+  MIN_ICON,
+  WorldMapMarkerLook,
+  getPinIconSize,
+  markerLabelCss,
+  markerProps,
+  placeMarker,
+} from "./worldMapMarkers";
 
-// A pin is its place's icon on a solid disc, drawn about this much of a cell
-// across so it sits in its cell and scales with the map. The disc keeps
-// glyphs readable on any terrain or image, whatever their own shape. Maps
-// without a grid size it as if it sat in a cell of the default size.
-const CELL_FILL = 0.7;
-const MAX_ICON = 64;
-// Below this the icon would be unreadable, so the pin is a dot.
-const MIN_ICON = 14;
-const DOT = 8;
-// The glyph's margin inside its disc, as a share of the disc.
+// A pin is its place's icon on a solid disc, which keeps glyphs readable on
+// any terrain or image, whatever their own shape. The glyph's margin inside
+// its disc, as a share of the disc:
 const TILE_PADDING = 0.17;
-
-function getPinIconSize(scale: number): number {
-  return Math.min(MAX_ICON, SQUARE_SIZE * scale * CELL_FILL);
-}
-
-type Look = "rest" | "lifted" | "ghost";
-
-// What every marker shares: placed by its centre, a column of disc and name,
-// and at least a 44px target around the disc for fingers. The disc's size
-// comes in as `--pin-size`. A marker is a link or a button, so it drops the
-// browser's own link underline and button fill, border and font.
-const markerProps = {
-  position: "absolute",
-  color: "inherit",
-  textDecoration: "none",
-  background: "none",
-  borderWidth: "0",
-  font: "inherit",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  borderRadius: "sm",
-  touchAction: "none",
-  _focusVisible: { outline: "2px solid", outlineColor: "accent.solid" },
-  css: {
-    // A long press lifts the pin rather than opening the browser's menu.
-    WebkitTouchCallout: "none",
-    "&::before": {
-      content: '""',
-      position: "absolute",
-      top: "calc((var(--pin-size) - 44px) / 2)",
-      left: "50%",
-      width: "44px",
-      height: "44px",
-      transform: "translateX(-50%)",
-    },
-  },
-} as const;
 
 // The icon fills the disc: glyphs, tiles and pictures alike. The icon sets
 // its own size for its other uses, so this one has to win outright.
@@ -222,37 +186,15 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
           variant="caption"
           weight="semibold"
           truncate
-          css={{
-            marginTop: "2px",
-            paddingInline: "1",
-            maxWidth: "140px",
-            color: "white",
-            textShadow: "0 0 3px black, 0 0 3px black",
-          }}
+          css={markerLabelCss}
         >
           {labelFor(list)}
         </Text>
       )}
     </>
   );
-  // A pin being carried is lifted: a little larger, and fully drawn, while a
-  // faded copy stays where it was.
-  const placeAt = (point: Point, look: Look): CSSProperties =>
-    ({
-      "--pin-size": `${size}px`,
-      left: point.x,
-      top: point.y,
-      transform: `translate(-50%, -${size / 2}px)${look === "lifted" ? " scale(1.2)" : ""}`,
-      transformOrigin: `50% ${size / 2}px`,
-      opacity: look === "ghost" ? 0.35 : undefined,
-      pointerEvents: look === "ghost" || passThrough ? "none" : undefined,
-      zIndex: look === "lifted" ? 1 : undefined,
-      cursor: onDragStart
-        ? look === "lifted"
-          ? "grabbing"
-          : "grab"
-        : undefined,
-    }) as CSSProperties;
+  const placeAt = (point: Point, look: WorldMapMarkerLook) =>
+    placeMarker(point, look, size, { passThrough, draggable: !!onDragStart });
   const movingWhole = !!dragging && !draggingOut;
   const style = movingWhole
     ? placeAt(dragging.screen, "lifted")

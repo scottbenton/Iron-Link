@@ -244,6 +244,10 @@ function getTranslatedNoun(noun: ErrorNoun, plural: boolean): string {
       return plural
         ? i18n.t("errors.worldMapPins", "pins")
         : i18n.t("errors.worldMapPin", "pin");
+    case ErrorNoun.WorldMapIcon:
+      return plural
+        ? i18n.t("errors.worldMapIcons", "icons")
+        : i18n.t("errors.worldMapIcon", "icon");
     case ErrorNoun.WorldEntryBond:
       return plural
         ? i18n.t("errors.worldEntryBonds", "bonds")

@@ -17,13 +17,14 @@ import { Point } from "lib/worldMap/grid";
 import { ReadPermissions } from "repositories/shared.types";
 
 import { IWorldEntry } from "services/worldEntries.service";
-import { WorldMapsService } from "services/worldMaps.service";
+import { IWorldMapIcon, WorldMapsService } from "services/worldMaps.service";
 
+import { WorldMapIconMarker } from "./WorldMapIconMarker";
 import { WorldMapPinMarker } from "./WorldMapPinMarker";
 import { WorldMapViewport } from "./WorldMapViewport";
 
 // An entry's map for the whole table, on the second screen: the painted
-// cells, the background and the pins of places everyone can read. The
+// cells, the background, every icon and the pins of places everyone can read. The
 // second screen signs in as the Guide, so Guide prep places are left out
 // here rather than by the database. Nobody steers it, so it zooms to fill the
 // screen and fits everything again as the Guide paints and pins, and as the
@@ -63,12 +64,22 @@ export function WorldMapScreen(props: WorldMapScreenProps) {
       group.entries.push(pinned);
       groups.set(key, group);
     });
-    return [...groups.entries()].map(([key, group]) => ({
-      id: key,
-      point: group.point,
-      pin: group.entries.sort((a, b) => a.name.localeCompare(b.name)),
-    }));
-  }, [state.pins, entries, entry.id, grid]);
+    // Icons come first, so places' pins draw over them.
+    return [
+      ...Object.values(state.icons).map((icon) => ({
+        id: `icon:${icon.id}`,
+        point: snapToGrid(grid, icon),
+        pin: icon as IWorldEntry[] | IWorldMapIcon,
+      })),
+      ...[...groups.entries()].map(([key, group]) => ({
+        id: key,
+        point: group.point,
+        pin: group.entries.sort((a, b) => a.name.localeCompare(b.name)) as
+          | IWorldEntry[]
+          | IWorldMapIcon,
+      })),
+    ];
+  }, [state.pins, state.icons, entries, entry.id, grid]);
 
   if (state.loading)
     return (
@@ -104,15 +115,25 @@ export function WorldMapScreen(props: WorldMapScreenProps) {
           label={t("worlds.maps.label", "Map of {{name}}", {
             name: entry.name,
           })}
-          renderPin={({ id, pin, screen, scale }) => (
-            <WorldMapPinMarker
-              key={id}
-              entries={pin}
-              screen={screen}
-              scale={scale}
-              showLabel
-            />
-          )}
+          renderPin={({ id, pin, screen, scale }) =>
+            Array.isArray(pin) ? (
+              <WorldMapPinMarker
+                key={id}
+                entries={pin}
+                screen={screen}
+                scale={scale}
+                showLabel
+              />
+            ) : (
+              <WorldMapIconMarker
+                key={id}
+                icon={pin}
+                screen={screen}
+                scale={scale}
+                showLabel
+              />
+            )
+          }
         />
       </Box>
     </Box>

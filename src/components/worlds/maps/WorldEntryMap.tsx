@@ -24,13 +24,14 @@ import { WORLD_MAP_TERRAINS } from "lib/worldMap/terrain";
 
 import { IWorldCategory } from "services/worldCategories.service";
 import { IWorldEntry } from "services/worldEntries.service";
-import { WorldMapsService } from "services/worldMaps.service";
+import { IWorldMapIcon, WorldMapsService } from "services/worldMaps.service";
 
 import { getEditorErrorMessage } from "../categories/categoryEditor.utils";
 import type { WorldNavigation } from "../worldNavigation";
 import { WorldMapBackgroundSize } from "./WorldMapBackgroundSize";
 import { WorldMapClearDialog } from "./WorldMapClearDialog";
 import { WorldMapCreate } from "./WorldMapCreate";
+import { WorldMapIconMarker } from "./WorldMapIconMarker";
 import { WorldMapOptions } from "./WorldMapOptions";
 import { WorldMapPaintPicker } from "./WorldMapPaintPicker";
 import { WorldMapPinIcon } from "./WorldMapPinIcon";
@@ -41,12 +42,20 @@ import { WorldMapToolbar } from "./WorldMapToolbar";
 import { WorldMapViewport } from "./WorldMapViewport";
 import { useWorldMapBackgroundEditor } from "./useWorldMapBackgroundEditor";
 import { useWorldMapBackgroundUpload } from "./useWorldMapBackgroundUpload";
+import { useWorldMapIcons } from "./useWorldMapIcons";
 import { useWorldMapPainting } from "./useWorldMapPainting";
 import { useWorldMapPins } from "./useWorldMapPins";
 import { WorldMapTool, isPaintTool } from "./worldMapTools";
 
 // Names show under pins from this zoom up.
 const PIN_LABEL_SCALE = 0.5;
+
+// Icons' marker ids carry this prefix, so a drop can tell them from pins.
+const ICON_ID_PREFIX = "icon:";
+
+type WorldMapMarker =
+  | { type: "pin"; entries: IWorldEntry[] }
+  | { type: "icon"; icon: IWorldMapIcon };
 
 const DEFAULT_PAINT: PaintSettings = {
   tool: "brush",
@@ -62,8 +71,9 @@ export interface WorldEntryMapProps {
   navigation: Pick<WorldNavigation, "getLinkProps">;
 }
 
-// An entry's map: its painted cells, its background, and the entries inside
-// it pinned where they are. Readers see only pins for entries they can read.
+// An entry's map: its painted cells, its background, the entries inside it
+// pinned where they are, and icons placed on it. Readers see only pins for
+// entries they can read, and every icon.
 export function WorldEntryMap(props: WorldEntryMapProps) {
   const { entry, category, canEdit, navigation } = props;
   const { t } = useTranslation();
@@ -100,6 +110,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
   // Editors drag pins to move them with the hand, as well as with the pin
   // tool; a finger lifts one with a long press.
   const canMovePins = canEdit && canPin && (tool === "pan" || tool === "pin");
+  const canMoveIcons = canEdit && (tool === "pan" || tool === "icon");
   const settings = isPaintTool(tool)
     ? { ...paintSettings, tool }
     : paintSettings;
@@ -108,6 +119,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
   const pinTool = useWorldMapPins(entry, grid, state.pins, onError, () =>
     setTool("pan"),
   );
+  const iconTool = useWorldMapIcons(entry.id, grid, state.icons, onError);
   const chunks = useMemo(
     () => getDisplayedChunks(state),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,11 +144,25 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
           ? group.entries[0].id
           : `${group.point.x},${group.point.y}`,
       point: group.point,
-      pin: {
-        entries: group.entries.sort((a, b) => a.name.localeCompare(b.name)),
-      },
+      entries: group.entries.sort((a, b) => a.name.localeCompare(b.name)),
     }));
   }, [state.pins, entries, entry.id, grid]);
+  // Icons come first, so places' pins draw over them.
+  const markers = useMemo(
+    () => [
+      ...Object.values(state.icons).map((icon) => ({
+        id: ICON_ID_PREFIX + icon.id,
+        point: snapToGrid(grid, icon),
+        pin: { type: "icon", icon } as WorldMapMarker,
+      })),
+      ...pinGroups.map((group) => ({
+        id: group.id,
+        point: group.point,
+        pin: { type: "pin", entries: group.entries } as WorldMapMarker,
+      })),
+    ],
+    [state.icons, pinGroups, grid],
+  );
 
   if (state.loading)
     return <Progress label={t("worlds.maps.loading", "Loading map")} />;
@@ -257,37 +283,46 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       chunks={chunks}
       hexFlowers={map.hexFlowers}
       background={background}
-      pins={pinGroups}
+      pins={markers}
       ready={!state.loading}
       height={height}
       toolActive={tool !== "pan"}
-      toolMode={tool === "pin" ? "tap" : "stroke"}
+      toolMode={tool === "pin" || tool === "icon" ? "tap" : "stroke"}
       toolCursor={tool === "background" ? "move" : "crosshair"}
       onToolPointer={
         tool === "background"
           ? backgroundEditor.onToolPointer
           : tool === "pin"
             ? pinTool.onToolPointer
-            : painting.onToolPointer
+            : tool === "icon"
+              ? iconTool.onToolPointer
+              : painting.onToolPointer
       }
       getHighlight={
         isPaintTool(tool)
           ? painting.getHighlight
-          : tool === "pin"
+          : tool === "pin" || tool === "icon"
             ? (cell) => [cell]
             : undefined
       }
       onPinDrop={
-        canMovePins
-          ? (id, point) =>
-              // A marker's id is its entry, or its spot when it holds
-              // several, which then all move together.
+        canMovePins || canMoveIcons
+          ? (id, point) => {
+              if (id.startsWith(ICON_ID_PREFIX)) {
+                if (canMoveIcons)
+                  iconTool.moveIcon(id.slice(ICON_ID_PREFIX.length), point);
+                return;
+              }
+              if (!canMovePins) return;
+              // A pin's id is its entry, or its spot when it holds several,
+              // which then all move together.
               void pinTool.movePins(
                 pinGroups
                   .find((group) => group.id === id)
-                  ?.pin.entries.map((pinned) => pinned.id) ?? [id],
+                  ?.entries.map((pinned) => pinned.id) ?? [id],
                 point,
-              )
+              );
+            }
           : undefined
       }
       onBackgroundLoad={backgroundEditor.onBackgroundLoad}
@@ -323,25 +358,41 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
           />
         ) : undefined)
       }
-      renderPin={({ id, pin, screen, scale, dragging, startDrag }) => (
-        <WorldMapPinMarker
-          key={id}
-          entries={pin.entries}
-          screen={screen}
-          scale={scale}
-          showLabel={scale >= PIN_LABEL_SCALE}
-          navigation={navigation}
-          onSelect={tool === "pin" ? pinTool.select : undefined}
-          onDragStart={canMovePins ? startDrag : undefined}
-          dragging={dragging}
-          passThrough={isPaintTool(tool)}
-          // The chosen place is marked only while the pin tool holds it.
-          selected={
-            tool === "pin" &&
-            pin.entries.some((pinned) => pinned.id === pinTool.selectedId)
-          }
-        />
-      )}
+      renderPin={({ id, pin, screen, scale, dragging, startDrag }) =>
+        pin.type === "icon" ? (
+          <WorldMapIconMarker
+            key={id}
+            icon={pin.icon}
+            screen={screen}
+            scale={scale}
+            showLabel={scale >= PIN_LABEL_SCALE}
+            onEdit={canMoveIcons ? iconTool.edit : undefined}
+            onDragStart={canMoveIcons ? startDrag : undefined}
+            dragging={dragging}
+            // Icons step aside for every tool but their own and the hand.
+            passThrough={tool !== "pan" && tool !== "icon"}
+          />
+        ) : (
+          <WorldMapPinMarker
+            key={id}
+            entries={pin.entries}
+            screen={screen}
+            scale={scale}
+            showLabel={scale >= PIN_LABEL_SCALE}
+            navigation={navigation}
+            onSelect={tool === "pin" ? pinTool.select : undefined}
+            onDragStart={canMovePins ? startDrag : undefined}
+            dragging={dragging}
+            // A tap with the icon tool puts an icon down, even on a place.
+            passThrough={isPaintTool(tool) || tool === "icon"}
+            // The chosen place is marked only while the pin tool holds it.
+            selected={
+              tool === "pin" &&
+              pin.entries.some((pinned) => pinned.id === pinTool.selectedId)
+            }
+          />
+        )
+      }
     />
   );
 
@@ -402,6 +453,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
         </Dialog>
       )}
       {pinTool.dialog}
+      {iconTool.dialog}
       {/* Last, as it draws nothing: a hidden first child would still take
           a gap above the toolbar. */}
       {canEdit && upload.input}

@@ -1,3 +1,4 @@
+import { IconColors, RequiredIconDefinition } from "types/Icon.type";
 import { Json } from "types/supabase-generated.type";
 
 import {
@@ -11,6 +12,7 @@ import { RepositoryError } from "repositories/errors/RepositoryErrors";
 import {
   WorldMapChunkDTO,
   WorldMapDTO,
+  WorldMapIconDTO,
   WorldMapPinDTO,
   WorldMapsRepository,
 } from "repositories/worldMaps.repository";
@@ -40,9 +42,21 @@ export interface IWorldMapPin {
   y: number;
 }
 
+// An icon placed straight on a map, with no entry behind it.
+export interface IWorldMapIcon {
+  id: string;
+  mapEntryId: string;
+  x: number;
+  y: number;
+  icon: RequiredIconDefinition;
+  label: string | null;
+}
+
 export type IWorldMapUpdate = Partial<
   Pick<IWorldMap, "grid" | "hexFlowers" | "background">
 >;
+
+const ICON_COLORS = Object.values(IconColors) as string[];
 
 const GRIDS: WorldMapGrid[] = ["hex_pointy", "hex_flat", "square", "none"];
 
@@ -85,6 +99,23 @@ export class WorldMapsService {
       entryId,
       (changed, removed, replaceState) =>
         onPins(changed.map(this.convertPin), removed, replaceState),
+      onError,
+    );
+  }
+
+  public static listenToWorldMapIcons(
+    entryId: string,
+    onIcons: (
+      changed: IWorldMapIcon[],
+      removedIds: string[],
+      replaceState: boolean,
+    ) => void,
+    onError: (error: RepositoryError) => void,
+  ): () => void {
+    return WorldMapsRepository.listenToWorldMapIcons(
+      entryId,
+      (changed, removed, replaceState) =>
+        onIcons(changed.map(this.convertIcon), removed, replaceState),
       onError,
     );
   }
@@ -150,6 +181,33 @@ export class WorldMapsService {
     return WorldMapsRepository.removePin(pinnedEntryId);
   }
 
+  public static createIcon(icon: IWorldMapIcon): Promise<void> {
+    return WorldMapsRepository.createIcon({
+      id: icon.id,
+      entry_id: icon.mapEntryId,
+      x: icon.x,
+      y: icon.y,
+      icon_key: icon.icon.key,
+      icon_color: icon.icon.color,
+      label: icon.label,
+    });
+  }
+
+  // Moves, restyles or relabels an icon; it stays on its map.
+  public static updateIcon(icon: IWorldMapIcon): Promise<void> {
+    return WorldMapsRepository.updateIcon(icon.id, {
+      x: icon.x,
+      y: icon.y,
+      icon_key: icon.icon.key,
+      icon_color: icon.icon.color,
+      label: icon.label,
+    });
+  }
+
+  public static removeIcon(id: string): Promise<void> {
+    return WorldMapsRepository.removeIcon(id);
+  }
+
   public static getBackgroundUrl(map: IWorldMap): string | null {
     if (!map.background) return null;
     return WorldEntriesService.getWorldMapBackgroundUrl(
@@ -200,6 +258,23 @@ export class WorldMapsService {
       mapEntryId: pin.entry_id,
       x: pin.x,
       y: pin.y,
+    };
+  }
+
+  // A colour this build does not know shows as grey.
+  private static convertIcon(icon: WorldMapIconDTO): IWorldMapIcon {
+    return {
+      id: icon.id,
+      mapEntryId: icon.entry_id,
+      x: icon.x,
+      y: icon.y,
+      icon: {
+        key: icon.icon_key,
+        color: ICON_COLORS.includes(icon.icon_color)
+          ? (icon.icon_color as IconColors)
+          : IconColors.Grey,
+      },
+      label: icon.label,
     };
   }
 }

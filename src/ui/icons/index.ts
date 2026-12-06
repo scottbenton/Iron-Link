@@ -92,6 +92,7 @@ export {
   SignOutIcon,
   SkullIcon,
   SquaresFourIcon,
+  StampIcon,
   SunIcon,
   TableIcon,
   TargetIcon,
