@@ -56,6 +56,8 @@ interface AppStateActions {
 
   addRoll: (rollId: string | undefined, roll: IGameLogRoll) => void;
   updateRollIfPresent: (rollId: string, roll: IGameLogRoll) => void;
+  /** Takes a deleted log's roll off the recent roll cards, if it is there. */
+  removeRollIfPresent: (rollId: string) => void;
   clearRoll: (index: number) => void;
   clearAllRolls: () => void;
   addRollCardHost: (hostId: string, isPage?: boolean) => void;
@@ -163,6 +165,13 @@ export const useAppState = createWithEqualityFn<
         if (rollIndex >= 0) {
           state.visibleRolls[rollIndex].roll = roll;
         }
+      });
+    },
+    removeRollIfPresent: (rollId) => {
+      set((state) => {
+        state.visibleRolls = state.visibleRolls.filter(
+          ({ id }) => id !== rollId,
+        );
       });
     },
     setCurrentReferenceTab: (tab) => {
