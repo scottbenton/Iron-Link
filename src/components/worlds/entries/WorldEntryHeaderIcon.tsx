@@ -22,6 +22,7 @@ import {
 import { WorldIconPickerDialog } from "../WorldIconPickerDialog";
 import { WorldEntryIcon } from "./WorldEntryIcon";
 import { useWorldEntryImage } from "./useWorldEntryImage";
+import { useWorldEntryInheritedIcon } from "./useWorldEntryInheritedIcon";
 
 // The icon or portrait beside an entry's name. A portrait opens full size
 // for everyone; an icon opens the icon picker for people who can edit, which
@@ -41,7 +42,7 @@ export function WorldEntryHeaderIcon({
   const category = useWorldCategoriesStore(
     (store) => store.categories[entry.categoryId],
   );
-  const categoryIcon = category?.icon ?? null;
+  const inheritedIcon = useWorldEntryInheritedIcon(entry);
   const image = useWorldEntryImage(entry, onError);
 
   const hasImage = !!entry.imageFilename;
@@ -94,7 +95,7 @@ export function WorldEntryHeaderIcon({
       {open && !entry.imageFilename && (
         <WorldIconPickerDialog
           value={entry.icon}
-          inherited={categoryIcon}
+          inherited={inheritedIcon}
           category={category}
           title={t("worlds.entries.choose-icon-title", "Choose entry icon")}
           onSave={(icon) => {

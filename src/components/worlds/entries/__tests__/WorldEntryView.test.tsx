@@ -535,6 +535,54 @@ describe("entry header icon", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens the icon picker on the Location Type's icon and keeps inheriting it", async () => {
+    const user = userEvent.setup();
+    const type = field({ id: "type", key: "locationType", label: "Type" });
+    useWorldCategoriesStore.setState({
+      fieldDefinitions: { type },
+      categories: {
+        [category.id]: {
+          ...category,
+          icon: { key: "GiCompass", color: IconColors.Blue },
+        },
+      },
+    });
+    loadEntries([worldEntry()]);
+    useWorldEntriesStore.setState((store) => {
+      store.fieldValueState.valuesByEntry = {
+        "entry-1": {
+          type: {
+            entryId: "entry-1",
+            fieldDefinitionId: "type",
+            worldId: category.worldId,
+            gmOnly: false,
+            value: "Planet",
+          },
+        },
+      };
+    });
+    const update = vi
+      .spyOn(WorldEntriesService, "updateWorldEntry")
+      .mockResolvedValue();
+    renderView();
+    await user.click(
+      await screen.findByRole("button", { name: "Choose icon" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Choose entry icon",
+    });
+    expect(
+      await within(dialog).findByRole("button", { name: "World" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(dialog).getByRole("button", { name: "Green" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("entry-1", { icon: null }),
+    );
+  });
+
   it("uploads an image from the icon picker through the crop step", async () => {
     const user = userEvent.setup();
     loadEntries([worldEntry()]);
