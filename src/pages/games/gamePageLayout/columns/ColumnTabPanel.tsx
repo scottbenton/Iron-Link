@@ -23,12 +23,16 @@ export function ColumnTabPanel(props: ColumnTabPanelProps) {
       value={value}
       id={id}
       keepMounted
-      // Panda reads these at build time, so each value is a literal.
+      // Panda reads these at build time, so each value is a literal. A panel
+      // that scrolls is also the containing block for anything positioned
+      // absolutely inside it, such as visually hidden text, so that content
+      // stays in the panel's scroll rather than stretching the column's.
       css={{
         padding: flush ? "0" : "4",
         flex: fill ? "1 1 auto" : undefined,
         minHeight: fill ? "0" : undefined,
         overflowY: fill ? "auto" : undefined,
+        position: fill ? "relative" : undefined,
         "&[hidden]": { display: "none" },
       }}
     >
