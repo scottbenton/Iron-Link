@@ -1,9 +1,14 @@
 import deepEqual from "fast-deep-equal";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { immer } from "zustand/middleware/immer";
 import { createWithEqualityFn } from "zustand/traditional";
 
 import { useSyncActiveRulesPackages } from "pages/games/create/hooks/useSyncActiveRulesPackages";
+
+import {
+  UnknownRulesPackages,
+  getUnknownRulesPackages,
+} from "data/rulesPackageRegistry";
 
 import {
   ExpansionConfig,
@@ -24,6 +29,7 @@ import {
 
 import { useAuthStore, useUID } from "./auth.store";
 import { useGameLogStore } from "./gameLog.store";
+import { useRulesPackageRegistry } from "./rulesPackageRegistry";
 
 export enum GamePermission {
   Guide = "guide",
@@ -266,4 +272,20 @@ export function useListenToGame(gameId: string | undefined) {
       }
     }
   }, [gamePlayers, gameId, gameType, setPermissions, uid]);
+}
+
+/**
+ * The packages the open game has turned on that this client cannot load,
+ * such as one a preview branch added. The game keeps them; they are just
+ * missing here.
+ */
+export function useGameUnknownRulesPackages(): UnknownRulesPackages {
+  const rulesets = useGameStore((store) => store.game?.rulesets);
+  const expansions = useGameStore((store) => store.game?.expansions);
+  const registry = useRulesPackageRegistry();
+
+  return useMemo(
+    () => getUnknownRulesPackages(rulesets ?? {}, expansions ?? {}, registry),
+    [rulesets, expansions, registry],
+  );
 }

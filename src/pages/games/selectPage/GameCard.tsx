@@ -4,13 +4,20 @@ import { useTranslation } from "react-i18next";
 import { LinkComponent } from "components/LinkComponent";
 
 import { Card, CardHeader, CardLinkOverlay } from "ui/components/Card";
+import { Chip } from "ui/components/Chip";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { GlobeHemisphereWestIcon } from "ui/icons";
 import { Box } from "ui/primitives";
 
 import { pathConfig } from "pages/pathConfig";
 
+import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 import { useUsersGames } from "stores/users.games.store";
+
+import {
+  getUnknownRulesPackageIds,
+  getUnknownRulesPackages,
+} from "data/rulesPackageRegistry";
 
 import { IGame } from "services/game.service";
 
@@ -25,6 +32,7 @@ export interface GameCardProps {
 export function GameCard(props: GameCardProps) {
   const { gameId, game } = props;
   const { t } = useTranslation();
+  const registry = useRulesPackageRegistry();
 
   const gameCharacters = useUsersGames(
     (store) => store.characterDisplayDetails[gameId],
@@ -39,8 +47,20 @@ export function GameCard(props: GameCardProps) {
   // Rules packages don't say which setting a game is played in (a Sundered
   // Isles game may be in the Forge), so a linked world names it instead.
   const rulesPackageString = useMemo(
-    () => getGameRulesPackageNames(game.rulesets, game.expansions).join(", "),
-    [game.rulesets, game.expansions],
+    () =>
+      getGameRulesPackageNames(game.rulesets, game.expansions, registry).join(
+        ", ",
+      ),
+    [game.rulesets, game.expansions, registry],
+  );
+
+  // Packages a newer build (or a preview) added, which this one can't load.
+  const unknownPackageIds = useMemo(
+    () =>
+      getUnknownRulesPackageIds(
+        getUnknownRulesPackages(game.rulesets, game.expansions, registry),
+      ),
+    [game.rulesets, game.expansions, registry],
   );
 
   // The portraits are pictures only, so their names are read here.
@@ -80,25 +100,40 @@ export function GameCard(props: GameCardProps) {
           </CardLinkOverlay>
         }
         subtitle={
-          <Box
-            as="span"
-            display="inline-flex"
-            alignItems="center"
-            gap="1"
-            fontFamily="heading"
-            textTransform="uppercase"
-            letterSpacing="label"
-          >
-            {worldName ? (
-              <>
-                <GlobeHemisphereWestIcon aria-hidden />
-                <VisuallyHidden>
-                  {t("game.list.world-label", "World:")}{" "}
-                </VisuallyHidden>
-                {worldName}
-              </>
-            ) : (
-              rulesPackageString
+          <Box as="span" display="grid" gap="1" justifyItems="start">
+            <Box
+              as="span"
+              display="inline-flex"
+              alignItems="center"
+              gap="1"
+              fontFamily="heading"
+              textTransform="uppercase"
+              letterSpacing="label"
+            >
+              {worldName ? (
+                <>
+                  <GlobeHemisphereWestIcon aria-hidden />
+                  <VisuallyHidden>
+                    {t("game.list.world-label", "World:")}{" "}
+                  </VisuallyHidden>
+                  {worldName}
+                </>
+              ) : (
+                rulesPackageString
+              )}
+            </Box>
+            {unknownPackageIds.length > 0 && (
+              <Chip size="sm" tone="warning">
+                {t(
+                  "game.list.unknown-packages",
+                  "Unknown packages: {{packages}}",
+                  {
+                    packages: unknownPackageIds.join(", "),
+                    count: unknownPackageIds.length,
+                    defaultValue_one: "Unknown package: {{packages}}",
+                  },
+                )}
+              </Chip>
             )}
           </Box>
         }

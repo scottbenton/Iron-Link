@@ -5,7 +5,7 @@ import { ErrorBoundary } from "components/ErrorBoundary";
 import { useFillShell } from "components/Layout/useFillShell";
 
 import { Progress } from "ui/components/Progress";
-import { EmptyState, GamePageFrame, PageContent } from "ui/layout";
+import { EmptyState, GameBanner, GamePageFrame, PageContent } from "ui/layout";
 
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
 import { GameSettings } from "pages/games/gamePageLayout/GameSettings";
@@ -13,6 +13,7 @@ import { GameColumns } from "pages/games/gamePageLayout/components/GameColumns";
 import { GamePageNavBar } from "pages/games/gamePageLayout/components/GamePageNavBar";
 import { GameTabs } from "pages/games/gamePageLayout/components/GameTabs";
 import { PhoneGamePage } from "pages/games/gamePageLayout/components/PhoneGamePage";
+import { UnknownRulesPackagesAlert } from "pages/games/gamePageLayout/components/UnknownRulesPackagesAlert";
 import { useSyncGame } from "pages/games/gamePageLayout/hooks/useSyncGame";
 import { useSyncColorScheme } from "pages/games/hooks/useSyncColorScheme";
 import { pathConfig } from "pages/pathConfig";
@@ -20,12 +21,15 @@ import { pathConfig } from "pages/pathConfig";
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
-import { useGameStore } from "stores/game.store";
+import { useGameStore, useGameUnknownRulesPackages } from "stores/game.store";
 import {
   useGameCharacter,
   useGameCharactersStore,
 } from "stores/gameCharacters.store";
+import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 import { useSyncSecondScreenSettingsIfActive } from "stores/secondScreen.store";
+
+import { getUnknownRulesPackageIds } from "data/rulesPackageRegistry";
 
 import { useGameId } from "./hooks/useGameId";
 import { useGameKeybinds } from "./hooks/useGameKeybinds";
@@ -57,6 +61,13 @@ export default function GameLayout() {
   const error = useGameStore((state) => state.error);
   const rulesPackageLoadError = useDataswornTreeStore(
     (store) => store.rulesError,
+  );
+  const registry = useRulesPackageRegistry();
+  const unknownPackages = useGameUnknownRulesPackages();
+  const hasKnownActiveRuleset = useGameStore((state) =>
+    Object.entries(state.game?.rulesets ?? {}).some(
+      ([rulesetId, isActive]) => isActive && !!registry.rulesets[rulesetId],
+    ),
   );
 
   const gameName = useGameStore((state) => state.game?.name);
@@ -105,6 +116,25 @@ export default function GameLayout() {
     );
   }
 
+  // A game whose only rulesets come from a newer build has no rules to show.
+  if (!hasKnownActiveRuleset && unknownPackages.rulesetIds.length > 0) {
+    return (
+      <EmptyState
+        title={t(
+          "game.unknown-ruleset",
+          "This game uses a ruleset this version of Iron Link doesn't support: {{rulesets}}.",
+          { rulesets: unknownPackages.rulesetIds.join(", ") },
+        )}
+        titleAs="h1"
+      />
+    );
+  }
+
+  const unknownPackageIds = getUnknownRulesPackageIds(unknownPackages);
+  const unknownPackagesAlert = unknownPackageIds.length > 0 && (
+    <UnknownRulesPackagesAlert packageIds={unknownPackageIds} />
+  );
+
   // A solo game has no overview: the game's own address opens its first
   // character, or Add Character when it has none. Game cards, the back
   // button and deleting a character all lead here.
@@ -129,6 +159,9 @@ export default function GameLayout() {
       <>
         <GamePageNavBar phone={phone} />
         <GameSettings />
+        {unknownPackagesAlert && (
+          <GameBanner>{unknownPackagesAlert}</GameBanner>
+        )}
         <GamePageFrame tabs={!phone && <GameTabs />}>
           <PageContent maxWidth="md">
             <ErrorBoundary>
@@ -148,12 +181,18 @@ export default function GameLayout() {
         <PhoneGamePage
           onCharacter={!!characterId}
           pageKey={characterId ?? "overview"}
+          banner={
+            unknownPackagesAlert && (
+              <GameBanner>{unknownPackagesAlert}</GameBanner>
+            )
+          }
         />
       ) : (
         <GameColumns
           tier={tier}
           onCharacter={!!characterId}
           tabs={<GameTabs />}
+          banner={unknownPackagesAlert || undefined}
         />
       )}
     </>

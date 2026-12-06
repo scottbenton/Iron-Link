@@ -10,11 +10,11 @@ import { useTranslation } from "react-i18next";
 import { Button } from "ui/components/Button";
 import { Stack } from "ui/primitives";
 
+import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
+
 import {
   getExpansionDependencies,
   getExpansionDependents,
-  includedExpansions,
-  includedRulesets,
 } from "data/package.config";
 
 import { PlaysetConfig } from "repositories/game.repository";
@@ -51,16 +51,17 @@ export function RulesPackageSelector(props: RulesPackageSelectorProps) {
   } = props;
 
   const { t } = useTranslation();
+  const registry = useRulesPackageRegistry();
 
   const { activeRulesets, activeExpansions } = useMemo(
     () =>
       getActivePackages(
-        includedRulesets,
-        includedExpansions,
+        registry.rulesets,
+        registry.expansions,
         activeRulesetConfig,
         activeExpansionConfig,
       ),
-    [activeRulesetConfig, activeExpansionConfig],
+    [registry, activeRulesetConfig, activeExpansionConfig],
   );
 
   const [isPlaysetDialogOpen, setIsPlaysetDialogOpen] = useState(false);
@@ -82,10 +83,10 @@ export function RulesPackageSelector(props: RulesPackageSelectorProps) {
   );
 
   const listProps = {
-    rulesets: includedRulesets,
+    rulesets: registry.rulesets,
     activeRulesetConfig,
     onRulesetChange,
-    expansions: includedExpansions,
+    expansions: registry.expansions,
     activeExpansionConfig,
     onExpansionChange: handleExpansionChange,
     activePlaysetConfig,

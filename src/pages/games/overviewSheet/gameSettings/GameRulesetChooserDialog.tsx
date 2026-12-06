@@ -1,5 +1,5 @@
 import deepEqual from "fast-deep-equal";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { RulesPackageSelector } from "components/datasworn/RulesPackageSelector";
@@ -16,6 +16,12 @@ import { toast } from "ui/components/Toast";
 import { Stack } from "ui/primitives";
 
 import { useGameStore } from "stores/game.store";
+import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
+
+import {
+  getUnknownRulesPackages,
+  removeRulesPackage,
+} from "data/rulesPackageRegistry";
 
 import {
   ExpansionConfig,
@@ -24,6 +30,10 @@ import {
 } from "repositories/game.repository";
 
 import { useGameIdOptional } from "../../gamePageLayout/hooks/useGameId";
+import {
+  UnknownRulesPackageRef,
+  UnknownRulesPackagesRemover,
+} from "./UnknownRulesPackagesRemover";
 
 export interface GameRulesetChooserDialogProps {
   open: boolean;
@@ -41,6 +51,8 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
   const initialExpansions = useGameStore((store) => store.game?.expansions);
   const initialPlayset = useGameStore((store) => store.game?.playset);
   const linkedToWorld = useGameStore((store) => !!store.game?.worldId);
+  const registry = useRulesPackageRegistry();
+  const saveButtonRef = useRef<HTMLElement>(null);
 
   const [rulesets, setRulesets] = useState<RulesetConfig>(
     initialRulesets ?? {},
@@ -59,6 +71,19 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
   useEffect(() => {
     setPlayset(initialPlayset ?? {});
   }, [initialPlayset]);
+
+  const unknownPackages = useMemo(
+    () => getUnknownRulesPackages(rulesets, expansions, registry),
+    [rulesets, expansions, registry],
+  );
+  const handleRemoveUnknownPackage = useCallback(
+    (rulesPackage: UnknownRulesPackageRef) => {
+      const next = removeRulesPackage(rulesets, expansions, rulesPackage);
+      setRulesets(next.rulesets);
+      setExpansions(next.expansions);
+    },
+    [rulesets, expansions],
+  );
 
   const updateRulesPackages = useGameStore(
     (store) => store.updateGameRulesPackages,
@@ -98,6 +123,11 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
       />
       <DialogBody>
         <Stack gap="4">
+          <UnknownRulesPackagesRemover
+            unknownPackages={unknownPackages}
+            onRemove={handleRemoveUnknownPackage}
+            fallbackFocusRef={saveButtonRef}
+          />
           <RulesPackageSelector
             activeRulesetConfig={rulesets}
             activeExpansionConfig={expansions}
@@ -128,6 +158,7 @@ export function GameRulesetChooserDialog(props: GameRulesetChooserDialogProps) {
         <Button
           variant="primary"
           type="submit"
+          ref={saveButtonRef}
           loading={saving}
           loadingLabel={t("common.saving", "Saving")}
         >

@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
+import { bundledRulesPackageRegistry } from "data/rulesPackageRegistry";
+
 import { getGameRulesPackageNames } from "../getGameRulesPackageNames";
 
 describe("getGameRulesPackageNames", () => {
@@ -12,6 +14,7 @@ describe("getGameRulesPackageNames", () => {
           starforged: { sundered_isles: true, starsmith: false },
           classic: { delve: true },
         },
+        bundledRulesPackageRegistry,
       ),
     ).toEqual(["Starforged", "Sundered Isles", "Ironsworn", "Delve"]);
   });
@@ -21,6 +24,7 @@ describe("getGameRulesPackageNames", () => {
       getGameRulesPackageNames(
         { starforged: true, retired_ruleset: true },
         { starforged: { retired_expansion: true } },
+        bundledRulesPackageRegistry,
       ),
     ).toEqual(["Starforged"]);
   });
