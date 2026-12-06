@@ -27,22 +27,24 @@ import { getMeterStrings } from "./meterStrings";
  * The value opens Burn and Reset, so it is an outline Button (its border,
  * ledge, hover, press, open and disabled states) holding the meter's own
  * number (`meterValueTextStyles`). Sized like the other meters' roll
- * buttons: as tall (40px, 44px on touch), at least 48px wide, 4px sides and
- * a 4px gap before a 14px icon, so a row of meters stays one height and
- * reads as one set. Keyed on `data-momentum-value` too, so it
- * outranks the Button recipe whatever the stylesheet order.
+ * buttons: as tall (40px, 44px on touch), at least 48px wide, 4px sides,
+ * so a row of meters stays one height and reads as one set. The caret is
+ * 12px with a 2px gap, smaller than the roll buttons' 14px die, so
+ * Momentum fits two to a row in the default 350px sidebar. Keyed on
+ * `data-momentum-value` too, so it outranks the Button recipe whatever the
+ * stylesheet order.
  */
 const triggerStyles = css({
   "&[data-momentum-value]": {
-    gap: "1",
+    gap: "0.5",
     minWidth: "48px",
     minHeight: "control.md",
     paddingInline: "1",
     _touch: { minHeight: "touch" },
     "[data-stepper-size=touch] &": { minHeight: "touch" },
     "& svg": {
-      width: "icon.sm",
-      height: "icon.sm",
+      width: "12px",
+      height: "12px",
       flex: "none",
       color: "fg.muted",
       transitionProperty: "transform",
