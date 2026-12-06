@@ -40,6 +40,7 @@ import { WorldIconPickerDialog } from "../WorldIconPickerDialog";
 import { WorldEntryMoveDialog } from "./WorldEntryMoveDialog";
 import { WorldEntryRollEmptyButton } from "./WorldEntryRollEmptyButton";
 import { useWorldEntryImage } from "./useWorldEntryImage";
+import { useWorldEntryInheritedIcon } from "./useWorldEntryInheritedIcon";
 import { useWorldEntrySecondScreen } from "./useWorldEntrySecondScreen";
 import {
   WorldEntryVisibility,
@@ -90,7 +91,7 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
   const category = useWorldCategoriesStore(
     (store) => store.categories[entry.categoryId],
   );
-  const categoryIcon = category?.icon ?? null;
+  const inheritedIcon = useWorldEntryInheritedIcon(entry);
   const deleteEntry = useWorldEntriesStore((store) => store.deleteEntry);
   const image = useWorldEntryImage(entry, onError);
   const secondScreen = useWorldEntrySecondScreen(entry);
@@ -329,7 +330,7 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
       {choosingIcon && (
         <WorldIconPickerDialog
           value={entry.icon}
-          inherited={categoryIcon}
+          inherited={inheritedIcon}
           category={category}
           title={t("worlds.entries.choose-icon-title", "Choose entry icon")}
           onSave={(icon) => {
