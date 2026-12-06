@@ -130,6 +130,8 @@ export const useGameLogStore = createWithEqualityFn<
                 }
               });
               deletedLogIds.forEach((id) => {
+                // Deleted by anyone, from anywhere: its card goes too.
+                useAppState.getState().removeRollIfPresent(id);
                 if (state.logs[id]) {
                   state.totalLogsToLoad -= 1;
                   delete state.logs[id];
@@ -195,7 +197,9 @@ export const useGameLogStore = createWithEqualityFn<
       return Promise.reject("Log not found or not a stat roll");
     },
     deleteLog: (logId) => {
-      return GameLogService.deleteGameLog(logId);
+      return GameLogService.deleteGameLog(logId).then(() => {
+        useAppState.getState().removeRollIfPresent(logId);
+      });
     },
     setLastViewedLogsDate: (date) => {
       set((state) => {
