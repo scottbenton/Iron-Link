@@ -12,14 +12,16 @@ import { GameNavBar } from "pages/games/gamePageLayout/GameNavBar";
 import { MobileTabs } from "pages/games/gamePageLayout/MobileTabs";
 import { SidebarLayout } from "pages/games/gamePageLayout/SidebarLayout";
 import { GameTabs } from "pages/games/gamePageLayout/components/GameTabs";
+import { UnknownRulesPackagesAlert } from "pages/games/gamePageLayout/components/UnknownRulesPackagesAlert";
 import { useSyncGame } from "pages/games/gamePageLayout/hooks/useSyncGame";
 import { useSyncColorScheme } from "pages/games/hooks/useSyncColorScheme";
 
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
-import { useGameStore } from "stores/game.store";
+import { useGameStore, useGameUnknownRulesPackages } from "stores/game.store";
 import { useGameCharacter } from "stores/gameCharacters.store";
+import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 import { useSyncSecondScreenSettingsIfActive } from "stores/secondScreen.store";
 
 import { useGameKeybinds } from "./hooks/useGameKeybinds";
@@ -40,6 +42,14 @@ export default function GameLayout() {
   const error = useGameStore((state) => state.error);
   const rulesPackageLoadError = useDataswornTreeStore(
     (store) => store.rulesError,
+  );
+  const registry = useRulesPackageRegistry();
+  const unknownActiveRulesetIds =
+    useGameUnknownRulesPackages().rulesetIds.join(", ");
+  const hasKnownActiveRuleset = useGameStore((state) =>
+    Object.entries(state.game?.rulesets ?? {}).some(
+      ([rulesetId, isActive]) => isActive && !!registry.rulesets[rulesetId],
+    ),
   );
 
   const { pathname } = useLocation();
@@ -95,6 +105,19 @@ export default function GameLayout() {
     );
   }
 
+  // A game whose only rulesets come from a newer build has no rules to show.
+  if (hasGame && !hasKnownActiveRuleset && unknownActiveRulesetIds) {
+    return (
+      <EmptyState
+        message={t(
+          "game.unknown-ruleset",
+          "This game uses a ruleset this version of Iron Link doesn't support: {{rulesets}}.",
+          { rulesets: unknownActiveRulesetIds },
+        )}
+      />
+    );
+  }
+
   if (isOnCharacterCreatePage) {
     return (
       <>
@@ -115,6 +138,7 @@ export default function GameLayout() {
             <GameTabs />
           </PageHeader>
         )}
+        <UnknownRulesPackagesAlert />
         <PageContent viewHeight={"min-full"} maxWidth={"md"}>
           <ErrorBoundary>
             <Outlet />
@@ -143,6 +167,7 @@ export default function GameLayout() {
           <GameTabs />
         </PageHeader>
       )}
+      <UnknownRulesPackagesAlert />
       <PageContent
         disablePadding={!isOnCharacterCreatePage || isMobile}
         viewHeight={isOnCharacterCreatePage ? "min-full" : "max-full"}
