@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "ui/components/Button";
 import { Stack } from "ui/primitives";
 
-import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
 
 import {
   getExpansionDependencies,

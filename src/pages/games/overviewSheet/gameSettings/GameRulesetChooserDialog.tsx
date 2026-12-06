@@ -15,8 +15,9 @@ import {
 import { toast } from "ui/components/Toast";
 import { Stack } from "ui/primitives";
 
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
+
 import { useGameStore } from "stores/game.store";
-import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 
 import {
   getUnknownRulesPackages,

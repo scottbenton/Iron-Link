@@ -18,6 +18,7 @@ import { useSyncGame } from "pages/games/gamePageLayout/hooks/useSyncGame";
 import { useSyncColorScheme } from "pages/games/hooks/useSyncColorScheme";
 import { pathConfig } from "pages/pathConfig";
 
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
@@ -26,7 +27,6 @@ import {
   useGameCharacter,
   useGameCharactersStore,
 } from "stores/gameCharacters.store";
-import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 import { useSyncSecondScreenSettingsIfActive } from "stores/secondScreen.store";
 
 import { getUnknownRulesPackageIds } from "data/rulesPackageRegistry";

@@ -5,6 +5,8 @@ import { createWithEqualityFn } from "zustand/traditional";
 
 import { useSyncActiveRulesPackages } from "pages/games/create/hooks/useSyncActiveRulesPackages";
 
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
+
 import {
   UnknownRulesPackages,
   getUnknownRulesPackages,
@@ -29,7 +31,6 @@ import {
 
 import { useAuthStore, useUID } from "./auth.store";
 import { useGameLogStore } from "./gameLog.store";
-import { useRulesPackageRegistry } from "./rulesPackageRegistry";
 
 export enum GamePermission {
   Guide = "guide",

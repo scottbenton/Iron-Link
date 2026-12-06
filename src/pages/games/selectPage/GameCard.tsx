@@ -10,7 +10,8 @@ import { Box } from "ui/primitives";
 
 import { pathConfig } from "pages/pathConfig";
 
-import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
+
 import { useUsersGames } from "stores/users.games.store";
 
 import {
