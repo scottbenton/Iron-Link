@@ -153,6 +153,11 @@ const textStyles = {
   // Tiptap draws it black, which disappears in dark mode.
   "& .ProseMirror-gapcursor:after": { borderTopColor: "currentColor" },
   "& p": { marginBlockStart: "1em", marginBottom: 0 },
+  // Tiptap wraps each list item's text in a paragraph, so the paragraph
+  // gap above would open between every bullet. Items sit at list spacing,
+  // and a further paragraph in the same item gets half the gap.
+  "& li > p:first-child": { marginBlockStart: 0 },
+  "& li > p:not(:first-child)": { marginBlockStart: "0.5em" },
   "& .collaboration-cursor__caret": {
     borderLeft: "1px solid #0d0d0d",
     borderRight: "1px solid #0d0d0d",
