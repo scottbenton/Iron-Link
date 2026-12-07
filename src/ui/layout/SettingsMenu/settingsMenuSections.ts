@@ -1,3 +1,5 @@
+import { GameLayoutChoice } from "../GameLayoutDialog/gameLayoutTypes";
+
 /** The character open now, when the person can edit it. */
 export interface SettingsMenuCharacter {
   name: string;
@@ -35,12 +37,8 @@ export interface SettingsMenuGame {
   secondScreen?: boolean;
 }
 
-/**
- * How the game page arranges its columns from 600px: the notes in the
- * middle between the sheet and the reference, or the character sheet as the
- * page with its notes as the last tab.
- */
-export type SettingsMenuGamePageLayout = "notesFirst" | "sheetFirst";
+/** The game page's layout from 600px; see `GameLayoutChoice`. */
+export type SettingsMenuGamePageLayout = GameLayoutChoice;
 
 /** What the menu needs to know to decide which items apply. */
 export interface SettingsMenuContext {
@@ -91,8 +89,9 @@ export type SettingsMenuItemId =
 /**
  * An item the caller handles. Deletes go through the menu's own confirm
  * (`onDeleteCharacter`, `onDeleteGame`), the two checkboxes through
- * `onColorModeChange` and `onLogSoundChange`, and Game Layout through
- * `onGamePageLayoutChange`, so they are not actions.
+ * `onColorModeChange` and `onLogSoundChange`, and Game Layout opens the
+ * menu's own dialog and reports through `onGamePageLayoutChange`, so they
+ * are not actions.
  */
 export type SettingsMenuAction = Exclude<
   SettingsMenuItemId,

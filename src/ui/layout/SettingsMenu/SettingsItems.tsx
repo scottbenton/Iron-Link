@@ -17,13 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { ReactNode } from "react";
 
-import {
-  MenuCheckboxItem,
-  MenuItem,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuSubmenu,
-} from "../../components/Menu";
+import { MenuCheckboxItem, MenuItem } from "../../components/Menu";
 import {
   SettingsMenuAction,
   SettingsMenuGamePageLayout,
@@ -83,7 +77,8 @@ interface ItemsProps {
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
   gamePageLayout?: SettingsMenuGamePageLayout;
-  onGamePageLayoutChange?: (layout: SettingsMenuGamePageLayout) => void;
+  /** Opens the Game Layout dialog; only menus offering that item pass it. */
+  onOpenGameLayout?: () => void;
 }
 
 export function SettingsItems(props: ItemsProps) {
@@ -98,39 +93,23 @@ export function SettingsItems(props: ItemsProps) {
     logSound,
     onLogSoundChange,
     gamePageLayout,
-    onGamePageLayoutChange,
+    onOpenGameLayout,
   } = props;
   return items.map((id) => {
     if (id === "gamePageLayout") {
       return (
-        <MenuSubmenu
+        <MenuItem
           key={id}
           icon={itemIcons[id]}
-          description={strings.gamePageLayoutDescription}
-          label={strings.gamePageLayout}
+          description={
+            gamePageLayout === "sheetFirst"
+              ? strings.sheetFirst
+              : strings.notesFirst
+          }
+          onClick={onOpenGameLayout}
         >
-          <MenuRadioGroup
-            value={gamePageLayout}
-            onValueChange={(value: SettingsMenuGamePageLayout) =>
-              onGamePageLayoutChange?.(value)
-            }
-          >
-            <MenuRadioItem
-              value="notesFirst"
-              description={strings.notesFirstDescription}
-              closeOnClick
-            >
-              {strings.notesFirst}
-            </MenuRadioItem>
-            <MenuRadioItem
-              value="sheetFirst"
-              description={strings.sheetFirstDescription}
-              closeOnClick
-            >
-              {strings.sheetFirst}
-            </MenuRadioItem>
-          </MenuRadioGroup>
-        </MenuSubmenu>
+          {strings.gamePageLayout}
+        </MenuItem>
       );
     }
     if (id === "logSound") {

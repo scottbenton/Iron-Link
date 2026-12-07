@@ -9,6 +9,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../../components/Menu";
+import { GameLayoutDialog } from "../GameLayoutDialog";
 import { DeleteConfirm } from "./DeleteConfirm";
 import { SettingsItems } from "./SettingsItems";
 import { PendingDelete, SharedMenuProps } from "./settingsMenuProps";
@@ -38,7 +39,7 @@ export interface SettingsMenuProps
   /** The device's log sound setting, checked when on (shared games only). */
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
-  /** Called with the layout chosen under Game Layout. */
+  /** Called with the layout chosen in the Game Layout dialog. */
   onGamePageLayoutChange?: (layout: SettingsMenuGamePageLayout) => void;
   /** Called after the person confirms Delete Game. */
   onDeleteGame?: () => void;
@@ -74,7 +75,8 @@ function headingFor(
  * the open character's settings (when the person can edit it), the game's
  * (inside a game; changes only for its Guides, plus the device's log sound
  * for everyone in a shared game), Change Theme (one item for every level,
- * opening the Theme dialog), then the app's. Each Delete is the last item of
+ * opening the Theme dialog), then the app's, where Game Layout opens its
+ * own dialog. Each Delete is the last item of
  * its section and asks first. On the rail, pass `hideColorMode` and put a
  * `ColorModeToggle` above the gear; phones keep Dark Mode in the menu.
  */
@@ -105,6 +107,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
   } = props;
   const strings = useSettingsMenuStrings(props.strings);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
+  const [gameLayoutOpen, setGameLayoutOpen] = useState(false);
 
   const sections = getSettingsMenuSections({
     character,
@@ -147,7 +150,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
                   logSound={logSound}
                   onLogSoundChange={onLogSoundChange}
                   gamePageLayout={gamePageLayout}
-                  onGamePageLayoutChange={onGamePageLayoutChange}
+                  onOpenGameLayout={() => setGameLayoutOpen(true)}
                 />
               </MenuGroup>
             </Fragment>
@@ -163,6 +166,14 @@ export function SettingsMenu(props: SettingsMenuProps) {
         onDeleteCharacter={onDeleteCharacter}
         onDeleteGame={onDeleteGame}
       />
+      {gamePageLayout && (
+        <GameLayoutDialog
+          open={gameLayoutOpen}
+          onClose={() => setGameLayoutOpen(false)}
+          value={gamePageLayout}
+          onValueChange={(layout) => onGamePageLayoutChange?.(layout)}
+        />
+      )}
     </>
   );
 }
