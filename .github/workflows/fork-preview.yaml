@@ -1,0 +1,184 @@
+name: Fork Preview
+
+# PRs from forks get no preview from CI, because GitHub withholds secrets from
+# them. Adding the "preview" label to one, after reading its diff, deploys the
+# PR's head commit as it was at that moment to its own Cloudflare Pages branch,
+# fork-pr-<number>. The label is then removed, so a later push deploys nothing
+# until the PR is labelled again.
+#
+# pull_request_target always runs this file from the default branch, with the
+# base repository's token, cache scope and secrets, whatever the PR's base. So
+# the fork's code (npm scripts, the build, Storybook) runs only in the build
+# job, which is given no secret and a read-only token; the deploy job never
+# checks it out and only uploads the built files. The fork's code still runs
+# in the default branch's cache scope, so read the diff before labelling.
+#
+# GitHub blocks pull_request_target in public repositories unless a repository
+# Actions policy allows it, so this needs a policy allowing that event for this
+# file (Settings > Actions > Policies).
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+# Labelling the same PR again replaces a run still in progress. Other labels
+# start runs that skip every job, so they're kept apart from this one.
+concurrency:
+  group: fork-preview-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+env:
+  PREVIEW_LABEL: preview
+
+jobs:
+  build:
+    name: Build
+    if: >-
+      github.event.label.name == 'preview' &&
+      github.event.pull_request.state == 'open' &&
+      github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    # Only for the build variables, which are public: they ship in the bundle.
+    # No secret is referenced here, so none reaches this job.
+    environment: preview
+
+    permissions:
+      contents: read
+
+    steps:
+      # The head commit when the label was added, never a later push.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          allow-unsafe-pr-checkout: true
+
+      # No npm cache: this job's cache scope is the default branch's, and a
+      # cache saved from a fork's install would be restored by main's CI.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      # A plain build: the PostHog source map upload is for main only.
+      - name: Build
+        env:
+          CF_PAGES_BRANCH: fork-pr-${{ github.event.pull_request.number }}
+          CF_PAGES_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: npm run build
+
+      # Like same-repository previews, carry the component library's
+      # Storybook under /storybook/ when the branch has one.
+      - name: Build Storybook
+        if: hashFiles('.storybook/main.*') != ''
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: "1"
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: npx storybook build --quiet --output-dir dist/storybook
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment: preview
+
+    permissions: {}
+
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+
+    env:
+      CLOUDFLARE_PAGES_PROJECT_NAME: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME || 'iron-link' }}
+      DEPLOY_BRANCH: fork-pr-${{ github.event.pull_request.number }}
+      DEPLOY_SHA: ${{ github.event.pull_request.head.sha }}
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      # A _worker.js would run as a Pages Function with the project's preview
+      # bindings. The app has none, so a build that makes one isn't deployed.
+      - name: Refuse server code
+        run: |
+          if [ -e dist/_worker.js ]; then
+            echo "::error::The build produced dist/_worker.js, which fork previews don't deploy."
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.json
+        run: |
+          npx --yes wrangler@4 pages deploy dist \
+            --project-name "$CLOUDFLARE_PAGES_PROJECT_NAME" \
+            --branch "$DEPLOY_BRANCH" \
+            --commit-hash "$DEPLOY_SHA"
+          result=$(jq -c 'select(.type == "pages-deploy-detailed")' "$WRANGLER_OUTPUT_FILE_PATH" | tail -n 1)
+          if [ "$(jq -r '.environment' <<< "$result")" != "preview" ]; then
+            echo "::error::Cloudflare didn't report this as a preview deployment."
+            exit 1
+          fi
+          echo "url=$(jq -r '.alias // .url' <<< "$result")" >> "$GITHUB_OUTPUT"
+
+  # Runs however the deploy went, so the label never lingers.
+  finish:
+    name: Remove label and comment
+    needs: [build, deploy]
+    if: >-
+      always() &&
+      github.event.label.name == 'preview' &&
+      github.event.pull_request.state == 'open' &&
+      github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      DEPLOY_SHA: ${{ github.event.pull_request.head.sha }}
+      DEPLOY_RESULT: ${{ needs.deploy.result }}
+      BUILD_RESULT: ${{ needs.build.result }}
+      PREVIEW_URL: ${{ needs.deploy.outputs.url }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      # Already gone (removed by hand, or by a newer run) is fine.
+      - name: Remove the label
+        run: |
+          gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$PREVIEW_LABEL" --silent ||
+            echo "The label was already removed."
+
+      - name: Comment the result
+        # A newer label replaced this run; that run comments instead.
+        if: needs.build.result != 'cancelled' && needs.deploy.result != 'cancelled'
+        run: |
+          short_sha=${DEPLOY_SHA:0:7}
+          if [ "$DEPLOY_RESULT" = "success" ] && [ -n "$PREVIEW_URL" ]; then
+            body="Preview of $short_sha: $PREVIEW_URL
+
+          Later pushes aren't deployed until the \`$PREVIEW_LABEL\` label is added again."
+          else
+            body="The preview of $short_sha failed (build: $BUILD_RESULT, deploy: $DEPLOY_RESULT). Details: $RUN_URL"
+          fi
+          gh api "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" --silent
