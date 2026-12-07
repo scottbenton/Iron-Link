@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -181,7 +181,7 @@ describe("SettingsMenu", () => {
     expect(onLogSoundChange).toHaveBeenCalledWith(false);
   });
 
-  it("chooses the game page layout in a submenu", async () => {
+  it("chooses the game page layout in its dialog", async () => {
     const onGamePageLayoutChange = vi.fn();
     render(
       <SettingsMenu
@@ -190,16 +190,19 @@ describe("SettingsMenu", () => {
         onGamePageLayoutChange={onGamePageLayoutChange}
       />,
     );
-    await userEvent.click(
-      await screen.findByRole("menuitem", { name: /Game Layout/ }),
-    );
+    const item = await screen.findByRole("menuitem", { name: /Game Layout/ });
+    expect(item).toHaveTextContent("Notes First");
+    await userEvent.click(item);
+    const dialog = await screen.findByRole("dialog", { name: "Game Layout" });
     expect(
-      await screen.findByRole("menuitemradio", { name: /Notes First/ }),
-    ).toHaveAttribute("aria-checked", "true");
+      within(dialog).getByRole("radio", { name: "Notes First" }),
+    ).toBeChecked();
     await userEvent.click(
-      screen.getByRole("menuitemradio", { name: /Sheet First/ }),
+      within(dialog).getByRole("radio", { name: "Sheet First" }),
     );
     expect(onGamePageLayoutChange).toHaveBeenCalledWith("sheetFirst");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("drops Dark Mode with hideColorMode", async () => {

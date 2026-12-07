@@ -1,7 +1,7 @@
 /**
  * The settings menus wired up for stories: the mode toggle and Dark Mode
  * switch the story's colour mode, Change Theme opens the Theme dialog with
- * the scenario's characters and game, Game Layout keeps its choice
+ * the scenario's characters and game, Game Layout's dialog keeps its choice
  * (on the rail only, as phones have one layout), and Delete asks first.
  * Story-only: the layout stories use it; nothing in the app imports it.
  */
