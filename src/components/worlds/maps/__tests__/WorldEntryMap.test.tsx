@@ -235,6 +235,8 @@ describe("WorldEntryMap", () => {
       "href",
       "/worlds/world-1/inn",
     );
+    // A group's count stands in for its names, so none shows under it.
+    expect(screen.queryByText("2 places")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "2 places" }));
     const menu = await screen.findByRole("menu");
     expect(

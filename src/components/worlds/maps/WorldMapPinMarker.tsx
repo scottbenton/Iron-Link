@@ -98,8 +98,9 @@ export interface WorldMapPinMarkerProps {
 
 // Entries pinned to one spot on the map, and any icons put down there. A
 // single pin opens its entry; a spot holding several things lists them first,
-// and shows the first one's icon with a count. Names show once the map is
-// zoomed in far enough to fit them. With the pin tool in hand, choosing a pin
+// and shows the first one's icon with a count, which then stands for the
+// names. A lone thing's name shows once the map is zoomed in far enough to
+// fit it. With the pin tool in hand, choosing a pin
 // selects it instead (`onSelect`), dragging the marker moves everything on
 // the spot, and dragging one thing out of the list moves just that one.
 export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
@@ -219,7 +220,7 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
           </Box>
         )}
       </Box>
-      {showLabel && (
+      {showLabel && list.length === 1 && (
         <Text
           as="span"
           variant="caption"
@@ -227,7 +228,7 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
           truncate
           css={markerLabelCss}
         >
-          {labelFor(list)}
+          {list[0].name}
         </Text>
       )}
     </>
