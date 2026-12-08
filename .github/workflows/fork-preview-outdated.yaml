@@ -1,0 +1,66 @@
+name: Fork Preview Outdated
+
+# When a fork PR with a preview comment from fork-preview.yaml gets a new push,
+# says in that comment that the preview is out of date. It checks out nothing
+# and runs none of the fork's code, so it needs no label: it only edits the
+# comment. Being pull_request_target, it also needs the repository's Actions
+# policy to allow that event for this file, for any actor, since the fork's
+# author is the one pushing.
+on:
+  pull_request_target:
+    types: [synchronize]
+
+permissions: {}
+
+concurrency:
+  group: fork-preview-outdated-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PREVIEW_LABEL: preview
+
+jobs:
+  mark:
+    name: Mark preview out of date
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+
+    permissions:
+      pull-requests: write
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+    steps:
+      - name: Update the preview comment
+        run: |
+          marker="<!-- fork-preview -->"
+          # Every match, then the first: piping into head could cut gh off.
+          ids=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          comment_id=${ids%%$'\n'*}
+          if [ -z "$comment_id" ]; then
+            echo "This PR has no preview comment."
+            exit 0
+          fi
+
+          # Replace any earlier note, so it names the newest push.
+          rest=$(gh api "repos/$REPO/issues/comments/$comment_id" --jq .body |
+            awk -v marker="$marker" '
+              NR == 1 && $0 == marker { next }
+              $0 == "<!-- outdated -->" { skipping = 1; next }
+              $0 == "<!-- /outdated -->" { skipping = 0; after = 1; next }
+              after && $0 == "" { after = 0; next }
+              { after = 0 }
+              !skipping')
+          body="$marker
+          <!-- outdated -->
+          > [!WARNING]
+          > Out of date: \`${HEAD_SHA:0:7}\` was pushed after this. Add the \`$PREVIEW_LABEL\` label again to deploy it.
+          <!-- /outdated -->
+
+          $rest"
+          gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -f body="$body" --silent
