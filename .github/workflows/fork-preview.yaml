@@ -4,7 +4,8 @@ name: Fork Preview
 # them. Adding the "preview" label to one, after reading its diff, deploys the
 # PR's head commit as it was at that moment to its own Cloudflare Pages branch,
 # fork-pr-<number>. The label is then removed, so a later push deploys nothing
-# until the PR is labelled again.
+# until the PR is labelled again; fork-preview-outdated.yaml marks the PR's
+# preview comment out of date when that happens.
 #
 # pull_request_target always runs this file from the default branch, with the
 # base repository's token, cache scope and secrets, whatever the PR's base. So
@@ -169,16 +170,42 @@ jobs:
           gh api -X DELETE "repos/$REPO/issues/$PR_NUMBER/labels/$PREVIEW_LABEL" --silent ||
             echo "The label was already removed."
 
+      # One comment per PR, found by its marker and rewritten each time.
+      # fork-preview-outdated.yaml marks it when the fork pushes again.
       - name: Comment the result
         # A newer label replaced this run; that run comments instead.
         if: needs.build.result != 'cancelled' && needs.deploy.result != 'cancelled'
         run: |
+          marker="<!-- fork-preview -->"
           short_sha=${DEPLOY_SHA:0:7}
           if [ "$DEPLOY_RESULT" = "success" ] && [ -n "$PREVIEW_URL" ]; then
-            body="Preview of $short_sha: $PREVIEW_URL
+            main="Preview of \`$short_sha\`: $PREVIEW_URL
 
           Later pushes aren't deployed until the \`$PREVIEW_LABEL\` label is added again."
           else
-            body="The preview of $short_sha failed (build: $BUILD_RESULT, deploy: $DEPLOY_RESULT). Details: $RUN_URL"
+            main="The preview of \`$short_sha\` failed (build: $BUILD_RESULT, deploy: $DEPLOY_RESULT). Details: $RUN_URL"
           fi
-          gh api "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" --silent
+
+          # A push that landed while this ran is already newer than the preview.
+          note=""
+          head_sha=$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .head.sha)
+          if [ "$head_sha" != "$DEPLOY_SHA" ]; then
+            note="<!-- outdated -->
+          > [!WARNING]
+          > Out of date: \`${head_sha:0:7}\` was pushed after this. Add the \`$PREVIEW_LABEL\` label again to deploy it.
+          <!-- /outdated -->
+
+          "
+          fi
+          body="$marker
+          $note$main"
+
+          # Every match, then the first: piping into head could cut gh off.
+          ids=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          comment_id=${ids%%$'\n'*}
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -f body="$body" --silent
+          else
+            gh api "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" --silent
+          fi
