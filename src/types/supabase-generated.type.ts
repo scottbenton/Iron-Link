@@ -1175,6 +1175,50 @@ export type Database = {
           },
         ];
       };
+      world_map_icons: {
+        Row: {
+          created_at: string;
+          entry_id: string;
+          icon_color: string;
+          icon_key: string;
+          id: string;
+          label: string | null;
+          updated_at: string;
+          x: number;
+          y: number;
+        };
+        Insert: {
+          created_at?: string;
+          entry_id: string;
+          icon_color: string;
+          icon_key: string;
+          id?: string;
+          label?: string | null;
+          updated_at?: string;
+          x: number;
+          y: number;
+        };
+        Update: {
+          created_at?: string;
+          entry_id?: string;
+          icon_color?: string;
+          icon_key?: string;
+          id?: string;
+          label?: string | null;
+          updated_at?: string;
+          x?: number;
+          y?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "world_map_icons_entry_id_fkey";
+            columns: ["entry_id"];
+            isOneToOne: false;
+            referencedRelation: "world_maps";
+            referencedColumns: ["entry_id"];
+          },
+        ];
+      };
       world_map_pins: {
         Row: {
           entry_id: string;
