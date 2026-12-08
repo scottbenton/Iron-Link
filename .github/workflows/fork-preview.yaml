@@ -49,7 +49,7 @@ jobs:
 
     steps:
       # The head commit when the label was added, never a later push.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
@@ -57,7 +57,7 @@ jobs:
 
       # No npm cache: this job's cache scope is the default branch's, and a
       # cache saved from a fork's install would be restored by main's CI.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4.4.0
         with:
           node-version: 22
 
@@ -84,7 +84,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: npx storybook build --quiet --output-dir dist/storybook
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: dist
           path: dist
@@ -108,7 +108,7 @@ jobs:
       DEPLOY_SHA: ${{ github.event.pull_request.head.sha }}
 
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4.3.0
         with:
           name: dist
           path: dist
