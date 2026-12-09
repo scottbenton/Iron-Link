@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { SignedOutNavBar } from "components/Layout/SignedOutNav";
 import { LinkComponent } from "components/LinkComponent";
 
 import { Button } from "ui/components/Button";
@@ -11,7 +12,6 @@ import { Box, Flex, Stack } from "ui/primitives";
 import { pathConfig } from "pages/pathConfig";
 
 import { HomeContent } from "./HomeContent";
-import { HomeTopBar } from "./HomeTopBar";
 import { useStartPlaying } from "./useStartPlaying";
 
 export interface HomeHeroProps {
@@ -46,7 +46,7 @@ export function HomeHero(props: HomeHeroProps) {
       }}
     >
       <DayNightScene />
-      {props.topBar && <HomeTopBar />}
+      {props.topBar && <SignedOutNavBar overlay />}
       <Flex
         direction="column"
         justifyContent="center"

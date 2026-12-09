@@ -1,17 +1,51 @@
-import { Box } from "ui/primitives";
+import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 
-import { SignedOutNav } from "./SignedOutNav";
+import { LinkComponent } from "components/LinkComponent";
+
+import { Button } from "ui/components/Button";
+import { ColorModeToggle, Logo } from "ui/layout";
+import { Box, Flex, HStack } from "ui/primitives";
+import { focusRing } from "ui/styles/focus";
+
+import { pathConfig } from "pages/pathConfig";
+
+import { useIsBreakpoint } from "hooks/useIsBreakpoint";
+
+import { AppSettingsMenu } from "../AppSettingsMenu";
+import { useAppColorMode } from "../AppSettingsMenu/useAppColorMode";
+
+export interface SignedOutNavBarProps {
+  /**
+   * Lies clear over what is behind it and scrolls away with the page, for
+   * the home page's hero, which runs to the top of the screen. Otherwise
+   * the bar is a solid strip that stays put while the page scrolls.
+   * Everything in the bar is the same either way.
+   */
+  overlay?: boolean;
+}
 
 /**
- * The bar across the top of every page but the home page for someone who
- * is not signed in, at every width. It stays put while the page scrolls,
- * as the phone's nav bar does. The home page lays the same row over its
- * hero instead.
+ * What someone who is not signed in navigates with, on every page they can
+ * open: the logo home, the Reference, Sign In, the light and dark switch
+ * and the settings gear. It spans the screen at every width, so nothing in
+ * it moves from one page to the next. The nav rail and the phone's menu
+ * take over once they sign in.
  */
-export function SignedOutNavBar() {
+export function SignedOutNavBar(props: SignedOutNavBarProps) {
+  const { overlay = false } = props;
+
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  const { colorMode, setColorMode } = useAppColorMode();
+  // A phone has no room for the name beside the mark.
+  const isPhone = useIsBreakpoint("smaller-than", "sm");
+  const appName = t("iron-link.title", "Iron Link");
+
   return (
     <Box
       as="header"
+      data-overlay={overlay || undefined}
       css={{
         position: "sticky",
         top: 0,
@@ -23,9 +57,83 @@ export function SignedOutNavBar() {
         borderBottomWidth: "1px",
         borderBottomStyle: "solid",
         borderBottomColor: "border.default",
+        // The rule stays, unseen, so the bar is the same height on a hero.
+        "&[data-overlay]": {
+          position: "relative",
+          zIndex: "1",
+          background: "transparent",
+          borderBottomColor: "transparent",
+        },
       }}
     >
-      <SignedOutNav />
+      <Flex
+        alignItems="center"
+        justifyContent="space-between"
+        gap="4"
+        minHeight="56px"
+      >
+        <Box
+          css={{
+            display: "inline-flex",
+            "& > a": {
+              display: "inline-flex",
+              borderRadius: "md",
+              color: "fg.default",
+              textDecoration: "none",
+              outline: "none",
+              _focusVisible: focusRing.outset,
+            },
+          }}
+        >
+          <LinkComponent
+            href={pathConfig.home}
+            aria-current={pathname === pathConfig.home ? "page" : undefined}
+          >
+            <Logo
+              size={28}
+              wordmark={!isPhone}
+              wordmarkLabel={appName}
+              label={appName}
+            />
+          </LinkComponent>
+        </Box>
+        <HStack as="nav" aria-label={t("nav.signed-out.label", "Site")} gap="1">
+          <Button
+            variant="ghost"
+            size="sm"
+            nativeButton={false}
+            render={
+              <LinkComponent
+                href={pathConfig.reference}
+                aria-current={
+                  pathname.startsWith(pathConfig.reference) ? "page" : undefined
+                }
+              />
+            }
+          >
+            {t("reference.nav-title", "Reference")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <LinkComponent
+                href={pathConfig.auth}
+                aria-current={pathname === pathConfig.auth ? "page" : undefined}
+              />
+            }
+          >
+            {t("nav.signed-out.sign-in", "Sign In")}
+          </Button>
+          <ColorModeToggle
+            tooltipSide="bottom"
+            colorMode={colorMode}
+            onColorModeChange={setColorMode}
+          />
+          <AppSettingsMenu hideColorMode tooltipSide="bottom" />
+        </HStack>
+      </Flex>
     </Box>
   );
 }
