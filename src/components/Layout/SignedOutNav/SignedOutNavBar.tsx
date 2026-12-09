@@ -9,6 +9,7 @@ import { Box, Flex, HStack } from "ui/primitives";
 import { focusRing } from "ui/styles/focus";
 
 import { pathConfig } from "pages/pathConfig";
+import { referencePageMaxWidth } from "pages/reference/data/referenceLayout";
 
 import { useIsBreakpoint } from "hooks/useIsBreakpoint";
 
@@ -28,9 +29,10 @@ export interface SignedOutNavBarProps {
 /**
  * What someone who is not signed in navigates with, on every page they can
  * open: the logo home, the Reference, Sign In, the light and dark switch
- * and the settings gear. It spans the screen at every width, so nothing in
- * it moves from one page to the next. The nav rail and the phone's menu
- * take over once they sign in.
+ * and the settings gear. Its strip spans the screen and its contents keep
+ * to the column the Reference and the home page share, so they sit over the
+ * page's own edges and stay put from one page to the next. The nav rail and
+ * the phone's menu take over once they sign in.
  */
 export function SignedOutNavBar(props: SignedOutNavBarProps) {
   const { overlay = false } = props;
@@ -51,7 +53,6 @@ export function SignedOutNavBar(props: SignedOutNavBarProps) {
         top: 0,
         zIndex: "sticky",
         flex: "none",
-        paddingInline: "4",
         paddingTop: "env(safe-area-inset-top, 0px)",
         background: "bg.surface",
         borderBottomWidth: "1px",
@@ -66,11 +67,17 @@ export function SignedOutNavBar(props: SignedOutNavBarProps) {
         },
       }}
     >
+      {/* The page's own column, so the logo and the controls line up with
+          what is under them. */}
       <Flex
         alignItems="center"
         justifyContent="space-between"
         gap="4"
         minHeight="56px"
+        width="100%"
+        maxWidth={referencePageMaxWidth}
+        marginInline="auto"
+        paddingInline="4"
       >
         <Box
           css={{
