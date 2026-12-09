@@ -96,28 +96,72 @@ describe("app shell", () => {
         ["Reference", "/reference"],
       ]),
     );
+    expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
+    // The phone's bar, which opens the same destinations as a menu.
     expect(
-      within(nav).queryByRole("link", { name: "Sign In/Up", hidden: true }),
-    ).toBeNull();
+      screen.getByRole("button", {
+        name: "Open Navigation Menu",
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
   });
 
-  it("links signed out people to sign in and the reference", () => {
+  it("gives signed out people one top bar in place of the rail", () => {
     auth.status = 1;
     auth.uid = undefined;
     renderShell("/reference");
-    const nav = getMainNav();
+
     expect(
-      within(nav).getByRole("link", { name: "Sign In/Up", hidden: true }),
-    ).toHaveAttribute("href", "/auth");
-    expect(
-      within(nav).getByRole("link", { name: "Reference", hidden: true }),
-    ).toHaveAttribute("href", "/reference");
-    expect(
-      within(nav).queryByRole("link", { name: "Games", hidden: true }),
+      screen.queryByRole("navigation", { name: "Main", hidden: true }),
     ).toBeNull();
+
+    const nav = screen.getByRole("navigation", { name: "Site" });
+    expect(within(nav).getByRole("link", { name: "Sign In" })).toHaveAttribute(
+      "href",
+      "/auth",
+    );
+    const reference = within(nav).getByRole("link", { name: "Reference" });
+    expect(reference).toHaveAttribute("href", "/reference");
+    expect(reference).toHaveAttribute("aria-current", "page");
+    expect(within(nav).queryByRole("link", { name: "Games" })).toBeNull();
+    expect(
+      within(nav).getByRole("button", {
+        name: /^Switch to (dark|light) mode$/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(nav).getByRole("button", { name: "Settings" }),
+    ).toBeInTheDocument();
+
+    expect(screen.getByRole("link", { name: "Iron Link" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 
-  it("leaves its navigation off the home page, which brings its own", () => {
+  it("marks Sign In as current on the sign-in page", () => {
+    auth.status = 1;
+    auth.uid = undefined;
+    renderShell("/auth");
+    const nav = screen.getByRole("navigation", { name: "Site" });
+    expect(within(nav).getByRole("link", { name: "Sign In" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(
+      within(nav).getByRole("link", { name: "Reference" }),
+    ).not.toHaveAttribute("aria-current");
+  });
+
+  it("keeps the rail on the home page for someone signed in", () => {
+    renderShell("/");
+    expect(
+      within(getMainNav()).getByRole("link", { name: "Games", hidden: true }),
+    ).toHaveAttribute("href", "/games");
+    expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
+  });
+
+  it("draws no navigation of its own on a signed out home page", () => {
     auth.status = 1;
     auth.uid = undefined;
     renderShell("/");
@@ -151,6 +195,7 @@ describe("app shell", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Sign In" }),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole("navigation", { name: "Site" })).toHaveLength(1);
   });
 
   it("asks a signed in person with no name for one", async () => {

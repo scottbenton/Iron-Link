@@ -79,7 +79,7 @@ export function HomeFooter() {
                 >
                   {signedIn
                     ? t("datasworn.games", "Games")
-                    : t("home.nav.sign-in", "Sign In")}
+                    : t("nav.signed-out.sign-in", "Sign In")}
                 </Link>
               </li>
               <li>

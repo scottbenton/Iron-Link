@@ -63,7 +63,7 @@ export function App() {
         <Routes>
           <Route ErrorBoundary={ErrorRoute}>
             <Route Component={BaseLayout}>
-              {/* The home page brings its own top bar. */}
+              {/* The home page places the navigation itself, over its hero. */}
               <Route index Component={HomePage} />
               <Route Component={DefaultLayout}>
                 <Route path="/games" Component={GameSelectPage} />

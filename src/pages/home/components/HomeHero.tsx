@@ -14,11 +14,19 @@ import { HomeContent } from "./HomeContent";
 import { HomeTopBar } from "./HomeTopBar";
 import { useStartPlaying } from "./useStartPlaying";
 
+export interface HomeHeroProps {
+  /**
+   * Lays the signed-out navigation over the top of the scene. Someone
+   * signed in has the app's own navigation around the page instead.
+   */
+  topBar: boolean;
+}
+
 /**
- * The opening: the top bar over the landscape by night or by day, then the
- * headline and the ask.
+ * The opening: the landscape by night or by day, with the headline and the
+ * ask over it.
  */
-export function HomeHero() {
+export function HomeHero(props: HomeHeroProps) {
   const { t } = useTranslation();
   const start = useStartPlaying();
 
@@ -38,7 +46,7 @@ export function HomeHero() {
       }}
     >
       <DayNightScene />
-      <HomeTopBar />
+      {props.topBar && <HomeTopBar />}
       <Flex
         direction="column"
         justifyContent="center"

@@ -113,6 +113,45 @@ describe("HomePage", () => {
     expect(screen.queryByRole("link", { name: "Games" })).toBeNull();
   });
 
+  it("lays the signed-out navigation over the hero", () => {
+    renderPage();
+
+    const nav = screen.getByRole("navigation", { name: "Site" });
+    expect(
+      within(nav).getByRole("link", { name: "Reference" }),
+    ).toHaveAttribute("href", "/reference");
+    expect(within(nav).getByRole("link", { name: "Sign In" })).toHaveAttribute(
+      "href",
+      "/auth",
+    );
+    expect(
+      within(nav).getByRole("button", {
+        name: /^Switch to (dark|light) mode$/,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(nav).getByRole("button", { name: "Settings" }),
+    ).toBeInTheDocument();
+
+    const home = screen.getByRole("link", { name: "Iron Link" });
+    expect(home).toHaveAttribute("href", "/");
+    expect(home).toHaveAttribute("aria-current", "page");
+  });
+
+  it("leaves navigation to the app for someone signed in", () => {
+    auth.status = 2; // Authenticated
+    renderPage();
+
+    expect(screen.queryByRole("navigation", { name: "Site" })).toBeNull();
+    // The phone's nav bar, which the page renders under the shell's rail.
+    expect(
+      screen.getByRole("button", {
+        name: "Open Navigation Menu",
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("sends signed in players to their games", () => {
     auth.status = 2; // Authenticated
     renderPage();
