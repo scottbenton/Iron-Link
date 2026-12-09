@@ -40,7 +40,8 @@ export function SignedOutNavBar(props: SignedOutNavBarProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { colorMode, setColorMode } = useAppColorMode();
-  // A phone has no room for the name beside the mark.
+  // A phone has no room for the name beside the mark, and its settings menu
+  // carries Dark Mode, as it does for someone signed in.
   const isPhone = useIsBreakpoint("smaller-than", "sm");
   const appName = t("iron-link.title", "Iron Link");
 
@@ -133,12 +134,22 @@ export function SignedOutNavBar(props: SignedOutNavBarProps) {
           >
             {t("nav.signed-out.sign-in", "Sign In")}
           </Button>
-          <ColorModeToggle
-            tooltipSide="bottom"
-            colorMode={colorMode}
-            onColorModeChange={setColorMode}
-          />
-          <AppSettingsMenu hideColorMode tooltipSide="bottom" />
+          {/* The narrowest phones have no room for the switch, so there it
+              goes and the gear's Dark Mode item, which every phone gets,
+              stands in. */}
+          <Box
+            css={{
+              display: "inline-flex",
+              "@container shell (max-width: 359px)": { display: "none" },
+            }}
+          >
+            <ColorModeToggle
+              tooltipSide="bottom"
+              colorMode={colorMode}
+              onColorModeChange={setColorMode}
+            />
+          </Box>
+          <AppSettingsMenu hideColorMode={!isPhone} tooltipSide="bottom" />
         </HStack>
       </Flex>
     </Box>
