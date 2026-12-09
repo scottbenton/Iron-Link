@@ -75,7 +75,11 @@ const rootStyles = css({
   color: "fg.default",
 });
 
+// The scroller is the containing block for what its entries position
+// absolutely, such as visually hidden text, so that content scrolls with the
+// entries and never stretches the column around the log.
 const scrollerStyles = css({
+  position: "relative",
   flex: "1",
   minHeight: 0,
   overflowY: "auto",
