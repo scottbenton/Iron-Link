@@ -3,6 +3,7 @@ export * from "./AppShell";
 export * from "./DayNightScene";
 export * from "./EmptyState";
 export * from "./GameLayout";
+export * from "./GameScenes";
 export * from "./KeyboardToolbar";
 export * from "./Logo";
 export * from "./MobileNav";
