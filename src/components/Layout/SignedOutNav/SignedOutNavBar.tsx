@@ -16,27 +16,17 @@ import { useIsBreakpoint } from "hooks/useIsBreakpoint";
 import { AppSettingsMenu } from "../AppSettingsMenu";
 import { useAppColorMode } from "../AppSettingsMenu/useAppColorMode";
 
-export interface SignedOutNavBarProps {
-  /**
-   * Lies clear over what is behind it and scrolls away with the page, for
-   * the home page's hero, which runs to the top of the screen. Otherwise
-   * the bar is a solid strip that stays put while the page scrolls.
-   * Everything in the bar is the same either way.
-   */
-  overlay?: boolean;
-}
-
 /**
  * What someone who is not signed in navigates with, on every page they can
  * open: the logo home, the Reference, Sign In, the light and dark switch
- * and the settings gear. Its strip spans the screen and its contents keep
- * to the column the Reference and the home page share, so they sit over the
- * page's own edges and stay put from one page to the next. The nav rail and
- * the phone's menu take over once they sign in.
+ * and the settings gear. It has no background of its own and scrolls away
+ * with the page, so it lies as well over the home page's hero as on a plain
+ * page. Its contents keep to the column the Reference and the home page
+ * share, so they sit over the page's own edges and stay put from one page
+ * to the next. The nav rail and the phone's menu take over once they sign
+ * in.
  */
-export function SignedOutNavBar(props: SignedOutNavBarProps) {
-  const { overlay = false } = props;
-
+export function SignedOutNavBar() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const { colorMode, setColorMode } = useAppColorMode();
@@ -48,24 +38,12 @@ export function SignedOutNavBar(props: SignedOutNavBarProps) {
   return (
     <Box
       as="header"
-      data-overlay={overlay || undefined}
       css={{
-        position: "sticky",
-        top: 0,
-        zIndex: "sticky",
+        // Above a hero's scene, which fills the box the bar sits in.
+        position: "relative",
+        zIndex: "1",
         flex: "none",
         paddingTop: "env(safe-area-inset-top, 0px)",
-        background: "bg.surface",
-        borderBottomWidth: "1px",
-        borderBottomStyle: "solid",
-        borderBottomColor: "border.default",
-        // The rule stays, unseen, so the bar is the same height on a hero.
-        "&[data-overlay]": {
-          position: "relative",
-          zIndex: "1",
-          background: "transparent",
-          borderBottomColor: "transparent",
-        },
       }}
     >
       {/* The page's own column, so the logo and the controls line up with

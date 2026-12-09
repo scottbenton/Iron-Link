@@ -46,7 +46,7 @@ export function HomeHero(props: HomeHeroProps) {
       }}
     >
       <DayNightScene />
-      {props.topBar && <SignedOutNavBar overlay />}
+      {props.topBar && <SignedOutNavBar />}
       <Flex
         direction="column"
         justifyContent="center"
