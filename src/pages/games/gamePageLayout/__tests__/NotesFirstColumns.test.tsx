@@ -12,6 +12,8 @@ import { useAuthStore } from "stores/auth.store";
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
+import { useNotesStore } from "stores/notes.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 import { mockWindowWidth } from "tests/mockWindowWidth";
@@ -70,13 +72,24 @@ vi.mock("../../overviewSheet/CharactersAndUsersTab", () => ({
 vi.mock("../../overviewSheet/GameOverviewHeader", () => ({
   GameOverviewHeader: () => null,
 }));
-vi.mock("../../characterSheet/components/NotesSection", () => ({
-  NotesSection: () => (
-    <a id={NOTES_ID} href="#notes">
-      Notes content
-    </a>
-  ),
-}));
+// The notes' own strip of tabs is the real one, since a layout can pin
+// blocks in it. Only an open tab's content is a stand-in.
+vi.mock("../../characterSheet/components/NotesSection", async () => {
+  const { NoteTabs } = await import(
+    "../../characterSheet/components/NotesSection/NoteTabs/NoteTabs"
+  );
+  return { NotesSection: () => <NoteTabs /> };
+});
+vi.mock(
+  "../../characterSheet/components/NotesSection/NoteTabs/NoteTabContents",
+  () => ({
+    NoteTabContents: () => (
+      <a id={NOTES_ID} href="#notes">
+        Notes content
+      </a>
+    ),
+  }),
+);
 vi.mock("components/datasworn/MoveTree", () => ({
   MoveTree: () => <p>Moves content</p>,
 }));
@@ -148,6 +161,18 @@ beforeEach(() => {
     layout: DEFAULT_BLOCK_LAYOUT,
     openBlocks: { start: "sheet", main: "notes", end: "moves" },
   });
+  // One note open in the notes' strip.
+  useNotesStore.setState({
+    noteState: {
+      loading: false,
+      notes: { "note-journal": { title: "Journal" } as never },
+      permissions: {},
+    },
+    folderState: { loading: false, folders: {}, permissions: {} },
+    noteTabItems: { "tab-journal": { type: "note", itemId: "note-journal" } },
+    noteTabOrder: ["tab-journal"],
+    openTabId: "tab-journal",
+  });
   gameLogSeen.mockClear();
 });
 
@@ -176,7 +201,9 @@ describe.each([1280, 1000, 700])("the game page's tabs at %spx", (width) => {
       "Oracles",
       "Game Log",
     ]);
-    // The notes are one column with no tabs of their own for blocks.
+    // The notes are one column, whose strip holds only the open notes.
+    expect(tabNames("Open notes")).toEqual(["Journal"]);
+    expect(screen.queryByRole("tablist", { name: "Notes" })).toBe(null);
     expect(screen.getByText("Notes content")).toBeInTheDocument();
     expect(screen.getByText("Character content")).toBeInTheDocument();
     expect(screen.getByText("Moves content")).toBeInTheDocument();
@@ -425,6 +452,135 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     expect(screen.getByText("Game Log, closed")).toBeInTheDocument();
   });
 
+  it.each([1280, 1000, 700])(
+    "pins the log first in the notes' strip, with no strip above it, at %spx",
+    (width) => {
+      restoreWidth = mockWindowWidth(width);
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+      expect(tabNames("Open notes")).toEqual(["Game Log", "Journal"]);
+      expect(screen.queryByRole("tablist", { name: "Notes" })).toBe(null);
+      // The main slot keeps its heading.
+      expect(
+        screen.getByRole("heading", { name: "Notes", hidden: true }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("gives the pinned log no close button", () => {
+    restoreWidth = mockWindowWidth(1280);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(
+      screen.getByRole("button", { name: "Close Journal" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close Game Log" })).toBe(null);
+  });
+
+  it("shows the log from its pinned tab and counts it as seen, and a note's tab returns to Notes", async () => {
+    restoreWidth = mockWindowWidth(1280);
+    useAppState.setState({ gameLogNotificationCount: 3 });
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    const log = () => screen.getByRole("tab", { name: /Game Log/ });
+    const journal = () => screen.getByRole("tab", { name: "Journal" });
+
+    expect(log()).toHaveAccessibleName("Game Log, 3 new");
+    expect(screen.getByText("Game Log, closed")).not.toBeVisible();
+    expect(gameLogSeen).not.toHaveBeenCalled();
+
+    await userEvent.click(log());
+    expect(log()).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Game Log, open")).toBeVisible();
+    expect(screen.getByText("Notes content")).not.toBeVisible();
+    expect(useBlockLayoutStore.getState().openBlocks.main).toBe("game-log");
+    expect(gameLogSeen).toHaveBeenCalled();
+    act(() => useAppState.getState().setGameLogNotificationCount(4));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+    expect(log()).toHaveAccessibleName("Game Log");
+    // The notes store keeps its open note behind the log.
+    expect(useNotesStore.getState().openTabId).toBe("tab-journal");
+    expect(useNotesStore.getState().noteTabOrder).toEqual(["tab-journal"]);
+
+    gameLogSeen.mockClear();
+    await userEvent.click(journal());
+    expect(journal()).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Notes content")).toBeVisible();
+    expect(screen.getByText("Game Log, closed")).not.toBeVisible();
+    expect(useBlockLayoutStore.getState().openBlocks.main).toBe("notes");
+    expect(gameLogSeen).not.toHaveBeenCalled();
+    act(() => useAppState.getState().setGameLogNotificationCount(5));
+    expect(log()).toHaveAccessibleName("Game Log, 5 new");
+  });
+
+  it("moves across the pinned and the note tabs with the arrow keys", async () => {
+    restoreWidth = mockWindowWidth(1280);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    act(() => screen.getByRole("tab", { name: "Journal" }).focus());
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("tab", { name: "Game Log" })).toHaveFocus();
+    expect(useBlockLayoutStore.getState().openBlocks.main).toBe("game-log");
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "Journal" })).toHaveFocus();
+    expect(useBlockLayoutStore.getState().openBlocks.main).toBe("notes");
+  });
+
+  it("pins Assets when the layout puts it in main", async () => {
+    restoreWidth = mockWindowWidth(1280);
+    showLayout({
+      format: 1,
+      start: ["sheet", "tracks"],
+      main: ["notes", "assets"],
+      end: ["moves", "oracles", "game-log", "second-screen"],
+    });
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Open notes")).toEqual(["Assets", "Journal"]);
+    await userEvent.click(screen.getByRole("tab", { name: "Assets" }));
+    expect(screen.getByText("Assets content")).toBeVisible();
+    expect(screen.getByText("Notes content")).not.toBeVisible();
+  });
+
+  it("keeps a strip of its own for a main slot without Notes", () => {
+    restoreWidth = mockWindowWidth(1280);
+    showLayout({
+      format: 1,
+      start: ["sheet", "tracks"],
+      main: ["game-log", "assets"],
+      end: ["moves", "oracles", "notes", "second-screen"],
+    });
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Notes")).toEqual(["Game Log", "Assets"]);
+    // Notes in a side slot are one of its tabs, and pin nothing.
+    expect(tabNames("Reference Sections")).toEqual([
+      "Moves",
+      "Oracles",
+      "Notes",
+      "Screen",
+    ]);
+    expect(tabNames("Open notes")).toEqual(["Journal"]);
+  });
+
+  it("pins nothing on the phone page", () => {
+    restoreWidth = mockWindowWidth(375);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Open notes")).toEqual(["Journal"]);
+  });
+
+  it("pins nothing with Sheet First", () => {
+    restoreWidth = mockWindowWidth(1280);
+    useGamePageLayoutStore.getState().setArrangement("sheetFirst");
+    try {
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+      expect(tabNames("Open notes")).toEqual(["Journal"]);
+    } finally {
+      useGamePageLayoutStore.getState().setArrangement("notesFirst");
+    }
+  });
+
   it("keeps Moves, Oracles and Screen in the end slot", () => {
     restoreWidth = mockWindowWidth(1280);
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
@@ -520,8 +676,9 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
       main: ["notes", "assets", "tracks", "second-screen"],
       end: ["sheet"],
     });
-    useBlockLayoutStore.getState().setOpenBlock("main", "game-log");
+    useBlockLayoutStore.getState().setOpenBlock("main", "assets");
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(screen.getByText("Assets content")).toBeVisible();
 
     // The sheet is in the end slot, whose heading is still Reference.
     await userEvent.keyboard("{Alt>}1{/Alt}");

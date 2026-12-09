@@ -175,6 +175,7 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
           onActiveChange={(block) => setOpenBlock(slot, block)}
           label={slotLabel(slot)}
           context={context}
+          pinBesideNotes={slot === "main"}
         />
       </ErrorBoundary>
     );
