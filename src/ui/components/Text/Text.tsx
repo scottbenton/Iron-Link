@@ -9,6 +9,19 @@ export const textStyles = cva({
   base: { margin: 0 },
   variants: {
     variant: {
+      /**
+       * A marketing page's headline, once per page. It grows with its
+       * container (or the window, with none) from `display`'s size up.
+       */
+      hero: {
+        fontFamily: "heading",
+        fontWeight: "bold",
+        fontSize:
+          "clamp(token(fontSizes.3xl), 1.5rem + 5cqi, token(fontSizes.5xl))",
+        lineHeight: "none",
+        letterSpacing: "-0.01em",
+        textWrap: "balance",
+      },
       /** Page titles. */
       display: {
         fontFamily: "heading",
@@ -122,6 +135,7 @@ export type TextVariant = NonNullable<
 >["variant"];
 
 const defaultElement: Record<NonNullable<TextVariant>, ElementType> = {
+  hero: "h1",
   display: "h1",
   h1: "h1",
   h2: "h2",

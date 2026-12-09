@@ -1,5 +1,6 @@
 export * from "./ActionToolbar";
 export * from "./AppShell";
+export * from "./DayNightScene";
 export * from "./EmptyState";
 export * from "./GameLayout";
 export * from "./KeyboardToolbar";

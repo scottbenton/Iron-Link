@@ -241,6 +241,8 @@ export const buttonStyles = cva({
         "--btn-press": "{colors.overlay.pressed}",
         _hover: { transform: "none" },
         _pressed: { transform: "translateY(min(var(--spacing-sink), 1px))" },
+        // A ghost link to the page it is on, as in a top bar's nav.
+        "&[aria-current=page]": { "--btn-fg": "{colors.accent.fg}" },
         [disabled]: {
           "--ledge-face": "transparent",
           "--ledge-border": "transparent",
@@ -273,6 +275,17 @@ export const buttonStyles = cva({
         _touch: { minHeight: "control.md" },
       },
       md: {},
+      /**
+       * A page's one big call to action, as on the home page. Taller than
+       * the touch target, so touch keeps the same height.
+       */
+      lg: {
+        "--btn-pad": "token(spacing.6)",
+        minHeight: "control.lg",
+        paddingInline: "6",
+        fontSize: "lg",
+        _touch: { minHeight: "control.lg" },
+      },
     },
     iconOnly: {
       true: {
@@ -296,6 +309,11 @@ export const buttonStyles = cva({
       size: "sm",
       iconOnly: true,
       css: { width: "control.sm", _touch: { width: "control.md" } },
+    },
+    {
+      size: "lg",
+      iconOnly: true,
+      css: { width: "control.lg", _touch: { width: "control.lg" } },
     },
   ],
   defaultVariants: { variant: "outline", size: "md" },
