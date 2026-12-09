@@ -63,8 +63,9 @@ export function App() {
         <Routes>
           <Route ErrorBoundary={ErrorRoute}>
             <Route Component={BaseLayout}>
+              {/* The home page brings its own top bar. */}
+              <Route index Component={HomePage} />
               <Route Component={DefaultLayout}>
-                <Route index Component={HomePage} />
                 <Route path="/games" Component={GameSelectPage} />
                 <Route path="/games/create" Component={GameCreatePage} />
                 <Route path="/join/:inviteKey" Component={GameJoinPage} />

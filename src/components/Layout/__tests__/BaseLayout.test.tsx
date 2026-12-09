@@ -47,6 +47,7 @@ function renderShell(path: string) {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<BaseLayout />}>
+            <Route index element={<h1>Home</h1>} />
             <Route element={<DefaultLayout />}>
               <Route path="/games" element={<h1>Your Games</h1>} />
               <Route path="/reference/*" element={<h1>Reference</h1>} />
@@ -113,6 +114,21 @@ describe("app shell", () => {
     ).toHaveAttribute("href", "/reference");
     expect(
       within(nav).queryByRole("link", { name: "Games", hidden: true }),
+    ).toBeNull();
+  });
+
+  it("leaves its navigation off the home page, which brings its own", () => {
+    auth.status = 1;
+    auth.uid = undefined;
+    renderShell("/");
+    expect(
+      within(screen.getByRole("main")).getByRole("heading", {
+        level: 1,
+        name: "Home",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "Main", hidden: true }),
     ).toBeNull();
   });
 

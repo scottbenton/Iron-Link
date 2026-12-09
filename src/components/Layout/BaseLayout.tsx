@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
 import { LinkComponent } from "components/LinkComponent";
@@ -10,6 +10,8 @@ import { DataswornDialog } from "components/datasworn/DataswornDialog";
 import { LiveRegion } from "ui/components/Announcer";
 import { Progress } from "ui/components/Progress";
 import { AppShell, LinkComponentProvider, MAIN_CONTENT_ID } from "ui/layout";
+
+import { pathConfig } from "pages/pathConfig";
 
 import { AuthStatus, useAuthStatus } from "stores/auth.store";
 
@@ -29,6 +31,11 @@ export function BaseLayout() {
     return () => setFillRequests((count) => count - 1);
   }, []);
 
+  // The home page is the front door: it carries its own navigation, so the
+  // shell leaves the rail out there.
+  const { pathname } = useLocation();
+  const showRail = pathname !== pathConfig.home;
+
   if (authStatus === AuthStatus.Loading) {
     return <Progress />;
   }
@@ -40,7 +47,10 @@ export function BaseLayout() {
           <LiveRegion id={"live-region"} />
           <LayoutPathListener />
           <ShellFillContext.Provider value={requestFill}>
-            <AppShell rail={<AppNavRail />} fill={fillRequests > 0}>
+            <AppShell
+              rail={showRail ? <AppNavRail /> : undefined}
+              fill={fillRequests > 0}
+            >
               <ErrorBoundary>
                 <Outlet />
               </ErrorBoundary>
