@@ -60,15 +60,18 @@ function FramedBlock(props: {
   // Notes lay themselves out. The others keep the padding or the fill
   // they need in a column.
   if (block.id === "notes") return body;
-  // A block that fills scrolls here. The scroller is positioned, so that
-  // anything positioned absolutely inside it, such as visually hidden
-  // text, stays in its scroll.
+  // A block that fills scrolls here, and the others scroll in whatever
+  // holds them, such as a pinned tab's panel. Either way the box is
+  // positioned, so that anything positioned absolutely inside it, such as
+  // visually hidden text, stays in the block's scroll.
   return fills(block.id) ? (
     <Box height="100%" minHeight="0" overflowY="auto" position="relative">
       {body}
     </Box>
   ) : (
-    <Box padding="4">{body}</Box>
+    <Box padding="4" position="relative">
+      {body}
+    </Box>
   );
 }
 
