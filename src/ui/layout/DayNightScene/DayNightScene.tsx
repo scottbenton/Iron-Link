@@ -193,6 +193,9 @@ export function DayNightScene() {
     <svg
       className={svgStyles}
       data-day-night-scene=""
+      // Its transitions are the turn, so they run through it
+      // (useColorTokenTransition).
+      data-turns-with-color-mode=""
       data-settled={settled ? "" : undefined}
       viewBox="0 0 1600 1000"
       preserveAspectRatio="xMidYMax slice"

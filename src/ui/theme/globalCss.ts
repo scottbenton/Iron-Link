@@ -1,5 +1,7 @@
 import { schemeScopeCss } from "./tokens";
 
+const TURNS = "[data-turns-with-color-mode]";
+
 /**
  * Global rules on top of Panda's reset (preflight). Kept small on purpose:
  * components set what they need, so this covers only the page itself and
@@ -38,6 +40,13 @@ export const globalCss = {
     "--spacing-sink": "0px",
     "--durations-ring-spin": "0s",
   },
+  // While the colour mode turns over (useColorTokenTransition) the tokens
+  // do the moving, and a transition of an element's own on a colour it
+  // takes from one would run against them: it starts for the new value,
+  // turns back, then trails behind. So elements have none for that while,
+  // except those whose own transitions are the turn (the DayNightScene).
+  [`:root[data-color-mode-turning] :not(${TURNS}, ${TURNS} *), :root[data-color-mode-turning] :not(${TURNS}, ${TURNS} *)::before, :root[data-color-mode-turning] :not(${TURNS}, ${TURNS} *)::after`]:
+    { transition: "none !important" },
   // Popups and the shell carry this class, so they keep the library's face
   // wherever they are portalled.
   ".ui-root": {

@@ -79,7 +79,10 @@ function registerTokens() {
  * to its new value, and so does everything painted with one, whatever the
  * component. The tokens live on <html>, so the transition is set there, in
  * a layout effect so it is in place before the new mode reaches the
- * document, and taken off once the tokens have arrived. Does nothing under
+ * document, and taken off once the tokens have arrived. Until then no
+ * element runs a transition of its own, unless it is inside one marked
+ * `data-turns-with-color-mode`, whose transitions are part of the turn.
+ * Does nothing under
  * reduced motion; where custom properties cannot be registered, the mode
  * changes at once.
  */
@@ -94,13 +97,17 @@ export function useColorTokenTransition(mode: UIColorMode) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const root = document.documentElement;
-    root.style.transition = transition;
-    const timer = setTimeout(() => {
+    const settle = () => {
       root.style.transition = "";
-    }, SETTLE_MS);
+      delete root.dataset.colorModeTurning;
+    };
+    root.style.transition = transition;
+    // Holds every element's own transitions meanwhile (ui/theme/globalCss).
+    root.dataset.colorModeTurning = "";
+    const timer = setTimeout(settle, SETTLE_MS);
     return () => {
       clearTimeout(timer);
-      root.style.transition = "";
+      settle();
     };
   }, [mode]);
 }
