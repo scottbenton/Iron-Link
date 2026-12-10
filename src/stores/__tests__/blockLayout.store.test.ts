@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { BlockLayout, DEFAULT_BLOCK_LAYOUT } from "../blockLayout";
+import {
+  BlockLayout,
+  DEFAULT_BLOCK_LAYOUT,
+} from "pages/games/gamePageLayout/blocks/blockLayout";
+
 import {
   blockLayoutLocalStorageKey,
   useBlockLayoutStore,

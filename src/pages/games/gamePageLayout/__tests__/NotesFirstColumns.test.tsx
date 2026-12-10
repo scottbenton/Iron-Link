@@ -9,6 +9,7 @@ import {
 } from "stores/accessibility.store";
 import { ReferenceTabs, useAppState } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
+import { useBlockLayoutStore } from "stores/blockLayout.store";
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
@@ -27,7 +28,6 @@ import {
   DEFAULT_BLOCK_LAYOUT,
   SlotId,
 } from "../blocks/blockLayout";
-import { useBlockLayoutStore } from "../blocks/blockLayout.store";
 import { NOTES_ID } from "../hooks/useGameKeybinds";
 
 // Pins what the game page's three columns show: which tabs each column
