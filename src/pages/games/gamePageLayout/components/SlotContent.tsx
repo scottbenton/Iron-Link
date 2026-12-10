@@ -1,3 +1,5 @@
+import { ErrorBoundary } from "components/ErrorBoundary";
+
 import { LayoutSection } from "ui/layout";
 import { Box } from "ui/primitives";
 
@@ -28,6 +30,8 @@ function fills(block: BlockId): boolean {
   return FILL_BLOCKS.includes(block);
 }
 
+// Each block has its own error boundary, so a crash in one block leaves the
+// slot's tabs and its other blocks working.
 function BlockBody(props: {
   block: BlockDefinition;
   context: BlockContext;
@@ -39,13 +43,19 @@ function BlockBody(props: {
 
   // The character's own blocks need the character, wherever a layout puts
   // them. The game overview's blocks don't.
-  if (
+  const needsCharacter =
     context === "character" &&
-    (block.id === "sheet" || block.id === "assets" || block.id === "tracks")
-  ) {
-    return <CharacterSheetGate>{content}</CharacterSheetGate>;
-  }
-  return content;
+    (block.id === "sheet" || block.id === "assets" || block.id === "tracks");
+
+  return (
+    <ErrorBoundary>
+      {needsCharacter ? (
+        <CharacterSheetGate>{content}</CharacterSheetGate>
+      ) : (
+        content
+      )}
+    </ErrorBoundary>
+  );
 }
 
 // A block shown without a column strip of its own: alone in its slot, or
