@@ -15,6 +15,7 @@ import { Cell, WorldMapGrid, cellKey, parseCellKey } from "lib/worldMap/grid";
 import { WorldEntriesService } from "services/worldEntries.service";
 import {
   IWorldMap,
+  IWorldMapIcon,
   IWorldMapPin,
   IWorldMapUpdate,
   WorldMapsService,
@@ -30,6 +31,7 @@ export interface WorldMapState {
   map: IWorldMap | null;
   chunks: Record<string, WorldMapChunk>;
   pins: Record<string, IWorldMapPin>;
+  icons: Record<string, IWorldMapIcon>;
   pending: Record<string, WorldMapCell | null>;
 }
 
@@ -54,6 +56,10 @@ interface WorldMapsStoreActions {
   clearMap: (entryId: string) => Promise<void>;
   setPin: (pin: IWorldMapPin) => Promise<void>;
   removePin: (pinnedEntryId: string, mapEntryId: string) => Promise<void>;
+  // Icons show at once and go back if the database refuses.
+  addIcon: (icon: IWorldMapIcon) => Promise<void>;
+  updateIcon: (icon: IWorldMapIcon) => Promise<void>;
+  removeIcon: (icon: IWorldMapIcon) => Promise<void>;
 }
 
 export type WorldMapsStore = WorldMapsStoreState & WorldMapsStoreActions;
@@ -67,6 +73,7 @@ const EMPTY_STATE: WorldMapState = {
   map: null,
   chunks: {},
   pins: {},
+  icons: {},
   pending: {},
 };
 
@@ -144,9 +151,10 @@ export const useWorldMapsStore = createWithEqualityFn<WorldMapsStore>()(
               map.loading = false;
               map.error = error.message;
             });
-          // The map, its chunks and its pins load separately; the map has
-          // loaded once all three have, so its first view sees everything.
-          const unloaded = new Set(["map", "chunks", "pins"]);
+          // The map, its chunks, its pins and its icons load separately; the
+          // map has loaded once all of them have, so its first view sees
+          // everything.
+          const unloaded = new Set(["map", "chunks", "pins", "icons"]);
           const markLoaded = (state: WorldMapState, part: string) => {
             unloaded.delete(part);
             if (unloaded.size === 0) state.loading = false;
@@ -182,6 +190,21 @@ export const useWorldMapsStore = createWithEqualityFn<WorldMapsStore>()(
                   removed.forEach((id) => delete state.pins[id]);
                   changed.forEach((pin) => {
                     state.pins[pin.entryId] = pin;
+                  });
+                }),
+              onError,
+            ),
+            WorldMapsService.listenToWorldMapIcons(
+              entryId,
+              (changed, removed, replace) =>
+                update(entryId, (state) => {
+                  if (replace) {
+                    markLoaded(state, "icons");
+                    state.icons = {};
+                  }
+                  removed.forEach((id) => delete state.icons[id]);
+                  changed.forEach((icon) => {
+                    state.icons[icon.id] = icon;
                   });
                 }),
               onError,
@@ -345,6 +368,51 @@ export const useWorldMapsStore = createWithEqualityFn<WorldMapsStore>()(
         update(mapEntryId, (state) => {
           delete state.pins[pinnedEntryId];
         });
+      },
+
+      addIcon: async (icon) => {
+        update(icon.mapEntryId, (state) => {
+          state.icons[icon.id] = icon;
+        });
+        try {
+          await WorldMapsService.createIcon(icon);
+        } catch (error) {
+          update(icon.mapEntryId, (state) => {
+            if (deepEqual(state.icons[icon.id], icon))
+              delete state.icons[icon.id];
+          });
+          throw error;
+        }
+      },
+
+      updateIcon: async (icon) => {
+        const previous = get().maps[icon.mapEntryId]?.icons[icon.id];
+        update(icon.mapEntryId, (state) => {
+          state.icons[icon.id] = icon;
+        });
+        try {
+          await WorldMapsService.updateIcon(icon);
+        } catch (error) {
+          update(icon.mapEntryId, (state) => {
+            if (previous && deepEqual(state.icons[icon.id], icon))
+              state.icons[icon.id] = previous;
+          });
+          throw error;
+        }
+      },
+
+      removeIcon: async (icon) => {
+        update(icon.mapEntryId, (state) => {
+          delete state.icons[icon.id];
+        });
+        try {
+          await WorldMapsService.removeIcon(icon.id);
+        } catch (error) {
+          update(icon.mapEntryId, (state) => {
+            state.icons[icon.id] ??= icon;
+          });
+          throw error;
+        }
       },
     };
   }),

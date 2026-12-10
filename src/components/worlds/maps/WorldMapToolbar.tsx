@@ -13,6 +13,7 @@ import {
   PaintBrushIcon,
   PathIcon,
   PushPinIcon,
+  StampIcon,
 } from "ui/icons";
 import { ActionToolbar } from "ui/layout/ActionToolbar";
 import { Box, HStack, VStack } from "ui/primitives";
@@ -54,7 +55,7 @@ interface ToolOption {
 }
 
 // The tools for editing a map in one row that never changes size: pan,
-// brush, path, eraser, pins and the background image. The pin tool's button
+// brush, path, eraser, pins, icons and the background image. The pin tool's button
 // opens a popup for which place it puts down; the brush and eraser keep
 // their settings over the map (WorldMapPaintPicker).
 export function WorldMapToolbar(props: WorldMapToolbarProps) {
@@ -80,8 +81,14 @@ export function WorldMapToolbar(props: WorldMapToolbarProps) {
     {
       value: "pan",
       label: canPin
-        ? t("worlds.maps.tools.pan-and-move", "Move around, or drag a place")
-        : t("worlds.maps.tools.pan", "Move around"),
+        ? t(
+            "worlds.maps.tools.pan-and-move-all",
+            "Move around, or drag a place or icon",
+          )
+        : t(
+            "worlds.maps.tools.pan-and-move-icons",
+            "Move around, or drag an icon",
+          ),
       shortLabel: t("worlds.maps.tools.pan-short", "Pan"),
       icon: <Icon icon={HandIcon} size="md" />,
     },
@@ -140,6 +147,12 @@ export function WorldMapToolbar(props: WorldMapToolbarProps) {
           },
         ]
       : []),
+    {
+      value: "icon",
+      label: t("worlds.maps.tools.icon", "Add icons to the map"),
+      shortLabel: t("worlds.maps.tools.icon-short", "Icon"),
+      icon: <Icon icon={StampIcon} size="md" />,
+    },
     ...(canMoveBackground
       ? [
           {

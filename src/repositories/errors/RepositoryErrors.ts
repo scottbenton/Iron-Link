@@ -24,6 +24,7 @@ export enum ErrorNoun {
   WorldEntryFieldValue = "world entry field value",
   WorldMap = "world map",
   WorldMapPin = "world map pin",
+  WorldMapIcon = "world map icon",
   WorldEntryBond = "bond",
   WorldTruth = "world truth",
   RoomKey = "room key",

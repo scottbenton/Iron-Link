@@ -1,7 +1,4 @@
 import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-
-import { createInfoSnackbar } from "providers/SnackbarProvider";
 
 import { useUID } from "stores/auth.store";
 import { useWorldIsGuided, useWorldPermission } from "stores/world.store";
@@ -47,7 +44,6 @@ export function useWorldMapPins(
   onError: (cause: unknown) => void,
   onPlaced?: () => void,
 ) {
-  const { t } = useTranslation();
   const uid = useUID();
   const permission = useWorldPermission();
   const guided = useWorldIsGuided();
@@ -111,35 +107,25 @@ export function useWorldMapPins(
     }
   };
 
-  // Moves pinned places to a new spot, all at once, and offers to put them
-  // back, so a drop in the wrong place costs nothing.
-  const movePins = async (entryIds: string[], point: Point) => {
+  // Moves pinned places to a new spot, all at once. Returns how to put them
+  // back, or undefined when nothing moved.
+  const movePins = async (
+    entryIds: string[],
+    point: Point,
+  ): Promise<(() => void) | undefined> => {
     const before = entryIds.flatMap((entryId) =>
       pins[entryId]
         ? [{ entryId, x: pins[entryId].x, y: pins[entryId].y }]
         : [],
     );
     const moved = snapToGrid(grid, point);
-    if (before.every((pin) => pin.x === moved.x && pin.y === moved.y)) return;
+    if (before.every((pin) => pin.x === moved.x && pin.y === moved.y))
+      return undefined;
     await Promise.all(entryIds.map((entryId) => pinAt(entryId, point)));
-    const name =
-      entryIds.length === 1
-        ? (entries[entryIds[0]]?.name ?? "")
-        : t("worlds.maps.pin-group", "{{count}} places", {
-            count: entryIds.length,
-          });
-    createInfoSnackbar(
-      t("worlds.maps.pins.moved", "Moved {{name}}", { name }),
-      {
-        action: {
-          label: t("worlds.maps.pins.undo", "Undo"),
-          onClick: () =>
-            before.forEach((pin) =>
-              setPin({ ...pin, mapEntryId: entry.id }).catch(onError),
-            ),
-        },
-      },
-    );
+    return () =>
+      before.forEach((pin) =>
+        setPin({ ...pin, mapEntryId: entry.id }).catch(onError),
+      );
   };
 
   const onToolPointer = (event: WorldMapPointerEvent) => {

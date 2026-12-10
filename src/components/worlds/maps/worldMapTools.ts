@@ -2,9 +2,9 @@ import { TFunction } from "i18next";
 
 import { PaintTool } from "lib/worldMap/paint";
 
-// The tool in hand: panning, one of the paint tools, placing pins, or
-// moving the background image.
-export type WorldMapTool = "pan" | PaintTool | "pin" | "background";
+// The tool in hand: panning, one of the paint tools, placing pins, placing
+// icons, or moving the background image.
+export type WorldMapTool = "pan" | PaintTool | "pin" | "icon" | "background";
 
 // What the pin tool puts down: an entry already inside this one, or a new
 // place, optionally of a Location Type.

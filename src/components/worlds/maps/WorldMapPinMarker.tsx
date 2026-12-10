@@ -15,62 +15,42 @@ import { Menu, MenuContent, MenuItem, MenuLinkItem } from "ui/components/Menu";
 import { Text } from "ui/components/Text";
 import { Box } from "ui/primitives";
 
-import { Point, SQUARE_SIZE } from "lib/worldMap/grid";
+import { Point } from "lib/worldMap/grid";
 
 import { IWorldEntry } from "services/worldEntries.service";
+import { IWorldMapIcon } from "services/worldMaps.service";
 
+import { WorldCategoryIcon } from "../categories/WorldCategoryIcon";
 import type { WorldNavigation } from "../worldNavigation";
 import { WorldMapPinIcon } from "./WorldMapPinIcon";
+import {
+  DOT,
+  MIN_ICON,
+  WorldMapMarkerLook,
+  getPinIconSize,
+  markerLabelCss,
+  markerProps,
+  placeMarker,
+} from "./worldMapMarkers";
+import {
+  getIconMarkerId,
+  getWorldMapIconName,
+  getWorldMapSpotLabel,
+} from "./worldMapSpots";
 
-// A pin is its place's icon on a solid disc, drawn about this much of a cell
-// across so it sits in its cell and scales with the map. The disc keeps
-// glyphs readable on any terrain or image, whatever their own shape. Maps
-// without a grid size it as if it sat in a cell of the default size.
-const CELL_FILL = 0.7;
-const MAX_ICON = 64;
-// Below this the icon would be unreadable, so the pin is a dot.
-const MIN_ICON = 14;
-const DOT = 8;
-// The glyph's margin inside its disc, as a share of the disc.
-const TILE_PADDING = 0.17;
-
-function getPinIconSize(scale: number): number {
-  return Math.min(MAX_ICON, SQUARE_SIZE * scale * CELL_FILL);
+// One thing on the spot: a place, or an icon put down without one.
+interface SpotItem {
+  // An entry's id, or the icon's marker id.
+  id: string;
+  name: string;
+  entry?: IWorldEntry;
+  icon?: IWorldMapIcon;
 }
 
-type Look = "rest" | "lifted" | "ghost";
-
-// What every marker shares: placed by its centre, a column of disc and name,
-// and at least a 44px target around the disc for fingers. The disc's size
-// comes in as `--pin-size`. A marker is a link or a button, so it drops the
-// browser's own link underline and button fill, border and font.
-const markerProps = {
-  position: "absolute",
-  color: "inherit",
-  textDecoration: "none",
-  background: "none",
-  borderWidth: "0",
-  font: "inherit",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  borderRadius: "sm",
-  touchAction: "none",
-  _focusVisible: { outline: "2px solid", outlineColor: "accent.solid" },
-  css: {
-    // A long press lifts the pin rather than opening the browser's menu.
-    WebkitTouchCallout: "none",
-    "&::before": {
-      content: '""',
-      position: "absolute",
-      top: "calc((var(--pin-size) - 44px) / 2)",
-      left: "50%",
-      width: "44px",
-      height: "44px",
-      transform: "translateX(-50%)",
-    },
-  },
-} as const;
+// A pin is its place's icon on a solid disc, which keeps glyphs readable on
+// any terrain or image, whatever their own shape. The glyph's margin inside
+// its disc, as a share of the disc:
+const TILE_PADDING = 0.17;
 
 // The icon fills the disc: glyphs, tiles and pictures alike. The icon sets
 // its own size for its other uses, so this one has to win outright.
@@ -87,6 +67,8 @@ const discFill = {
 
 export interface WorldMapPinMarkerProps {
   entries: IWorldEntry[];
+  /** Icons on the same spot, listed after the places. */
+  icons?: IWorldMapIcon[];
   screen: Point;
   /** The map's zoom, which sizes the pin. */
   scale: number;
@@ -94,14 +76,16 @@ export interface WorldMapPinMarkerProps {
   /** Without navigation (the second screen) the marker is only a picture. */
   navigation?: Pick<WorldNavigation, "getLinkProps">;
   onSelect?: (entry: IWorldEntry) => void;
-  /** Without an entry id the whole marker is being dragged. */
-  onDragStart?: (
-    event: ReactPointerEvent<HTMLElement>,
-    entryId?: string,
-  ) => void;
+  /** Editors open an icon in the list to change or remove it. */
+  onEditIcon?: (icon: IWorldMapIcon) => void;
   /**
-   * The id being dragged (an entry's, or anything else for the whole
-   * marker) and where it is.
+   * Without an id the whole marker is being dragged; with one, the place
+   * (its entry id) or icon (its marker id) dragged out of the list.
+   */
+  onDragStart?: (event: ReactPointerEvent<HTMLElement>, id?: string) => void;
+  /**
+   * The id being dragged (one of the spot's things, or anything else for
+   * the whole marker) and where it is.
    */
   dragging?: { id: string; screen: Point } | null;
   selected?: boolean;
@@ -112,20 +96,23 @@ export interface WorldMapPinMarkerProps {
   passThrough?: boolean;
 }
 
-// Entries pinned to one spot on the map. A single pin opens its entry; a
-// spot holding several lists them first, and shows the first one's icon with
-// a count. Names show once the map is zoomed in far enough to fit them. With
-// the pin tool in hand, choosing a pin selects it instead (`onSelect`),
-// dragging the marker moves every place on the spot, and dragging a place out
-// of the list moves just that one.
+// Entries pinned to one spot on the map, and any icons put down there. A
+// single pin opens its entry; a spot holding several things lists them first,
+// and shows the first one's icon with a count, which then stands for the
+// names. A lone thing's name shows once the map is zoomed in far enough to
+// fit it. With the pin tool in hand, choosing a pin
+// selects it instead (`onSelect`), dragging the marker moves everything on
+// the spot, and dragging one thing out of the list moves just that one.
 export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
   const {
     entries,
+    icons = [],
     screen,
     scale,
     showLabel,
     navigation,
     onSelect,
+    onEditIcon,
     onDragStart,
     dragging,
     selected,
@@ -135,8 +122,16 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
   const [listOpen, setListOpen] = useState(false);
   // The marker the list opened from, to place it against and return focus to.
   const [marker, setMarker] = useState<HTMLElement | null>(null);
-  const draggedEntry = entries.find((entry) => entry.id === dragging?.id);
-  const draggingOut = !!draggedEntry && entries.length > 1;
+  const items: SpotItem[] = [
+    ...entries.map((entry) => ({ id: entry.id, name: entry.name, entry })),
+    ...icons.map((icon) => ({
+      id: getIconMarkerId(icon.id),
+      name: getWorldMapIconName(icon),
+      icon,
+    })),
+  ];
+  const draggedItem = items.find((item) => item.id === dragging?.id);
+  const draggingOut = !!draggedItem && items.length > 1;
   // Hide the list once a place is dragged out of it. It stays mounted, as the
   // row being dragged holds the pointer until it is let go.
   useEffect(() => {
@@ -153,21 +148,21 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
       entryId: entry.id,
     });
   const shown = draggingOut
-    ? entries.filter((entry) => entry !== draggedEntry)
-    : entries;
+    ? items.filter((item) => item !== draggedItem)
+    : items;
   const [first] = shown;
-  const labelFor = (list: IWorldEntry[]) =>
-    list.length === 1
-      ? list[0].name
-      : t("worlds.maps.pin-group", "{{count}} places", {
-          count: list.length,
-        });
-  const label = labelFor(entries);
+  const labelFor = (list: SpotItem[]) =>
+    getWorldMapSpotLabel(
+      t,
+      list.flatMap((item) => (item.entry ? [item.entry] : [])),
+      list.flatMap((item) => (item.icon ? [item.icon] : [])),
+    );
+  const label = labelFor(items);
   const iconSize = getPinIconSize(scale);
   const dot = iconSize < MIN_ICON;
   const size = dot ? DOT : iconSize;
 
-  const markerFor = (list: IWorldEntry[]): ReactNode => (
+  const markerFor = (list: SpotItem[]): ReactNode => (
     <>
       <Box
         position="relative"
@@ -190,10 +185,19 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
           width: size,
           height: size,
           padding:
-            dot || list[0].imageFilename ? 0 : `${size * TILE_PADDING}px`,
+            dot || list[0].entry?.imageFilename
+              ? 0
+              : `${size * TILE_PADDING}px`,
         }}
       >
-        {!dot && <WorldMapPinIcon entry={list[0]} />}
+        {!dot &&
+          (list[0].entry ? (
+            <WorldMapPinIcon entry={list[0].entry} />
+          ) : (
+            list[0].icon && (
+              <WorldCategoryIcon icon={list[0].icon.icon} size="small" />
+            )
+          ))}
         {list.length > 1 && !dot && (
           <Box
             data-pin-count
@@ -216,50 +220,28 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
           </Box>
         )}
       </Box>
-      {showLabel && (
+      {showLabel && list.length === 1 && (
         <Text
           as="span"
           variant="caption"
           weight="semibold"
           truncate
-          css={{
-            marginTop: "2px",
-            paddingInline: "1",
-            maxWidth: "140px",
-            color: "white",
-            textShadow: "0 0 3px black, 0 0 3px black",
-          }}
+          css={markerLabelCss}
         >
-          {labelFor(list)}
+          {list[0].name}
         </Text>
       )}
     </>
   );
-  // A pin being carried is lifted: a little larger, and fully drawn, while a
-  // faded copy stays where it was.
-  const placeAt = (point: Point, look: Look): CSSProperties =>
-    ({
-      "--pin-size": `${size}px`,
-      left: point.x,
-      top: point.y,
-      transform: `translate(-50%, -${size / 2}px)${look === "lifted" ? " scale(1.2)" : ""}`,
-      transformOrigin: `50% ${size / 2}px`,
-      opacity: look === "ghost" ? 0.35 : undefined,
-      pointerEvents: look === "ghost" || passThrough ? "none" : undefined,
-      zIndex: look === "lifted" ? 1 : undefined,
-      cursor: onDragStart
-        ? look === "lifted"
-          ? "grabbing"
-          : "grab"
-        : undefined,
-    }) as CSSProperties;
+  const placeAt = (point: Point, look: WorldMapMarkerLook) =>
+    placeMarker(point, look, size, { passThrough, draggable: !!onDragStart });
   const movingWhole = !!dragging && !draggingOut;
   const style = movingWhole
     ? placeAt(dragging.screen, "lifted")
     : placeAt(screen, "rest");
   const ghost = movingWhole && (
     <Box aria-hidden="true" {...markerProps} style={placeAt(screen, "ghost")}>
-      {markerFor(entries)}
+      {markerFor(items)}
     </Box>
   );
   // Editors drag pins (`onDragStart`), so a pointer down on one may start a
@@ -276,17 +258,17 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
   if (!navigation)
     return (
       <Box {...markerProps} style={style} role="img" aria-label={label}>
-        {markerFor(entries)}
+        {markerFor(items)}
       </Box>
     );
 
-  if (entries.length === 1 && !onSelect)
+  if (items.length === 1 && first.entry && !onSelect)
     return (
       <>
         {ghost}
         <Box
           as={LinkComponent}
-          {...linkProps(navigation, first)}
+          {...linkProps(navigation, first.entry)}
           {...dragProps}
           {...markerProps}
           onPointerDown={(event: ReactPointerEvent<HTMLElement>) =>
@@ -295,7 +277,7 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
           aria-label={first.name}
           style={style}
         >
-          {markerFor(entries)}
+          {markerFor(items)}
         </Box>
       </>
     );
@@ -311,17 +293,17 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
         {...markerProps}
         padding="0"
         aria-label={label}
-        aria-haspopup={entries.length > 1 ? "menu" : undefined}
-        aria-expanded={entries.length > 1 ? listOpen : undefined}
-        aria-pressed={entries.length === 1 && onSelect ? !!selected : undefined}
+        aria-haspopup={items.length > 1 ? "menu" : undefined}
+        aria-expanded={items.length > 1 ? listOpen : undefined}
+        aria-pressed={items.length === 1 && onSelect ? !!selected : undefined}
         onPointerDown={(event: ReactPointerEvent<HTMLElement>) =>
           onDragStart?.(event)
         }
         onClick={(event: MouseEvent<HTMLElement>) => {
-          if (entries.length > 1) {
+          if (items.length > 1) {
             setMarker(event.currentTarget);
             setListOpen(true);
-          } else onSelect?.(first);
+          } else if (first.entry) onSelect?.(first.entry);
         }}
         style={style}
       >
@@ -333,10 +315,10 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
           {...markerProps}
           style={placeAt(dragging.screen, "lifted")}
         >
-          {markerFor([draggedEntry])}
+          {markerFor([draggedItem])}
         </Box>
       )}
-      {entries.length > 1 && (
+      {items.length > 1 && (
         // Opened by a click rather than a menu trigger, which opens on
         // pointer down and so would open on every drag of the marker.
         <Menu open={listOpen} onOpenChange={setListOpen}>
@@ -345,20 +327,37 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
             finalFocus={() => marker}
             keepMounted={!!onDragStart}
           >
-            {entries.map((entry) => {
+            {items.map((item) => {
+              const { entry, icon } = item;
               const itemProps = {
-                icon: <WorldMapPinIcon entry={entry} />,
+                icon: entry ? (
+                  <WorldMapPinIcon entry={entry} />
+                ) : (
+                  icon && <WorldCategoryIcon icon={icon.icon} size="small" />
+                ),
                 ...(onDragStart && {
                   ...dragProps,
-                  // Dragging a row out of the list moves just that place.
+                  // Dragging a row out of the list moves just that one.
                   onPointerDown: (event: ReactPointerEvent<HTMLElement>) =>
-                    onDragStart(event, entry.id),
+                    onDragStart(event, item.id),
                   style: {
                     touchAction: "none",
                     WebkitTouchCallout: "none",
                   } as CSSProperties,
                 }),
               };
+              // An icon opens to editors, and is only listed for anyone else.
+              if (!entry)
+                return (
+                  <MenuItem
+                    key={item.id}
+                    {...itemProps}
+                    aria-haspopup={onEditIcon ? "dialog" : undefined}
+                    onClick={() => icon && onEditIcon?.(icon)}
+                  >
+                    {item.name}
+                  </MenuItem>
+                );
               return onSelect ? (
                 <MenuItem
                   key={entry.id}

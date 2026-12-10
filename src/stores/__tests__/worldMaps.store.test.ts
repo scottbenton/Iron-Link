@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { IconColors } from "types/Icon.type";
+
 import { WorldMapChunk } from "lib/worldMap/chunks";
 
 import { WorldEntriesService } from "services/worldEntries.service";
-import { IWorldMap, WorldMapsService } from "services/worldMaps.service";
+import {
+  IWorldMap,
+  IWorldMapIcon,
+  WorldMapsService,
+} from "services/worldMaps.service";
 
 import { getDisplayedChunks, useWorldMapsStore } from "../worldMaps.store";
 
@@ -20,6 +26,7 @@ const map = () => store().maps.region;
 
 let onChunks: (chunks: WorldMapChunk[], replace: boolean) => void;
 let onPins: Parameters<typeof WorldMapsService.listenToWorldMapPins>[1];
+let onIcons: Parameters<typeof WorldMapsService.listenToWorldMapIcons>[1];
 let stop: () => void;
 
 beforeEach(() => {
@@ -48,6 +55,12 @@ beforeEach(() => {
       return () => {};
     },
   );
+  vi.spyOn(WorldMapsService, "listenToWorldMapIcons").mockImplementation(
+    (_, callback) => {
+      onIcons = callback;
+      return () => {};
+    },
+  );
   stop = store().listenToWorldMap("region");
 });
 
@@ -63,9 +76,10 @@ const chunk = (
 ): WorldMapChunk => ({ x: 0, y: 0, cells, version });
 
 describe("world map loading", () => {
-  it("loads once the map, its chunks and its pins have all arrived", () => {
+  it("loads once the map, its chunks, its pins and its icons have all arrived", () => {
     expect(map().loading).toBe(true);
     onPins([], [], true);
+    onIcons([], [], true);
     expect(map().loading).toBe(true);
     onChunks([chunk({ "0,0": { c: "snow" } }, 1)], true);
     expect(map().loading).toBe(false);
@@ -198,5 +212,43 @@ describe("world map pins", () => {
     refuse(new Error("refused"));
     await expect(placing).rejects.toThrow("refused");
     expect(map().pins.town).toBeUndefined();
+  });
+});
+
+describe("world map icons", () => {
+  const icon: IWorldMapIcon = {
+    id: "camp",
+    mapEntryId: "region",
+    x: 10,
+    y: 20,
+    icon: { key: "GiCampfire", color: IconColors.Orange },
+    label: "Camp",
+  };
+
+  it("shows a new icon at once and drops it when refused", async () => {
+    vi.spyOn(WorldMapsService, "createIcon").mockRejectedValueOnce(
+      new Error("refused"),
+    );
+    const adding = store().addIcon(icon);
+    expect(map().icons.camp).toEqual(icon);
+    await expect(adding).rejects.toThrow("refused");
+    expect(map().icons.camp).toBeUndefined();
+  });
+
+  it("puts a moved icon back when refused", async () => {
+    onIcons([icon], [], true);
+    vi.spyOn(WorldMapsService, "updateIcon").mockRejectedValueOnce(
+      new Error("refused"),
+    );
+    const moving = store().updateIcon({ ...icon, x: 30 });
+    expect(map().icons.camp.x).toBe(30);
+    await expect(moving).rejects.toThrow("refused");
+    expect(map().icons.camp).toEqual(icon);
+  });
+
+  it("removes icons deleted elsewhere", () => {
+    onIcons([icon], [], true);
+    onIcons([], ["camp"], false);
+    expect(map().icons.camp).toBeUndefined();
   });
 });

@@ -130,6 +130,12 @@ describe("WorldEntryMain with a map", () => {
         return () => {};
       },
     );
+    vi.spyOn(WorldMapsService, "listenToWorldMapIcons").mockImplementation(
+      (_, onIcons) => {
+        onIcons([], [], true);
+        return () => {};
+      },
+    );
   });
 
   afterEach(() => {
