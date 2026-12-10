@@ -51,6 +51,7 @@ vi.mock("components/Layout/AppSettingsMenu", () => ({
 }));
 
 const secondScreen = vi.hoisted(() => ({ on: false }));
+const assetsCrash = vi.hoisted(() => ({ on: false }));
 const gameLogSeen = vi.hoisted(() => vi.fn());
 vi.mock("hooks/advancedFeatures/useSecondScreenFeature", () => ({
   useSecondScreenFeature: () => secondScreen.on,
@@ -61,7 +62,10 @@ vi.mock("../../characterSheet/components/CharacterSection", () => ({
   CharacterSection: () => <p>Character content</p>,
 }));
 vi.mock("../../characterSheet/components/AssetsSection", () => ({
-  AssetsSection: () => <p>Assets content</p>,
+  AssetsSection: () => {
+    if (assetsCrash.on) throw new Error("Assets crashed");
+    return <p>Assets content</p>;
+  },
 }));
 vi.mock("../../characterSheet/components/TracksSection", () => ({
   TracksSection: () => <p>Tracks content</p>,
@@ -144,6 +148,7 @@ let restoreWidth = () => {};
 beforeEach(() => {
   Element.prototype.scrollBy ??= () => {};
   secondScreen.on = false;
+  assetsCrash.on = false;
   useAppState.getState().resetReference();
   useAuthStore.setState({ uid: "me" });
   useDataswornTreeStore.setState({ rulesError: null });
@@ -694,5 +699,56 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     expect(screen.getByText("Notes content")).toHaveFocus();
 
     useAccessibilityState.setState({ modifierKey: undefined, keybinds: {} });
+  });
+});
+
+// Each block has its own error boundary, so a block that crashes shows the
+// crash in its own tab, and the slot's tabs and other blocks keep working.
+describe("a block that crashes", () => {
+  beforeEach(() => {
+    restoreWidth = mockWindowWidth(1280);
+    assetsCrash.on = true;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("keeps the other tabs of its column usable", async () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Character Sections")).toEqual([
+      "Overview",
+      "Assets",
+      "Tracks",
+    ]);
+    expect(screen.getByText("Character content")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Assets" }));
+    expect(screen.getByText("Iron Link Crashed")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Tracks" }));
+    expect(screen.getByText("Tracks content")).toBeVisible();
+    expect(screen.getByText("Notes content")).toBeVisible();
+    expect(screen.getByText("Moves content")).toBeVisible();
+  });
+
+  it("keeps the notes usable when it is pinned beside them", async () => {
+    showLayout({
+      format: 1,
+      start: ["sheet", "tracks"],
+      main: ["notes", "assets"],
+      end: ["moves", "oracles", "game-log", "second-screen"],
+    });
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+    expect(tabNames("Open notes")).toEqual(["Assets", "Journal"]);
+    expect(screen.getByText("Notes content")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Assets" }));
+    expect(screen.getByText("Iron Link Crashed")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Journal" }));
+    expect(screen.getByText("Notes content")).toBeVisible();
   });
 });

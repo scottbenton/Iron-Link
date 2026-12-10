@@ -1,8 +1,6 @@
 import { ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ErrorBoundary } from "components/ErrorBoundary";
-
 import { BookOpenIcon, UserIcon, UsersThreeIcon } from "ui/icons";
 import { GameLayout, GameSidebar } from "ui/layout";
 
@@ -167,17 +165,15 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
           ? mainSections
           : endSections;
     return (
-      <ErrorBoundary>
-        <SlotContent
-          blocks={blocks}
-          sections={sections}
-          active={active[slot]}
-          onActiveChange={(block) => setOpenBlock(slot, block)}
-          label={slotLabel(slot)}
-          context={context}
-          pinBesideNotes={slot === "main"}
-        />
-      </ErrorBoundary>
+      <SlotContent
+        blocks={blocks}
+        sections={sections}
+        active={active[slot]}
+        onActiveChange={(block) => setOpenBlock(slot, block)}
+        label={slotLabel(slot)}
+        context={context}
+        pinBesideNotes={slot === "main"}
+      />
     );
   };
 
