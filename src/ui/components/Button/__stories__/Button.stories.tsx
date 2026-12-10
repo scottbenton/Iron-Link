@@ -24,7 +24,7 @@ const meta = {
       control: "inline-radio",
       options: ["outline", "primary", "gradient", "danger", "ghost", "text"],
     },
-    size: { control: "inline-radio", options: ["sm", "md"] },
+    size: { control: "inline-radio", options: ["sm", "md", "lg"] },
   },
 } satisfies Meta<typeof Button>;
 
@@ -169,6 +169,9 @@ export const Sizes: Story = {
       <Button size="md">Medium</Button>
       <Button size="sm" variant="primary" startIcon={<Plus />}>
         Add Note
+      </Button>
+      <Button size="lg" variant="gradient">
+        Start Playing
       </Button>
     </HStack>
   ),

@@ -45,7 +45,8 @@ export interface ButtonProps
   extends Omit<ComponentProps<typeof BaseButton>, "className" | "render">,
     CssProp {
   variant?: "outline" | "primary" | "gradient" | "danger" | "ghost" | "text";
-  size?: "sm" | "md";
+  /** `lg` is for a page's one big call to action, as on the home page. */
+  size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
   /** Square, for an icon alone. Prefer IconButton, which names it. */
   iconOnly?: boolean;

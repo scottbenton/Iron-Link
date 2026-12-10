@@ -15,7 +15,7 @@ const meta: Meta<typeof GradientBox> = {
   argTypes: {
     variant: { control: "inline-radio", options: ["border", "fill"] },
     radius: { control: "inline-radio", options: ["md", "lg", "full"] },
-    spin: { control: "boolean" },
+    spin: { control: "inline-radio", options: [false, true, "hover"] },
   },
   render: (args) => (
     <GradientBox {...args}>
@@ -37,4 +37,12 @@ export const Playground: Story = {};
 /** The border turning slowly, for something under way. */
 export const Spinning: Story = {
   args: { spin: true },
+};
+
+/**
+ * The border turning only under the pointer or keyboard focus, for a box
+ * that is a link or a button. It rests where it stopped.
+ */
+export const SpinningOnHover: Story = {
+  args: { spin: "hover" },
 };

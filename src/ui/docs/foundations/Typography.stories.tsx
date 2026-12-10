@@ -28,6 +28,11 @@ const specimens: {
   sample: string;
   use: string;
 }[] = [
+  {
+    variant: "hero",
+    sample: "Everything you need to play",
+    use: "A marketing page's headline",
+  },
   { variant: "display", sample: "The Iron Expanse", use: "Hero titles" },
   { variant: "h1", sample: "Kira Vale", use: "Page title" },
   { variant: "h2", sample: "Character", use: "Column and dialog titles" },

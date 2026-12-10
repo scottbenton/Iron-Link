@@ -40,7 +40,16 @@ export function BaseLayout() {
           <LiveRegion id={"live-region"} />
           <LayoutPathListener />
           <ShellFillContext.Provider value={requestFill}>
-            <AppShell rail={<AppNavRail />} fill={fillRequests > 0}>
+            <AppShell
+              // The rail is for people who are signed in. Everyone else
+              // navigates from the top bar their page shows.
+              rail={
+                authStatus === AuthStatus.Authenticated ? (
+                  <AppNavRail />
+                ) : undefined
+              }
+              fill={fillRequests > 0}
+            >
               <ErrorBoundary>
                 <Outlet />
               </ErrorBoundary>

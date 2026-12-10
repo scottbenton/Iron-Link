@@ -4,6 +4,22 @@ import { CssProp, withCssProp } from "ui/styles/cssProp";
 import { ringLayer } from "ui/styles/ring";
 
 import { cva, cx } from "styled-system/css";
+import type { SystemStyleObject } from "styled-system/types";
+
+/**
+ * The border turns: the shared ring layer (`ui/styles/ring`), a spinning
+ * square larger than the box, clipped by it and covered by the surface
+ * everywhere but the border. It covers boxes up to about as tall as they
+ * are wide; taller boxes should not spin.
+ */
+const turningRing: SystemStyleObject = {
+  overflow: "hidden",
+  isolation: "isolate",
+  background: "transparent",
+  borderColor: "transparent",
+  "--ring-fill": "var(--gradient-box-fill)",
+  "&::before": { ...ringLayer, zIndex: -2 },
+};
 
 const gradientBoxStyles = cva({
   base: {
@@ -42,26 +58,28 @@ const gradientBoxStyles = cva({
       full: { "--gradient-box-radius": "{radii.full}" },
     },
     spin: {
+      true: turningRing,
       /**
-       * The border turns: the shared ring layer (`ui/styles/ring`), a
-       * spinning square larger than the box, clipped by it and covered by the
-       * surface everywhere but the border. It covers boxes up to about as
-       * tall as they are wide; taller boxes should not spin.
+       * The ring turns only while the pointer is over the box or something
+       * in it has keyboard focus, and rests where it stopped.
        */
-      true: {
-        overflow: "hidden",
-        isolation: "isolate",
-        background: "transparent",
-        borderColor: "transparent",
-        "--ring-fill": "var(--gradient-box-fill)",
-        "&::before": { ...ringLayer, zIndex: -2 },
+      hover: {
+        ...turningRing,
+        "&::before": {
+          ...ringLayer,
+          zIndex: -2,
+          animationPlayState: "paused",
+        },
+        "&:is(:hover, :focus-within)::before": {
+          animationPlayState: "running",
+        },
       },
     },
   },
   compoundVariants: [
     {
       variant: "border",
-      spin: true,
+      spin: [true, "hover"],
       css: {
         // The surface sits on a layer inset by the border's width, so the
         // spinning ring shows only around the edge. Overflow clips at the
@@ -93,10 +111,12 @@ type GradientBoxOwnProps<E extends ElementType> = CssProp & {
   /** Controls `md`, cards `lg` (the default), pills `full`. */
   radius?: "md" | "lg" | "full";
   /**
-   * Turn the gradient slowly, like a roll button's ring. Stops under reduced
-   * motion. Off by default: a highlight should not move unless it matters.
+   * Turn the gradient slowly, like a roll button's ring: always (`true`), or
+   * only while the box is hovered or holds focus (`"hover"`), for a box that
+   * is a link or a button. Stops under reduced motion. Off by default: a
+   * highlight should not move unless it matters.
    */
-  spin?: boolean;
+  spin?: boolean | "hover";
   /** The element, a `div` by default. */
   as?: E;
   className?: string;

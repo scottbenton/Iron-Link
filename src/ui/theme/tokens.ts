@@ -113,6 +113,8 @@ export const tokens = {
       sm: { value: "32px" },
       row: { value: "36px" },
       md: { value: "40px" },
+      // The one large call to action on a marketing page.
+      lg: { value: "48px" },
     },
     touch: { value: "44px" },
     // Icons: inside small text, inside every control, and in nav items and
@@ -151,6 +153,8 @@ export const tokens = {
     xl: { value: "1.5rem" },
     "2xl": { value: "2rem" },
     "3xl": { value: "2.75rem" },
+    // Marketing headlines only (Text's `hero`); app pages stop at 3xl.
+    "5xl": { value: "4.5rem" },
   },
   fontWeights: {
     normal: { value: "400" },
