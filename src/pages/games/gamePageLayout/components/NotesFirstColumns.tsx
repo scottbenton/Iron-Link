@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BookOpenIcon, UserIcon, UsersThreeIcon } from "ui/icons";
@@ -9,7 +9,7 @@ import {
   useSendPageViewEvent,
 } from "hooks/useSendPageViewEvents";
 
-import { ReferenceTabs, useAppState } from "stores/appState.store";
+import { useAppState } from "stores/appState.store";
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { GameType } from "repositories/game.repository";
@@ -17,7 +17,6 @@ import { GameType } from "repositories/game.repository";
 import {
   BlockId,
   DEFAULT_BLOCK_LAYOUT,
-  SLOT_IDS,
   SlotId,
   slotHeadingId,
 } from "../blocks/blockLayout";
@@ -34,12 +33,6 @@ export interface NotesFirstColumnsProps {
   tabs: ReactNode;
   banner?: ReactNode;
 }
-
-const REFERENCE_TAB_FOR_BLOCK: Partial<Record<BlockId, ReferenceTabs>> = {
-  moves: ReferenceTabs.Moves,
-  oracles: ReferenceTabs.Oracles,
-  "second-screen": ReferenceTabs.SecondScreen,
-};
 
 /**
  * The game page from 600px with Notes First: each of the three slots takes
@@ -66,10 +59,6 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
     (state) => state.gameLogNotificationCount,
   );
   const { gameType } = useGamePermissions();
-  const currentReferenceTab = useAppState((state) => state.currentReferenceTab);
-  const setCurrentReferenceTab = useAppState(
-    (state) => state.setCurrentReferenceTab,
-  );
 
   const byId = new Map(definitions.map((block) => [block.id, block]));
   const availableBlocks = (ids: BlockId[]) =>
@@ -98,33 +87,6 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
     main: activeIn("main", mainBlocks),
     end: activeIn("end", endBlocks),
   };
-
-  // Each slot's open tab is in the layout store. currentReferenceTab follows
-  // it, because the Game Log's unread count clears only while that is the
-  // Game Log. So it is the log wherever the log is open, or else the open
-  // reference block.
-  const gameLogActive = SLOT_IDS.some((slot) => active[slot] === "game-log");
-  const activeReferenceTab = SLOT_IDS.map((slot) => active[slot])
-    .map((id) => REFERENCE_TAB_FOR_BLOCK[id])
-    .find((tab) => tab !== undefined);
-  useEffect(() => {
-    if (gameLogActive) {
-      if (currentReferenceTab !== ReferenceTabs.GameLog) {
-        setCurrentReferenceTab(ReferenceTabs.GameLog);
-      }
-    } else if (activeReferenceTab) {
-      if (currentReferenceTab !== activeReferenceTab) {
-        setCurrentReferenceTab(activeReferenceTab);
-      }
-    } else if (currentReferenceTab === ReferenceTabs.GameLog) {
-      setCurrentReferenceTab(ReferenceTabs.Moves);
-    }
-  }, [
-    activeReferenceTab,
-    currentReferenceTab,
-    gameLogActive,
-    setCurrentReferenceTab,
-  ]);
 
   const sectionsFor = (blocks: BlockDefinition[]): SlotSection[] =>
     blocks.map((block) => ({

@@ -21,7 +21,12 @@ import { mockWindowWidth } from "tests/mockWindowWidth";
 import CharacterSheetPage from "../../characterSheet/CharacterSheetPage";
 import GameOverviewSheet from "../../overviewSheet/GameOverviewSheet";
 import GameLayout from "../GameLayout";
-import { BlockLayout, DEFAULT_BLOCK_LAYOUT } from "../blocks/blockLayout";
+import {
+  BlockId,
+  BlockLayout,
+  DEFAULT_BLOCK_LAYOUT,
+  SlotId,
+} from "../blocks/blockLayout";
 import { useBlockLayoutStore } from "../blocks/blockLayout.store";
 import { NOTES_ID } from "../hooks/useGameKeybinds";
 
@@ -100,14 +105,20 @@ vi.mock("components/datasworn/MoveTree", () => ({
 vi.mock("components/datasworn/OracleTree", () => ({
   OracleTree: () => <p>Oracles content</p>,
 }));
-vi.mock("../../characterSheet/components/GameLog", () => ({
-  GameLog: (props: { open: boolean }) => {
-    // The real GameLog writes the last-seen time in an effect on `open`;
-    // its own test covers that. Here we record that the layout passed it.
-    if (props.open) gameLogSeen();
-    return <p>{props.open ? "Game Log, open" : "Game Log, closed"}</p>;
-  },
-}));
+vi.mock("../../characterSheet/components/GameLog", async () => {
+  const { useGameLogOpen } = await import("stores/appState.store");
+  return {
+    GameLog: (props: { open: boolean }) => {
+      // The real GameLog writes the last-seen time in an effect on `open`,
+      // and counts itself open for the unread count; its own test covers
+      // both. Here we record that the layout passed it, and count it open
+      // the same way.
+      useGameLogOpen(props.open);
+      if (props.open) gameLogSeen();
+      return <p>{props.open ? "Game Log, open" : "Game Log, closed"}</p>;
+    },
+  };
+});
 vi.mock("../../characterSheet/components/SecondScreenSection", () => ({
   SecondScreenSectionSettings: () => <p>Screen content</p>,
 }));
@@ -257,7 +268,7 @@ describe.each([1280, 1000, 700])("the game page's tabs at %spx", (width) => {
   });
 
   it("keeps the same tabs when the reference opens on another", () => {
-    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.Oracles);
+    useBlockLayoutStore.getState().setOpenBlock("end", "oracles");
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
 
     expect(tabNames("Reference Sections")).toEqual([
@@ -375,9 +386,6 @@ describe("the keybinds at 1280px", () => {
     await userEvent.keyboard("{Alt>}3{/Alt}");
     expect(screen.getByRole("heading", { name: "Reference" })).toHaveFocus();
     expect(useBlockLayoutStore.getState().openBlocks.end).toBe("oracles");
-    expect(useAppState.getState().currentReferenceTab).toBe(
-      ReferenceTabs.Oracles,
-    );
   });
 });
 
@@ -612,26 +620,6 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     ]);
   });
 
-  it("counts the log as read while its tab is open, and not otherwise", () => {
-    restoreWidth = mockWindowWidth(1280);
-    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
-
-    act(() => useAppState.getState().setGameLogNotificationCount(3));
-    expect(useAppState.getState().gameLogNotificationCount).toBe(3);
-    expect(gameLogSeen).not.toHaveBeenCalled();
-
-    act(() => useBlockLayoutStore.getState().setOpenBlock("main", "game-log"));
-    act(() => useAppState.getState().setGameLogNotificationCount(4));
-    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
-    expect(gameLogSeen).toHaveBeenCalled();
-
-    gameLogSeen.mockClear();
-    act(() => useBlockLayoutStore.getState().setOpenBlock("main", "notes"));
-    act(() => useAppState.getState().setGameLogNotificationCount(5));
-    expect(useAppState.getState().gameLogNotificationCount).toBe(5);
-    expect(gameLogSeen).not.toHaveBeenCalled();
-  });
-
   it("leaves an empty side slot out of the page", () => {
     restoreWidth = mockWindowWidth(1280);
     showLayout({
@@ -699,6 +687,74 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     expect(screen.getByText("Notes content")).toHaveFocus();
 
     useAccessibilityState.setState({ modifierKey: undefined, keybinds: {} });
+  });
+});
+
+// The unread count stays at 0 while the log is open, in whichever column
+// the layout puts it or with Sheet First, and counts again once another tab
+// is open.
+describe("the Game Log's unread count", () => {
+  it.each<[string, SlotId, BlockId, BlockLayout]>([
+    ["Notes", "main", "notes", movedLayout],
+    ["Reference", "end", "moves", DEFAULT_BLOCK_LAYOUT],
+    [
+      "Character",
+      "start",
+      "sheet",
+      {
+        format: 1,
+        start: ["sheet", "game-log", "tracks"],
+        main: ["notes"],
+        end: ["assets", "moves", "oracles", "second-screen"],
+      },
+    ],
+  ])(
+    "keeps the unread count at 0 while the log is open in the %s column, and counts again once it closes",
+    (_column, slot, other, layout) => {
+      restoreWidth = mockWindowWidth(1280);
+      showLayout(layout);
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+      act(() => useAppState.getState().setGameLogNotificationCount(3));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(3);
+      expect(gameLogSeen).not.toHaveBeenCalled();
+
+      act(() => useBlockLayoutStore.getState().setOpenBlock(slot, "game-log"));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+      act(() => useAppState.getState().setGameLogNotificationCount(4));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+      expect(gameLogSeen).toHaveBeenCalled();
+
+      gameLogSeen.mockClear();
+      act(() => useBlockLayoutStore.getState().setOpenBlock(slot, other));
+      act(() => useAppState.getState().setGameLogNotificationCount(5));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(5);
+      expect(gameLogSeen).not.toHaveBeenCalled();
+    },
+  );
+  it("keeps the unread count at 0 while the log is Sheet First's open reference tab", () => {
+    restoreWidth = mockWindowWidth(1280);
+    useGamePageLayoutStore.getState().setArrangement("sheetFirst");
+    try {
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+      act(() => useAppState.getState().setGameLogNotificationCount(3));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(3);
+
+      act(() =>
+        useAppState.getState().setCurrentReferenceTab(ReferenceTabs.GameLog),
+      );
+      expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+      act(() => useAppState.getState().setGameLogNotificationCount(4));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+
+      act(() =>
+        useAppState.getState().setCurrentReferenceTab(ReferenceTabs.Moves),
+      );
+      act(() => useAppState.getState().setGameLogNotificationCount(5));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(5);
+    } finally {
+      useGamePageLayoutStore.getState().setArrangement("notesFirst");
+    }
   });
 });
 

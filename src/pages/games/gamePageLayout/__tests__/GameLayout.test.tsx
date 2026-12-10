@@ -57,11 +57,16 @@ vi.mock("components/datasworn/MoveTree", () => ({
 vi.mock("components/datasworn/OracleTree", () => ({
   OracleTree: () => <p>Oracles list</p>,
 }));
-vi.mock("../../characterSheet/components/GameLog", () => ({
-  GameLog: (props: { open: boolean }) => (
-    <p>{props.open ? "Game log, open" : "Game log, closed"}</p>
-  ),
-}));
+vi.mock("../../characterSheet/components/GameLog", async () => {
+  const { useGameLogOpen } = await import("stores/appState.store");
+  return {
+    // Counts itself open for the unread count, as the real one does.
+    GameLog: (props: { open: boolean }) => {
+      useGameLogOpen(props.open);
+      return <p>{props.open ? "Game log, open" : "Game log, closed"}</p>;
+    },
+  };
+});
 
 const GAME_ID = "game-1";
 
@@ -437,14 +442,8 @@ describe("GameLayout at 375px", () => {
     expect(screen.getByText("Game log, open")).toBeVisible();
   });
 
-  it("keeps the reference tab with the section on screen", async () => {
-    useAppState.setState({ currentReferenceTab: ReferenceTabs.GameLog });
+  it("sets the reference tab from the bar's reference sections", async () => {
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
-    // The log isn't on screen, so it can't count as read.
-    expect(useAppState.getState().currentReferenceTab).toBe(
-      ReferenceTabs.Moves,
-    );
-    expect(screen.getByText("Game log, closed")).not.toBeVisible();
 
     await userEvent.click(sectionButton("Oracles"));
     expect(useAppState.getState().currentReferenceTab).toBe(
@@ -454,10 +453,27 @@ describe("GameLayout at 375px", () => {
     expect(useAppState.getState().currentReferenceTab).toBe(
       ReferenceTabs.GameLog,
     );
+    // The other sections leave it where it is.
     await userEvent.click(sectionButton("Notes"));
     expect(useAppState.getState().currentReferenceTab).toBe(
-      ReferenceTabs.Moves,
+      ReferenceTabs.GameLog,
     );
+    expect(screen.getByText("Game log, closed")).not.toBeVisible();
+  });
+
+  it("keeps the unread count at 0 while the log is the section on screen", async () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    act(() => useAppState.getState().setGameLogNotificationCount(3));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(3);
+
+    await userEvent.click(sectionButton(/^Log/));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+    act(() => useAppState.getState().setGameLogNotificationCount(4));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+
+    await userEvent.click(sectionButton("Notes"));
+    act(() => useAppState.getState().setGameLogNotificationCount(5));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(5);
   });
 
   it("counts unread log entries on the Log item", () => {
