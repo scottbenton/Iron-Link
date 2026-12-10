@@ -54,8 +54,7 @@ export interface WorldEntryViewProps {
 }
 
 export function WorldEntryView(props: WorldEntryViewProps) {
-  const { category, entryId, navigation, onCreatePlace, creatingPlace } =
-    props;
+  const { category, entryId, navigation, onCreatePlace, creatingPlace } = props;
   const { t } = useTranslation();
   // An entry this window just created counts as loading until the listener
   // delivers it, so its page never flashes as unavailable.
@@ -179,11 +178,7 @@ export function WorldEntryView(props: WorldEntryViewProps) {
         />
       </Flex>
       {error && (
-        <Alert
-          role="alert"
-          tone="danger"
-          onClose={() => setError(undefined)}
-        >
+        <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>
           {error}
         </Alert>
       )}
