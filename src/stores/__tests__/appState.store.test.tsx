@@ -1,7 +1,12 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { useAppState, useIsActiveRollCardHost } from "../appState.store";
+import {
+  ReferenceTabs,
+  useAppState,
+  useGameLogOpen,
+  useIsActiveRollCardHost,
+} from "../appState.store";
 
 describe("useIsActiveRollCardHost", () => {
   beforeEach(() => {
@@ -28,5 +33,52 @@ describe("useIsActiveRollCardHost", () => {
     dialog.rerender();
     expect(dialog.result.current).toBe(true);
     expect(page.result.current).toBe(false);
+  });
+});
+
+describe("the Game Log's unread count", () => {
+  beforeEach(() => {
+    useAppState.getState().resetReference();
+    useAppState.setState({ openGameLogs: [] });
+  });
+
+  function count() {
+    return useAppState.getState().gameLogNotificationCount;
+  }
+
+  it("counts while no log is open, whatever the reference tab", () => {
+    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.GameLog);
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(count()).toBe(3);
+  });
+
+  it("clears when a log opens, stays 0 while it is open, and counts again once it closes", () => {
+    const log = renderHook(({ open }) => useGameLogOpen(open), {
+      initialProps: { open: false },
+    });
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(count()).toBe(3);
+
+    log.rerender({ open: true });
+    expect(count()).toBe(0);
+    useAppState.getState().setGameLogNotificationCount(4);
+    expect(count()).toBe(0);
+
+    log.rerender({ open: false });
+    useAppState.getState().setGameLogNotificationCount(5);
+    expect(count()).toBe(5);
+  });
+
+  it("stays 0 until every open log has unmounted", () => {
+    const first = renderHook(() => useGameLogOpen(true));
+    const second = renderHook(() => useGameLogOpen(true));
+
+    first.unmount();
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(count()).toBe(0);
+
+    second.unmount();
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(count()).toBe(3);
   });
 });

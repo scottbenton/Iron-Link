@@ -7,6 +7,7 @@ import { GameLog as GameLogView } from "ui/game/GameLog";
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
+import { useGameLogOpen } from "stores/appState.store";
 import { useUID } from "stores/auth.store";
 import { GamePermission } from "stores/game.store";
 import { useGameLogStore } from "stores/gameLog.store";
@@ -46,6 +47,8 @@ export function GameLog(props: GameLogProps) {
   const uid = useUID();
   const characterId = useCharacterIdOptional();
   const entries = useGameLogEntries();
+
+  useGameLogOpen(open);
 
   useEffect(() => {
     if (!uid) return;

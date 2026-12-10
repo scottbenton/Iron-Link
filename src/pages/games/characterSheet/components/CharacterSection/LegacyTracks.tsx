@@ -1,8 +1,9 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
+import { TrackGrid } from "ui/game/ProgressTrack";
 import { SectionHeading } from "ui/layout";
-import { Grid, Stack } from "ui/primitives";
+import { Stack } from "ui/primitives";
 
 import { useSpecialTrackRules } from "stores/dataswornTree.store";
 import {
@@ -12,6 +13,10 @@ import {
 
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterId } from "../../hooks/useCharacterId";
+import {
+  isLegacyTrackKey,
+  useSpecialTrackKind,
+} from "../../hooks/useSpecialTrackKind";
 import { SpecialTrack } from "./SpecialTrack";
 
 // Starforged's legacy tracks, Ironsworn's bonds, Elegy's elegies: the
@@ -25,6 +30,7 @@ export function LegacyTracks() {
     (character) => character?.specialTracks ?? {},
   );
   const specialTrackRules = useSpecialTrackRules();
+  const kind = useSpecialTrackKind();
   const updateSpecialTrackValue = useGameCharactersStore(
     (store) => store.updateSpecialTrackValue,
   );
@@ -41,31 +47,28 @@ export function LegacyTracks() {
   const tracks = Object.entries(specialTrackRules);
   if (tracks.length === 0) return null;
 
-  const isLegacy = (key: string) => key.endsWith("_legacy");
-  const allLegacies = tracks.every(([key]) => isLegacy(key));
-
   return (
     <Stack gap="2" as="section">
       <SectionHeading
         title={
-          allLegacies
+          kind === "legacy"
             ? t("character.character-sidebar.legacy-tracks", "Legacy Tracks")
             : t("character.character-sidebar.special-tracks", "Special Tracks")
         }
         as="h3"
       />
-      <Grid gap="2" gridTemplateColumns="repeat(auto-fill, minmax(260px, 1fr))">
+      <TrackGrid>
         {tracks.map(([key, rule]) => (
           <SpecialTrack
             key={key}
             trackKey={key}
             label={rule.label}
-            legacy={isLegacy(key)}
+            legacy={isLegacyTrackKey(key)}
             ticks={values[key]?.value ?? 0}
             onChange={canEditCharacter ? handleChange : undefined}
           />
         ))}
-      </Grid>
+      </TrackGrid>
     </Stack>
   );
 }

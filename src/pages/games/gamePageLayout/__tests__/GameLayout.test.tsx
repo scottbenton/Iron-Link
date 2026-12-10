@@ -8,6 +8,7 @@ import { useAuthStore } from "stores/auth.store";
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 import { mockWindowWidth } from "tests/mockWindowWidth";
@@ -43,6 +44,9 @@ vi.mock("components/Layout/AppSettingsMenu", () => ({
 vi.mock("../../characterSheet/components/NotesSection", () => ({
   NotesSection: () => <p>Notes column</p>,
 }));
+vi.mock("../../characterSheet/components/CharacterSection", () => ({
+  CharacterSection: () => <p>Character page</p>,
+}));
 vi.mock("../../characterSheet/components/ReferenceSidebarContents", () => ({
   ReferenceSidebarContents: () => <p>Reference column</p>,
 }));
@@ -53,11 +57,16 @@ vi.mock("components/datasworn/MoveTree", () => ({
 vi.mock("components/datasworn/OracleTree", () => ({
   OracleTree: () => <p>Oracles list</p>,
 }));
-vi.mock("../../characterSheet/components/GameLog", () => ({
-  GameLog: (props: { open: boolean }) => (
-    <p>{props.open ? "Game log, open" : "Game log, closed"}</p>
-  ),
-}));
+vi.mock("../../characterSheet/components/GameLog", async () => {
+  const { useGameLogOpen } = await import("stores/appState.store");
+  return {
+    // Counts itself open for the unread count, as the real one does.
+    GameLog: (props: { open: boolean }) => {
+      useGameLogOpen(props.open);
+      return <p>{props.open ? "Game log, open" : "Game log, closed"}</p>;
+    },
+  };
+});
 
 const GAME_ID = "game-1";
 
@@ -307,7 +316,7 @@ describe.each([1280, 1000])("GameLayout at %spx", (width) => {
   it("keeps the page and the reference open beside the notes", () => {
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
     expect(screen.getByText("Character page")).toBeVisible();
-    expect(screen.getByText("Reference column")).toBeVisible();
+    expect(screen.getByText("Moves list")).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Character" }),
     ).toBeInTheDocument();
@@ -324,6 +333,46 @@ describe.each([1280, 1000])("GameLayout at %spx", (width) => {
   });
 });
 
+// The Game Layout setting: a character's sheet (or the game's overview) is
+// the page, its notes a tab inside it rather than a column, the reference
+// before it.
+describe("GameLayout in the Sheet First layout", () => {
+  beforeEach(() => {
+    useGamePageLayoutStore.getState().setArrangement("sheetFirst");
+  });
+  afterEach(() => {
+    useGamePageLayoutStore.getState().setArrangement("notesFirst");
+  });
+
+  it("makes the character sheet the page, and switches back", () => {
+    atWidth(1280);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(screen.getByText("Character page")).toBeVisible();
+    expect(screen.getByText("Reference column")).toBeVisible();
+    expect(screen.queryByText("Notes column")).toBeNull();
+
+    act(() => useGamePageLayoutStore.getState().setArrangement("notesFirst"));
+    expect(screen.getByText("Notes column")).toBeVisible();
+  });
+
+  it("makes the overview the page too, the reference before it", () => {
+    atWidth(1280);
+    renderGamePage(`/games/${GAME_ID}`);
+    const reference = screen.getByText("Reference column");
+    const overview = screen.getByText("Overview page");
+    expect(reference.compareDocumentPosition(overview)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(screen.queryByText("Notes column")).toBeNull();
+  });
+
+  it("leaves phones as they are", () => {
+    atWidth(375);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(sectionButton(/Notes/)).toBeInTheDocument();
+  });
+});
+
 // 600 to 900px: the page and the reference wait on one rail and open over
 // the notes.
 describe("GameLayout at 700px", () => {
@@ -333,7 +382,7 @@ describe("GameLayout at 700px", () => {
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
     // The flyouts stay mounted, so each keeps its place while closed.
     expect(screen.queryByText("Character page")).not.toBeVisible();
-    expect(screen.queryByText("Reference column")).not.toBeVisible();
+    expect(screen.queryByText("Moves list")).not.toBeVisible();
     expect(screen.getByText("Notes column")).toBeVisible();
   });
 });
@@ -396,11 +445,10 @@ describe("GameLayout at 375px", () => {
   it("keeps the reference tab with the section on screen", async () => {
     useAppState.setState({ currentReferenceTab: ReferenceTabs.GameLog });
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
-    // The log isn't on screen, so it can't count as read.
+    // A Game Log tab kept from a wider window moves off the log here.
     expect(useAppState.getState().currentReferenceTab).toBe(
       ReferenceTabs.Moves,
     );
-    expect(screen.getByText("Game log, closed")).not.toBeVisible();
 
     await userEvent.click(sectionButton("Oracles"));
     expect(useAppState.getState().currentReferenceTab).toBe(
@@ -410,10 +458,27 @@ describe("GameLayout at 375px", () => {
     expect(useAppState.getState().currentReferenceTab).toBe(
       ReferenceTabs.GameLog,
     );
+    // The other sections move it off the log.
     await userEvent.click(sectionButton("Notes"));
     expect(useAppState.getState().currentReferenceTab).toBe(
       ReferenceTabs.Moves,
     );
+    expect(screen.getByText("Game log, closed")).not.toBeVisible();
+  });
+
+  it("keeps the unread count at 0 while the log is the section on screen", async () => {
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    act(() => useAppState.getState().setGameLogNotificationCount(3));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(3);
+
+    await userEvent.click(sectionButton(/^Log/));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+    act(() => useAppState.getState().setGameLogNotificationCount(4));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+
+    await userEvent.click(sectionButton("Notes"));
+    act(() => useAppState.getState().setGameLogNotificationCount(5));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(5);
   });
 
   it("counts unread log entries on the Log item", () => {

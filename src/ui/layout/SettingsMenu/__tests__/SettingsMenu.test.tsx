@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -102,6 +102,17 @@ describe("getSettingsMenuSections", () => {
     ]);
   });
 
+  it("offers Game Layout after Dark Mode only where it applies", () => {
+    expect(itemsOf({ gamePageLayout: "notesFirst" }, "app")).toEqual([
+      "colorMode",
+      "gamePageLayout",
+      "accessibility",
+      "advancedFeatures",
+      "signOut",
+    ]);
+    expect(itemsOf({}, "app")).not.toContain("gamePageLayout");
+  });
+
   it("leaves Change Theme out with hideTheme", () => {
     expect(sectionIds({ hideTheme: true })).toEqual(["app"]);
   });
@@ -168,6 +179,30 @@ describe("SettingsMenu", () => {
     expect(item).toHaveTextContent("On this device only");
     await userEvent.click(item);
     expect(onLogSoundChange).toHaveBeenCalledWith(false);
+  });
+
+  it("chooses the game page layout in its dialog", async () => {
+    const onGamePageLayoutChange = vi.fn();
+    render(
+      <SettingsMenu
+        {...baseProps}
+        gamePageLayout="notesFirst"
+        onGamePageLayoutChange={onGamePageLayoutChange}
+      />,
+    );
+    const item = await screen.findByRole("menuitem", { name: /Game Layout/ });
+    expect(item).toHaveTextContent("Notes First");
+    await userEvent.click(item);
+    const dialog = await screen.findByRole("dialog", { name: "Game Layout" });
+    expect(
+      within(dialog).getByRole("radio", { name: "Notes First" }),
+    ).toBeChecked();
+    await userEvent.click(
+      within(dialog).getByRole("radio", { name: "Sheet First" }),
+    );
+    expect(onGamePageLayoutChange).toHaveBeenCalledWith("sheetFirst");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("drops Dark Mode with hideColorMode", async () => {

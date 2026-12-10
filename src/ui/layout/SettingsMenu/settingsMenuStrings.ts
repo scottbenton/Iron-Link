@@ -39,6 +39,13 @@ export interface SettingsMenuStrings {
   themeDescription: (scope: SettingsMenuThemeScope) => string;
 
   darkMode: string;
+  /**
+   * The item opening the Game Layout dialog, and the layout names it shows
+   * under itself for the layout chosen now.
+   */
+  gamePageLayout: string;
+  notesFirst: string;
+  sheetFirst: string;
   /** The rail's mode toggle: its name and tooltip, naming what it does. */
   switchColorMode: (to: SettingsMenuColorMode) => string;
   accessibility: string;
@@ -103,6 +110,9 @@ export function getDefaultSettingsMenuStrings(
           : t("ui.settings-menu.theme-description-app", "The whole app"),
 
     darkMode: t("ui.settings-menu.dark-mode", "Dark Mode"),
+    gamePageLayout: t("ui.settings-menu.game-layout", "Game Layout"),
+    notesFirst: t("ui.settings-menu.notes-first", "Notes First"),
+    sheetFirst: t("ui.settings-menu.sheet-first", "Sheet First"),
     switchColorMode: (to) =>
       to === "dark"
         ? t("ui.settings-menu.switch-to-dark", "Switch to dark mode")

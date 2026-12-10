@@ -2,6 +2,7 @@ import {
   BookOpenIcon,
   ChartBarIcon,
   IdentificationCardIcon,
+  LayoutIcon,
   LightningIcon,
   MoonIcon,
   PaletteIcon,
@@ -17,7 +18,11 @@ import {
 import { ReactNode } from "react";
 
 import { MenuCheckboxItem, MenuItem } from "../../components/Menu";
-import { SettingsMenuAction, SettingsMenuItemId } from "./settingsMenuSections";
+import {
+  SettingsMenuAction,
+  SettingsMenuGamePageLayout,
+  SettingsMenuItemId,
+} from "./settingsMenuSections";
 import {
   SettingsMenuColorMode,
   SettingsMenuStrings,
@@ -35,6 +40,7 @@ const itemIcons: Record<SettingsMenuItemId, ReactNode> = {
   deleteGame: <TrashIcon />,
   theme: <PaletteIcon />,
   colorMode: <MoonIcon />,
+  gamePageLayout: <LayoutIcon />,
   accessibility: <PersonArmsSpreadIcon />,
   advancedFeatures: <LightningIcon />,
   admin: <ShieldCheckIcon />,
@@ -42,7 +48,7 @@ const itemIcons: Record<SettingsMenuItemId, ReactNode> = {
 };
 
 const itemLabels: Record<
-  Exclude<SettingsMenuItemId, "colorMode" | "logSound">,
+  Exclude<SettingsMenuItemId, "colorMode" | "logSound" | "gamePageLayout">,
   keyof SettingsMenuStrings
 > = {
   characterDetails: "characterDetails",
@@ -70,6 +76,9 @@ interface ItemsProps {
   onColorModeChange?: (mode: SettingsMenuColorMode) => void;
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
+  gamePageLayout?: SettingsMenuGamePageLayout;
+  /** Opens the Game Layout dialog; only menus offering that item pass it. */
+  onOpenGameLayout?: () => void;
 }
 
 export function SettingsItems(props: ItemsProps) {
@@ -83,8 +92,26 @@ export function SettingsItems(props: ItemsProps) {
     onColorModeChange,
     logSound,
     onLogSoundChange,
+    gamePageLayout,
+    onOpenGameLayout,
   } = props;
   return items.map((id) => {
+    if (id === "gamePageLayout") {
+      return (
+        <MenuItem
+          key={id}
+          icon={itemIcons[id]}
+          description={
+            gamePageLayout === "sheetFirst"
+              ? strings.sheetFirst
+              : strings.notesFirst
+          }
+          onClick={onOpenGameLayout}
+        >
+          {strings.gamePageLayout}
+        </MenuItem>
+      );
+    }
     if (id === "logSound") {
       return (
         <MenuCheckboxItem

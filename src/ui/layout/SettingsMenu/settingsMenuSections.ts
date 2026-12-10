@@ -1,3 +1,5 @@
+import { GameLayoutChoice } from "../GameLayoutDialog/gameLayoutTypes";
+
 /** The character open now, when the person can edit it. */
 export interface SettingsMenuCharacter {
   name: string;
@@ -35,6 +37,9 @@ export interface SettingsMenuGame {
   secondScreen?: boolean;
 }
 
+/** The game page's layout from 600px; see `GameLayoutChoice`. */
+export type SettingsMenuGamePageLayout = GameLayoutChoice;
+
 /** What the menu needs to know to decide which items apply. */
 export interface SettingsMenuContext {
   /** Leave out when no character is open or the person can't edit it. */
@@ -50,6 +55,12 @@ export interface SettingsMenuContext {
    * `ColorModeToggle` sits above the gear. Phones keep the item.
    */
   hideColorMode?: boolean;
+  /**
+   * The game page's layout on this device: offers Game Layout in App
+   * Settings. Leave out where the choice does not apply, such as on a
+   * phone, which has one layout.
+   */
+  gamePageLayout?: SettingsMenuGamePageLayout;
   /**
    * Leaves Change Theme out, where nothing it would open applies: outside a
    * game the app has no theme of its own yet.
@@ -69,6 +80,7 @@ export type SettingsMenuItemId =
   | "deleteGame"
   | "theme"
   | "colorMode"
+  | "gamePageLayout"
   | "accessibility"
   | "advancedFeatures"
   | "admin"
@@ -76,12 +88,14 @@ export type SettingsMenuItemId =
 
 /**
  * An item the caller handles. Deletes go through the menu's own confirm
- * (`onDeleteCharacter`, `onDeleteGame`) and the two checkboxes through
- * `onColorModeChange` and `onLogSoundChange`, so they are not actions.
+ * (`onDeleteCharacter`, `onDeleteGame`), the two checkboxes through
+ * `onColorModeChange` and `onLogSoundChange`, and Game Layout opens the
+ * menu's own dialog and reports through `onGamePageLayoutChange`, so they
+ * are not actions.
  */
 export type SettingsMenuAction = Exclude<
   SettingsMenuItemId,
-  "deleteCharacter" | "deleteGame" | "colorMode" | "logSound"
+  "deleteCharacter" | "deleteGame" | "colorMode" | "logSound" | "gamePageLayout"
 >;
 
 export type SettingsMenuSectionId = "character" | "game" | "theme" | "app";
@@ -128,6 +142,7 @@ export function getSettingsMenuSections(
     signedIn = true,
     hideColorMode,
     hideTheme,
+    gamePageLayout,
   } = context;
   const sections: SettingsMenuSection[] = [];
 
@@ -144,6 +159,7 @@ export function getSettingsMenuSections(
   if (!hideTheme) sections.push({ id: "theme", items: ["theme"] });
 
   const app: SettingsMenuItemId[] = hideColorMode ? [] : ["colorMode"];
+  if (gamePageLayout) app.push("gamePageLayout");
   app.push("accessibility", "advancedFeatures");
   if (isAdmin) app.push("admin");
   if (signedIn) app.push("signOut");

@@ -1,10 +1,12 @@
 import { Suspense, lazy, useState } from "react";
 
+import { useIsMobile } from "ui/hooks/useIsMobile";
 import { SettingsMenu, SettingsMenuAction, SettingsMenuProps } from "ui/layout";
 
 import { useAdminStore } from "stores/admin.store";
 import { useAppSettingsMenuStore } from "stores/appSettingsMenu.store";
 import { AuthStatus, useAuthStatus } from "stores/auth.store";
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { A11ySettingsDialog } from "../A11ySettingsDialog";
 import { AdminDialog } from "../AdminDialog";
@@ -35,7 +37,8 @@ export type AppSettingsMenuProps = Pick<
  * The app's one settings menu: the library's SettingsMenu with the app's own
  * settings and the dialogs they open, plus whatever the page adds through
  * `useContributeAppSettings` (the game page's game and character sections
- * and the log sound). On the rail, pass `hideColorMode`; the
+ * and the log sound). Game Layout is a device setting, offered from
+ * 600px wherever the menu is. On the rail, pass `hideColorMode`; the
  * rail's `ColorModeToggle` sits above it.
  */
 export function AppSettingsMenu(props: AppSettingsMenuProps) {
@@ -46,6 +49,12 @@ export function AppSettingsMenu(props: AppSettingsMenuProps) {
   const { colorMode, setColorMode } = useAppColorMode();
   const signOut = useAppSignOut();
   const contribution = useAppSettingsMenuStore((state) => state.contribution);
+  // Phones have one game page layout, so the choice is left out there.
+  const phone = useIsMobile();
+  const gamePageLayout = useGamePageLayoutStore((state) => state.arrangement);
+  const setGamePageLayout = useGamePageLayoutStore(
+    (state) => state.setArrangement,
+  );
 
   const [openDialog, setOpenDialog] = useState<AppSettingsDialog | null>(null);
   // Stays mounted once opened, so it can animate closed.
@@ -88,6 +97,8 @@ export function AppSettingsMenu(props: AppSettingsMenuProps) {
         onColorModeChange={setColorMode}
         logSound={contribution?.logSound}
         onLogSoundChange={contribution?.onLogSoundChange}
+        gamePageLayout={phone ? undefined : gamePageLayout}
+        onGamePageLayoutChange={setGamePageLayout}
         onSelect={handleSelect}
         onDeleteCharacter={contribution?.onDeleteCharacter}
         onDeleteGame={contribution?.onDeleteGame}

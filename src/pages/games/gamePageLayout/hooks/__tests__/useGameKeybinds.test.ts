@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { focusFirstElement } from "../useGameKeybinds";
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
+
+import { NOTES_ID, focusFirstElement, focusNotes } from "../useGameKeybinds";
 
 describe("focusFirstElement", () => {
   afterEach(() => {
@@ -26,5 +28,27 @@ describe("focusFirstElement", () => {
 
   it("does nothing when none of the ids is there", () => {
     expect(focusFirstElement(["missing"])).toBe(false);
+  });
+});
+
+describe("focusNotes", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    useGamePageLayoutStore.getState().setSheetFirstTab("assets");
+  });
+
+  it("opens the sheet's Notes tab when the notes are in a hidden one", () => {
+    document.body.innerHTML = `
+      <div hidden><a id="${NOTES_ID}" href="#">Notes</a></div>
+    `;
+    focusNotes();
+    expect(useGamePageLayoutStore.getState().sheetFirstTab).toBe("notes");
+  });
+
+  it("leaves the tab alone when the notes are in view", () => {
+    document.body.innerHTML = `<a id="${NOTES_ID}" href="#">Notes</a>`;
+    focusNotes();
+    expect(document.activeElement?.id).toBe(NOTES_ID);
+    expect(useGamePageLayoutStore.getState().sheetFirstTab).toBe("assets");
   });
 });

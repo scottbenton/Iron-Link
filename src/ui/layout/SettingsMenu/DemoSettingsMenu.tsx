@@ -1,16 +1,19 @@
 /**
  * The settings menus wired up for stories: the mode toggle and Dark Mode
  * switch the story's colour mode, Change Theme opens the Theme dialog with
- * the scenario's characters and game, and Delete asks first. Story-only:
- * the SettingsMenu stories and the Examples pages use it; nothing in the app
- * imports it.
+ * the scenario's characters and game, Game Layout's dialog keeps its choice
+ * (on the rail only, as phones have one layout), and Delete asks first.
+ * Story-only: the layout stories use it; nothing in the app imports it.
  */
 import { useState } from "react";
 
 import { ColorModeToggle } from "./ColorModeToggle";
 import { SettingsMenu, SettingsMenuProps } from "./SettingsMenu";
 import { SettingsScenario } from "./settingsMenuScenarios";
-import { SettingsMenuAction } from "./settingsMenuSections";
+import {
+  SettingsMenuAction,
+  SettingsMenuGamePageLayout,
+} from "./settingsMenuSections";
 import { useStoryColorMode } from "./useStoryColorMode";
 import { useThemeDialog } from "./useThemeDialog";
 
@@ -36,6 +39,8 @@ export function DemoSettingsMenu(props: DemoSettingsMenuProps) {
   const { scenario, onSelect, onDeleted, rail, ...rest } = props;
   const [colorMode, setColorMode] = useStoryColorMode();
   const [logSound, setLogSound] = useState(true);
+  const [gamePageLayout, setGamePageLayout] =
+    useState<SettingsMenuGamePageLayout>("notesFirst");
   const theme = useThemeDialog(scenario);
   return (
     <>
@@ -57,6 +62,8 @@ export function DemoSettingsMenu(props: DemoSettingsMenuProps) {
         onColorModeChange={setColorMode}
         logSound={logSound}
         onLogSoundChange={setLogSound}
+        gamePageLayout={rail ? gamePageLayout : undefined}
+        onGamePageLayoutChange={setGamePageLayout}
         onSelect={(action) => {
           if (action === "theme") theme.openTheme();
           onSelect?.(action);

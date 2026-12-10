@@ -29,9 +29,9 @@ import { GameType } from "repositories/game.repository";
 
 type PhoneSection = "page" | "notes" | "moves" | "oracles" | "log";
 
-// The reference tab each reference section stands for. The log's unread
-// count is cleared while the reference tab is the Game Log, so it follows
-// the bar: Moves, Oracles and Log set it, the others move it off the log.
+// The reference tab each reference section stands for. Choosing one from
+// the bar makes it the reference tab, so the reference column of Sheet
+// First, from 600px, opens on the same one; the others move it off the log.
 const referenceTabs: Partial<Record<PhoneSection, ReferenceTabs>> = {
   moves: ReferenceTabs.Moves,
   oracles: ReferenceTabs.Oracles,
@@ -68,8 +68,10 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
     setSection("page");
   }, [pageKey]);
 
-  // The log counts as read only while it shows, so a Game Log tab kept from
-  // a wider window moves to Moves once the log isn't the section on screen.
+  // Sheet First's reference counts its Game Log as read while the log is its
+  // reference tab, even with the column collapsed, so a Game Log tab kept
+  // from here or from a wider window moves to Moves once the log isn't the
+  // section on screen.
   useEffect(() => {
     if (section !== "log" && referenceTab === ReferenceTabs.GameLog) {
       setReferenceTab(ReferenceTabs.Moves);

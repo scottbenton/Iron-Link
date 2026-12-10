@@ -5,6 +5,7 @@ import { ErrorBoundary } from "components/ErrorBoundary";
 import { NoteTabPanel, NoteTabs as NoteTabStrip } from "ui/components/Tabs";
 import { EmptyState } from "ui/layout/EmptyState";
 
+import { usePinnedBlocks } from "pages/games/gamePageLayout/blocks/pinnedBlocks";
 import { notesDestinationKey } from "pages/games/gamePageLayout/hooks/notesDestination";
 
 import { useUID } from "stores/auth.store";
@@ -99,24 +100,49 @@ export function NoteTabs() {
   );
   const folders = useNotesStore((store) => store.folderState.folders);
 
+  // Blocks such as the Game Log, when a layout puts them in the notes' slot.
+  // Their tabs come first and can't be closed. While one is open, the open
+  // note stays open behind it in the notes store.
+  const pinned = usePinnedBlocks();
+  const pinnedOpen = pinned?.blocks.find((block) => block.id === pinned.open);
+  const chooseTab = (id: string) => {
+    const block = pinned?.blocks.find((candidate) => candidate.id === id);
+    if (block) {
+      pinned?.onOpenChange(block.id);
+      return;
+    }
+    if (pinnedOpen) pinned?.onOpenChange("notes");
+    setActiveTab(id);
+  };
+
   return (
     <NoteTabStrip
-      tabs={tabOrder.map((tabId) => ({
-        id: tabId,
-        label: itemNames[tabId] ?? worldTabLabel(tabId),
-      }))}
-      value={activeTab ?? null}
-      onValueChange={setActiveTab}
+      tabs={[
+        ...(pinned?.blocks ?? []).map((block) => ({
+          id: block.id,
+          label: block.label,
+          unread: block.unread,
+          pinned: true,
+        })),
+        ...tabOrder.map((tabId) => ({
+          id: tabId,
+          label: itemNames[tabId] ?? worldTabLabel(tabId),
+        })),
+      ]}
+      value={pinnedOpen?.id ?? activeTab ?? null}
+      onValueChange={chooseTab}
       onClose={closeTab}
       onAdd={
         defaultTab
-          ? () =>
+          ? () => {
+              if (pinnedOpen) pinned?.onOpenChange("notes");
               openNewTab({
                 type: "folder",
                 id: defaultTab.id,
                 openInBackground: false,
                 replaceCurrent: false,
-              })
+              });
+            }
           : undefined
       }
       aria-label={t("notes.tabs.label", "Open notes")}
@@ -126,8 +152,17 @@ export function NoteTabs() {
       }
       css={{ height: "100%" }}
     >
+      {/* Pinned panels stay mounted while hidden, as a column's do, so
+          each keeps its place. */}
+      {pinned?.blocks.map((block) => (
+        <NoteTabPanel key={block.id} value={block.id} keepMounted>
+          {block.content}
+        </NoteTabPanel>
+      ))}
       {activeTab && openTabs[activeTab] && (
-        <NoteTabPanel key={activeTab} value={activeTab}>
+        // Mounted behind an open pinned tab too, so the note keeps its place
+        // and the Notes keybind finds its breadcrumbs.
+        <NoteTabPanel key={activeTab} value={activeTab} keepMounted>
           <NoteTabBody>
             {/* Keyed by destination so opening something else in the tab
                 clears a crash. A link can name anything, including what
