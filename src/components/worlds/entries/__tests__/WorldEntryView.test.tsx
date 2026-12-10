@@ -597,7 +597,8 @@ describe("entry header icon", () => {
       .spyOn(WorldEntriesService, "updateWorldEntry")
       .mockResolvedValue();
     renderView();
-    const input = screen.getByTestId("world-entry-image-input");
+    // The icon's own file input comes before the one behind More.
+    const [input] = screen.getAllByTestId("world-entry-image-input");
     const openFiles = vi.spyOn(input, "click");
     await user.click(
       await screen.findByRole("button", { name: "Choose icon" }),

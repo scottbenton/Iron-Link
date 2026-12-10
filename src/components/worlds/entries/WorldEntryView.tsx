@@ -179,7 +179,11 @@ export function WorldEntryView(props: WorldEntryViewProps) {
         />
       </Flex>
       {error && (
-        <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>
+        <Alert
+          role="alert"
+          tone="danger"
+          onClose={() => setError(undefined)}
+        >
           {error}
         </Alert>
       )}
