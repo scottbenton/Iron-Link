@@ -1,51 +1,21 @@
-import { useTranslation } from "react-i18next";
-
+import { GameLayoutSketchPanel } from "./GameLayoutSketchPanel";
 import {
-  sketchColumnStyles,
+  sketchAvatarStyles,
+  sketchCardsStyles,
+  sketchFilterStyles,
   sketchFrameStyles,
-  sketchLabelStyles,
+  sketchHeaderStyles,
   sketchLineStyles,
-  sketchRailStyles,
-  sketchTabStyles,
-  sketchTabsStyles,
+  sketchNameStyles,
+  sketchRowsStyles,
+  sketchSheetStyles,
+  sketchStatRowStyles,
+  sketchStatsStyles,
 } from "./gameLayoutSketchStyles";
 import { GameLayoutChoice } from "./gameLayoutTypes";
 
-interface SketchColumnProps {
-  label: string;
-  size: "narrow" | "wide";
-  main?: boolean;
-  /** Tabs across the top, the last one highlighted when `lastTab` is set. */
-  tabs?: number;
-  lastTabCurrent?: boolean;
-}
-
-function SketchColumn(props: SketchColumnProps) {
-  const { label, size, main, tabs, lastTabCurrent } = props;
-  return (
-    <div
-      className={sketchColumnStyles}
-      data-size={size}
-      data-main={main ? "" : undefined}
-    >
-      {tabs !== undefined && (
-        <div className={sketchTabsStyles}>
-          {Array.from({ length: tabs }, (_, index) => (
-            <span
-              key={index}
-              className={sketchTabStyles}
-              data-current={
-                lastTabCurrent && index === tabs - 1 ? "" : undefined
-              }
-            />
-          ))}
-        </div>
-      )}
-      <span className={sketchLabelStyles}>{label}</span>
-      <span className={sketchLineStyles} />
-      <span className={sketchLineStyles} data-length="short" />
-    </div>
-  );
+function blocks(count: number) {
+  return Array.from({ length: count }, (_, index) => <span key={index} />);
 }
 
 export interface GameLayoutSketchProps {
@@ -53,30 +23,48 @@ export interface GameLayoutSketchProps {
 }
 
 /**
- * A rough picture of the game page in one layout: the nav rail, then its
- * columns, the main one outlined in the accent. Decorative; the card's text
- * describes the layout.
+ * A text-free picture of the game page in one layout, the panel it is built
+ * around raised as a page. Decorative; the card's text describes the layout.
  */
 export function GameLayoutSketch(props: GameLayoutSketchProps) {
   const { layout } = props;
-  const { t } = useTranslation();
-  const sheet = t("ui.game-layout-dialog.sketch-sheet", "Sheet");
-  const notes = t("ui.game-layout-dialog.sketch-notes", "Notes");
-  const reference = t("ui.game-layout-dialog.sketch-reference", "Reference");
+  // Both layouts keep the reference panel: tabs, a filter field and rows.
+  const reference = (
+    <GameLayoutSketchPanel tabs={3}>
+      <span className={sketchFilterStyles} />
+      <div className={sketchRowsStyles}>{blocks(8)}</div>
+    </GameLayoutSketchPanel>
+  );
 
   return (
     <div className={sketchFrameStyles} aria-hidden>
-      <span className={sketchRailStyles} />
       {layout === "notesFirst" ? (
         <>
-          <SketchColumn label={sheet} size="narrow" tabs={3} />
-          <SketchColumn label={notes} size="wide" main />
-          <SketchColumn label={reference} size="narrow" />
+          <GameLayoutSketchPanel tabs={3}>
+            <div className={sketchStatsStyles}>{blocks(6)}</div>
+            <div className={sketchRowsStyles}>{blocks(2)}</div>
+          </GameLayoutSketchPanel>
+          <GameLayoutSketchPanel tabs={3} main addButton>
+            <span className={sketchLineStyles} data-heading="" />
+            <span className={sketchLineStyles} />
+            <span className={sketchLineStyles} />
+            <span className={sketchLineStyles} data-length="short" />
+          </GameLayoutSketchPanel>
+          {reference}
         </>
       ) : (
         <>
-          <SketchColumn label={reference} size="narrow" />
-          <SketchColumn label={sheet} size="wide" main tabs={5} />
+          {reference}
+          <div className={sketchSheetStyles}>
+            <div className={sketchHeaderStyles}>
+              <span className={sketchAvatarStyles} />
+              <div className={sketchNameStyles}>{blocks(2)}</div>
+            </div>
+            <div className={sketchStatRowStyles}>{blocks(9)}</div>
+            <GameLayoutSketchPanel tabs={4} main fill>
+              <div className={sketchCardsStyles}>{blocks(6)}</div>
+            </GameLayoutSketchPanel>
+          </div>
         </>
       )}
     </div>
