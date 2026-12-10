@@ -19,6 +19,17 @@ export function slotHeadingId(slot: SlotId): string {
   return `game-${slot}-heading`;
 }
 
+/**
+ * The block a slot shows: the one last opened there while the slot still
+ * has it, otherwise the slot's first block. Nothing for an empty slot.
+ */
+export function resolveActiveBlock(
+  blocks: readonly { id: BlockId }[],
+  open: BlockId | undefined,
+): BlockId | undefined {
+  return blocks.find((block) => block.id === open)?.id ?? blocks[0]?.id;
+}
+
 /** Which blocks are in which slot, and in what order. */
 export interface BlockLayout {
   /** Changes when a saved layout could no longer be read as it is. */

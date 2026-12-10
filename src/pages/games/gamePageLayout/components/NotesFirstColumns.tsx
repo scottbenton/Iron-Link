@@ -19,6 +19,7 @@ import {
   BlockId,
   DEFAULT_BLOCK_LAYOUT,
   SlotId,
+  resolveActiveBlock,
   slotHeadingId,
 } from "../blocks/blockLayout";
 import { BlockContext, BlockDefinition, useBlocks } from "../columns";
@@ -76,16 +77,10 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
     mainBlocks = availableBlocks(DEFAULT_BLOCK_LAYOUT.main);
   }
 
-  const activeIn = (slot: SlotId, blocks: BlockDefinition[]): BlockId => {
-    const open = openBlocks[slot];
-    return blocks.some((block) => block.id === open)
-      ? open
-      : (blocks[0]?.id ?? open);
-  };
   const active = {
-    start: activeIn("start", startBlocks),
-    main: activeIn("main", mainBlocks),
-    end: activeIn("end", endBlocks),
+    start: resolveActiveBlock(startBlocks, openBlocks.start),
+    main: resolveActiveBlock(mainBlocks, openBlocks.main),
+    end: resolveActiveBlock(endBlocks, openBlocks.end),
   };
 
   const sectionsFor = (blocks: BlockDefinition[]): SlotSection[] =>
@@ -126,11 +121,13 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
         : slot === "main"
           ? mainSections
           : endSections;
+    const activeBlock = active[slot];
+    if (!activeBlock) return null;
     return (
       <SlotContent
         blocks={blocks}
         sections={sections}
-        active={active[slot]}
+        active={activeBlock}
         onActiveChange={(block) => setOpenBlock(slot, block)}
         label={slotLabel(slot)}
         context={context}

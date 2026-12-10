@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_BLOCK_LAYOUT, readBlockLayout } from "../blockLayout";
+import {
+  DEFAULT_BLOCK_LAYOUT,
+  readBlockLayout,
+  resolveActiveBlock,
+} from "../blockLayout";
 
 describe("DEFAULT_BLOCK_LAYOUT", () => {
   it("is Notes First: the sheet, the notes, then the reference", () => {
@@ -123,5 +127,22 @@ describe("readBlockLayout", () => {
     const copy = JSON.parse(JSON.stringify(stored));
     readBlockLayout(stored);
     expect(stored).toEqual(copy);
+  });
+});
+
+describe("resolveActiveBlock", () => {
+  const blocks = [{ id: "moves" as const }, { id: "oracles" as const }];
+
+  it("keeps the block last opened while the slot has it", () => {
+    expect(resolveActiveBlock(blocks, "oracles")).toBe("oracles");
+  });
+
+  it("falls back to the slot's first block once that block has gone", () => {
+    expect(resolveActiveBlock(blocks, "second-screen")).toBe("moves");
+    expect(resolveActiveBlock(blocks, undefined)).toBe("moves");
+  });
+
+  it("gives nothing for an empty slot", () => {
+    expect(resolveActiveBlock([], "moves")).toBeUndefined();
   });
 });
