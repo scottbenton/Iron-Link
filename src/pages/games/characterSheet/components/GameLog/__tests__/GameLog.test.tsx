@@ -3,10 +3,11 @@
  * viewers, its empty and error states, and marking the log seen while it
  * is open.
  */
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAppState } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
@@ -208,5 +209,25 @@ describe("GameLog", () => {
 
     rerender(<GameLog open={false} />);
     expect(updateLastSeenLogDate).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the unread count at 0 while it is open", () => {
+    useAppState.setState({ gameLogNotificationCount: 3, openGameLogs: [] });
+    const { rerender, unmount } = renderLog(false);
+    expect(useAppState.getState().gameLogNotificationCount).toBe(3);
+
+    rerender(<GameLog open />);
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+    act(() => useAppState.getState().setGameLogNotificationCount(4));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+
+    rerender(<GameLog open={false} />);
+    act(() => useAppState.getState().setGameLogNotificationCount(5));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(5);
+
+    rerender(<GameLog open />);
+    unmount();
+    act(() => useAppState.getState().setGameLogNotificationCount(6));
+    expect(useAppState.getState().gameLogNotificationCount).toBe(6);
   });
 });

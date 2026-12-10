@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   ReferenceTabs,
   useAppState,
+  useGameLogOpen,
   useIsActiveRollCardHost,
 } from "../appState.store";
 
@@ -35,20 +36,49 @@ describe("useIsActiveRollCardHost", () => {
   });
 });
 
-describe("setGameLogNotificationCount", () => {
+describe("the Game Log's unread count", () => {
   beforeEach(() => {
     useAppState.getState().resetReference();
+    useAppState.setState({ openGameLogs: [] });
   });
 
-  it("keeps the count while another reference tab is open", () => {
-    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.Oracles);
-    useAppState.getState().setGameLogNotificationCount(3);
-    expect(useAppState.getState().gameLogNotificationCount).toBe(3);
-  });
+  function count() {
+    return useAppState.getState().gameLogNotificationCount;
+  }
 
-  it("clears the count while the Game Log is the open reference tab", () => {
+  it("counts while no log is open, whatever the reference tab", () => {
     useAppState.getState().setCurrentReferenceTab(ReferenceTabs.GameLog);
     useAppState.getState().setGameLogNotificationCount(3);
-    expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+    expect(count()).toBe(3);
+  });
+
+  it("clears when a log opens, stays 0 while it is open, and counts again once it closes", () => {
+    const log = renderHook(({ open }) => useGameLogOpen(open), {
+      initialProps: { open: false },
+    });
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(count()).toBe(3);
+
+    log.rerender({ open: true });
+    expect(count()).toBe(0);
+    useAppState.getState().setGameLogNotificationCount(4);
+    expect(count()).toBe(0);
+
+    log.rerender({ open: false });
+    useAppState.getState().setGameLogNotificationCount(5);
+    expect(count()).toBe(5);
+  });
+
+  it("stays 0 until every open log has unmounted", () => {
+    const first = renderHook(() => useGameLogOpen(true));
+    const second = renderHook(() => useGameLogOpen(true));
+
+    first.unmount();
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(count()).toBe(0);
+
+    second.unmount();
+    useAppState.getState().setGameLogNotificationCount(3);
+    expect(count()).toBe(3);
   });
 });
