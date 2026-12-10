@@ -760,6 +760,8 @@ describe("the Game Log's unread count", () => {
 
 // Each block has its own error boundary, so a block that crashes shows the
 // crash in its own tab, and the slot's tabs and other blocks keep working.
+// Notes is the exception when blocks are pinned beside it, since their tabs
+// are part of its strip, so these tests crash a block other than Notes.
 describe("a block that crashes", () => {
   beforeEach(() => {
     restoreWidth = mockWindowWidth(1280);
