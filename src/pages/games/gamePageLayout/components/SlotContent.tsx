@@ -31,7 +31,9 @@ function fills(block: BlockId): boolean {
 }
 
 // Each block has its own error boundary, so a crash in one block leaves the
-// slot's tabs and its other blocks working.
+// slot's tabs and its other blocks working. Blocks pinned beside the notes
+// are the exception: their tabs are part of the notes' strip, so a crash in
+// the notes outside an open note takes the pinned tabs with it.
 function BlockBody(props: {
   block: BlockDefinition;
   context: BlockContext;
