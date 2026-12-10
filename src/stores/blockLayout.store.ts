@@ -7,7 +7,7 @@ import {
   DEFAULT_BLOCK_LAYOUT,
   SlotId,
   readBlockLayout,
-} from "./blockLayout";
+} from "pages/games/gamePageLayout/blocks/blockLayout";
 
 export const blockLayoutLocalStorageKey = "iron-link-block-layout";
 

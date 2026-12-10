@@ -10,6 +10,7 @@ import {
 } from "hooks/useSendPageViewEvents";
 
 import { useAppState } from "stores/appState.store";
+import { useBlockLayoutStore } from "stores/blockLayout.store";
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { GameType } from "repositories/game.repository";
@@ -20,7 +21,6 @@ import {
   SlotId,
   slotHeadingId,
 } from "../blocks/blockLayout";
-import { useBlockLayoutStore } from "../blocks/blockLayout.store";
 import { BlockContext, BlockDefinition, useBlocks } from "../columns";
 import { GamePageTier } from "../hooks/useGamePageTier";
 import { useGamePermissions } from "../hooks/usePermissions";

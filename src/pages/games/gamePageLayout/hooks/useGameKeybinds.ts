@@ -5,10 +5,10 @@ import {
   ModifierKeys,
   useAccessibilityState,
 } from "stores/accessibility.store";
+import { useBlockLayoutStore } from "stores/blockLayout.store";
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { BlockId, SLOT_IDS, slotHeadingId } from "../blocks/blockLayout";
-import { useBlockLayoutStore } from "../blocks/blockLayout.store";
 import { useIsBlockLayoutPage } from "./useIsBlockLayoutPage";
 
 export const GAME_TAB_ID = "game-tabs";
