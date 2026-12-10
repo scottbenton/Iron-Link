@@ -35,6 +35,11 @@ interface GamePageLayoutState {
   sheetFirstTab: SheetFirstTab;
   /** The Sheet First overview's open tab. Not remembered between visits. */
   sheetFirstOverviewTab: SheetFirstOverviewTab;
+  /**
+   * The Game Layout dialog has been offered on this device, which happens
+   * once, the first time a game opens at 600px or wider.
+   */
+  layoutPromptShown: boolean;
   setSheetWidth: (width: number) => void;
   setReferenceWidth: (width: number) => void;
   setSheetCollapsed: (collapsed: boolean) => void;
@@ -44,6 +49,36 @@ interface GamePageLayoutState {
   setArrangement: (arrangement: GamePageArrangement) => void;
   setSheetFirstTab: (tab: SheetFirstTab) => void;
   setSheetFirstOverviewTab: (tab: SheetFirstOverviewTab) => void;
+  setLayoutPromptShown: () => void;
+}
+
+type PersistedGamePageLayout = Pick<
+  GamePageLayoutState,
+  | "sheetWidth"
+  | "referenceWidth"
+  | "sheetCollapsed"
+  | "referenceCollapsed"
+  | "arrangement"
+  | "layoutPromptShown"
+>;
+
+/**
+ * Brings a stored layout up to the current version. Version 0 predates the
+ * first-open Game Layout prompt: a device already on Sheet First found the
+ * setting on its own, so it isn't offered the dialog again.
+ */
+export function migrateGamePageLayout(
+  persisted: unknown,
+  version: number,
+): PersistedGamePageLayout {
+  const state = persisted as Partial<PersistedGamePageLayout>;
+  if (version < 1) {
+    return {
+      ...state,
+      layoutPromptShown: state.arrangement === "sheetFirst",
+    } as PersistedGamePageLayout;
+  }
+  return state as PersistedGamePageLayout;
 }
 
 // How this device lays out the game page's columns.
@@ -59,6 +94,7 @@ export const useGamePageLayoutStore = create<GamePageLayoutState>()(
       arrangement: "notesFirst",
       sheetFirstTab: "assets",
       sheetFirstOverviewTab: "characters",
+      layoutPromptShown: false,
       setSheetWidth: (sheetWidth) => set({ sheetWidth }),
       setReferenceWidth: (referenceWidth) => set({ referenceWidth }),
       setSheetCollapsed: (sheetCollapsed) => set({ sheetCollapsed }),
@@ -70,16 +106,20 @@ export const useGamePageLayoutStore = create<GamePageLayoutState>()(
       setSheetFirstTab: (sheetFirstTab) => set({ sheetFirstTab }),
       setSheetFirstOverviewTab: (sheetFirstOverviewTab) =>
         set({ sheetFirstOverviewTab }),
+      setLayoutPromptShown: () => set({ layoutPromptShown: true }),
     }),
     {
       name: gamePageLayoutLocalStorageKey,
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
+      version: 1,
+      migrate: migrateGamePageLayout,
+      partialize: (state): PersistedGamePageLayout => ({
         sheetWidth: state.sheetWidth,
         referenceWidth: state.referenceWidth,
         sheetCollapsed: state.sheetCollapsed,
         referenceCollapsed: state.referenceCollapsed,
         arrangement: state.arrangement,
+        layoutPromptShown: state.layoutPromptShown,
       }),
     },
   ),

@@ -147,6 +147,8 @@ beforeEach(() => {
   useAppState.getState().resetReference();
   useAuthStore.setState({ uid: "me" });
   useDataswornTreeStore.setState({ rulesError: null });
+  // The first-open Game Layout prompt has its own tests below.
+  useGamePageLayoutStore.setState({ layoutPromptShown: true });
   setGame("Ashen Reach");
   setCharacters([
     { id: "c-zed", name: "Zed", uid: "someone" },
@@ -370,6 +372,44 @@ describe("GameLayout in the Sheet First layout", () => {
     atWidth(375);
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
     expect(sectionButton(/Notes/)).toBeInTheDocument();
+  });
+});
+
+// The Game Layout dialog, offered once per device the first time a game's
+// columns open.
+describe("GameLayout's first-open Game Layout prompt", () => {
+  beforeEach(() => {
+    useGamePageLayoutStore.setState({ layoutPromptShown: false });
+  });
+
+  it("offers the layouts once, and a choice applies at once", async () => {
+    const user = userEvent.setup();
+    atWidth(1280);
+    const { unmount } = renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    const dialog = await screen.findByRole("dialog", { name: "Game Layout" });
+    expect(
+      within(dialog).getByText(/change it later from Game Layout/),
+    ).toBeInTheDocument();
+    expect(useGamePageLayoutStore.getState().layoutPromptShown).toBe(true);
+
+    await user.click(
+      within(dialog).getByRole("radio", { name: /Sheet First/ }),
+    );
+    expect(useGamePageLayoutStore.getState().arrangement).toBe("sheetFirst");
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    unmount();
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => useGamePageLayoutStore.getState().setArrangement("notesFirst"));
+  });
+
+  it("isn't offered on phones", () => {
+    atWidth(375);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(useGamePageLayoutStore.getState().layoutPromptShown).toBe(false);
   });
 });
 
