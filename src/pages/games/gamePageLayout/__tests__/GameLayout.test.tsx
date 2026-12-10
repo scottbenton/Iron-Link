@@ -442,8 +442,13 @@ describe("GameLayout at 375px", () => {
     expect(screen.getByText("Game log, open")).toBeVisible();
   });
 
-  it("sets the reference tab from the bar's reference sections", async () => {
+  it("keeps the reference tab with the section on screen", async () => {
+    useAppState.setState({ currentReferenceTab: ReferenceTabs.GameLog });
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    // A Game Log tab kept from a wider window moves off the log here.
+    expect(useAppState.getState().currentReferenceTab).toBe(
+      ReferenceTabs.Moves,
+    );
 
     await userEvent.click(sectionButton("Oracles"));
     expect(useAppState.getState().currentReferenceTab).toBe(
@@ -453,10 +458,10 @@ describe("GameLayout at 375px", () => {
     expect(useAppState.getState().currentReferenceTab).toBe(
       ReferenceTabs.GameLog,
     );
-    // The other sections leave it where it is.
+    // The other sections move it off the log.
     await userEvent.click(sectionButton("Notes"));
     expect(useAppState.getState().currentReferenceTab).toBe(
-      ReferenceTabs.GameLog,
+      ReferenceTabs.Moves,
     );
     expect(screen.getByText("Game log, closed")).not.toBeVisible();
   });
