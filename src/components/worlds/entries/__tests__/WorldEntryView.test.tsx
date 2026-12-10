@@ -82,7 +82,11 @@ const PEOPLE = "people";
 beforeEach(() => {
   vi.restoreAllMocks();
   useWorldEntriesStore.getState().reset();
-  useWorldEntryLayoutStore.setState({ layouts: {}, expanded: {} });
+  useWorldEntryLayoutStore.setState({
+    layouts: {},
+    expanded: {},
+    closedCards: {},
+  });
   useWorldCategoriesStore.setState({ fieldDefinitions: {}, categories: {} });
   useWorldStore.setState({ isGuided: true });
   vi.spyOn(WorldEntriesService, "getWorldEntryNotesContent").mockResolvedValue({
@@ -145,7 +149,7 @@ function renderView(
 }
 
 function renderActions(
-  variant: "strip" | "card",
+  variant: "header" | "card",
   { canShare = true, canMove = false, canDelete = true } = {},
 ) {
   const onDeleted = vi.fn();
@@ -206,7 +210,7 @@ describe("WorldEntryActions", () => {
     const removeFiles = vi
       .spyOn(WorldEntriesService, "deleteWorldEntryFiles")
       .mockResolvedValue();
-    const onDeleted = renderActions("strip");
+    const onDeleted = renderActions("header");
 
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
@@ -225,7 +229,7 @@ describe("WorldEntryActions", () => {
     );
   });
 
-  it("sets who can see the entry from the strip", async () => {
+  it("sets who can see the entry from the header", async () => {
     const user = userEvent.setup();
     const update = vi
       .spyOn(WorldEntriesService, "updateWorldEntry")
@@ -236,7 +240,7 @@ describe("WorldEntryActions", () => {
         editPermissions: EditPermissions.OnlyGuides,
       }),
     ]);
-    renderActions("strip");
+    renderView();
     await user.click(
       screen.getByRole("button", { name: "Visible to: Guides only" }),
     );
@@ -293,7 +297,7 @@ describe("Move to", () => {
       .spyOn(WorldEntriesService, "setWorldEntryParent")
       .mockResolvedValue();
     loadEntries(places());
-    renderActions("strip", { canMove: true });
+    renderActions("header", { canMove: true });
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     const dialog = await screen.findByRole("dialog", {
@@ -336,7 +340,7 @@ describe("Move to", () => {
       new Error("refused"),
     );
     loadEntries(places());
-    renderActions("strip", { canMove: true });
+    renderActions("header", { canMove: true });
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     await user.click(await screen.findByText("The South"));
@@ -349,7 +353,7 @@ describe("Move to", () => {
   it("is not offered where the entry cannot move", async () => {
     const user = userEvent.setup();
     loadEntries([worldEntry()]);
-    renderActions("strip");
+    renderActions("header");
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(
       screen.queryByRole("menuitem", { name: "Move to" }),
@@ -714,6 +718,12 @@ describe("entry Places", () => {
     const list = screen.getByRole("region", {
       name: "Places in The Hinterlands",
     });
+    const strip = within(list).getByRole("toolbar", {
+      name: "Places actions",
+    });
+    expect(
+      within(strip).getByRole("group", { name: "Layout" }),
+    ).toBeInTheDocument();
     expect(
       within(list)
         .getAllByRole("link")

@@ -27,7 +27,7 @@ import {
   TrashIcon,
   UsersThreeIcon,
 } from "ui/icons";
-import { Box } from "ui/primitives";
+import { HStack } from "ui/primitives";
 
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
@@ -50,7 +50,7 @@ import {
 
 export interface WorldEntryActionsProps {
   entry: IWorldEntry;
-  variant?: "strip" | "card";
+  variant?: "header" | "card";
   categoryName: string;
   canShare: boolean;
   canMove?: boolean;
@@ -62,15 +62,16 @@ export interface WorldEntryActionsProps {
 
 const VISIBILITY_OPTIONS = ["guides", "everyone"] as const;
 
-// An entry's actions. In the strip on its page, who can see it is a button
-// and More holds the rest; on its card in a list, everything is in one menu.
+// An entry's actions. At the end of its page's header, who can see it is a
+// button and More holds the rest, all in one row that wraps as a group; on
+// its card in a list, everything is in one menu.
 // Move to is offered only in categories that nest entries. People who can
 // edit the entry get Roll empty fields and, in More, the image items:
 // clicking the picture itself is for viewing it.
 export function WorldEntryActions(props: WorldEntryActionsProps) {
   const {
     entry,
-    variant = "strip",
+    variant = "header",
     categoryName,
     canShare,
     canMove = false,
@@ -185,7 +186,7 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
 
   const hasMenu =
     card || showEditActions || showSecondScreen || canMove || canDelete;
-  return (
+  const actions = (
     <>
       {!card && canShare && (
         <Menu>
@@ -208,7 +209,6 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
       {showEditActions && (
         <WorldEntryRollEmptyButton entry={entry} onError={onError} />
       )}
-      {!card && <Box flex="1 1 auto" />}
       {hasMenu && (
         <Menu>
           <MenuTrigger
@@ -353,5 +353,18 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
         />
       )}
     </>
+  );
+  if (card) return actions;
+  // One group, so the actions wrap under the name together and More never
+  // ends up on a row of its own.
+  return (
+    <HStack
+      gap="0.5"
+      flexWrap="wrap"
+      justifyContent="flex-end"
+      marginInlineStart="auto"
+    >
+      {actions}
+    </HStack>
   );
 }

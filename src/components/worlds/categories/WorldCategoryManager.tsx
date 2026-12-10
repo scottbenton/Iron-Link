@@ -31,7 +31,6 @@ import { IWorld } from "services/worlds.service";
 import { WorldBreadcrumbs } from "../WorldBreadcrumbs";
 import { WorldGameRulesNotice } from "../WorldGameRulesNotice";
 import { WorldViewActions, WorldViewLayout } from "../WorldViewLayout";
-import { WorldEntryActions } from "../entries/WorldEntryActions";
 import { WorldEntryView } from "../entries/WorldEntryView";
 import { getDefaultWorldEntryPermissions } from "../entries/worldEntryPermissions";
 import { WorldHomeNotes } from "../notes/WorldHomeNotes";
@@ -151,9 +150,6 @@ export function WorldCategoryManager(props: WorldCategoryManagerProps) {
   );
   const ancestors = useWorldEntriesStore((store) =>
     entry ? getWorldEntryAncestors(store.entryState.entries, entry.id) : [],
-  );
-  const entryPermissions = useWorldEntriesStore((store) =>
-    entry ? store.entryState.permissions[entry.id] : undefined,
   );
   const guided = useWorldIsGuided();
   const fields = Object.values(definitions)
@@ -332,62 +328,9 @@ export function WorldCategoryManager(props: WorldCategoryManagerProps) {
         }
       : undefined;
   } else if (view.type === "entry") {
-    // The entry renders its own editable header on both surfaces.
+    // The entry renders its own editable header, with its actions, and its
+    // Places carry their own strip, so the page has none.
     title = undefined;
-    const canShareEntry = !!entryPermissions?.canChangePermissions && guided;
-    const canDeleteEntry = !!entryPermissions?.canDelete;
-    const canEditEntry = !!entryPermissions?.canEdit;
-    const canMoveEntry = canEditEntry && !!selected?.supportsHierarchy;
-    const inPlaces = view.section === "places" && !!selected?.supportsHierarchy;
-    const placesActions =
-      entry && selected && inPlaces ? (
-        <>
-          <WorldEntryLayoutToggle category={selected} />
-          {canCreateEntries && (
-            <ActionToolbarButton
-              icon={<PlusIcon />}
-              disabled={busy}
-              onClick={() => createEntryIn(selected, entry.id)}
-            >
-              {t("worlds.entries.new-child", "Create a place here")}
-            </ActionToolbarButton>
-          )}
-        </>
-      ) : undefined;
-    const parent = ancestors[ancestors.length - 1];
-    // People who can do none of these get no strip at all.
-    actions =
-      entry && (canShareEntry || canEditEntry || canDeleteEntry)
-        ? {
-            end: placesActions,
-            start: (
-              <WorldEntryActions
-                key={entry.id}
-                entry={entry}
-                categoryName={selected?.name ?? ""}
-                canShare={canShareEntry}
-                canMove={canMoveEntry}
-                canEdit={canEditEntry}
-                canDelete={canDeleteEntry}
-                // Back to where the entry was listed: its parent's Places,
-                // or its category.
-                onDeleted={() =>
-                  navigation.navigate(
-                    parent
-                      ? {
-                          type: "entry",
-                          categoryId: entry.categoryId,
-                          entryId: parent.id,
-                          section: "places",
-                        }
-                      : { type: "category", categoryId: entry.categoryId },
-                  )
-                }
-                onError={(cause) => setError(getEditorErrorMessage(cause))}
-              />
-            ),
-          }
-        : placesActions && { end: placesActions };
   } else {
     title = t("worlds.settings.title", "World settings");
   }
@@ -431,6 +374,12 @@ export function WorldCategoryManager(props: WorldCategoryManagerProps) {
           category={selected}
           entryId={view.entryId}
           navigation={navigation}
+          onCreatePlace={
+            canCreateEntries && entry
+              ? () => createEntryIn(selected, entry.id)
+              : undefined
+          }
+          creatingPlace={busy}
         />
       ) : (
         <Stack gap="8" flexGrow="1">

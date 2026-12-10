@@ -78,9 +78,8 @@ export function WorldViewLayout(props: WorldViewLayoutProps) {
               >
                 {actions?.start}
                 {actions?.end && (
-                  // Pushed right with a margin rather than grown, so when
-                  // the start actions already end in a spacer (an entry's
-                  // More menu) the two sit together with a normal gap.
+                  // Pushed right with a margin, so the end actions sit
+                  // at the strip's end with a normal gap between them.
                   <HStack marginInlineStart="auto" gap="0.5">
                     {actions.end}
                   </HStack>

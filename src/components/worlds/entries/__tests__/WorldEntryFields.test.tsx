@@ -11,6 +11,7 @@ import {
 import { useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
+import { useWorldEntryLayoutStore } from "stores/worldEntryLayout.store";
 import { useWorldOraclesStore } from "stores/worldOracles.store";
 
 import { catalogOf, oracle } from "lib/__tests__/worldOracleFixtures";
@@ -88,6 +89,7 @@ afterEach(() => {
 beforeEach(() => {
   vi.restoreAllMocks();
   useWorldEntriesStore.getState().reset();
+  useWorldEntryLayoutStore.setState({ closedCards: {} });
   useWorldCategoriesStore.setState({
     worldId: category.worldId,
     fieldDefinitions: {},
@@ -810,11 +812,11 @@ describe("WorldEntryFields", () => {
       expect(fieldLabels()).toEqual(["Known as", "Look", "Secret"]);
     });
 
-    it("collapses each well from its heading", async () => {
+    it("collapses each well from its heading, and keeps it closed on the next entry", async () => {
       const user = userEvent.setup();
       defineFields(...fields());
       loadEntries(worldEntry());
-      renderFields();
+      const view = renderFields();
       const toggle = screen.getByRole("button", { name: /^Guide only/ });
       expect(toggle).toHaveAttribute("aria-expanded", "true");
       await user.click(toggle);
@@ -827,6 +829,15 @@ describe("WorldEntryFields", () => {
       expect(
         screen.getByRole("textbox", { name: "Known as" }),
       ).toBeInTheDocument();
+      view.unmount();
+      renderFields();
+      expect(
+        screen.getByRole("button", { name: /^Guide only/ }),
+      ).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByRole("button", { name: /^Details/ })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
     });
 
     it("keeps them in order in the Details well when the world is not guided", () => {

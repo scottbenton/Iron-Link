@@ -9,7 +9,11 @@ import { WorldEntryLayoutToggle } from "../WorldEntryLayoutToggle";
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
 beforeEach(() => {
-  useWorldEntryLayoutStore.setState({ layouts: {}, expanded: {} });
+  useWorldEntryLayoutStore.setState({
+    layouts: {},
+    expanded: {},
+    closedCards: {},
+  });
 });
 
 describe("WorldEntryLayoutToggle", () => {

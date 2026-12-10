@@ -25,7 +25,7 @@ export function WorldEntryLayoutToggle(props: WorldEntryLayoutToggleProps) {
   const setLayout = useWorldEntryLayoutStore((state) => state.setLayout);
 
   return (
-    // Ghost, so it sits in the action strip at its buttons' height.
+    // Ghost, so it sits in an action strip at its buttons' height.
     <ToggleGroup<WorldEntryLayout>
       variant="ghost"
       value={layout}

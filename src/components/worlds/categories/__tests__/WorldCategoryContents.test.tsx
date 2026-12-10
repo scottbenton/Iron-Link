@@ -49,7 +49,11 @@ beforeEach(() => {
   useWorldStore.setState({ worldPermission: WorldPermission.Viewer });
   useWorldCategoriesStore.setState({ fieldDefinitions: {} });
   useWorldEntriesStore.getState().reset();
-  useWorldEntryLayoutStore.setState({ layouts: {}, expanded: {} });
+  useWorldEntryLayoutStore.setState({
+    layouts: {},
+    expanded: {},
+    closedCards: {},
+  });
 });
 
 const entry = (
