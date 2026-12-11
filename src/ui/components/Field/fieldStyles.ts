@@ -379,6 +379,7 @@ export const fieldAdornmentStyles = css({
  * `overlay.pressed` and never moves.
  */
 export const fieldIconButtonStyles = css({
+  position: "relative",
   boxSizing: "border-box",
   appearance: "none",
   display: "inline-grid",
@@ -407,7 +408,17 @@ export const fieldIconButtonStyles = css({
     color: "fg.disabled",
     background: "transparent",
   },
-  _touch: { width: "control.row", height: "control.row" },
+  // On touch the button grows to 36px, and an invisible layer around it
+  // takes the target to 44px without growing the field.
+  _touch: {
+    width: "control.row",
+    height: "control.row",
+    _after: {
+      content: '""',
+      position: "absolute",
+      inset: "calc((token(sizes.control.row) - token(sizes.touch)) / 2)",
+    },
+  },
 });
 
 /**

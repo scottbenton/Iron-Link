@@ -255,7 +255,9 @@ export const semanticTokens = {
     fg: {
       default: lightDark(v("gray-800"), v("gray-50")),
       muted: lightDark(v("gray-600"), v("gray-300")),
-      subtle: lightDark(v("gray-500"), v("gray-400")),
+      // Light: a little darker than gray-500, so it holds 4.5:1 on the
+      // canvas (4.70) and still sits apart from muted.
+      subtle: lightDark(mix(v("gray-500"), 85, v("gray-600")), v("gray-400")),
       disabled: lightDark(v("gray-400"), v("gray-600")),
       onChip: { value: v("white") },
     },
