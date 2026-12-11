@@ -9,8 +9,9 @@ import { Progress } from "ui/components/Progress";
 import { PageTab, PageTabs } from "ui/components/Tabs";
 import { Text } from "ui/components/Text";
 import { EmptyState } from "ui/layout/EmptyState";
-import { Box, Flex, Stack } from "ui/primitives";
+import { Flex, Grid, Stack } from "ui/primitives";
 
+import { useElementWidth } from "hooks/useElementWidth";
 import { useWorldFieldEntrySnapshots } from "hooks/useWorldFieldEntrySnapshots";
 
 import { useWorldIsGuided } from "stores/world.store";
@@ -72,6 +73,7 @@ export function WorldEntryView(props: WorldEntryViewProps) {
   );
   const guided = useWorldIsGuided();
   const [error, setError] = useState<string>();
+  const [headerRef, headerWidth] = useElementWidth();
   const onError = useCallback(
     (cause: unknown) => setError(getEditorErrorMessage(cause)),
     [],
@@ -148,40 +150,43 @@ export function WorldEntryView(props: WorldEntryViewProps) {
   );
   return (
     <Stack as="article" gap="5" flex="1 1 auto">
-      <Flex align="center" wrap="wrap" gap="4">
+      <Flex ref={headerRef} align="center" gap="4">
         <WorldEntryHeaderIcon
           entry={entry}
           canEdit={permissions.canEdit}
           onError={onError}
         />
-        <Box flex="1 1 240px" minWidth="0">
-          {/* The actions share the name's line, so they line up with its
-              dice, and wrap under it together when the name needs the room. */}
-          <Flex align="center" wrap="wrap" columnGap="4" rowGap="1">
-            <Box flex="1 1 200px" minWidth="0">
-              <WorldEntryNameField
-                key={entry.id}
-                entry={entry}
-                canEdit={permissions.canEdit}
-              />
-            </Box>
-            <WorldEntryHeaderActions
-              entry={entry}
-              category={category}
-              navigation={navigation}
-              onError={onError}
-            />
-          </Flex>
+        {/* The actions share the name's line, so they line up with its dice;
+            the subtitle runs under both. */}
+        <Grid
+          flex="1 1 auto"
+          minWidth="0"
+          gridTemplateColumns="minmax(0, 1fr) auto"
+          columnGap="4"
+          alignItems="center"
+        >
+          <WorldEntryNameField
+            key={entry.id}
+            entry={entry}
+            canEdit={permissions.canEdit}
+          />
+          <WorldEntryHeaderActions
+            entry={entry}
+            category={category}
+            navigation={navigation}
+            onError={onError}
+            headerWidth={headerWidth}
+          />
           {subtitle && (
             <Text
               variant="bodySm"
               color="muted"
-              css={{ overflowWrap: "anywhere" }}
+              css={{ gridColumn: "1 / -1", overflowWrap: "anywhere" }}
             >
               {subtitle}
             </Text>
           )}
-        </Box>
+        </Grid>
       </Flex>
       {error && (
         <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>

@@ -1039,6 +1039,39 @@ describe("rolling an entry", () => {
     expect(setValue).toHaveBeenCalledTimes(1);
   });
 
+  it("moves Visible to and Roll empty fields into More in a narrow header", async () => {
+    const user = userEvent.setup();
+    const setValue = vi
+      .spyOn(WorldEntryFieldValuesService, "setWorldEntryFieldValue")
+      .mockResolvedValue();
+    loadEntries([worldEntry()]);
+    render(
+      <ConfirmProvider>
+        <WorldEntryActions
+          entry={useWorldEntriesStore.getState().entryState.entries["entry-1"]}
+          compact
+          categoryName="People"
+          canShare
+          canEdit
+          canDelete={false}
+          onDeleted={vi.fn()}
+          onError={vi.fn()}
+        />
+      </ConfirmProvider>,
+    );
+    expect(
+      screen.queryByRole("button", { name: /Visible to/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      await screen.findByRole("menuitemradio", { name: "Guides only" }),
+    ).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Roll empty fields" }),
+    );
+    await waitFor(() => expect(setValue).toHaveBeenCalled());
+  });
+
   it("rolls a name from the header", async () => {
     const user = userEvent.setup();
     vi.spyOn(WorldEntriesService, "updateWorldEntry").mockResolvedValue();

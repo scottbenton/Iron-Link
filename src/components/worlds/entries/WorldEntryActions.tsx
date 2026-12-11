@@ -39,6 +39,7 @@ import { IWorldEntry } from "services/worldEntries.service";
 import { WorldIconPickerDialog } from "../WorldIconPickerDialog";
 import { WorldEntryMoveDialog } from "./WorldEntryMoveDialog";
 import { WorldEntryRollEmptyButton } from "./WorldEntryRollEmptyButton";
+import { WorldEntryRollEmptyMenuItem } from "./WorldEntryRollEmptyMenuItem";
 import { useWorldEntryImage } from "./useWorldEntryImage";
 import { useWorldEntryInheritedIcon } from "./useWorldEntryInheritedIcon";
 import { useWorldEntrySecondScreen } from "./useWorldEntrySecondScreen";
@@ -51,6 +52,11 @@ import {
 export interface WorldEntryActionsProps {
   entry: IWorldEntry;
   variant?: "header" | "card";
+  /**
+   * For a header with little room: Visible to and Roll empty fields move
+   * into More.
+   */
+  compact?: boolean;
   categoryName: string;
   canShare: boolean;
   canMove?: boolean;
@@ -62,8 +68,9 @@ export interface WorldEntryActionsProps {
 
 const VISIBILITY_OPTIONS = ["guides", "everyone"] as const;
 
-// An entry's actions. At the end of its page's header, who can see it is a
-// button and More holds the rest, all in one row that wraps as a group; on
+// An entry's actions. At the end of its page's header, who can see it and
+// Roll empty fields are buttons and More holds the rest, in one row that
+// never wraps; a compact header keeps only More, with the two at its top. On
 // its card in a list, everything is in one menu.
 // Move to is offered only in categories that nest entries. People who can
 // edit the entry get Roll empty fields and, in More, the image items:
@@ -72,6 +79,7 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
   const {
     entry,
     variant = "header",
+    compact = false,
     categoryName,
     canShare,
     canMove = false,
@@ -100,6 +108,8 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
   const hasMaps = !!category?.supportsMap;
 
   const card = variant === "card";
+  // Visible to and Roll empty fields sit in the menu rather than beside it.
+  const inMenu = card || compact;
   const showEditActions = !card && canEdit;
   const showSecondScreen = !card && secondScreen.available;
   if (
@@ -184,11 +194,12 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
     </MenuRadioGroup>
   );
 
-  const hasMenu =
-    card || showEditActions || showSecondScreen || canMove || canDelete;
+  const hasOtherItems =
+    showEditActions || showSecondScreen || canMove || canDelete;
+  const hasMenu = card || (compact && canShare) || hasOtherItems;
   const actions = (
     <>
-      {!card && canShare && (
+      {!inMenu && canShare && (
         <Menu>
           <MenuTrigger
             render={
@@ -206,7 +217,7 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
           <MenuContent>{visibilityGroup}</MenuContent>
         </Menu>
       )}
-      {showEditActions && (
+      {showEditActions && !compact && (
         <WorldEntryRollEmptyButton entry={entry} onError={onError} />
       )}
       {hasMenu && (
@@ -229,14 +240,20 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
             }
           />
           <MenuContent align="end">
-            {card && canShare && (
+            {inMenu && canShare && (
               <>
                 {visibilityGroup}
-                {(canMove || canDelete) && <MenuSeparator />}
+                {hasOtherItems && <MenuSeparator />}
               </>
             )}
             {showEditActions && (
               <>
+                {compact && (
+                  <WorldEntryRollEmptyMenuItem
+                    entry={entry}
+                    onError={onError}
+                  />
+                )}
                 <MenuItem
                   icon={<ShapesIcon />}
                   onClick={() => setChoosingIcon(true)}
@@ -355,15 +372,8 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
     </>
   );
   if (card) return actions;
-  // One group, so the actions wrap under the name together and More never
-  // ends up on a row of its own.
   return (
-    <HStack
-      gap="0.5"
-      flexWrap="wrap"
-      justifyContent="flex-end"
-      marginInlineStart="auto"
-    >
+    <HStack gap="0.5" flexShrink={0}>
       {actions}
     </HStack>
   );
