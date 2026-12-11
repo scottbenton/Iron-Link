@@ -1,5 +1,5 @@
 import { Broom } from "@phosphor-icons/react";
-import { CSSProperties, useLayoutEffect, useRef } from "react";
+import { CSSProperties, useCallback, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Toaster as SonnerToaster, useSonner } from "sonner";
 
@@ -9,11 +9,20 @@ import { useFocusWithin } from "../../hooks/useFocusWithin";
 import { useAnnounce } from "../Announcer";
 import { Button } from "../Button";
 import { toast } from "./toast";
-import { subscribeToToastAnnouncements } from "./toastAnnouncements";
+import {
+  ToastAnnouncement,
+  subscribeToToastAnnouncements,
+} from "./toastAnnouncements";
 import { toastViewportAttribute } from "./toastViewport";
 import { useCollapseAfterRemoval } from "./useCollapseAfterRemoval";
+import { useHoldToastTimers } from "./useHoldToastTimers";
 
 const BASE_OFFSET = "calc(20px + env(safe-area-inset-bottom, 0px))";
+// On phones the stack also clears the 56px MobileNav bar, so a toast never
+// covers the section the person is on. The bar has no published height to
+// read, so its own (MobileNav's item height) is written here.
+const MOBILE_BASE_OFFSET =
+  "calc(20px + 56px + env(safe-area-inset-bottom, 0px))";
 const FOOTER_SPACE = 48;
 const TOAST_WIDTH = 400;
 const SIDE_OFFSET = 24;
@@ -114,6 +123,7 @@ const footerStyles = css({
     right: "auto",
     left: "50%",
     translate: "-50% 0",
+    bottom: MOBILE_BASE_OFFSET,
   },
   display: "flex",
   alignItems: "center",
@@ -155,13 +165,19 @@ export interface ToasterProps {
   clearAllLabel?: string;
   /** The count of hidden toasts, such as "2 more". */
   moreLabel?: (count: number) => string;
+  /**
+   * Keep every toast until it is dismissed, ignoring their durations, for
+   * people who need more time to read or reach them.
+   */
+  keepUntilDismissed?: boolean;
 }
 
 /**
  * Where toasts render. They stack front to back, the newest in front and up
  * to `visibleToasts - 1` older ones peeking out behind it; hovering the
- * stack, or moving keyboard focus into it, fans them out. UIProvider mounts
- * it once. Show toasts with `toast.*` or `useToast()`.
+ * stack, or moving keyboard focus into it, fans them out and holds every
+ * toast's timer. Alt+T moves focus to the stack. UIProvider mounts it once.
+ * Show toasts with `toast.*` or `useToast()`.
  */
 export function Toaster(props: ToasterProps) {
   const { t } = useTranslation();
@@ -170,10 +186,29 @@ export function Toaster(props: ToasterProps) {
     label = t("ui.toaster.label", "Notifications"),
     clearAllLabel = t("ui.toaster.clear-all", "Clear All"),
     moreLabel = (count) => t("ui.toaster.more", "{{count}} more", { count }),
+    keepUntilDismissed = false,
   } = props;
 
+  // A toast with an action says how to reach it: the toasts come after the
+  // page, so Alt+T is the quick way there.
   const announce = useAnnounce();
-  useLayoutEffect(() => subscribeToToastAnnouncements(announce), [announce]);
+  const announceToast = useCallback(
+    ({ message, action }: ToastAnnouncement) =>
+      announce(
+        action
+          ? t(
+              "ui.toaster.announcement-with-action",
+              "{{message}}. {{action}} available, press Alt+T",
+              { message, action },
+            )
+          : message,
+      ),
+    [announce, t],
+  );
+  useLayoutEffect(
+    () => subscribeToToastAnnouncements(announceToast),
+    [announceToast],
+  );
 
   // Toasts are announced through the library's announcer, so Sonner's region
   // must not read them a second time.
@@ -194,12 +229,14 @@ export function Toaster(props: ToasterProps) {
   // toasts never stack.
   const focusWithin = useFocusWithin(regionRef, toasts);
   useCollapseAfterRemoval(regionRef);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  useHoldToastTimers(viewportRef, toasts, keepUntilDismissed);
   const count = toasts.filter((item) => !item.delete).length;
   const hidden = Math.max(0, count - visibleToasts);
   const showFooter = count > 1;
-  const bottom = showFooter
-    ? `calc(${BASE_OFFSET} + ${FOOTER_SPACE}px)`
-    : BASE_OFFSET;
+  const footerSpace = showFooter ? ` + ${FOOTER_SPACE}px` : "";
+  const bottom = `calc(${BASE_OFFSET}${footerSpace})`;
+  const mobileBottom = `calc(${MOBILE_BASE_OFFSET}${footerSpace})`;
 
   // The wrapper marks the toasts so dialogs and drawers ignore presses on
   // them (`isPressOnToasts`). Its `aria-live="off"` announces nothing: an
@@ -211,7 +248,7 @@ export function Toaster(props: ToasterProps) {
   } as const;
 
   return (
-    <div {...viewport}>
+    <div ref={viewportRef} {...viewport}>
       <SonnerToaster
         ref={regionRef}
         position="bottom-right"
@@ -219,11 +256,13 @@ export function Toaster(props: ToasterProps) {
         expand={focusWithin}
         visibleToasts={visibleToasts}
         gap={14}
-        customAriaLabel={label}
+        customAriaLabel={t("ui.toaster.region-label", "{{label}} (Alt+T)", {
+          label,
+        })}
         className={toasterStyles}
         style={{ "--width": `${TOAST_WIDTH}px` } as CSSProperties}
         offset={{ bottom, right: SIDE_OFFSET }}
-        mobileOffset={{ bottom, left: 16, right: 16 }}
+        mobileOffset={{ bottom: mobileBottom, left: 16, right: 16 }}
         toastOptions={{ unstyled: true, className: toastItemStyles }}
       />
       {showFooter && (

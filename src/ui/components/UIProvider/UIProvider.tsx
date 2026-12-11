@@ -15,6 +15,8 @@ export interface UIProviderProps extends PropsWithChildren {
   nonce?: number;
   /** Options every `useConfirm()` question starts from, such as its tone. */
   confirmDefaults?: ConfirmOptions;
+  /** Keep every toast until it is dismissed, ignoring its duration. */
+  keepToastsUntilDismissed?: boolean;
 }
 
 /**
@@ -23,14 +25,21 @@ export interface UIProviderProps extends PropsWithChildren {
  * mode and scheme are attributes on <html>; set them with applyUITheme.
  */
 export function UIProvider(props: UIProviderProps) {
-  const { announce, message, nonce, confirmDefaults, children } = props;
+  const {
+    announce,
+    message,
+    nonce,
+    confirmDefaults,
+    keepToastsUntilDismissed,
+    children,
+  } = props;
   return (
     <AnnouncerProvider announce={announce} message={message} nonce={nonce}>
       <TooltipProvider delay={500} closeDelay={0}>
         <ConfirmProvider defaultOptions={confirmDefaults}>
           {children}
         </ConfirmProvider>
-        <Toaster />
+        <Toaster keepUntilDismissed={keepToastsUntilDismissed} />
       </TooltipProvider>
     </AnnouncerProvider>
   );

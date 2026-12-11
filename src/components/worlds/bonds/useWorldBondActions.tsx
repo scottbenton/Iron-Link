@@ -30,7 +30,7 @@ import { formatNames } from "./worldBondLabels";
 // Changes characters' bonds, keeping their Bonds track in step: forming an
 // Ironlands bond marks a tick, and a connection becoming a bond marks its
 // rank's reward for everyone who shares it. Each such change says what it
-// marked and offers Undo.
+// marked. There is no Undo: unchecking the bond takes the ticks off again.
 export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
   const { t } = useTranslation();
   const addBondToStore = useWorldEntryBondsStore((store) => store.addBond);
@@ -55,36 +55,22 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
   const trackLabel =
     rawTrackLabel.charAt(0).toUpperCase() + rawTrackLabel.slice(1);
 
-  // Moves the character's Bonds track by `delta` ticks and returns how to put
-  // it back, or nothing if the track did not move.
+  // Moves the character's Bonds track by `delta` ticks and says whether it
+  // moved.
   const markTrack = useCallback(
     async (characterId: string, delta: number) => {
-      if (!mechanics?.trackKey) return undefined;
+      if (!mechanics?.trackKey) return false;
       const trackKey = mechanics.trackKey;
       const character =
         useGameCharactersStore.getState().characters[characterId];
-      if (!character) return undefined;
+      if (!character) return false;
       const before = character.specialTracks[trackKey]?.value ?? 0;
       const after = Math.max(0, Math.min(MAX_TICKS, before + delta));
-      if (after === before) return undefined;
+      if (after === before) return false;
       await updateSpecialTrackValue(characterId, trackKey, after);
-      return () => updateSpecialTrackValue(characterId, trackKey, before);
+      return true;
     },
     [mechanics, updateSpecialTrackValue],
-  );
-
-  const notify = useCallback(
-    (message: string, undo: () => Promise<unknown>) => {
-      createInfoSnackbar(message, {
-        action: {
-          label: t("worlds.bonds.undo", "Undo"),
-          onClick: () => {
-            undo().catch(reportCaughtError);
-          },
-        },
-      });
-    },
-    [t],
   );
 
   // Ironlands: turns a bond on or off, with a tick on the Bonds track.
@@ -93,20 +79,20 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
       try {
         if (bonded) await addBondToStore(key);
         else await removeBondFromStore(key);
-        const restoreTrack = await markTrack(
+        const marked = await markTrack(
           key.characterId,
           bonded ? IRONLANDS_BOND_TICKS : -IRONLANDS_BOND_TICKS,
         );
         const name = getName(key.characterId);
         const message = bonded
-          ? restoreTrack
+          ? marked
             ? t(
                 "worlds.bonds.bond-marked",
                 "Marked a tick on {{name}}'s {{track}} track",
                 { name, track: trackLabel },
               )
             : t("worlds.bonds.bond-added", "{{name}} formed a bond", { name })
-          : restoreTrack
+          : marked
             ? t(
                 "worlds.bonds.bond-unmarked",
                 "Removed a tick from {{name}}'s {{track}} track",
@@ -115,16 +101,12 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
             : t("worlds.bonds.bond-removed", "{{name}} cleared a bond", {
                 name,
               });
-        notify(message, async () => {
-          if (bonded) await removeBondFromStore(key);
-          else await addBondToStore(key);
-          await restoreTrack?.();
-        });
+        createInfoSnackbar(message);
       } catch (error) {
         reportCaughtError(error);
       }
     },
-    [addBondToStore, removeBondFromStore, markTrack, notify, t, trackLabel],
+    [addBondToStore, removeBondFromStore, markTrack, t, trackLabel],
   );
 
   // A connection becoming a bond marks its rank's reward on the track of
@@ -141,12 +123,9 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
         const reward = CONNECTION_BOND_REWARD_TICKS[connection.rank];
         const amount = formatTicks(reward, t);
         const marked: WorldBondCharacter[] = [];
-        const restores: (() => Promise<unknown>)[] = [];
         for (const member of members.filter((member) => member.canEdit)) {
-          const restore = await markTrack(member.id, bonded ? reward : -reward);
-          if (restore) {
+          if (await markTrack(member.id, bonded ? reward : -reward)) {
             marked.push(member);
-            restores.push(restore);
           }
         }
         const others = members.filter((member) => !member.canEdit);
@@ -209,15 +188,12 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
           );
         }
         if (parts.length === 0) return;
-        notify(parts.join(" "), async () => {
-          await updateConnectionInStore(connection.id, { bonded: !bonded });
-          await Promise.all(restores.map((restore) => restore()));
-        });
+        createInfoSnackbar(parts.join(" "));
       } catch (error) {
         reportCaughtError(error);
       }
     },
-    [updateConnectionInStore, markTrack, notify, t, trackLabel, mechanics],
+    [updateConnectionInStore, markTrack, t, trackLabel, mechanics],
   );
 
   const makeConnection = useCallback(
