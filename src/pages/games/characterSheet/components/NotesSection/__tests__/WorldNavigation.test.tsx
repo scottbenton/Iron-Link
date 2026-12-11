@@ -350,7 +350,7 @@ describe("World Notes navigation", () => {
     const notes = screen.getByRole("tab", { name: "Notes" });
     expect(notes).toHaveAttribute("aria-selected", "true");
 
-    const close = screen.getByRole("button", { name: "Close Ironlands" });
+    const close = screen.getByLabelText("Close Ironlands");
     expect(screen.getByRole("tab", { name: "Ironlands" })).not.toContainElement(
       close,
     );

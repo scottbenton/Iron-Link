@@ -484,10 +484,8 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     restoreWidth = mockWindowWidth(1280);
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
 
-    expect(
-      screen.getByRole("button", { name: "Close Journal" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Close Game Log" })).toBe(null);
+    expect(screen.getByLabelText("Close Journal")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Close Game Log")).toBe(null);
   });
 
   it("shows the log from its pinned tab and counts it as seen, and a note's tab returns to Notes", async () => {
