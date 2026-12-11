@@ -3,7 +3,7 @@
  * viewers, its empty and error states, and marking the log seen while it
  * is open.
  */
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -174,10 +174,56 @@ describe("GameLog", () => {
     seed({ logs: { message }, hasHitEndOfList: false });
     renderLog();
 
-    await user.click(
-      screen.getByRole("button", { name: "Load Earlier Entries" }),
-    );
+    const button = screen.getByRole("button", { name: "Load Earlier Entries" });
+    await user.click(button);
     expect(loadMoreLogsIfPresent).toHaveBeenCalled();
+
+    // The button stays, busy, so focus stays on it, and says what it found.
+    act(() => useGameLogStore.setState({ loading: true }));
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-busy", "true");
+    const earlier = {
+      ...message,
+      id: "earlier",
+      timestamp: new Date(2026, 10, 20, 19, 0),
+    };
+    act(() =>
+      useGameLogStore.setState({
+        loading: false,
+        logs: { earlier, message },
+      }),
+    );
+    expect(button).toHaveFocus();
+    expect(useAppState.getState().announcement).toBe("Loaded 1 earlier entry");
+  });
+
+  it("deletes a roll once confirmed, says so, and keeps focus in the log", async () => {
+    const user = userEvent.setup();
+    const deleteLog = vi.fn(() => {
+      useGameLogStore.setState({ logs: { message } });
+      return Promise.resolve();
+    });
+    useGameStore.setState({ gamePermissions: GamePermission.Guide });
+    seed({ logs: { message, roll }, deleteLog });
+    renderLog();
+
+    await user.click(
+      screen.getByRole("button", { name: "More actions for Edge" }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const confirm = await screen.findByRole("alertdialog", {
+      name: "Delete Edge",
+    });
+    expect(deleteLog).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+
+    expect(deleteLog).toHaveBeenCalledWith("roll");
+    await waitFor(() =>
+      expect(useAppState.getState().announcement).toBe("Deleted Edge"),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "Game log" })).toHaveFocus(),
+    );
   });
 
   it("gives viewers no composer", () => {
