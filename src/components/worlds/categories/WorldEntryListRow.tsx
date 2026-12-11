@@ -9,8 +9,6 @@ import { Text } from "ui/components/Text";
 import { CaretRightIcon, Icon } from "ui/icons";
 import { Box, HStack } from "ui/primitives";
 
-import { css } from "styled-system/css";
-
 import { useWorldEntryLayoutStore } from "stores/worldEntryLayout.store";
 
 import { IWorldCategory } from "services/worldCategories.service";
@@ -22,33 +20,6 @@ import type { WorldNavigation } from "../worldNavigation";
 import { WorldEntryGuidesOnlyIcon } from "./WorldEntryGuidesOnlyIcon";
 import { useWorldEntryItemActions } from "./useWorldEntryItemActions";
 import { getWorldEntryBranch, hasWorldEntryBranches } from "./worldEntryBranch";
-
-// The open and close button lies over the start of the link, in its level's
-// column; the link keeps that column and the indent clear, so its hover and
-// press area is the whole line.
-const treeLineStyles = css({
-  "--tree-toggle": "{sizes.control.sm}",
-  "--tree-indent":
-    "calc(token(spacing.1) + var(--tree-depth) * token(spacing.6))",
-  _touch: { "--tree-toggle": "{sizes.control.md}" },
-  "&[data-gutter] > [data-tree-link]": {
-    paddingInlineStart:
-      "calc(var(--tree-indent) + var(--tree-gutters) * var(--tree-toggle) + token(spacing.1))",
-  },
-  "& > [data-tree-toggle]": {
-    zIndex: 1,
-    justifySelf: "start",
-    marginInlineStart:
-      "calc(var(--tree-indent) + (var(--tree-gutters) - 1) * var(--tree-toggle))",
-    "& svg": {
-      transitionProperty: "rotate",
-      transitionDuration: "fast",
-      transitionTimingFunction: "out",
-      _reducedMotion: { transitionDuration: "0s" },
-    },
-    "&[aria-expanded=true] svg": { rotate: "90deg" },
-  },
-});
 
 export interface WorldEntryListRowProps {
   entry: IWorldEntry;
@@ -108,7 +79,40 @@ export function WorldEntryListRow(props: WorldEntryListRowProps) {
   });
 
   return (
-    <Box as="li" minWidth="0">
+    <Box
+      as="li"
+      minWidth="0"
+      data-gutter={gutters > 0 ? "" : undefined}
+      style={
+        { "--tree-depth": depth, "--tree-gutters": gutters } as CSSProperties
+      }
+      // The open and close button lies over the start of the link, in its
+      // level's column; the link keeps that column and the indent clear, so
+      // its hover and press area is the whole line.
+      css={{
+        "--tree-toggle": "{sizes.control.sm}",
+        "--tree-indent":
+          "calc(token(spacing.1) + var(--tree-depth) * token(spacing.6))",
+        _touch: { "--tree-toggle": "{sizes.control.md}" },
+        "&[data-gutter] > [data-row-line] > [data-tree-link]": {
+          paddingInlineStart:
+            "calc(var(--tree-indent) + var(--tree-gutters) * var(--tree-toggle) + token(spacing.1))",
+        },
+        "& > [data-row-line] > [data-tree-toggle]": {
+          zIndex: 1,
+          justifySelf: "start",
+          marginInlineStart:
+            "calc(var(--tree-indent) + (var(--tree-gutters) - 1) * var(--tree-toggle))",
+          "& svg": {
+            transitionProperty: "rotate",
+            transitionDuration: "fast",
+            transitionTimingFunction: "out",
+            _reducedMotion: { transitionDuration: "0s" },
+          },
+          "&[aria-expanded=true] svg": { rotate: "90deg" },
+        },
+      }}
+    >
       <ListRow
         action={
           hasMenu && (
@@ -123,11 +127,6 @@ export function WorldEntryListRow(props: WorldEntryListRowProps) {
               onError={onError}
             />
           )
-        }
-        className={treeLineStyles}
-        data-gutter={gutters > 0 ? "" : undefined}
-        style={
-          { "--tree-depth": depth, "--tree-gutters": gutters } as CSSProperties
         }
       >
         {hasChildren && (
