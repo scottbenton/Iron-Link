@@ -1,9 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "../../Button";
+import { TextField } from "../../TextField";
 import { Dialog } from "../Dialog";
 import { DialogActions } from "../DialogActions";
 import { DialogBody } from "../DialogBody";
@@ -43,5 +44,24 @@ describe("Dialog", () => {
 
     expect(inner).toHaveBeenCalledTimes(1);
     expect(outer).not.toHaveBeenCalled();
+  });
+  it("opens a form on its first field, with the form inside the dialog", async () => {
+    render(
+      <Dialog open onClose={() => {}} onSubmit={() => {}}>
+        <DialogHeader title="Rename" />
+        <DialogBody>
+          <TextField label="Name" />
+        </DialogBody>
+        <DialogActions>
+          <Button type="submit">Save</Button>
+        </DialogActions>
+      </Dialog>,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Rename" });
+    expect(dialog.tagName).not.toBe("FORM");
+    expect(dialog.querySelector("form")).not.toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveFocus(),
+    );
   });
 });

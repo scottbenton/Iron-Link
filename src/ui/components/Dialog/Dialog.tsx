@@ -1,5 +1,11 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { CSSProperties, ComponentProps, FormEvent, ReactNode } from "react";
+import {
+  CSSProperties,
+  ComponentProps,
+  FormEvent,
+  ReactNode,
+  useRef,
+} from "react";
 
 import { css, cva, cx } from "styled-system/css";
 
@@ -7,6 +13,7 @@ import { useRegisterOpenModal } from "../../hooks/useIsModalOpen";
 import { LiveRegion } from "../Announcer";
 import { HeadingOffset } from "../HeadingOffset";
 import { isPressOnToasts } from "../Toast/toastViewport";
+import { findFirstField } from "./findFirstField";
 
 export const dialogBackdropStyles = css({
   position: "fixed",
@@ -88,6 +95,12 @@ export const dialogPopupStyles = cva({
   defaultVariants: { size: "sm" },
 });
 
+/**
+ * The form a dialog with `onSubmit` wraps its content in. It adds no box, so
+ * the header, body and actions stay the popup's own flex items.
+ */
+const dialogFormStyles = css({ display: "contents" });
+
 export interface DialogProps {
   open: boolean;
   onClose: () => void;
@@ -106,8 +119,16 @@ export interface DialogProps {
    */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   className?: string;
-  /** Element to focus on open; defaults to the first focusable. */
+  /**
+   * Element to focus on open. Defaults to the first field when there is an
+   * `onSubmit`, otherwise to the first focusable (the header's Close).
+   */
   initialFocus?: ComponentProps<typeof BaseDialog.Popup>["initialFocus"];
+  /**
+   * Element to focus on close; defaults to the trigger. Give one when the
+   * trigger may be gone by then (a deleted row, a closed menu).
+   */
+  finalFocus?: ComponentProps<typeof BaseDialog.Popup>["finalFocus"];
 }
 
 /**
@@ -125,9 +146,22 @@ export function Dialog(props: DialogProps) {
     onSubmit,
     className,
     initialFocus,
+    finalFocus,
   } = props;
 
   useRegisterOpenModal(open);
+
+  // A form opens on its first field. Opened by touch, Base UI's own choice
+  // (the popup) stands, so the keyboard doesn't cover the form at once.
+  const popupRef = useRef<HTMLDivElement>(null);
+  const focusOnOpen: DialogProps["initialFocus"] =
+    initialFocus ??
+    (onSubmit
+      ? (openType) =>
+          openType === "touch"
+            ? true
+            : (findFirstField(popupRef.current) ?? true)
+      : undefined);
 
   return (
     <BaseDialog.Root
@@ -145,7 +179,9 @@ export function Dialog(props: DialogProps) {
             dialogPopupStyles({ size, fullScreenOnMobile }),
             className,
           )}
-          initialFocus={initialFocus}
+          ref={popupRef}
+          initialFocus={focusOnOpen}
+          finalFocus={finalFocus}
           style={
             maxWidth === undefined
               ? undefined
@@ -154,25 +190,29 @@ export function Dialog(props: DialogProps) {
                     typeof maxWidth === "number" ? `${maxWidth}px` : maxWidth,
                 } as CSSProperties)
           }
-          render={
-            onSubmit ? (
-              <form
-                noValidate
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  // A dialog opened from inside this one is portalled out of
-                  // its form in the DOM but not in React, so its submit
-                  // would otherwise bubble on and submit this form too.
-                  event.stopPropagation();
-                  onSubmit(event);
-                }}
-              />
-            ) : undefined
-          }
         >
-          <HeadingOffset reset>{children}</HeadingOffset>
+          {onSubmit ? (
+            // Inside the dialog element, not as it: a form may not take the
+            // dialog role.
+            <form
+              noValidate
+              className={dialogFormStyles}
+              onSubmit={(event) => {
+                event.preventDefault();
+                // A dialog opened from inside this one is portalled out of
+                // its form in the DOM but not in React, so its submit would
+                // otherwise bubble on and submit this form too.
+                event.stopPropagation();
+                onSubmit(event);
+              }}
+            >
+              <HeadingOffset reset>{children}</HeadingOffset>
+            </form>
+          ) : (
+            <HeadingOffset reset>{children}</HeadingOffset>
+          )}
           {/* The page is inert behind a modal; this reads the same store. */}
-          <LiveRegion />
+          <LiveRegion layer="modal" />
         </BaseDialog.Popup>
       </BaseDialog.Portal>
     </BaseDialog.Root>
