@@ -169,13 +169,9 @@ export function WorldMapToolbar(props: WorldMapToolbarProps) {
 
   // On the bar each tool shows a caption, which names it; in the row the
   // icon stands alone, named by its full label, which is also its tooltip.
-  const renderItem = (option: ToolOption) => (
-    <ToggleGroupItem
-      key={option.value}
-      value={option.value}
-      label={bar ? undefined : option.label}
-    >
-      {bar ? (
+  const renderItem = (option: ToolOption) =>
+    bar ? (
+      <ToggleGroupItem key={option.value} value={option.value} childrenHaveText>
         <VStack gap="0.5" paddingBlock="1">
           {option.icon}
           <Text
@@ -186,14 +182,19 @@ export function WorldMapToolbar(props: WorldMapToolbarProps) {
             {option.menu && caret}
           </Text>
         </VStack>
-      ) : (
+      </ToggleGroupItem>
+    ) : (
+      <ToggleGroupItem
+        key={option.value}
+        value={option.value}
+        label={option.label}
+      >
         <HStack gap="0.5">
           {option.icon}
           {option.menu && caret}
         </HStack>
-      )}
-    </ToggleGroupItem>
-  );
+      </ToggleGroupItem>
+    );
 
   const toolButtons = (
     <ToggleGroup<WorldMapTool>

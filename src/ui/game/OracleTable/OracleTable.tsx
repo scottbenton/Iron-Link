@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Text } from "ui/components/Text";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { RollButton } from "ui/game/RollButton";
+import { useIsOverflowing } from "ui/hooks/useIsOverflowing";
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 import { focusRing } from "ui/styles/focus";
 
@@ -184,6 +185,10 @@ export function OracleTable(props: OracleTableProps) {
         : undefined;
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Too wide for its column, the table scrolls sideways even without a
+  // maxHeight, and then needs the same keyboard stop.
+  const overflowing = useIsOverflowing(scrollRef);
+  const scrolls = !!maxHeight || overflowing;
   const rolledRowRef = useRef<HTMLTableRowElement>(null);
   const rolledId = rolledRow?._id;
 
@@ -242,10 +247,10 @@ export function OracleTable(props: OracleTableProps) {
         className={scrollStyles}
         data-body-scroll={maxHeight ? "" : undefined}
         // A box that scrolls is a stop for keyboards, named by the table.
-        tabIndex={maxHeight ? 0 : undefined}
-        role={maxHeight ? "region" : undefined}
-        aria-labelledby={maxHeight && !hideHeader ? titleId : undefined}
-        aria-label={maxHeight && hideHeader ? oracle.name : undefined}
+        tabIndex={scrolls ? 0 : undefined}
+        role={scrolls ? "region" : undefined}
+        aria-labelledby={scrolls && !hideHeader ? titleId : undefined}
+        aria-label={scrolls && hideHeader ? oracle.name : undefined}
         style={
           maxHeight
             ? ({ "--oracle-table-max-height": maxHeight } as CSSProperties)

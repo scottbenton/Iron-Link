@@ -141,26 +141,51 @@ const itemStyles = cva({
 
 const touchItem = css({ _touch: { minHeight: "touch", minWidth: "touch" } });
 
-export interface ToggleGroupItemProps<V extends string = string>
+interface ToggleGroupItemBaseProps<V extends string>
   extends Omit<
     ComponentProps<"button">,
     "value" | "className" | "children" | "ref" | "type"
   > {
   /** What pressing this item sets the group to. */
   value: V;
-  /**
-   * The item's name. With text `children` it is not needed; with an icon
-   * alone it names the button and shows as its tooltip.
-   */
-  label?: string;
-  /** An icon, text, or both. */
-  children?: ReactNode;
   disabled?: boolean;
   /** Tooltip side for an icon-only item. */
   tooltipSide?: "top" | "bottom" | "left" | "right";
   className?: string;
   ref?: Ref<HTMLButtonElement>;
 }
+
+/**
+ * An item is named by its text, or by `label`. Anything but plain text as
+ * `children` needs `label`, which names an icon-only button and shows as its
+ * tooltip, unless `childrenHaveText` says the children carry visible text
+ * (a caption under an icon) that names it.
+ */
+export type ToggleGroupItemProps<V extends string = string> =
+  ToggleGroupItemBaseProps<V> &
+    (
+      | {
+          /** The item's name; with text children it is not needed. */
+          label?: string;
+          /** The item's text. */
+          children: string | number;
+          childrenHaveText?: false;
+        }
+      | {
+          /** The item's name, and the tooltip of an icon-only item. */
+          label: string;
+          /** An icon, text, or both. Leave out to show `label` as text. */
+          children?: ReactNode;
+          childrenHaveText?: false;
+        }
+      | {
+          label?: undefined;
+          /** Visible text, with an icon or other markup. */
+          children: ReactNode;
+          /** The children hold visible text that names the item. */
+          childrenHaveText: true;
+        }
+    );
 
 function isIconOnly(children: ReactNode) {
   if (typeof children === "string" || typeof children === "number") {
@@ -182,6 +207,7 @@ export function ToggleGroupItem<V extends string = string>(
     value,
     label,
     children,
+    childrenHaveText,
     disabled,
     tooltipSide,
     className,
@@ -189,7 +215,11 @@ export function ToggleGroupItem<V extends string = string>(
     ...buttonProps
   } = props;
   const { size, tone, variant } = useContext(ToggleGroupContext);
-  const iconOnly = label !== undefined && isIconOnly(children);
+  const iconOnly =
+    !childrenHaveText &&
+    label !== undefined &&
+    children !== undefined &&
+    isIconOnly(children);
 
   const button = (
     <BaseToggle<V>

@@ -126,7 +126,11 @@ export const DescriptionsAndShortcuts: Story = {
         >
           Clear Progress
         </MenuItem>
-        <MenuItem icon={<CopyIcon />} shortcut="Ctrl D">
+        <MenuItem
+          icon={<CopyIcon />}
+          shortcut="Ctrl D"
+          keyShortcuts="Control+D"
+        >
           Duplicate
         </MenuItem>
         <MenuItem icon={<BookOpenIcon />} disabled description="Ironsworn only">
