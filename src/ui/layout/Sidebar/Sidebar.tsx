@@ -31,6 +31,7 @@ import {
 } from "../shared/sectionTabs";
 import { PanelInitial } from "./PanelInitial";
 import { SidebarResizeHandle } from "./SidebarResizeHandle";
+import { SidebarWidthMenu } from "./SidebarWidthMenu";
 import { SidebarHeaderSlotContext } from "./sidebarHeaderSlotContext";
 
 const rootStyles = cva({
@@ -569,7 +570,7 @@ export function Sidebar(props: SidebarProps) {
   const overlayId = `${id}-overlay`;
 
   // A panel header's actions, then (with `controls`) the sidebar's own:
-  // Collapse, or Keep Open and Close while it shows over the page.
+  // Width and Collapse, or Keep Open and Close while it shows over the page.
   const renderHeaderEnd = (panel: LayoutPanel | undefined, controls = true) => (
     <div className={headerActionsStyles}>
       {panel?.actions}
@@ -595,17 +596,28 @@ export function Sidebar(props: SidebarProps) {
           </IconButton>
         </>
       ) : (
-        collapsible && (
-          <IconButton
-            ref={collapseButtonRef}
-            label={collapseLabel}
-            size="sm"
-            tooltipSide="bottom"
-            onClick={collapse}
-          >
-            {collapseIcon}
-          </IconButton>
-        )
+        <>
+          {resizable && (
+            <SidebarWidthMenu
+              width={clampedWidth}
+              minWidth={minWidth}
+              maxWidth={maxWidth}
+              defaultWidth={defaultWidth}
+              onWidthChange={setWidth}
+            />
+          )}
+          {collapsible && (
+            <IconButton
+              ref={collapseButtonRef}
+              label={collapseLabel}
+              size="sm"
+              tooltipSide="bottom"
+              onClick={collapse}
+            >
+              {collapseIcon}
+            </IconButton>
+          )}
+        </>
       )}
     </div>
   );
