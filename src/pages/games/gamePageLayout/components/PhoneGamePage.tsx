@@ -139,8 +139,6 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
       }
     }
     setSection(id);
-    const tab = referenceTabs[id];
-    if (tab) setReferenceTab(tab);
   };
 
   const items: MobileNavItem[] = sections.map((item) => ({
@@ -150,7 +148,7 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
     currentIcon: item.currentIcon,
     current: item.id === section,
     badge: item.badge,
-    onSelect: () => setSection(item.id),
+    onSelect: () => select(item.id),
   }));
 
   return (
