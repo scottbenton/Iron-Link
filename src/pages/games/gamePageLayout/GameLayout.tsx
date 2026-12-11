@@ -9,6 +9,7 @@ import { EmptyState, GameBanner, GamePageFrame, PageContent } from "ui/layout";
 
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
 import { GameSettings } from "pages/games/gamePageLayout/GameSettings";
+import { FirstOpenLayoutPrompt } from "pages/games/gamePageLayout/components/FirstOpenLayoutPrompt";
 import { GamePageNavBar } from "pages/games/gamePageLayout/components/GamePageNavBar";
 import { GameTabs } from "pages/games/gamePageLayout/components/GameTabs";
 import { NotesFirstColumns } from "pages/games/gamePageLayout/components/NotesFirstColumns";
@@ -205,6 +206,7 @@ export default function GameLayout() {
           banner={unknownPackagesAlert || undefined}
         />
       )}
+      {!phone && <FirstOpenLayoutPrompt />}
     </>
   );
 }

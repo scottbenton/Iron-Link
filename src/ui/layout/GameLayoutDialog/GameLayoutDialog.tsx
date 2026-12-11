@@ -4,6 +4,7 @@ import {
   Dialog,
   DialogActions,
   DialogBody,
+  DialogDescription,
   DialogDoneButton,
   DialogHeader,
 } from "../../components/Dialog";
@@ -18,6 +19,11 @@ export interface GameLayoutDialogProps {
   value: GameLayoutChoice;
   /** Called as soon as a layout is chosen; Done only closes. */
   onValueChange: (layout: GameLayoutChoice) => void;
+  /**
+   * A line above the choices, for when the dialog opens unasked: to say what
+   * it is for and where to find it again.
+   */
+  intro?: string;
 }
 
 /**
@@ -26,13 +32,14 @@ export interface GameLayoutDialogProps {
  * with Done rather than Cancel and Save.
  */
 export function GameLayoutDialog(props: GameLayoutDialogProps) {
-  const { open, onClose, value, onValueChange } = props;
+  const { open, onClose, value, onValueChange, intro } = props;
   const { t } = useTranslation();
 
   return (
     <Dialog open={open} onClose={onClose} size="md">
       <DialogHeader title={t("ui.game-layout-dialog.title", "Game Layout")} />
       <DialogBody>
+        {intro && <DialogDescription>{intro}</DialogDescription>}
         <RadioCardGroup<GameLayoutChoice>
           label={t(
             "ui.game-layout-dialog.label",
