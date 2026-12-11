@@ -50,6 +50,7 @@ export default function GameSelectPage() {
           <Progress label={t("game.list.loading", "Loading your games")} />
         ) : gameState.error ? (
           <EmptyState
+            role="alert"
             title={t(
               "game.list.error-loading-games",
               "Failed to load your games. Please try again later.",

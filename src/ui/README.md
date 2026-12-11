@@ -140,7 +140,8 @@ rest of the app). Import as `ui/components/Button`.
   text of a button in it.
 - Announcements go through `useAnnounce()`; one message per action, one
   store. A modal makes the page inert, so `Dialog`, `ConfirmDialog` and a
-  modal `Drawer` each render a `LiveRegion` that reads the same store.
+  modal `Drawer` each render a `LiveRegion` that reads the same store;
+  only the topmost layer's region speaks, so nothing is read twice.
 - One h1 per page and headings nest; a label that only looks like a heading
   keeps a non-heading element (`<Text variant="h3" as="span">`).
 - Roll cards dismiss only through their named button, never a tap on the

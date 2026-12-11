@@ -31,7 +31,7 @@ export default function GameJoinPage() {
   if (error) {
     return (
       <PageContent maxWidth="md">
-        <EmptyState icon={<LinkBreakIcon />} message={error} />
+        <EmptyState role="alert" icon={<LinkBreakIcon />} message={error} />
       </PageContent>
     );
   }
