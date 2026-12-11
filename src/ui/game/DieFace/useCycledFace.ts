@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
+import { prefersReducedMotion } from "ui/theme/uiMotion";
+
 import { DieFaceValue, nextDieFace } from "./dieFaceValue";
 
 /** How long each in-between face shows, and how many show at least. */
@@ -7,10 +9,6 @@ const CYCLE_STEP_MS = 50;
 const CYCLE_STEPS = 2;
 /** A result that never arrives stops the cycling after this many faces. */
 const CYCLE_MAX_STEPS = 100;
-
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 /**
  * The face to draw: on each roll a couple of random faces in turn (more

@@ -13,6 +13,8 @@ const spinner = css({
   border: "2px solid currentColor",
   borderRightColor: "transparent",
   animation: "ringSpin 700ms linear infinite",
+  // Still busy without turning: a slow fade in and out.
+  _reducedMotion: { animation: "pulse 1.6s ease-in-out infinite" },
 });
 
 export interface SpinnerProps extends ComponentProps<"span">, CssProp {

@@ -55,16 +55,9 @@ export const addsBadgeStyles = css({
   "[data-adds-anchor]:has(> :is(:disabled, [data-disabled])) > &": {
     "&:not([data-hidden])": { filter: "grayscale(1)", opacity: 0.7 },
   },
-  // Reduced motion (the system's, unless Iron Link's setting says full, or
-  // Iron Link's own): no motion at all. The badge appears and goes at once
+  // Reduced motion: no motion at all. The badge appears and goes at once
   // and a change of value just swaps the number (`playAddsChange` skips).
-  "@media (prefers-reduced-motion: reduce)": {
-    ":root:not([data-motion=full]) &": {
-      scale: "1",
-      transition: "none",
-    },
-  },
-  ":root[data-motion=reduced] &": {
+  _reducedMotion: {
     scale: "1",
     transition: "none",
   },
