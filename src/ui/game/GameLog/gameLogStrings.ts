@@ -6,6 +6,10 @@ export interface GameLogStrings {
   guideOnly: string;
   loadEarlier: string;
   loading: string;
+  /** Announced once Load Earlier Entries finishes: "12 earlier entries". */
+  loadedEarlier: (count: number) => string;
+  /** Announced when Load Earlier Entries found nothing more. */
+  noEarlier: string;
   today: string;
   yesterday: string;
   /** An entry from the last minute, in place of a relative time. */
@@ -34,6 +38,12 @@ export function getDefaultGameLogStrings(t: TFunction): GameLogStrings {
     guideOnly: t("ui.game-log.guide-only", "Guide only"),
     loadEarlier: t("ui.game-log.load-earlier", "Load Earlier Entries"),
     loading: t("ui.game-log.loading", "Loading entries"),
+    loadedEarlier: (count) =>
+      t("ui.game-log.loaded-earlier", "Loaded {{count}} earlier entries", {
+        count,
+        defaultValue_one: "Loaded {{count}} earlier entry",
+      }),
+    noEarlier: t("ui.game-log.no-earlier", "No earlier entries"),
     today: t("ui.game-log.today", "Today"),
     yesterday: t("ui.game-log.yesterday", "Yesterday"),
     justNow: t("ui.relative-time.just-now", "Just now"),
