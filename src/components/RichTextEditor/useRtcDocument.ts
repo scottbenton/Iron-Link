@@ -34,7 +34,13 @@ export function useRtcDocument(params: {
   // The document's plain text, written beside it on each save.
   getText: () => string;
   onSaveError?: (error: unknown) => void;
-}): { doc: Y.Doc | null; provider: WebrtcProvider | null; saving: boolean } {
+}): {
+  doc: Y.Doc | null;
+  provider: WebrtcProvider | null;
+  saving: boolean;
+  // The last save failed, and nothing has saved since.
+  saveFailed: boolean;
+} {
   const {
     documentId,
     roomName,
@@ -74,6 +80,7 @@ export function useRtcDocument(params: {
 
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const hasUnsavedChangesRef = useRef(false);
   // The stored version this client last wrote, which its doc holds.
   const knownUpdatedAtRef = useRef<string | undefined>(undefined);
@@ -103,10 +110,12 @@ export function useRtcDocument(params: {
           .then((updatedAt) => {
             knownUpdatedAtRef.current = updatedAt;
             clearUnsavedState(uidRef.current, documentId);
+            setSaveFailed(false);
           })
           .catch((e) => {
             console.error(e);
             markUnsaved(true);
+            setSaveFailed(true);
             onSaveErrorRef.current?.(e);
           })
           .finally(() => {
@@ -130,6 +139,7 @@ export function useRtcDocument(params: {
     saveQueueRef.current = Promise.resolve();
     markUnsaved(false);
     setSaving(false);
+    setSaveFailed(false);
 
     // Add update listener
     newDoc.on("update", (_, origin) => {
@@ -241,5 +251,5 @@ export function useRtcDocument(params: {
     };
   }, [doc, hasUnsavedChanges, save, documentId]);
 
-  return { doc, provider, saving };
+  return { doc, provider, saving, saveFailed };
 }

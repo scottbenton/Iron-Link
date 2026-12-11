@@ -40,7 +40,14 @@ export function useSecretsCompanion(
     readOnly: boolean;
     onSaveError?: (error: unknown) => void;
   },
-): { doc: Y.Doc | null; saving: boolean; failed: boolean } {
+): {
+  doc: Y.Doc | null;
+  saving: boolean;
+  // The secrets couldn't be read.
+  failed: boolean;
+  // The last save failed, and nothing has saved since.
+  saveFailed: boolean;
+} {
   const surfaceKey = config ? getSecretSurfaceKey(config.surface) : null;
   const surfaceRef = useRef(config?.surface);
   surfaceRef.current = config?.surface;
@@ -100,7 +107,7 @@ export function useSecretsCompanion(
     [],
   );
 
-  const { doc, saving } = useRtcDocument({
+  const { doc, saving, saveFailed } = useRtcDocument({
     documentId: `secrets:${surfaceKey ?? "none"}`,
     roomName: `secrets-${surfaceKey ?? "none"}`,
     roomKey,
@@ -111,5 +118,5 @@ export function useSecretsCompanion(
   });
   docRef.current = doc;
 
-  return { doc: config ? doc : null, saving, failed };
+  return { doc: config ? doc : null, saving, failed, saveFailed };
 }
