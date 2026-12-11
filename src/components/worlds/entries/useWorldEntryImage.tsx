@@ -24,8 +24,8 @@ const ACCEPTED_IMAGE_TYPES = [
   "image/webp",
 ];
 
-// Uploads, crops or removes an entry's portrait. A chosen file opens the
-// crop dialog and uploads only when it is saved; the old file is removed once
+// Uploads, crops, describes or removes an entry's portrait. A chosen file
+// opens the crop dialog and uploads only when it is saved; the old file is removed once
 // the entry points at the new one. Render `input` and `dialog` wherever the
 // trigger lives.
 export function useWorldEntryImage(
@@ -50,9 +50,14 @@ export function useWorldEntryImage(
   const replaceImage = async (
     filename: string | null,
     imageCrop: ImageCrop | null,
+    imageDescription: string | null,
   ) => {
     const previous = entry.imageFilename;
-    await updateEntry(entry.id, { imageFilename: filename, imageCrop });
+    await updateEntry(entry.id, {
+      imageFilename: filename,
+      imageCrop,
+      imageDescription,
+    });
     if (previous) {
       deleteEntryImage(entry.worldId, entry.id, previous).catch(
         () => undefined,
@@ -99,7 +104,11 @@ export function useWorldEntryImage(
     if (file && takeFile(file)) onAccepted?.();
   };
 
-  const save = async (file: File | undefined, imageCrop: ImageCrop) => {
+  const save = async (
+    file: File | undefined,
+    imageCrop: ImageCrop,
+    imageDescription: string | null,
+  ) => {
     setBusy(true);
     try {
       if (file) {
@@ -108,9 +117,9 @@ export function useWorldEntryImage(
           entry.id,
           file,
         );
-        await replaceImage(filename, imageCrop);
+        await replaceImage(filename, imageCrop, imageDescription);
       } else {
-        await updateEntry(entry.id, { imageCrop });
+        await updateEntry(entry.id, { imageCrop, imageDescription });
       }
     } catch (cause) {
       onError(cause);
@@ -123,7 +132,7 @@ export function useWorldEntryImage(
   const remove = async () => {
     setBusy(true);
     try {
-      await replaceImage(null, null);
+      await replaceImage(null, null, null);
     } catch (cause) {
       onError(cause);
     } finally {
@@ -156,8 +165,11 @@ export function useWorldEntryImage(
     <WorldEntryImageDialog
       image={croppedImage}
       initialCrop={cropping.file ? null : entry.imageCrop}
+      initialDescription={cropping.file ? null : entry.imageDescription}
       onClose={() => setCropping(null)}
-      onSave={(imageCrop) => save(cropping.file, imageCrop)}
+      onSave={(imageCrop, imageDescription) =>
+        save(cropping.file, imageCrop, imageDescription)
+      }
     />
   );
 
