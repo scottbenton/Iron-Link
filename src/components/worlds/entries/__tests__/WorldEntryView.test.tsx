@@ -82,7 +82,11 @@ const PEOPLE = "people";
 beforeEach(() => {
   vi.restoreAllMocks();
   useWorldEntriesStore.getState().reset();
-  useWorldEntryLayoutStore.setState({ layouts: {}, expanded: {} });
+  useWorldEntryLayoutStore.setState({
+    layouts: {},
+    expanded: {},
+    closedCards: {},
+  });
   useWorldCategoriesStore.setState({ fieldDefinitions: {}, categories: {} });
   useWorldStore.setState({ isGuided: true });
   vi.spyOn(WorldEntriesService, "getWorldEntryNotesContent").mockResolvedValue({
@@ -145,7 +149,7 @@ function renderView(
 }
 
 function renderActions(
-  variant: "strip" | "card",
+  variant: "header" | "card",
   { canShare = true, canMove = false, canDelete = true } = {},
 ) {
   const onDeleted = vi.fn();
@@ -206,7 +210,7 @@ describe("WorldEntryActions", () => {
     const removeFiles = vi
       .spyOn(WorldEntriesService, "deleteWorldEntryFiles")
       .mockResolvedValue();
-    const onDeleted = renderActions("strip");
+    const onDeleted = renderActions("header");
 
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
@@ -225,7 +229,7 @@ describe("WorldEntryActions", () => {
     );
   });
 
-  it("sets who can see the entry from the strip", async () => {
+  it("sets who can see the entry from the header", async () => {
     const user = userEvent.setup();
     const update = vi
       .spyOn(WorldEntriesService, "updateWorldEntry")
@@ -236,7 +240,7 @@ describe("WorldEntryActions", () => {
         editPermissions: EditPermissions.OnlyGuides,
       }),
     ]);
-    renderActions("strip");
+    renderView();
     await user.click(
       screen.getByRole("button", { name: "Visible to: Guides only" }),
     );
@@ -293,7 +297,7 @@ describe("Move to", () => {
       .spyOn(WorldEntriesService, "setWorldEntryParent")
       .mockResolvedValue();
     loadEntries(places());
-    renderActions("strip", { canMove: true });
+    renderActions("header", { canMove: true });
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     const dialog = await screen.findByRole("dialog", {
@@ -336,7 +340,7 @@ describe("Move to", () => {
       new Error("refused"),
     );
     loadEntries(places());
-    renderActions("strip", { canMove: true });
+    renderActions("header", { canMove: true });
     await user.click(screen.getByRole("button", { name: "More" }));
     await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     await user.click(await screen.findByText("The South"));
@@ -349,7 +353,7 @@ describe("Move to", () => {
   it("is not offered where the entry cannot move", async () => {
     const user = userEvent.setup();
     loadEntries([worldEntry()]);
-    renderActions("strip");
+    renderActions("header");
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(
       screen.queryByRole("menuitem", { name: "Move to" }),
@@ -593,7 +597,8 @@ describe("entry header icon", () => {
       .spyOn(WorldEntriesService, "updateWorldEntry")
       .mockResolvedValue();
     renderView();
-    const input = screen.getByTestId("world-entry-image-input");
+    // The icon's own file input comes before the one behind More.
+    const [input] = screen.getAllByTestId("world-entry-image-input");
     const openFiles = vi.spyOn(input, "click");
     await user.click(
       await screen.findByRole("button", { name: "Choose icon" }),
@@ -714,6 +719,12 @@ describe("entry Places", () => {
     const list = screen.getByRole("region", {
       name: "Places in The Hinterlands",
     });
+    const strip = within(list).getByRole("toolbar", {
+      name: "Places actions",
+    });
+    expect(
+      within(strip).getByRole("group", { name: "Layout" }),
+    ).toBeInTheDocument();
     expect(
       within(list)
         .getAllByRole("link")
@@ -1026,6 +1037,39 @@ describe("rolling an entry", () => {
       ),
     );
     expect(setValue).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves Visible to and Roll empty fields into More in a narrow header", async () => {
+    const user = userEvent.setup();
+    const setValue = vi
+      .spyOn(WorldEntryFieldValuesService, "setWorldEntryFieldValue")
+      .mockResolvedValue();
+    loadEntries([worldEntry()]);
+    render(
+      <ConfirmProvider>
+        <WorldEntryActions
+          entry={useWorldEntriesStore.getState().entryState.entries["entry-1"]}
+          compact
+          categoryName="People"
+          canShare
+          canEdit
+          canDelete={false}
+          onDeleted={vi.fn()}
+          onError={vi.fn()}
+        />
+      </ConfirmProvider>,
+    );
+    expect(
+      screen.queryByRole("button", { name: /Visible to/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      await screen.findByRole("menuitemradio", { name: "Guides only" }),
+    ).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Roll empty fields" }),
+    );
+    await waitFor(() => expect(setValue).toHaveBeenCalled());
   });
 
   it("rolls a name from the header", async () => {

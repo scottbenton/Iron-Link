@@ -6,6 +6,7 @@ import { IWorldEntry } from "services/worldEntries.service";
 import type { WorldNavigation } from "../worldNavigation";
 import type { WorldEntryCardRow } from "./WorldEntryCards";
 import { WorldEntryListRow } from "./WorldEntryListRow";
+import { hasWorldEntryBranches } from "./worldEntryBranch";
 
 export interface WorldEntryListProps {
   rows: Pick<WorldEntryCardRow, "entry" | "subtitle">[];
@@ -33,8 +34,10 @@ export function WorldEntryList(props: WorldEntryListProps) {
     onDeleted,
     onError,
   } = props;
-  // A flat list keeps no gap for the open and close buttons.
-  const nested = Object.keys(tree).length > 0;
+  // The top level keeps a column for open and close buttons only when one
+  // of its entries holds others.
+  const entries = rows.map((row) => row.entry);
+  const gutters = hasWorldEntryBranches(tree, entries, []) ? 1 : 0;
   return (
     <Box
       as="ul"
@@ -55,7 +58,7 @@ export function WorldEntryList(props: WorldEntryListProps) {
           subtitle={subtitle}
           depth={0}
           ancestorIds={[]}
-          nested={nested}
+          gutters={gutters}
           tree={tree}
           subtitleOf={subtitleOf}
           category={category}

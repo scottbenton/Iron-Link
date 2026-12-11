@@ -60,7 +60,11 @@ vi.mock("react-i18next", async (importOriginal) => ({
 }));
 beforeEach(() => {
   vi.restoreAllMocks();
-  useWorldEntryLayoutStore.setState({ layouts: {}, expanded: {} });
+  useWorldEntryLayoutStore.setState({
+    layouts: {},
+    expanded: {},
+    closedCards: {},
+  });
   state.oracle.loading = false;
   vi.spyOn(
     WorldEntryFieldValuesService,
@@ -394,11 +398,13 @@ describe("WorldCategoryBrowser routes", () => {
     await user.click(
       within(breadcrumbs).getByRole("link", { name: "The Hinterlands" }),
     );
-    expect(
-      screen.getByRole("region", { name: "Places in The Hinterlands" }),
-    ).toBeInTheDocument();
+    // The entry's page has no strip of actions; Places carry their own.
+    expect(screen.queryByRole("toolbar", { name: "World actions" })).toBeNull();
+    const places = screen.getByRole("region", {
+      name: "Places in The Hinterlands",
+    });
     await user.click(
-      screen.getByRole("button", { name: "Create a place here" }),
+      within(places).getByRole("button", { name: "Create a place here" }),
     );
     expect(create).toHaveBeenCalledWith(
       "reader",

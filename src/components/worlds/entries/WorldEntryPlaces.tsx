@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Alert } from "ui/components/Alert";
+import { PlusIcon } from "ui/icons";
+import { ActionToolbar, ActionToolbarButton } from "ui/layout/ActionToolbar";
 import { EmptyState } from "ui/layout/EmptyState";
-import { Stack } from "ui/primitives";
+import { HStack, Stack } from "ui/primitives";
 
 import { useWorldIsGuided } from "stores/world.store";
 import { useWorldEntryLayout } from "stores/worldEntryLayout.store";
@@ -14,6 +16,7 @@ import { IWorldCategory } from "services/worldCategories.service";
 import { IWorldEntry } from "services/worldEntries.service";
 
 import { WorldEntryCards } from "../categories/WorldEntryCards";
+import { WorldEntryLayoutToggle } from "../categories/WorldEntryLayoutToggle";
 import { WorldEntryList } from "../categories/WorldEntryList";
 import { getEditorErrorMessage } from "../categories/categoryEditor.utils";
 import { useWorldEntryRows } from "../categories/useWorldEntryRows";
@@ -21,15 +24,20 @@ import type { WorldNavigation } from "../worldNavigation";
 
 // An entry's Places: the entries directly inside it, by name, in its
 // category's layout: cards, with those holding places of their own as folder
-// cards, or the list, a tree from here down.
+// cards, or the list, a tree from here down. A strip above them switches the
+// layout and, given `onCreate`, creates a place inside this entry.
 export function WorldEntryPlaces({
   entry,
   category,
   navigation,
+  onCreate,
+  creating = false,
 }: {
   entry: IWorldEntry;
   category: IWorldCategory;
   navigation: WorldNavigation;
+  onCreate?: () => void;
+  creating?: boolean;
 }) {
   const { t } = useTranslation();
   const guided = useWorldIsGuided();
@@ -55,6 +63,22 @@ export function WorldEntryPlaces({
         name: entry.name,
       })}
     >
+      <ActionToolbar
+        label={t("worlds.entries.places-actions", "Places actions")}
+      >
+        <HStack marginInlineStart="auto" gap="0.5">
+          <WorldEntryLayoutToggle category={category} />
+          {onCreate && (
+            <ActionToolbarButton
+              icon={<PlusIcon />}
+              disabled={creating}
+              onClick={onCreate}
+            >
+              {t("worlds.entries.new-child", "Create a place here")}
+            </ActionToolbarButton>
+          )}
+        </HStack>
+      </ActionToolbar>
       {actionError && (
         <Alert
           role="alert"

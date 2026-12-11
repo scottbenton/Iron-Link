@@ -6,6 +6,8 @@ import { SecretCard } from "ui/game/SecretCard";
 import { LockIcon, NoteIcon } from "ui/icons";
 import { Box, Grid, Stack } from "ui/primitives";
 
+import { useWorldEntryCardOpen } from "stores/worldEntryLayout.store";
+
 import { type ResolvedWorldFieldDefinition } from "lib/worldFieldRules";
 
 import { IWorldCategory } from "services/worldCategories.service";
@@ -38,7 +40,8 @@ export interface WorldEntryFieldsProps {
 // Fields sit in a Details panel. Guide-only fields are hidden from everyone
 // else, and in a guided world they get a dashed Guide only card of their own.
 // Editors also see a note above them for any field that cannot roll until the
-// entry sits under the right parent.
+// entry sits under the right parent. Whether Details and Guide only are open
+// is kept for each entry, on this device.
 export function WorldEntryFields({
   entry,
   canEdit,
@@ -64,6 +67,14 @@ export function WorldEntryFields({
   const guideFields = marked ? fields.filter((field) => field.gmOnly) : [];
 
   const heading = useHeadingComponent(2);
+  const [detailsOpen, setDetailsOpen] = useWorldEntryCardOpen(
+    entry.id,
+    "details",
+  );
+  const [guideOnlyOpen, setGuideOnlyOpen] = useWorldEntryCardOpen(
+    entry.id,
+    "guideOnly",
+  );
 
   const renderField = (field: ResolvedWorldFieldDefinition) => (
     <Box
@@ -109,6 +120,8 @@ export function WorldEntryFields({
           label={t("worlds.entries.details", "Details")}
           icon={<NoteIcon weight="bold" />}
           headingAs={heading}
+          open={detailsOpen}
+          onOpenChange={setDetailsOpen}
         >
           {renderGrid(sharedFields)}
         </CollapsibleCard>
@@ -123,6 +136,8 @@ export function WorldEntryFields({
           )}
           icon={<LockIcon weight="bold" aria-hidden />}
           headingAs={heading}
+          open={guideOnlyOpen}
+          onOpenChange={setGuideOnlyOpen}
         >
           {renderGrid(guideFields)}
         </SecretCard>

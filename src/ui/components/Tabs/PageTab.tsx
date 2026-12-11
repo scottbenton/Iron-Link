@@ -54,6 +54,23 @@ const pageTabStyles = cva({
       overflow: "hidden",
       textOverflow: "ellipsis",
     },
+    // A quiet pill, smaller than the label, so the count reads as a detail
+    // of the tab rather than part of its name.
+    "& > [data-page-tab-count]": {
+      display: "inline-grid",
+      placeItems: "center",
+      flex: "none",
+      minWidth: "18px",
+      height: "18px",
+      paddingInline: "1",
+      boxSizing: "border-box",
+      borderRadius: "full",
+      background: "bg.emphasized",
+      fontSize: "2xs",
+      fontWeight: "semibold",
+      fontVariantNumeric: "tabular-nums",
+      lineHeight: "none",
+    },
     "&[aria-current=page]": { color: "fg.default" },
   },
   variants: {
@@ -117,6 +134,8 @@ export interface PageTabProps extends Omit<ComponentProps<"a">, "ref"> {
    * screen readers, so the tab's name stays the label alone.
    */
   avatar?: ReactNode;
+  /** How many things the page holds, shown in a pill after the label. */
+  count?: number;
   /**
    * Render as a router link: `render={<RouterLink to={path} />}`. Without
    * it the tab is an `<a>` with `href`.
@@ -130,8 +149,16 @@ export interface PageTabProps extends Omit<ComponentProps<"a">, "ref"> {
  */
 export const PageTab = forwardRef<HTMLAnchorElement, PageTabProps>(
   function PageTab(props, ref) {
-    const { current, icon, avatar, render, className, children, ...rest } =
-      props;
+    const {
+      current,
+      icon,
+      avatar,
+      count,
+      render,
+      className,
+      children,
+      ...rest
+    } = props;
     const variant = useContext(PageTabsVariantContext);
     const labelRef = useRef<HTMLSpanElement>(null);
     const truncated = useIsTruncated(labelRef);
@@ -154,6 +181,14 @@ export const PageTab = forwardRef<HTMLAnchorElement, PageTabProps>(
               <span ref={labelRef} data-page-tab-label="">
                 {children}
               </span>
+              {/* The space keeps the count apart from the label in the
+                  tab's name; a flex row draws no gap for it. */}
+              {count !== undefined && (
+                <>
+                  {" "}
+                  <span data-page-tab-count="">{count}</span>
+                </>
+              )}
             </>
           ),
         },

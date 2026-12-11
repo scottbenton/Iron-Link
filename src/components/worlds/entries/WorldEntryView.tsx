@@ -9,8 +9,9 @@ import { Progress } from "ui/components/Progress";
 import { PageTab, PageTabs } from "ui/components/Tabs";
 import { Text } from "ui/components/Text";
 import { EmptyState } from "ui/layout/EmptyState";
-import { Box, Flex, Stack } from "ui/primitives";
+import { Flex, Grid, Stack } from "ui/primitives";
 
+import { useElementWidth } from "hooks/useElementWidth";
 import { useWorldFieldEntrySnapshots } from "hooks/useWorldFieldEntrySnapshots";
 
 import { useWorldIsGuided } from "stores/world.store";
@@ -27,6 +28,7 @@ import { getEditorErrorMessage } from "../categories/categoryEditor.utils";
 import { WorldEntryMap } from "../maps/WorldEntryMap";
 import type { WorldNavigation, WorldView } from "../worldNavigation";
 import { WorldEntryFields } from "./WorldEntryFields";
+import { WorldEntryHeaderActions } from "./WorldEntryHeaderActions";
 import { WorldEntryHeaderIcon } from "./WorldEntryHeaderIcon";
 import { WorldEntryNameField } from "./WorldEntryNameField";
 import { WorldEntryNotes } from "./WorldEntryNotes";
@@ -38,20 +40,22 @@ const READ_ONLY = {
   canChangePermissions: false,
 };
 
-// One entry's page: its portrait or icon, name and subtitle, then its
-// fields and Notes. In a category with nesting or maps, Details, Map and
-// Places are tabs under the header; Places lists the entries inside this one
-// and Map holds the entry's map. Its actions sit in the strip above, which the
-// manager renders. The manager also listens to the world's entries, so moving
-// here from the list needs no loading.
+// One entry's page: its portrait or icon, name and subtitle, and its
+// actions, then its fields and Notes. In a category with nesting or maps,
+// Details, Map and Places are tabs under the header; Places lists the entries
+// inside this one and Map holds the entry's map. The manager listens to the
+// world's entries, so moving here from the list needs no loading.
 export interface WorldEntryViewProps {
   category: IWorldCategory;
   entryId: string;
   navigation: WorldNavigation;
+  // Creates an entry inside this one. Offered on Places when given.
+  onCreatePlace?: () => void;
+  creatingPlace?: boolean;
 }
 
 export function WorldEntryView(props: WorldEntryViewProps) {
-  const { category, entryId, navigation } = props;
+  const { category, entryId, navigation, onCreatePlace, creatingPlace } = props;
   const { t } = useTranslation();
   // An entry this window just created counts as loading until the listener
   // delivers it, so its page never flashes as unavailable.
@@ -68,9 +72,10 @@ export function WorldEntryView(props: WorldEntryViewProps) {
     (store) => store.entryState.permissions[entryId] ?? READ_ONLY,
   );
   const guided = useWorldIsGuided();
-  const [notesError, setNotesError] = useState<string>();
-  const onNotesError = useCallback(
-    (cause: unknown) => setNotesError(getEditorErrorMessage(cause)),
+  const [error, setError] = useState<string>();
+  const [headerRef, headerWidth] = useElementWidth();
+  const onError = useCallback(
+    (cause: unknown) => setError(getEditorErrorMessage(cause)),
     [],
   );
   const subtitleField = useWorldCategoriesStore((store) =>
@@ -145,29 +150,49 @@ export function WorldEntryView(props: WorldEntryViewProps) {
   );
   return (
     <Stack as="article" gap="5" flex="1 1 auto">
-      <Flex align="center" wrap="wrap" gap="4">
+      <Flex ref={headerRef} align="center" gap="4">
         <WorldEntryHeaderIcon
           entry={entry}
           canEdit={permissions.canEdit}
-          onError={onNotesError}
+          onError={onError}
         />
-        <Box flex="1 1 240px" minWidth="0">
+        {/* The actions share the name's line, so they line up with its dice;
+            the subtitle runs under both. */}
+        <Grid
+          flex="1 1 auto"
+          minWidth="0"
+          gridTemplateColumns="minmax(0, 1fr) auto"
+          columnGap="4"
+          alignItems="center"
+        >
           <WorldEntryNameField
             key={entry.id}
             entry={entry}
             canEdit={permissions.canEdit}
           />
+          <WorldEntryHeaderActions
+            entry={entry}
+            category={category}
+            navigation={navigation}
+            onError={onError}
+            headerWidth={headerWidth}
+          />
           {subtitle && (
             <Text
               variant="bodySm"
               color="muted"
-              css={{ overflowWrap: "anywhere" }}
+              css={{ gridColumn: "1 / -1", overflowWrap: "anywhere" }}
             >
               {subtitle}
             </Text>
           )}
-        </Box>
+        </Grid>
       </Flex>
+      {error && (
+        <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>
+          {error}
+        </Alert>
+      )}
       {(hasPlaces || hasMap) && (
         <PageTabs
           aria-label={t("worlds.entries.views", "{{name}} views", {
@@ -188,12 +213,10 @@ export function WorldEntryView(props: WorldEntryViewProps) {
           {hasPlaces && (
             <PageTab
               current={section === "places"}
+              count={placeCount}
               {...linkProps({ ...detailsView, section: "places" })}
             >
-              {t("worlds.entries.places", "Places")}{" "}
-              <Text as="span" color="muted">
-                {placeCount}
-              </Text>
+              {t("worlds.entries.places", "Places")}
             </PageTab>
           )}
         </PageTabs>
@@ -211,6 +234,8 @@ export function WorldEntryView(props: WorldEntryViewProps) {
           entry={entry}
           category={category}
           navigation={navigation}
+          onCreate={onCreatePlace}
+          creating={creatingPlace}
         />
       ) : (
         // Notes take the main column and the fields sit in a 320px side
@@ -261,20 +286,11 @@ export function WorldEntryView(props: WorldEntryViewProps) {
                 },
               }}
             >
-              {notesError && (
-                <Alert
-                  role="alert"
-                  tone="danger"
-                  onClose={() => setNotesError(undefined)}
-                >
-                  {notesError}
-                </Alert>
-              )}
               <WorldEntryNotes
                 key={entry.id}
                 entry={entry}
                 canEdit={permissions.canEdit}
-                onError={onNotesError}
+                onError={onError}
               />
             </Stack>
           </Flex>
