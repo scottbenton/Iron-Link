@@ -6,7 +6,7 @@ import {
   Sparkle,
   X,
 } from "@phosphor-icons/react";
-import { ReactNode, Ref } from "react";
+import { FocusEvent, ReactNode, Ref, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
@@ -559,6 +559,39 @@ export function RollCard(props: RollCardProps) {
   const rowActions = actions?.filter((action) => !action.inMenu) ?? [];
   const menuActions = actions?.filter((action) => action.inMenu) ?? [];
 
+  // A row action that goes once used (Burn Momentum) takes focus with it.
+  // Focus then moves to the action that took its place, or the one before
+  // it, the ⋯ menu or the card's Dismiss, rather than falling to the page.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const focusedAction = useRef<{ id: string; index: number } | null>(null);
+  const rowActionIds = rowActions.map((action) => action.id).join(" ");
+  useLayoutEffect(() => {
+    const lost = focusedAction.current;
+    if (!lost || rowActionIds.split(" ").includes(lost.id)) return;
+    focusedAction.current = null;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const card = cardRef.current;
+    if (!card) return;
+    const buttons = Array.from(
+      card.querySelectorAll<HTMLElement>(
+        "[data-roll-card-actions] button, [data-roll-card-dismiss] button",
+      ),
+    );
+    buttons[Math.min(lost.index, buttons.length - 1)]?.focus();
+  }, [rowActionIds]);
+  const trackActionFocus = (event: FocusEvent<HTMLElement>) => {
+    const id = event.target.getAttribute("data-roll-card-action");
+    focusedAction.current = id
+      ? { id, index: rowActions.findIndex((action) => action.id === id) }
+      : null;
+  };
+  const actionName = (action: RollCardAction) =>
+    t("ui.roll-card.action-name", "{{action}} {{title}}", {
+      action: action.label,
+      title,
+    });
+
   const critical = getRollCritical(roll);
   const chips: ReactNode[] = [];
   if (isRollMatch(roll)) {
@@ -696,13 +729,17 @@ export function RollCard(props: RollCardProps) {
       content
     );
 
+  // Each row action names the roll ("Copy Face Danger"), since a log holds
+  // many cards with the same buttons.
   const actionRow = actions && actions.length > 0 && (
-    <div className={actionsStyles}>
+    <div className={actionsStyles} data-roll-card-actions="">
       {rowActions.map((action) =>
         compact && action.icon ? (
           <IconButton
             key={action.id}
             label={action.label}
+            aria-label={actionName(action)}
+            data-roll-card-action={action.id}
             size="sm"
             disabled={action.disabled}
             onClick={action.onClick}
@@ -712,6 +749,8 @@ export function RollCard(props: RollCardProps) {
         ) : (
           <Button
             key={action.id}
+            aria-label={actionName(action)}
+            data-roll-card-action={action.id}
             size="sm"
             variant="ghost"
             startIcon={action.icon}
@@ -760,6 +799,8 @@ export function RollCard(props: RollCardProps) {
   if (collapsible) {
     return (
       <BaseCollapsible.Root
+        ref={cardRef}
+        onFocus={trackActionFocus}
         defaultOpen={defaultOpen}
         className={cx(
           css(cardRaw, collapsibleCardRaw),
@@ -790,6 +831,8 @@ export function RollCard(props: RollCardProps) {
 
   return (
     <div
+      ref={cardRef}
+      onFocus={trackActionFocus}
       className={cx(
         cardStyles,
         details != null && withDetailsStyles,
@@ -804,7 +847,7 @@ export function RollCard(props: RollCardProps) {
       {actionRow}
 
       {onDismiss && (
-        <span className={dismissStyles}>
+        <span className={dismissStyles} data-roll-card-dismiss="">
           <IconButton
             ref={dismissButtonRef}
             label={

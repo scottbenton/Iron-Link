@@ -1,3 +1,4 @@
+import type { Datasworn } from "@datasworn-community/core";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +7,9 @@ import { AnnouncerProvider } from "../../../components/Announcer";
 import { starforgedRules } from "../../../docs/fixtures/datasworn";
 import { AssetPickerDialog } from "../AssetPickerDialog";
 
-const companions = Object.values(starforgedRules.assets).find(
+const collections: Record<string, Datasworn.AssetCollection> =
+  starforgedRules.assets;
+const companions = Object.values(collections).find(
   (collection) => collection.name === "Companion Assets",
 )!;
 const groups = [
