@@ -154,7 +154,7 @@ export const SectionTabsWithIcons: Story = {
 const pages = [
   { id: "character", label: "Character", icon: <UserCircle /> },
   { id: "overview", label: "Overview", icon: <House /> },
-  { id: "notes", label: "Notes", icon: <Notebook /> },
+  { id: "notes", label: "Notes", icon: <Notebook />, count: 12 },
   { id: "world", label: "World", icon: <GlobeHemisphereWest /> },
 ];
 
@@ -175,6 +175,7 @@ export const PageTabsStory: Story = {
               key={p.id}
               href={`#${p.id}`}
               icon={p.icon}
+              count={p.count}
               current={p.id === current}
               onClick={(event) => {
                 event.preventDefault();

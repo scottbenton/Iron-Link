@@ -213,12 +213,10 @@ export function WorldEntryView(props: WorldEntryViewProps) {
           {hasPlaces && (
             <PageTab
               current={section === "places"}
+              count={placeCount}
               {...linkProps({ ...detailsView, section: "places" })}
             >
-              {t("worlds.entries.places", "Places")}{" "}
-              <Text as="span" color="muted">
-                {placeCount}
-              </Text>
+              {t("worlds.entries.places", "Places")}
             </PageTab>
           )}
         </PageTabs>
