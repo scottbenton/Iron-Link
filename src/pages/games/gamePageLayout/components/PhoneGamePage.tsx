@@ -23,7 +23,7 @@ import { GameLog } from "pages/games/characterSheet/components/GameLog";
 import { NotesSection } from "pages/games/characterSheet/components/NotesSection";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
-import { useAppState } from "stores/appState.store";
+import { useAppState, useSetAnnouncement } from "stores/appState.store";
 
 import { GameType } from "repositories/game.repository";
 
@@ -51,6 +51,7 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
 
   const unread = useAppState((state) => state.gameLogNotificationCount);
   const { gameType } = useGamePermissions();
+  const announce = useSetAnnouncement();
 
   // Another character, or the overview, opens on its own page.
   useEffect(() => {
@@ -117,6 +118,31 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
     },
   ];
 
+  // Focus stays on the bar, as on a native tab bar, so the new section is
+  // announced. Its heading can be jumped to (tabIndex -1) from there.
+  const select = (id: PhoneSection) => {
+    if (id !== section) {
+      const chosen = sections.find((item) => item.id === id);
+      if (chosen) {
+        announce(
+          chosen.badge
+            ? t(
+                "game.section-announcement-unread",
+                "{{section}}, {{count}} unread",
+                {
+                  section: chosen.title,
+                  count: chosen.badge,
+                },
+              )
+            : chosen.title,
+        );
+      }
+    }
+    setSection(id);
+    const tab = referenceTabs[id];
+    if (tab) setReferenceTab(tab);
+  };
+
   const items: MobileNavItem[] = sections.map((item) => ({
     id: item.id,
     label: item.label,
@@ -144,7 +170,9 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
           css={{ "&[hidden]": { display: "none" } }}
         >
           <VisuallyHidden>
-            <h2 id={`game-phone-${item.id}-heading`}>{item.title}</h2>
+            <h2 id={`game-phone-${item.id}-heading`} tabIndex={-1}>
+              {item.title}
+            </h2>
           </VisuallyHidden>
           <ErrorBoundary>{item.content}</ErrorBoundary>
         </Box>

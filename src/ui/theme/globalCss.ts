@@ -18,6 +18,10 @@ export const globalCss = {
     "--global-font-body": "token(fonts.body)",
     "--global-font-mono": "token(fonts.mono)",
     fontVariationSettings: '"ROND" 30',
+    // Keeps a focused control or a jumped-to anchor clear of the phone's
+    // sticky bars, whose heights they publish (layout/shared/barHeights).
+    scrollPaddingTop: "var(--top-bar-height, 0px)",
+    scrollPaddingBottom: "var(--bottom-nav-height, 0px)",
   },
   body: {
     color: "fg.default",
