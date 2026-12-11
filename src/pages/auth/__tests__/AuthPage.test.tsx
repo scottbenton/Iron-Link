@@ -163,18 +163,14 @@ describe("AuthPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await sendCode(user);
-    expect(
-      screen.getByText(
-        "A one time password has been sent to scott@example.com. Please enter it here to complete your login.",
-      ),
-    ).toBeInTheDocument();
+    const code = await sendCode(user);
+    expect(code).toHaveAccessibleDescription(
+      "A one time password has been sent to scott@example.com. Please enter it here to complete your login.",
+    );
     expect(
       screen.queryByRole("heading", { name: "Sign in with Email" }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("textbox", { name: "One Time Password" }),
-    ).toHaveAttribute("inputmode", "numeric");
+    expect(code).toHaveAttribute("inputmode", "numeric");
     expect(
       screen.queryByRole("link", { name: /^here/ }),
     ).not.toBeInTheDocument();
@@ -206,25 +202,19 @@ describe("AuthPage", () => {
     expect(actions.verifyOTPCode).toHaveBeenCalledTimes(1);
   });
 
-  // Current behaviour, recorded as a bug in the migration's changes list:
-  // the error message only renders on the email step, so a failed or empty
-  // code shows nothing.
-  it("does not show sign in errors on the code step", async () => {
+  it("shows a failed code on the code field", async () => {
     const user = userEvent.setup();
     actions.verifyOTPCode.mockRejectedValue(new Error("Token expired"));
     renderPage();
 
     const code = await sendCode(user);
-    await user.click(screen.getByRole("button", { name: "Sign In" }));
-    expect(screen.queryByText("OTP is required")).not.toBeInTheDocument();
-
     await user.type(code, "123456{Enter}");
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Sign In" })).toBeEnabled(),
+    const message =
+      "Couldn't sign in with this one time password. Token expired";
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(code).toHaveAttribute("aria-invalid", "true");
+    expect(code).toHaveAccessibleDescription(
+      expect.stringContaining(message),
     );
-    expect(actions.verifyOTPCode).toHaveBeenCalledTimes(1);
-    expect(
-      screen.queryByText("Error verifying OTP: Token expired"),
-    ).not.toBeInTheDocument();
   });
 });
