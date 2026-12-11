@@ -586,8 +586,8 @@ describe("entry header icon", () => {
       name: "Choose entry icon",
     });
     expect(
-      await within(dialog).findByRole("button", { name: "World" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      await within(dialog).findByRole("radio", { name: "World" }),
+    ).toBeChecked();
     expect(
       within(dialog).getByRole("button", { name: "Green" }),
     ).toHaveAttribute("aria-pressed", "true");

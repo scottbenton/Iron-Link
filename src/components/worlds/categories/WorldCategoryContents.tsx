@@ -7,6 +7,8 @@ import { Text } from "ui/components/Text";
 import { EmptyState } from "ui/layout/EmptyState";
 import { Box } from "ui/primitives";
 
+import { useAnnounceSearchResults } from "hooks/useAnnounceSearchResults";
+
 import { useWorldIsGuided } from "stores/world.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import { useWorldEntryLayout } from "stores/worldEntryLayout.store";
@@ -85,6 +87,18 @@ export function WorldCategoryContents(props: WorldCategoryContentsProps) {
   const listRows =
     tree?.roots.map((entry) => ({ entry, subtitle: subtitleOf(entry) })) ??
     rows;
+  useAnnounceSearchResults(
+    search,
+    rows.length === 0
+      ? t(
+          "worlds.categories.no-search-results",
+          "No entries match your search.",
+        )
+      : t("worlds.categories.search-results", "{{count}} entries found", {
+          count: rows.length,
+          defaultValue_one: "1 entry found",
+        }),
+  );
   return (
     <Box
       as="section"
