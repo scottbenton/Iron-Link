@@ -10,6 +10,7 @@ import { getHueFromString, hslToHex } from "lib/getHueFromString";
 import { ExtendedImageExtension } from "./ExtendedImageNode";
 import { LogEntryNodeExtension } from "./LogEntryNode";
 import { NoteMentionExtension } from "./NoteMentionExtension";
+import { LeaveEditorExtension } from "./leaveEditorExtension";
 import { GuideImagePasteGuard } from "./secrets/guideImagePasteGuard";
 
 // What a secret block's own editor has: everything but the guard that keeps
@@ -21,6 +22,7 @@ export const secretBlockExtensions = [
   ExtendedImageExtension,
   NoteMentionExtension,
   LogEntryNodeExtension,
+  LeaveEditorExtension,
 ];
 
 export const defaultExtensions = [
@@ -54,12 +56,28 @@ export const rtcExtensions = (params: {
           name: userName ?? "Unknown User",
           color: userColor,
         },
+        render: renderCollaboratorCaret,
       }),
     );
   }
 
   return extensions;
 };
+
+// Another writer's caret and name. Hidden from screen readers, which would
+// otherwise read the name as part of the text.
+function renderCollaboratorCaret(user: Record<string, string>) {
+  const caret = document.createElement("span");
+  caret.classList.add("collaboration-cursor__caret");
+  caret.setAttribute("aria-hidden", "true");
+  caret.style.borderColor = user.color;
+  const label = document.createElement("div");
+  label.classList.add("collaboration-cursor__label");
+  label.style.backgroundColor = user.color;
+  label.textContent = user.name;
+  caret.append(label);
+  return caret;
+}
 
 type CustomEnterExtensionOptions = {
   onEnter: (editor: Editor) => void;

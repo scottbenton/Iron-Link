@@ -336,5 +336,16 @@ describe("world entry mentions", () => {
         within(card).getByText("No details filled in yet"),
       ).toBeInTheDocument();
     });
+
+    it("opens the card from a button where the mention isn't a link", async () => {
+      const user = userEvent.setup();
+      setEntries([entry("b", "Brannoc", "people")]);
+      setFields([textField("role", "Role", 0)], { role: "Smith" });
+      render(<WorldEntryMention entryId="b" />);
+      await user.click(screen.getByRole("button", { name: "Brannoc" }));
+
+      const card = await findCard("Brannoc");
+      expect(within(card).getByText("Smith")).toBeInTheDocument();
+    });
   });
 });
