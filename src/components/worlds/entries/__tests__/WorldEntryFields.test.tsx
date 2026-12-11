@@ -812,10 +812,11 @@ describe("WorldEntryFields", () => {
       expect(fieldLabels()).toEqual(["Known as", "Look", "Secret"]);
     });
 
-    it("collapses each well from its heading, and keeps it closed on the next entry", async () => {
+    it("collapses each well from its heading, and keeps it closed for that entry", async () => {
       const user = userEvent.setup();
+      const other = worldEntry({ id: "entry-2", name: "Ashfall" });
       defineFields(...fields());
-      loadEntries(worldEntry());
+      loadEntries(worldEntry(), other);
       const view = renderFields();
       const toggle = screen.getByRole("button", { name: /^Guide only/ });
       expect(toggle).toHaveAttribute("aria-expanded", "true");
@@ -830,7 +831,7 @@ describe("WorldEntryFields", () => {
         screen.getByRole("textbox", { name: "Known as" }),
       ).toBeInTheDocument();
       view.unmount();
-      renderFields();
+      const again = renderFields();
       expect(
         screen.getByRole("button", { name: /^Guide only/ }),
       ).toHaveAttribute("aria-expanded", "false");
@@ -838,6 +839,11 @@ describe("WorldEntryFields", () => {
         "aria-expanded",
         "true",
       );
+      again.unmount();
+      renderFields({ entry: other });
+      expect(
+        screen.getByRole("button", { name: /^Guide only/ }),
+      ).toHaveAttribute("aria-expanded", "true");
     });
 
     it("keeps them in order in the Details well when the world is not guided", () => {

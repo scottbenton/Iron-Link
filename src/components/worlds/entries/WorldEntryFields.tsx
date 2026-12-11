@@ -40,8 +40,8 @@ export interface WorldEntryFieldsProps {
 // Fields sit in a Details panel. Guide-only fields are hidden from everyone
 // else, and in a guided world they get a dashed Guide only card of their own.
 // Editors also see a note above them for any field that cannot roll until the
-// entry sits under the right parent. Closing Details or Guide only closes it
-// on every entry, on this device.
+// entry sits under the right parent. Whether Details and Guide only are open
+// is kept for each entry, on this device.
 export function WorldEntryFields({
   entry,
   canEdit,
@@ -67,8 +67,14 @@ export function WorldEntryFields({
   const guideFields = marked ? fields.filter((field) => field.gmOnly) : [];
 
   const heading = useHeadingComponent(2);
-  const [detailsOpen, setDetailsOpen] = useWorldEntryCardOpen("details");
-  const [guideOnlyOpen, setGuideOnlyOpen] = useWorldEntryCardOpen("guideOnly");
+  const [detailsOpen, setDetailsOpen] = useWorldEntryCardOpen(
+    entry.id,
+    "details",
+  );
+  const [guideOnlyOpen, setGuideOnlyOpen] = useWorldEntryCardOpen(
+    entry.id,
+    "guideOnly",
+  );
 
   const renderField = (field: ResolvedWorldFieldDefinition) => (
     <Box

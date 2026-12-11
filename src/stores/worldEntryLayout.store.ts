@@ -12,15 +12,15 @@ export const worldEntryLayoutLocalStorageKey = "iron-link-world-entry-layouts";
 // How this device shows each category's entries, which branches of a
 // nesting category's list are open, and which of an entry page's cards are
 // closed. Layouts and branches are keyed by category id, so Locations can be
-// a tree while NPCs stay a grid. A closed card stays closed on every entry,
-// so someone who keeps Details shut closes it once.
+// a tree while NPCs stay a grid. Closed cards are keyed by entry id; an entry
+// with every card open has no key.
 export const useWorldEntryLayoutStore = create<{
   layouts: Record<string, WorldEntryLayout>;
   expanded: Record<string, string[]>;
-  closedCards: Partial<Record<WorldEntryCard, boolean>>;
+  closedCards: Record<string, WorldEntryCard[]>;
   setLayout: (categoryId: string, layout: WorldEntryLayout) => void;
   setExpanded: (categoryId: string, entryId: string, open: boolean) => void;
-  setCardOpen: (card: WorldEntryCard, open: boolean) => void;
+  setCardOpen: (entryId: string, card: WorldEntryCard, open: boolean) => void;
 }>()(
   persist(
     (set) => ({
@@ -44,10 +44,18 @@ export const useWorldEntryLayoutStore = create<{
             },
           };
         }),
-      setCardOpen: (card, open) =>
-        set((state) => ({
-          closedCards: { ...state.closedCards, [card]: !open },
-        })),
+      setCardOpen: (entryId, card, open) =>
+        set((state) => {
+          const current = state.closedCards[entryId] ?? [];
+          if (current.includes(card) !== open) return state;
+          const closedCards = { ...state.closedCards };
+          const next = open
+            ? current.filter((closed) => closed !== card)
+            : [...current, card];
+          if (next.length) closedCards[entryId] = next;
+          else delete closedCards[entryId];
+          return { closedCards };
+        }),
     }),
     {
       name: worldEntryLayoutLocalStorageKey,
@@ -73,10 +81,12 @@ export function useWorldEntryLayout(
   return stored ?? getDefaultWorldEntryLayout(category);
 }
 
-// Whether one of an entry page's cards is open on this device, and the
-// setter for it. Cards start open.
-export function useWorldEntryCardOpen(card: WorldEntryCard) {
-  const open = useWorldEntryLayoutStore((state) => !state.closedCards[card]);
+// Whether one of an entry's cards is open on this device, and the setter
+// for it. Cards start open.
+export function useWorldEntryCardOpen(entryId: string, card: WorldEntryCard) {
+  const open = useWorldEntryLayoutStore(
+    (state) => !state.closedCards[entryId]?.includes(card),
+  );
   const setCardOpen = useWorldEntryLayoutStore((state) => state.setCardOpen);
-  return [open, (next: boolean) => setCardOpen(card, next)] as const;
+  return [open, (next: boolean) => setCardOpen(entryId, card, next)] as const;
 }
