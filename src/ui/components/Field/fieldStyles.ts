@@ -146,10 +146,12 @@ export const fieldShellStyles = cva({
       md: {},
     },
     /**
-     * `quiet` has no border or well until it is hovered or focused, so a
-     * value reads as text in a details panel (a world entry's fields). It
-     * reaches past its column by its padding, so its text lines up with the
-     * label. An invalid quiet field still shows its danger border.
+     * `quiet` has no well until it is hovered or focused, so a value reads as
+     * text in a details panel (a world entry's fields), but an underline in
+     * `border.control` (3:1 against the page) under its text still marks it
+     * as editable. It reaches past its column by its padding, so its text and
+     * underline line up with the label. A disabled or read-only quiet field
+     * has no underline; an invalid one still shows its danger border.
      */
     variant: {
       outline: {},
@@ -199,6 +201,13 @@ export const fieldShellStyles = cva({
         borderColor: "transparent",
         background: "transparent",
         boxShadow: "none",
+        // Hover, focus and the states below set the background, which
+        // replaces the underline.
+        backgroundImage:
+          "linear-gradient(token(colors.border.control), token(colors.border.control))",
+        backgroundSize: "calc(100% - 2 * token(spacing.2)) 1px",
+        backgroundPosition: "center bottom",
+        backgroundRepeat: "no-repeat",
         [idleHover]: {
           borderColor: "transparent",
           background: "overlay.hover",

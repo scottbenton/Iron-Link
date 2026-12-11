@@ -93,6 +93,15 @@ describe("WorldEntryTextField", () => {
     expect(input()).toHaveValue("Cold and wet");
   });
 
+  it("saves at once on Enter and keeps focus", () => {
+    renderField("");
+    input().focus();
+    type("Temperate");
+    fireEvent.keyDown(input(), { key: "Enter" });
+    expect(onSave).toHaveBeenCalledWith("Temperate");
+    expect(input()).toHaveFocus();
+  });
+
   it("shows a saved edit whose change has not arrived yet on leaving", () => {
     renderField("Cold");
     fireEvent.focus(input());
