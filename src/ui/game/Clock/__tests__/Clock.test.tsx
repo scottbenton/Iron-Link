@@ -56,6 +56,17 @@ describe("Clock", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("keeps a full clock full on Enter, Space or a screen reader's activate", async () => {
+    const user = userEvent.setup();
+    const { onChange, announce } = renderClock({ value: 6 });
+    const slider = screen.getByRole("slider");
+    slider.focus();
+    await user.keyboard("{Enter} ");
+    await user.click(slider);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(announce).toHaveBeenCalledWith("The clock is full");
+  });
+
   it("still sets the value from a segment", async () => {
     const user = userEvent.setup();
     const { container, onChange } = renderClock();
