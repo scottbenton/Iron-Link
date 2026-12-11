@@ -32,6 +32,8 @@ export interface IWorldEntry {
   imageFilename: string | null;
   // The part of the image the entry's icon shows; null shows its centre.
   imageCrop: ImageCrop | null;
+  // What the image shows, read in its place; null when nobody described it.
+  imageDescription: string | null;
   icon: IconDefinition | null;
   readPermissions: ReadPermissions;
   editPermissions: EditPermissions;
@@ -119,6 +121,7 @@ export class WorldEntriesService {
       icon:
         entry.icon === undefined ? undefined : (entry.icon as unknown as Json),
       image_filename: entry.imageFilename,
+      image_description: entry.imageDescription,
       ...(entry.imageCrop === undefined
         ? {}
         : {
@@ -323,6 +326,7 @@ export class WorldEntriesService {
               },
               scale: entry.image_scale,
             },
+      imageDescription: entry.image_description ?? null,
       icon: (entry.icon as unknown as IconDefinition) ?? null,
       readPermissions,
       editPermissions,

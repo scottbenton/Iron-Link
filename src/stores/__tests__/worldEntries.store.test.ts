@@ -35,6 +35,7 @@ const entry = (id: string, parentEntryId: string | null): IWorldEntry => ({
   name: id,
   imageFilename: null,
   imageCrop: null,
+  imageDescription: null,
   icon: null,
   readPermissions: ReadPermissions.AllPlayers,
   editPermissions: EditPermissions.AllPlayers,

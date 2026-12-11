@@ -3,6 +3,7 @@ import {
   ReactNode,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -11,16 +12,18 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
-import { IconButton } from "ui/components/IconButton";
-import { FrameCornersIcon, Icon, MapTrifoldIcon } from "ui/icons";
+import { VisuallyHidden } from "ui/components/VisuallyHidden";
+import { FrameCornersIcon, Icon } from "ui/icons";
 import { Box } from "ui/primitives";
 
+import { useSetAnnouncement } from "stores/appState.store";
 import { useEffectiveColorScheme } from "stores/appTheme.store";
 
 import {
   Camera,
   DEFAULT_CAMERA,
   MAX_SCALE,
+  MIN_SCALE,
   ViewSize,
   boundsIntersect,
   fitCamera,
@@ -32,9 +35,21 @@ import {
 } from "lib/worldMap/camera";
 import { WorldMapChunk, chunkKey } from "lib/worldMap/chunks";
 import { contentBounds, snapToGrid } from "lib/worldMap/content";
-import { Cell, Point, WorldMapGrid, cellAt } from "lib/worldMap/grid";
+import {
+  Cell,
+  Point,
+  WorldMapGrid,
+  cellAt,
+  cellCenter,
+} from "lib/worldMap/grid";
+import {
+  keepPointInView,
+  moveMapCursor,
+  placeMapCursor,
+} from "lib/worldMap/keyboardCursor";
 
 import { WorldMapMinimap } from "./WorldMapMinimap";
+import { WorldMapViewControls } from "./WorldMapViewControls";
 import {
   ChunkCache,
   WorldMapBackgroundImage,
@@ -46,6 +61,7 @@ export interface WorldMapPointerEvent {
   point: Point;
   // Undefined on a map without a grid.
   cell?: Cell;
+  // "keyboard" for a cell used from the keyboard.
   pointerType: string;
 }
 
@@ -80,6 +96,8 @@ export interface WorldMapViewportProps<T> {
   // all of them.
   ready: boolean;
   label: string;
+  // What the map shows, in words, read with its name.
+  description?: string | null;
   // With a tool, one pointer (one finger) uses it and two pan and zoom;
   // without one, dragging pans. A "tap" tool leaves dragging to pan and
   // hears only taps, as a single "end".
@@ -90,6 +108,13 @@ export interface WorldMapViewportProps<T> {
   getHighlight?: (cell: Cell) => Cell[];
   // The cursor while a tool is active; a crosshair unless set.
   toolCursor?: string;
+  // The tool also works from the keyboard: arrows move a highlighted cell,
+  // Space or Enter uses the tool on it, and Shift with an arrow uses it on
+  // each cell it moves to. Needs a grid.
+  keyboardTool?: boolean;
+  // What a cell holds, read out as the keyboard moves to it or uses the
+  // tool on it.
+  describeCell?: (cell: Cell) => string;
   // Where a dragged pin (or the part of one passed to startDrag) was let
   // go, snapped to the grid.
   onPinDrop?: (id: string, point: Point) => void;
@@ -111,6 +136,8 @@ export interface WorldMapViewportProps<T> {
 }
 
 const ZOOM_STEP = 1.25;
+// How far inside the view's edge the keyboard's highlighted cell stays.
+const CURSOR_MARGIN = 48;
 // A finger lifts a pin after holding still this long, and carries it this far
 // above itself so the pin stays in sight.
 const PIN_LIFT_MS = 400;
@@ -159,11 +186,14 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     pins,
     ready,
     label,
+    description,
     toolActive = false,
     toolMode = "stroke",
     onToolPointer,
     getHighlight,
     toolCursor = "crosshair",
+    keyboardTool = false,
+    describeCell,
     onBackgroundLoad,
     onPinDrop,
     renderPin,
@@ -666,8 +696,96 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     return () => element.removeEventListener("wheel", onWheel);
   }, [wakeMinimap]);
 
+  const zoomBy = (factor: number) => {
+    setCamera((value) =>
+      zoomAt(value, view, { x: view.width / 2, y: view.height / 2 }, factor),
+    );
+    wakeMinimap();
+  };
+
+  // The keyboard's highlighted cell, as a point (see keyboardCursor.ts), and
+  // whether Shift is holding a stroke open across arrow presses.
+  const announce = useSetAnnouncement();
+  const cursorGrid = keyboardTool && grid !== "none" ? grid : undefined;
+  const [cursor, setCursor] = useState<Point>();
+  const keyStroke = useRef(false);
+  useEffect(() => {
+    if (!cursorGrid) setCursor(undefined);
+  }, [cursorGrid]);
+  const keyToolEvent = (
+    phase: WorldMapPointerEvent["phase"],
+    cell: Cell,
+  ): WorldMapPointerEvent => ({
+    phase,
+    point: cellCenter(cursorGrid!, cell),
+    cell,
+    pointerType: "keyboard",
+  });
+  const endKeyStroke = () => {
+    if (!keyStroke.current || !cursorGrid || !cursor) return;
+    keyStroke.current = false;
+    onToolPointer?.(keyToolEvent("end", cellAt(cursorGrid, cursor)));
+  };
+  // Shows the cursor's cell, keeps it in view and says what it holds.
+  const showCursor = (point: Point) => {
+    const cell = cellAt(cursorGrid!, point);
+    setCursor(point);
+    setHighlight(getHighlight ? getHighlight(cell) : [cell]);
+    setCamera((value) =>
+      keepPointInView(
+        value,
+        view,
+        cellCenter(cursorGrid!, cell),
+        CURSOR_MARGIN,
+      ),
+    );
+    if (describeCell) announce(describeCell(cell));
+  };
+  // Arrows move the highlighted cell; the first press only shows it, in the
+  // middle of the view. Returns whether the key was the tool's.
+  const onToolKey = (event: KeyboardEvent<HTMLDivElement>): boolean => {
+    if (!cursorGrid || !onToolPointer) return false;
+    const current =
+      cursor ??
+      placeMapCursor(
+        cursorGrid,
+        screenToMap(camera, view, { x: view.width / 2, y: view.height / 2 }),
+      );
+    const next = moveMapCursor(cursorGrid, current, event.key);
+    if (next) {
+      event.preventDefault();
+      if (!cursor) {
+        showCursor(current);
+        return true;
+      }
+      if (event.shiftKey) {
+        if (!keyStroke.current) {
+          keyStroke.current = true;
+          onToolPointer(keyToolEvent("start", cellAt(cursorGrid, current)));
+        }
+        onToolPointer(keyToolEvent("move", cellAt(cursorGrid, next)));
+      } else {
+        endKeyStroke();
+      }
+      showCursor(next);
+      return true;
+    }
+    if (event.key === " " || event.key === "Enter") {
+      event.preventDefault();
+      if (event.repeat) return true;
+      endKeyStroke();
+      const cell = cellAt(cursorGrid, current);
+      onToolPointer(keyToolEvent("start", cell));
+      onToolPointer(keyToolEvent("end", cell));
+      showCursor(current);
+      return true;
+    }
+    return false;
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
+    if (onToolKey(event)) return;
     const center = { x: view.width / 2, y: view.height / 2 };
     const moves: Record<string, () => Camera> = {
       ArrowLeft: () => panBy(camera, PAN_STEP, 0),
@@ -686,6 +804,19 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     if (event.key !== "0") wakeMinimap();
   };
 
+  // The keys, read as the map's description with what it shows.
+  const keysId = useId();
+  const descriptionId = useId();
+  const keys = cursorGrid
+    ? t(
+        "worlds.maps.keys-tool",
+        "Arrow keys move the highlighted cell, Space or Enter uses the tool on it, and Shift with an arrow key uses it on each cell along the way. Plus and minus zoom, 0 fits the map in view.",
+      )
+    : t(
+        "worlds.maps.keys",
+        "Arrow keys pan, plus and minus zoom, 0 fits the map in view.",
+      );
+
   const offScreen =
     !!bounds &&
     view.width > 0 &&
@@ -698,8 +829,19 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       role="application"
       aria-label={label}
       aria-roledescription={t("worlds.maps.roledescription", "map")}
+      aria-describedby={
+        description?.trim() ? `${descriptionId} ${keysId}` : keysId
+      }
       tabIndex={0}
       onKeyDown={onKeyDown}
+      onKeyUp={(event) => {
+        if (event.key === "Shift") endKeyStroke();
+      }}
+      onBlur={(event) => {
+        if (event.target !== event.currentTarget) return;
+        endKeyStroke();
+        if (cursor) setHighlight(undefined);
+      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
@@ -728,6 +870,10 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       }}
       style={{ height, cursor: toolActive ? toolCursor : "grab" }}
     >
+      <VisuallyHidden id={keysId}>{keys}</VisuallyHidden>
+      {description?.trim() && (
+        <VisuallyHidden id={descriptionId}>{description}</VisuallyHidden>
+      )}
       {/* Its colour is the accent, which the selection is drawn in. */}
       <Box color="accent.solid" width="100%" height="100%">
         <canvas
@@ -779,55 +925,36 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
           </Button>
         )}
       </Box>
-      {controls && bounds && (
-        <Box
-          position="absolute"
-          right="2"
-          bottom="2"
-          display={{ base: "none", sm: "flex" }}
-          flexDirection="column"
-          alignItems="flex-end"
-          gap="2"
-          pointerEvents="none"
-        >
-          <Box
-            aria-hidden={!minimapShown}
-            opacity={minimapShown ? 1 : 0}
-            pointerEvents={minimapShown ? "auto" : "none"}
-            transitionProperty="opacity"
-            transitionTimingFunction="out"
-            transitionDuration={minimapShown ? "fast" : "normal"}
-          >
-            <WorldMapMinimap
-              grid={grid}
-              chunks={chunks}
-              background={backgroundRect}
-              bounds={bounds}
-              camera={camera}
-              view={view}
-              onCenter={(point) => {
-                setCamera((value) => ({ ...value, ...point }));
-                wakeMinimap();
-              }}
-            />
-          </Box>
-          <IconButton
-            label={
-              minimapKept
-                ? t("worlds.maps.minimap-hide", "Hide the minimap")
-                : t("worlds.maps.minimap-keep", "Keep the minimap open")
-            }
-            variant={minimapKept ? "primary" : "outline"}
-            aria-pressed={minimapKept}
-            onClick={() => {
-              setMinimapKept(!minimapKept);
-              writeMinimapKept(!minimapKept);
-            }}
-            css={{ pointerEvents: "auto", boxShadow: "popover" }}
-          >
-            <Icon icon={MapTrifoldIcon} />
-          </IconButton>
-        </Box>
+      {controls && (
+        <WorldMapViewControls
+          onZoomIn={() => zoomBy(ZOOM_STEP)}
+          onZoomOut={() => zoomBy(1 / ZOOM_STEP)}
+          onFit={fit}
+          canZoomIn={camera.scale < MAX_SCALE}
+          canZoomOut={camera.scale > MIN_SCALE}
+          minimapShown={!!bounds && minimapShown}
+          minimapKept={minimapKept}
+          onMinimapKeptChange={(kept) => {
+            setMinimapKept(kept);
+            writeMinimapKept(kept);
+          }}
+          minimap={
+            bounds && (
+              <WorldMapMinimap
+                grid={grid}
+                chunks={chunks}
+                background={backgroundRect}
+                bounds={bounds}
+                camera={camera}
+                view={view}
+                onCenter={(point) => {
+                  setCamera((value) => ({ ...value, ...point }));
+                  wakeMinimap();
+                }}
+              />
+            )
+          }
+        />
       )}
     </Box>
   );

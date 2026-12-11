@@ -162,6 +162,10 @@ select is(pg_temp.outcome($$update public.world_maps set grid='square' where ent
   '23514 map_not_empty Clear the map before changing its grid','the grid stays while cells are painted');
 select is(pg_temp.outcome($$update public.world_maps set hex_flowers=true where entry_id=pg_temp.e(1)$$),
   'ok','other settings change while cells are painted');
+select is(pg_temp.outcome($$update public.world_maps set description='A river splits the forest' where entry_id=pg_temp.e(1)$$),
+  'ok','a map editor describes the map');
+select is(split_part(pg_temp.outcome($$update public.world_maps set description=repeat('x',4001) where entry_id=pg_temp.e(1)$$),' ',1),
+  '23514','a map description has a length limit');
 update public.world_map_chunks set cells='{}' where entry_id=pg_temp.e(1);
 select is(pg_temp.outcome($$update public.world_maps set grid='hex_flat' where entry_id=pg_temp.e(1)$$),
   'ok','a cleared map can change its grid');

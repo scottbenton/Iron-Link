@@ -33,6 +33,8 @@ export interface IWorldMap {
   grid: WorldMapGrid;
   hexFlowers: boolean;
   background: IWorldMapBackground | null;
+  // What the map shows, in words; null when nobody described it.
+  description: string | null;
 }
 
 export interface IWorldMapPin {
@@ -53,7 +55,7 @@ export interface IWorldMapIcon {
 }
 
 export type IWorldMapUpdate = Partial<
-  Pick<IWorldMap, "grid" | "hexFlowers" | "background">
+  Pick<IWorldMap, "grid" | "hexFlowers" | "background" | "description">
 >;
 
 const ICON_COLORS = Object.values(IconColors) as string[];
@@ -139,6 +141,7 @@ export class WorldMapsService {
     return WorldMapsRepository.updateWorldMap(entryId, {
       grid: update.grid,
       hex_flowers: update.hexFlowers,
+      description: update.description,
       ...(update.background === undefined
         ? {}
         : update.background === null
@@ -233,6 +236,7 @@ export class WorldMapsService {
             width: map.background_width,
           }
         : null,
+      description: map.description ?? null,
     };
   }
 

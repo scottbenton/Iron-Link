@@ -25,6 +25,7 @@ import { WorldMapGrid, isHexGrid } from "lib/worldMap/grid";
 
 import { IWorldMap } from "services/worldMaps.service";
 
+import { WorldMapDescriptionDialog } from "./WorldMapDescriptionDialog";
 import { WorldMapGridPicker } from "./WorldMapGridPicker";
 
 export interface WorldMapOptionsProps {
@@ -41,13 +42,14 @@ export interface WorldMapOptionsProps {
 }
 
 // The map's settings, for editors, from a button at the end of the toolbar:
-// hex flowers, the grid while nothing is painted, and whatever the tools add
-// (`children`).
+// hex flowers, the grid while nothing is painted, a description in words, and
+// whatever the tools add (`children`).
 export function WorldMapOptions(props: WorldMapOptionsProps) {
   const { map, painted, onError, inToolbar = false, children } = props;
   const { t } = useTranslation();
   const updateMap = useWorldMapsStore((store) => store.updateMap);
   const [gridOpen, setGridOpen] = useState(false);
+  const [describing, setDescribing] = useState(false);
   const [grid, setGrid] = useState<WorldMapGrid>(map.grid);
   const [busy, setBusy] = useState(false);
   const label = t("worlds.maps.options", "Map options");
@@ -104,6 +106,15 @@ export function WorldMapOptions(props: WorldMapOptionsProps) {
           >
             {t("worlds.maps.change-grid", "Change grid")}
           </MenuItem>
+          <MenuItem
+            description={t(
+              "worlds.maps.description.menu-help",
+              "Read by screen readers with the map",
+            )}
+            onClick={() => setDescribing(true)}
+          >
+            {t("worlds.maps.description.title", "Describe the map")}
+          </MenuItem>
           {children}
         </MenuContent>
       </Menu>
@@ -136,6 +147,13 @@ export function WorldMapOptions(props: WorldMapOptionsProps) {
           </Button>
         </DialogActions>
       </Dialog>
+      {describing && (
+        <WorldMapDescriptionDialog
+          map={map}
+          onClose={() => setDescribing(false)}
+          onError={onError}
+        />
+      )}
     </>
   );
 }

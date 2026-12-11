@@ -15,8 +15,10 @@ import { Box, VStack } from "ui/primitives";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import {
   getDisplayedChunks,
+  readWorldMapCell,
   useListenToWorldMap,
   useWorldMapState,
+  useWorldMapsStore,
 } from "stores/worldMaps.store";
 
 import { Point } from "lib/worldMap/grid";
@@ -51,7 +53,11 @@ import {
   groupWorldMapSpots,
   parseIconMarkerId,
 } from "./worldMapSpots";
-import { WorldMapTool, isPaintTool } from "./worldMapTools";
+import {
+  WorldMapTool,
+  describeWorldMapCell,
+  isPaintTool,
+} from "./worldMapTools";
 
 // Names show under pins from this zoom up.
 const PIN_LABEL_SCALE = 0.5;
@@ -317,6 +323,16 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       toolActive={tool !== "pan"}
       toolMode={tool === "pin" || tool === "icon" ? "tap" : "stroke"}
       toolCursor={tool === "background" ? "move" : "crosshair"}
+      keyboardTool={isPaintTool(tool)}
+      describeCell={(cell) =>
+        describeWorldMapCell(
+          t,
+          readWorldMapCell(
+            useWorldMapsStore.getState().maps[entry.id] ?? state,
+            cell,
+          ),
+        )
+      }
       onToolPointer={
         tool === "background"
           ? backgroundEditor.onToolPointer
@@ -345,6 +361,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
           : undefined
       }
       label={t("worlds.maps.label", "Map of {{name}}", { name: entry.name })}
+      description={map.description}
       overlay={
         canEdit &&
         (!phone || paintMode) &&
