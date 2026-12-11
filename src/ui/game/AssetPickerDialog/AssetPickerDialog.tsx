@@ -1,6 +1,6 @@
 import type { Datasworn } from "@datasworn-community/core";
 import { CaretLeft, UsersThree } from "@phosphor-icons/react";
-import { useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Alert } from "ui/components/Alert";
@@ -24,6 +24,7 @@ import {
   AssetPickerStrings,
   getDefaultAssetPickerStrings,
 } from "./assetPickerStrings";
+import { useAnnouncePickerResults } from "./useAnnouncePickerResults";
 
 // The dialog keeps the same height whichever group is open, so the panes
 // scroll instead of the dialog changing size under the pointer.
@@ -125,8 +126,20 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
   const [showDetail, setShowDetail] = useState(false);
-  const [bodyRef, width] = useElementWidth();
+  const [measureBody, width] = useElementWidth();
   const wide = width === undefined || width >= SIDE_BY_SIDE_WIDTH;
+  const bodyElement = useRef<HTMLDivElement | null>(null);
+  const bodyRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      bodyElement.current = element;
+      measureBody(element);
+    },
+    [measureBody],
+  );
+  const backRef = useRef<HTMLElement>(null);
+  // Where focus goes once the list and the card have taken turns, since the
+  // control that was pressed is gone.
+  const refocus = useRef<"back" | "row" | null>(null);
 
   const search = query.trim().toLowerCase();
   const shownGroups = useMemo(
@@ -138,6 +151,27 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
   const visible = shownGroups.filter(isOpen).flatMap((group) => group.assets);
   const selected = visible.find((asset) => asset._id === selectedId);
   const showingCard = !!selected && (wide || showDetail);
+
+  useAnnouncePickerResults(
+    search,
+    shownGroups.length === 0
+      ? strings.noMatches(query.trim())
+      : strings.results(visible.length),
+  );
+
+  useLayoutEffect(() => {
+    const target = refocus.current;
+    refocus.current = null;
+    if (target === "back") {
+      backRef.current?.focus();
+    } else if (target === "row" && selectedId) {
+      bodyElement.current
+        ?.querySelector<HTMLElement>(
+          `[data-asset-id="${CSS.escape(selectedId)}"]`,
+        )
+        ?.focus();
+    }
+  }, [showDetail, selectedId]);
 
   const close = () => {
     setQuery("");
@@ -154,7 +188,10 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
 
   const pick = (asset: Datasworn.Asset) => {
     setSelectedId(asset._id);
-    if (!wide) setShowDetail(true);
+    if (!wide) {
+      refocus.current = "back";
+      setShowDetail(true);
+    }
   };
 
   const card = selected && (
@@ -212,9 +249,13 @@ export function AssetPickerDialog(props: AssetPickerDialogProps) {
       <div className={paneStyles}>
         <div className={css({ padding: "2" })}>
           <Button
+            ref={backRef}
             variant="text"
             startIcon={<CaretLeft weight="bold" />}
-            onClick={() => setShowDetail(false)}
+            onClick={() => {
+              refocus.current = "row";
+              setShowDetail(false);
+            }}
           >
             {search ? strings.backToResults : strings.backToAssets}
           </Button>
