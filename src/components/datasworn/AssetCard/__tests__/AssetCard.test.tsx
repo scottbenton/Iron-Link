@@ -48,8 +48,8 @@ const mockRoll = vi.fn();
 const PROTOCOL_BOT = "asset:starforged/companion/protocol_bot";
 const STARSHIP = "asset:starforged/command_vehicle/starship";
 
-const FIRST_ABILITY = /^Your protocol bot companion is programmed/;
-const SECOND_ABILITY = /^When you first visit or interact/;
+const FIRST_ABILITY = "Ability 1";
+const SECOND_ABILITY = "Ability 2";
 
 function document(overrides?: Partial<IAsset>): IAsset {
   return {
@@ -105,11 +105,16 @@ describe("AssetCard", () => {
       screen.getByRole("heading", { name: "Protocol Bot", level: 3 }),
     ).toBeInTheDocument();
     expect(screen.getByText("Companion")).toBeInTheDocument();
-    // Each ability is a checkbox named by its own text.
+    // Each ability is a checkbox named by its number and described by its
+    // text.
     expect(
-      screen.getAllByRole("checkbox", { name: /./ }).length,
+      screen.getAllByRole("checkbox", { name: /^Ability \d$/ }).length,
     ).toBeGreaterThanOrEqual(3);
-    expect(screen.getByRole("checkbox", { name: FIRST_ABILITY })).toBeChecked();
+    const first = screen.getByRole("checkbox", { name: FIRST_ABILITY });
+    expect(first).toBeChecked();
+    expect(first).toHaveAccessibleDescription(
+      /^Your protocol bot companion is programmed/,
+    );
     expect(
       screen.getByRole("checkbox", { name: SECOND_ABILITY }),
     ).not.toBeChecked();
@@ -139,9 +144,7 @@ describe("AssetCard", () => {
     expect(
       screen.queryByRole("checkbox", { name: SECOND_ABILITY }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("checkbox", { name: /^If you make a move/ }),
-    ).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Ability 3" })).toBeChecked();
   });
 
   it("saves the companion's name as it is typed", async () => {

@@ -1,6 +1,7 @@
 import { Collapsible } from "@base-ui/react/collapsible";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { ElementType, ReactNode, useContext } from "react";
+import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 import { focusRing } from "ui/styles/focus";
@@ -178,9 +179,6 @@ export interface ReferenceCategoryProps extends CssProp {
   className?: string;
 }
 
-const defaultCountLabel = (count: number) =>
-  count === 1 ? "1 item" : `${count} items`;
-
 /**
  * A move or oracle category that opens and closes, at any depth: nest one
  * inside another's children and it steps down by itself (a smaller heading,
@@ -188,10 +186,15 @@ const defaultCountLabel = (count: number) =>
  * disclosure button, so heading navigation still finds every category.
  */
 export function ReferenceCategory(props: ReferenceCategoryProps) {
+  const { t } = useTranslation();
   const {
     title,
     count,
-    countLabel = defaultCountLabel,
+    countLabel = (n: number) =>
+      t("ui.reference-category.count", "{{count}} items", {
+        count: n,
+        defaultValue_one: "{{count}} item",
+      }),
     open,
     defaultOpen = false,
     onOpenChange,

@@ -6,6 +6,8 @@ export interface AssetCardStrings {
   expand: string;
   collapse: string;
   rollLabel: string;
+  /** Names an ability's checkbox when it has no name: "Ability 2". */
+  abilityLabel: (number: number) => string;
 }
 
 export function getDefaultAssetCardStrings(t: TFunction): AssetCardStrings {
@@ -18,5 +20,7 @@ export function getDefaultAssetCardStrings(t: TFunction): AssetCardStrings {
     expand: t("ui.asset-card.expand", "Show all abilities"),
     collapse: t("ui.asset-card.collapse", "Hide unchecked abilities"),
     rollLabel: t("ui.asset-card.roll", "Roll"),
+    abilityLabel: (number) =>
+      t("ui.asset-card.ability", "Ability {{number}}", { number }),
   };
 }
