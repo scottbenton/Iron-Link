@@ -1347,6 +1347,7 @@
   "worlds.entries.place-count_one": "{{count}} place",
   "worlds.entries.place-count_other": "{{count}} places",
   "worlds.entries.places": "Places",
+  "worlds.entries.places-actions": "Places actions",
   "worlds.entries.places-in": "Places in {{name}}",
   "worlds.entries.remove-image": "Remove image",
   "worlds.entries.roll-empty": "Roll empty fields",
