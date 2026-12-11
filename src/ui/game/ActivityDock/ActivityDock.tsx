@@ -1,5 +1,11 @@
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
-import { CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import {
+  CSSProperties,
+  FocusEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { css, cx } from "styled-system/css";
@@ -150,6 +156,25 @@ export function ActivityDock(props: ActivityDockProps) {
     return () => observer.disconnect();
   }, [newest, clampHeight]);
 
+  // When the front card leaves while it holds focus (dismissed, or deleted
+  // from its menu), focus moves to the card that comes to the front.
+  const sectionRef = useRef<HTMLElement>(null);
+  const frontDismissRef = useRef<HTMLElement>(null);
+  const focusedFrontId = useRef<string | null>(null);
+  const newestId = newest?.id;
+  useLayoutEffect(() => {
+    const lost = focusedFrontId.current;
+    if (!lost || lost === newestId) return;
+    focusedFrontId.current = null;
+    if (sectionRef.current?.contains(document.activeElement)) return;
+    frontDismissRef.current?.focus();
+  }, [newestId]);
+  const trackFocus = (event: FocusEvent<HTMLElement>) => {
+    focusedFrontId.current = contentRef.current?.contains(event.target)
+      ? (newestId ?? null)
+      : null;
+  };
+
   if (items.length === 0) return null;
 
   // An empty `aria-live` keeps the dock readable while a modal hides the
@@ -167,6 +192,8 @@ export function ActivityDock(props: ActivityDockProps) {
   return (
     <>
       <section
+        ref={sectionRef}
+        onFocus={trackFocus}
         aria-label={label}
         {...overModalProps}
         className={cx(dockStyles, className)}
@@ -210,6 +237,7 @@ export function ActivityDock(props: ActivityDockProps) {
                 item={newest}
                 docked
                 onDismiss={() => onDismiss(newest.id)}
+                dismissButtonRef={frontDismissRef}
                 className={cardStyles}
               />
             </div>
