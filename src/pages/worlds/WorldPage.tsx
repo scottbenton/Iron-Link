@@ -21,6 +21,7 @@ import {
 import { useWorldStore } from "stores/world.store";
 
 import { WorldPageLayout } from "./WorldPageLayout";
+import { useWorldPageTitle } from "./useWorldPageTitle";
 
 // One catchall route renders every world destination; the path is read only
 // by parseWorldViewPath, and one it does not know is a 404.
@@ -38,7 +39,7 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
   const worldName = useWorldStore((store) =>
     store.worldId === worldId ? store.world?.name : undefined,
   );
-  useDocumentTitle(worldName);
+  useDocumentTitle(useWorldPageTitle(parsed.view, worldName));
 
   const navigation: WorldNavigation = {
     view: parsed.view,

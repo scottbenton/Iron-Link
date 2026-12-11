@@ -1,7 +1,10 @@
 import { useEffect, useRef } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigationType } from "react-router";
 
-import { shouldMoveFocusOnRouteChange } from "lib/routeFocus.lib";
+import {
+  getRouteFocusKey,
+  shouldMoveFocusOnRouteChange,
+} from "lib/routeFocus.lib";
 
 // How long to wait for a page that is still loading to render its h1.
 const HEADING_WAIT_MS = 3000;
@@ -54,12 +57,22 @@ export function focusPageStart(main: HTMLElement): () => void {
   return stop;
 }
 
+// Puts a new page at its top, in the document and in <main> (which scrolls
+// when the shell fills the screen), as a full page load would.
+function scrollPageToTop(main: HTMLElement) {
+  const scroller = document.scrollingElement ?? document.documentElement;
+  scroller.scrollTop = 0;
+  main.scrollTop = 0;
+}
+
 // After client-side navigation (never the first load), moves focus to the
 // new page's start: on a new page, or within a page when the control that
-// had focus went away. Search and hash changes (open notes, dialogs) are not
-// navigation here.
+// had focus went away. A new page reached by a link also starts at its top;
+// stepping back or forward through history leaves the scroll to the browser.
+// Search and hash changes (open notes, dialogs) are not navigation here.
 export function useFocusPageOnNavigate(mainId: string) {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   const previousPathname = useRef<string | null>(null);
 
   useEffect(() => {
@@ -73,6 +86,14 @@ export function useFocusPageOnNavigate(mainId: string) {
 
     const main = document.getElementById(mainId);
     if (!main) return;
+    if (
+      navigationType !== "POP" &&
+      getRouteFocusKey(previous) !== getRouteFocusKey(pathname)
+    ) {
+      scrollPageToTop(main);
+    }
     return focusPageStart(main);
+    // navigationType changes only with the pathname it describes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, mainId]);
 }

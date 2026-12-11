@@ -65,6 +65,14 @@ describe("useFocusPageOnNavigate", () => {
     expect(screen.getByRole("heading", { name: "Your Games" })).toHaveFocus();
   });
 
+  it("starts a new page at its top", async () => {
+    const user = userEvent.setup();
+    renderApp("/worlds");
+    document.documentElement.scrollTop = 400;
+    await user.click(screen.getByRole("link", { name: "Games" }));
+    expect(document.documentElement.scrollTop).toBe(0);
+  });
+
   it("focuses main until the h1 renders, then the h1", async () => {
     const user = userEvent.setup();
     renderApp("/games");
