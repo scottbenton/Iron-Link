@@ -35,12 +35,14 @@ export default function GameJoinPage() {
 
   if (error) {
     return (
-      <>
-        <PageHeader maxWidth="md" title={unavailableTitle} />
-        <PageContent maxWidth="md">
-          <EmptyState icon={<LinkBreakIcon />} message={error} />
-        </PageContent>
-      </>
+      <PageContent maxWidth="md">
+        <EmptyState
+          icon={<LinkBreakIcon />}
+          title={unavailableTitle}
+          titleAs="h1"
+          message={error}
+        />
+      </PageContent>
     );
   }
   if (loading || !gameName) {

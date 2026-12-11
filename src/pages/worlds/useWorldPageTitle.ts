@@ -2,16 +2,25 @@ import { useTranslation } from "react-i18next";
 
 import type { WorldView } from "components/worlds/worldNavigation";
 
+import { useDocumentTitle } from "hooks/useDocumentTitle";
+
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useSavedWorldEntryName } from "stores/worldEntries.store";
 
 /**
- * The browser tab's name for a world destination: "Grim Reach | Ironlands",
- * "Factions | Ironlands", "Settings | Ironlands". While an entry's or
- * category's name loads, the world's name alone. Undefined while the world
- * loads.
+ * Names the browser tab for a world destination: "Grim Reach | Ironlands",
+ * "Factions | Ironlands", "World Settings | Ironlands". While an entry's or
+ * category's name loads, the world's name alone; while the world loads, the
+ * app's name.
  */
 export function useWorldPageTitle(
+  view: WorldView,
+  worldName: string | undefined,
+) {
+  useDocumentTitle(useWorldPageTitleText(view, worldName));
+}
+
+function useWorldPageTitleText(
   view: WorldView,
   worldName: string | undefined,
 ): string | undefined {

@@ -56,7 +56,6 @@ import {
   referenceTabs,
   tabLoadsPackage,
 } from "./data/referenceTabs";
-import { useReferenceItemFocus } from "./hooks/useReferenceItemFocus";
 import { useReferenceRules } from "./hooks/useReferenceRules";
 import {
   getLoadedPackageIds,
@@ -248,28 +247,30 @@ export default function ReferencePage() {
     [navigate, openDialog, tabId],
   );
 
-  useReferenceItemFocus();
-
   const sectionLabels: Record<ReferenceSection, string> = {
     moves: t("reference.sections.moves", "Moves"),
     oracles: t("reference.sections.oracles", "Oracles"),
     assets: t("reference.sections.assets", "Assets"),
     rules: t("reference.sections.rules", "Rules"),
   };
-  // "Face Danger | Moves" for an item, "Moves | Starforged Reference" for a
+  // "Face Danger | Starforged" for an open item, "Moves | Starforged" for a
   // section's list.
   let pageTitle: string | undefined;
-  if (section && item && (section !== "assets" || item.type === "asset")) {
-    pageTitle = t("reference.item-page-title", "{{item}} | {{section}}", {
+  if (
+    tab &&
+    section &&
+    item &&
+    (section !== "assets" || item.type === "asset")
+  ) {
+    pageTitle = t("reference.item-page-title", "{{item}} | {{system}}", {
       item: getItemName(item),
-      section: sectionLabels[section],
+      system: tab.label,
     });
-  } else if (section && tab) {
-    pageTitle = t(
-      "reference.section-page-title",
-      "{{section}} | {{system}} Reference",
-      { section: sectionLabels[section], system: tab.label },
-    );
+  } else if (tab && section) {
+    pageTitle = t("reference.section-page-title", "{{section}} | {{system}}", {
+      section: sectionLabels[section],
+      system: tab.label,
+    });
   }
   useDocumentTitle(pageTitle);
 

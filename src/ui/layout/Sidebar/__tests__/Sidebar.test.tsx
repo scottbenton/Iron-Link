@@ -255,7 +255,7 @@ describe("a rail shared by two sidebars", () => {
 });
 
 describe("an open sidebar's width", () => {
-  it("steps wider and narrower from its Width menu", async () => {
+  it("steps wider and narrower from a menu a click on the handle opens", async () => {
     const user = userEvent.setup();
     function WidthHarness() {
       const [width, setWidth] = useState(360);
@@ -271,7 +271,7 @@ describe("an open sidebar's width", () => {
     render(<WidthHarness />);
     const separator = screen.getByRole("separator");
 
-    await user.click(screen.getByRole("button", { name: "Sidebar Width" }));
+    await user.click(separator);
     await user.click(await screen.findByRole("menuitem", { name: "Wider" }));
     expect(separator).toHaveAttribute("aria-valuenow", "424");
     await user.click(screen.getByRole("menuitem", { name: "Narrower" }));

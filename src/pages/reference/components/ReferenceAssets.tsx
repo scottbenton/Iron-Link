@@ -1,6 +1,7 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { routeFocusTarget } from "components/Layout/useFocusPageOnNavigate";
 import { LinkComponent } from "components/LinkComponent";
 import { AssetCard } from "components/datasworn/AssetCard";
 
@@ -16,7 +17,6 @@ import {
   getReferenceItemHref,
 } from "../data/referencePaths";
 import { ReferenceTab } from "../data/referenceTabs";
-import { REFERENCE_LIST_HEADING_ID } from "../hooks/useReferenceItemFocus";
 import {
   isPackageShown,
   useReferenceSettings,
@@ -89,13 +89,7 @@ export function ReferenceAssets(props: ReferenceAssetsProps) {
   return (
     <Stack gap="4">
       <HStack justifyContent="space-between" gap="2" flexWrap="wrap">
-        <Text
-          variant="h3"
-          as="h2"
-          id={REFERENCE_LIST_HEADING_ID}
-          tabIndex={-1}
-          data-route-focus=""
-        >
+        <Text variant="h3" as="h2" {...routeFocusTarget("if-lost")}>
           {t("reference.assets.heading", "Assets")}
         </Text>
         <ReferenceSourcesMenu tab={tab} section="assets" />

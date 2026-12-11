@@ -32,18 +32,3 @@ export function getRouteFocusKey(pathname: string): string {
 
   return path;
 }
-
-// Whether a route change should move focus to the new page's start: always
-// for a new page, and within a page only when the focused control went away
-// with the old content (the browser then drops focus to the body).
-export function shouldMoveFocusOnRouteChange(
-  previousPathname: string,
-  pathname: string,
-  focusLost: boolean,
-) {
-  if (previousPathname === pathname) return false;
-  return (
-    focusLost ||
-    getRouteFocusKey(previousPathname) !== getRouteFocusKey(pathname)
-  );
-}

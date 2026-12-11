@@ -4,13 +4,18 @@ import {
   RefObject,
   useEffect,
   useRef,
+  useState,
 } from "react";
 import { useTranslation } from "react-i18next";
 
 import { css, cx } from "styled-system/css";
 
+import { SidebarWidthMenu } from "./SidebarWidthMenu";
+
 /** How far past the minimum a drag goes before it collapses the sidebar. */
 const COLLAPSE_SLOP = 72;
+/** A press that moves less than this is a click, which opens the width menu. */
+const CLICK_SLOP = 4;
 const STEP = 16;
 const BIG_STEP = 64;
 
@@ -74,8 +79,11 @@ const clamp = (value: number, min: number, max: number) =>
  * The splitter on a sidebar's inner edge (the WAI-ARIA window splitter): a
  * focusable separator whose value is the sidebar's width. Arrow keys resize
  * by 16px (64px with Shift), Home and End go to the limits, Enter collapses,
- * a double click resets, and Escape cancels a drag. Dragging previews the width on the element itself and reports it once on
- * release, so the page does not re-render on every pointer move.
+ * a double click resets, and Escape cancels a drag. A click without a drag
+ * opens a menu of Wider, Narrower and Default Width at the pointer, so the
+ * width can be changed without dragging. Dragging previews the width on the
+ * element itself and reports it once on release, so the page does not
+ * re-render on every pointer move.
  */
 export function SidebarResizeHandle(props: SidebarResizeHandleProps) {
   const { t } = useTranslation();
@@ -98,10 +106,15 @@ export function SidebarResizeHandle(props: SidebarResizeHandleProps) {
   const drag = useRef<{
     pointerId: number;
     startX: number;
+    startY: number;
     startWidth: number;
     width: number;
     collapse: boolean;
+    moved: boolean;
   } | null>(null);
+  const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(
+    null,
+  );
 
   // Moving the pointer toward the main column grows the sidebar.
   const direction = () => {
@@ -139,14 +152,17 @@ export function SidebarResizeHandle(props: SidebarResizeHandleProps) {
       escapeListener.current = null;
     }
     if (!state || !handle) return;
-    if (handle.hasPointerCapture(state.pointerId)) {
+    if (handle.hasPointerCapture?.(state.pointerId)) {
       handle.releasePointerCapture(state.pointerId);
     }
     handle.removeAttribute("data-dragging");
     handle.removeAttribute("data-collapse-intent");
     document.documentElement.style.removeProperty("cursor");
 
-    if (commit && state.collapse && onCollapse) {
+    if (commit && !state.moved) {
+      preview(width, false);
+      setMenuPoint({ x: state.startX, y: state.startY });
+    } else if (commit && state.collapse && onCollapse) {
       preview(width, false);
       onCollapse();
     } else if (commit && state.width !== width) {
@@ -174,11 +190,13 @@ export function SidebarResizeHandle(props: SidebarResizeHandleProps) {
     drag.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
+      startY: event.clientY,
       startWidth,
       width: startWidth,
       collapse: false,
+      moved: false,
     };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     event.currentTarget.setAttribute("data-dragging", "");
     // Keeps the resize cursor while the pointer is over other elements.
     document.documentElement.style.cursor = "col-resize";
@@ -195,7 +213,10 @@ export function SidebarResizeHandle(props: SidebarResizeHandleProps) {
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current;
     if (!state || state.pointerId !== event.pointerId) return;
-    const raw = state.startWidth + (event.clientX - state.startX) * direction();
+    const distance = event.clientX - state.startX;
+    if (!state.moved && Math.abs(distance) < CLICK_SLOP) return;
+    state.moved = true;
+    const raw = state.startWidth + distance * direction();
     state.width = Math.round(clamp(raw, minWidth, maxWidth));
     state.collapse = !!onCollapse && raw < minWidth - COLLAPSE_SLOP;
     preview(state.width, state.collapse);
@@ -235,29 +256,53 @@ export function SidebarResizeHandle(props: SidebarResizeHandleProps) {
   };
 
   return (
-    <div
-      ref={handleRef}
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={label}
-      aria-controls={targetId}
-      aria-valuenow={width}
-      aria-valuemin={minWidth}
-      aria-valuemax={maxWidth}
-      aria-valuetext={formatValue(width)}
-      tabIndex={0}
-      className={cx(handleStyles, sideStyles[side])}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={() => endDrag(true)}
-      onPointerCancel={() => endDrag(false)}
-      onLostPointerCapture={() => {
-        if (drag.current) endDrag(true);
-      }}
-      onDoubleClick={() => {
-        if (defaultWidth !== width) onWidthChange(defaultWidth);
-      }}
-      onKeyDown={handleKeyDown}
-    />
+    <>
+      <div
+        ref={handleRef}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={label}
+        aria-controls={targetId}
+        aria-valuenow={width}
+        aria-valuemin={minWidth}
+        aria-valuemax={maxWidth}
+        aria-valuetext={formatValue(width)}
+        tabIndex={0}
+        className={cx(handleStyles, sideStyles[side])}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={() => endDrag(true)}
+        onPointerCancel={() => endDrag(false)}
+        onLostPointerCapture={() => {
+          if (drag.current) endDrag(true);
+        }}
+        onDoubleClick={() => {
+          setMenuPoint(null);
+          if (defaultWidth !== width) onWidthChange(defaultWidth);
+        }}
+        onKeyDown={handleKeyDown}
+      />
+      <SidebarWidthMenu
+        open={menuPoint !== null}
+        onOpenChange={(open) => {
+          if (!open) setMenuPoint(null);
+        }}
+        anchor={
+          menuPoint
+            ? {
+                getBoundingClientRect: () =>
+                  DOMRect.fromRect({ x: menuPoint.x, y: menuPoint.y }),
+              }
+            : null
+        }
+        side={side}
+        finalFocus={handleRef}
+        width={width}
+        minWidth={minWidth}
+        maxWidth={maxWidth}
+        defaultWidth={defaultWidth}
+        onWidthChange={onWidthChange}
+      />
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import { routeFocusTarget } from "components/Layout/useFocusPageOnNavigate";
 import { LinkComponent } from "components/LinkComponent";
 
 import { Button } from "ui/components/Button";
@@ -21,7 +22,6 @@ import {
   getReferenceSectionHref,
 } from "../data/referencePaths";
 import { ReferenceTab } from "../data/referenceTabs";
-import { REFERENCE_LIST_HEADING_ID } from "../hooks/useReferenceItemFocus";
 import {
   isPackageShown,
   useReferenceSettings,
@@ -87,13 +87,7 @@ export function ReferenceBrowseSection(props: ReferenceBrowseSectionProps) {
   const tree = (
     <Stack gap="3" paddingInline="4" paddingBlock="3">
       <HStack justifyContent="space-between" gap="2">
-        <Text
-          variant="h3"
-          as="h2"
-          id={REFERENCE_LIST_HEADING_ID}
-          tabIndex={-1}
-          data-route-focus=""
-        >
+        <Text variant="h3" as="h2" {...routeFocusTarget("if-lost")}>
           {section === "moves"
             ? t("reference.moves.heading", "Moves")
             : t("reference.oracles.heading", "Oracles")}

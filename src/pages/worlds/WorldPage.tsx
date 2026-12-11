@@ -12,7 +12,6 @@ import {
 import { Page404 } from "pages/404Page/404Page";
 import { pathConfig } from "pages/pathConfig";
 
-import { useDocumentTitle } from "hooks/useDocumentTitle";
 import {
   PageCategory,
   useSendPageViewEvent,
@@ -39,7 +38,7 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
   const worldName = useWorldStore((store) =>
     store.worldId === worldId ? store.world?.name : undefined,
   );
-  useDocumentTitle(useWorldPageTitle(parsed.view, worldName));
+  useWorldPageTitle(parsed.view, worldName);
 
   const navigation: WorldNavigation = {
     view: parsed.view,
