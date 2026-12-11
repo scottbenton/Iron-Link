@@ -16,7 +16,6 @@ import type { LayoutSection } from "ui/layout";
 
 import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
 
-import { ReferenceTabs } from "stores/appState.store";
 import type {
   CharacterSheetSection,
   GameOverviewSection,
@@ -34,7 +33,11 @@ import {
   TracksContent,
 } from "../blocks/blockContents";
 import type { BlockContentProps } from "../blocks/blockContents";
-import { BlockId } from "../blocks/blockLayout";
+import {
+  BlockId,
+  REFERENCE_BLOCK_IDS,
+  ReferenceBlockId,
+} from "../blocks/blockLayout";
 
 export interface ColumnSection<Id extends string> extends LayoutSection {
   id: Id;
@@ -95,7 +98,7 @@ export function useBlocks(context: BlockContext): BlockDefinition[] {
     },
     {
       id: "moves",
-      sectionId: ReferenceTabs.Moves,
+      sectionId: "moves",
       title: t("character.reference-sidebar-moves", "Moves"),
       icon: <HandFistIcon />,
       available: true,
@@ -103,7 +106,7 @@ export function useBlocks(context: BlockContext): BlockDefinition[] {
     },
     {
       id: "oracles",
-      sectionId: ReferenceTabs.Oracles,
+      sectionId: "oracles",
       title: t("character.reference-sidebar-oracles", "Oracles"),
       icon: <DiceFiveIcon />,
       available: true,
@@ -111,7 +114,7 @@ export function useBlocks(context: BlockContext): BlockDefinition[] {
     },
     {
       id: "game-log",
-      sectionId: ReferenceTabs.GameLog,
+      sectionId: "game-log",
       title: t("character.reference-sidebar-game-log", "Game Log"),
       icon: <ChatsCircleIcon />,
       available: true,
@@ -119,7 +122,7 @@ export function useBlocks(context: BlockContext): BlockDefinition[] {
     },
     {
       id: "second-screen",
-      sectionId: ReferenceTabs.SecondScreen,
+      sectionId: "second-screen",
       title: t("character.reference-sidebar-second-screen-tab", "Screen"),
       icon: <MonitorIcon />,
       available: showSecondScreen,
@@ -139,13 +142,6 @@ export function useBlocks(context: BlockContext): BlockDefinition[] {
 // A character's column and the game overview column hold the same blocks.
 // The sheet block's title and content are what differ between them.
 const SHEET_BLOCKS: readonly BlockId[] = ["sheet", "assets", "tracks"];
-
-const REFERENCE_BLOCKS: readonly BlockId[] = [
-  "moves",
-  "oracles",
-  "game-log",
-  "second-screen",
-];
 
 // The sections of a column, read from the registry so there is one list of
 // tabs. A block that isn't available is left out here.
@@ -177,7 +173,10 @@ export function useGameOverviewSections(): ColumnSection<GameOverviewSection>[] 
   return sectionsFor<GameOverviewSection>(useBlocks("game"), SHEET_BLOCKS);
 }
 
-export function useReferenceSections(): ColumnSection<ReferenceTabs>[] {
+export function useReferenceSections(): ColumnSection<ReferenceBlockId>[] {
   // The reference's blocks are the same on a character's page and the game's.
-  return sectionsFor<ReferenceTabs>(useBlocks("character"), REFERENCE_BLOCKS);
+  return sectionsFor<ReferenceBlockId>(
+    useBlocks("character"),
+    REFERENCE_BLOCK_IDS,
+  );
 }

@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MoveTree } from "components/datasworn/MoveTree";
@@ -7,13 +6,14 @@ import { OracleTree } from "components/datasworn/OracleTree";
 import {
   ColumnTabPanel,
   ColumnTabs,
+  useOpenReferenceBlock,
   useReferenceSections,
 } from "pages/games/gamePageLayout/columns";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
 import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
 
-import { ReferenceTabs, useAppState } from "stores/appState.store";
+import { useAppState } from "stores/appState.store";
 
 import { GameType } from "repositories/game.repository";
 
@@ -25,8 +25,7 @@ import { SecondScreenSectionSettings } from "./SecondScreenSection";
 export function ReferenceSidebarContents() {
   const { t } = useTranslation();
 
-  const currentTab = useAppState((state) => state.currentReferenceTab);
-  const setCurrentTab = useAppState((state) => state.setCurrentReferenceTab);
+  const [currentTab, setCurrentTab] = useOpenReferenceBlock();
   const { gameType } = useGamePermissions();
   const gameLogNotificationCount = useAppState(
     (state) => state.gameLogNotificationCount,
@@ -34,21 +33,12 @@ export function ReferenceSidebarContents() {
 
   const secondScreenToggleIsActive = useSecondScreenFeature();
   const sections = useReferenceSections().map((section) =>
-    section.id === ReferenceTabs.GameLog &&
+    section.id === "game-log" &&
     gameLogNotificationCount > 0 &&
     gameType !== GameType.Solo
       ? { ...section, unread: gameLogNotificationCount }
       : section,
   );
-
-  useEffect(() => {
-    if (
-      !secondScreenToggleIsActive &&
-      currentTab === ReferenceTabs.SecondScreen
-    ) {
-      setCurrentTab(ReferenceTabs.Moves);
-    }
-  }, [secondScreenToggleIsActive, currentTab, setCurrentTab]);
 
   return (
     <ColumnTabs
@@ -58,17 +48,17 @@ export function ReferenceSidebarContents() {
       onValueChange={setCurrentTab}
       fill
     >
-      <ColumnTabPanel value={ReferenceTabs.Moves} fill flush>
+      <ColumnTabPanel value="moves" fill flush>
         <MoveTree />
       </ColumnTabPanel>
-      <ColumnTabPanel value={ReferenceTabs.Oracles} fill flush>
+      <ColumnTabPanel value="oracles" fill flush>
         <OracleTree />
       </ColumnTabPanel>
-      <ColumnTabPanel value={ReferenceTabs.GameLog} fill flush>
-        <GameLog open={currentTab === ReferenceTabs.GameLog} />
+      <ColumnTabPanel value="game-log" fill flush>
+        <GameLog open={currentTab === "game-log"} />
       </ColumnTabPanel>
       {secondScreenToggleIsActive && (
-        <ColumnTabPanel value={ReferenceTabs.SecondScreen} fill flush>
+        <ColumnTabPanel value="second-screen" fill flush>
           <SecondScreenSectionSettings />
         </ColumnTabPanel>
       )}

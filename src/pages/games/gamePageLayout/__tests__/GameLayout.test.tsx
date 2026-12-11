@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ReferenceTabs, useAppState } from "stores/appState.store";
+import { useAppState } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameStore } from "stores/game.store";
@@ -144,7 +144,7 @@ function atWidth(width: number) {
 beforeEach(() => {
   // jsdom has no scrollBy; the page tabs scroll the current one into view.
   Element.prototype.scrollBy ??= () => {};
-  useAppState.getState().resetReference();
+  useAppState.getState().resetGameLogNotificationCount();
   useAuthStore.setState({ uid: "me" });
   useDataswornTreeStore.setState({ rulesError: null });
   // The first-open Game Layout prompt has its own tests below.
@@ -480,30 +480,6 @@ describe("GameLayout at 375px", () => {
     expect(screen.getByText("Oracles list")).toBeVisible();
     await userEvent.click(sectionButton("Log"));
     expect(screen.getByText("Game log, open")).toBeVisible();
-  });
-
-  it("keeps the reference tab with the section on screen", async () => {
-    useAppState.setState({ currentReferenceTab: ReferenceTabs.GameLog });
-    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
-    // A Game Log tab kept from a wider window moves off the log here.
-    expect(useAppState.getState().currentReferenceTab).toBe(
-      ReferenceTabs.Moves,
-    );
-
-    await userEvent.click(sectionButton("Oracles"));
-    expect(useAppState.getState().currentReferenceTab).toBe(
-      ReferenceTabs.Oracles,
-    );
-    await userEvent.click(sectionButton("Log"));
-    expect(useAppState.getState().currentReferenceTab).toBe(
-      ReferenceTabs.GameLog,
-    );
-    // The other sections move it off the log.
-    await userEvent.click(sectionButton("Notes"));
-    expect(useAppState.getState().currentReferenceTab).toBe(
-      ReferenceTabs.Moves,
-    );
-    expect(screen.getByText("Game log, closed")).not.toBeVisible();
   });
 
   it("keeps the unread count at 0 while the log is the section on screen", async () => {

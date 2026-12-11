@@ -127,11 +127,6 @@ describe("useBlockLayoutStore", () => {
     });
   });
 
-  it("does not open a slot on a block that is not in it", () => {
-    useBlockLayoutStore.getState().setOpenBlock("end", "notes");
-    expect(useBlockLayoutStore.getState().openBlocks.end).toBe("moves");
-  });
-
   it("keeps the open tabs out of storage", () => {
     useBlockLayoutStore.getState().setLayout(movedLayout);
     useBlockLayoutStore.getState().setOpenBlock("main", "game-log");

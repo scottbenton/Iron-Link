@@ -10,13 +10,6 @@ import { IGameLogRoll } from "services/gameLog.service";
 
 export type VisibleRoll = { id?: string; roll: IGameLogRoll };
 
-export enum ReferenceTabs {
-  Moves = "moves",
-  Oracles = "oracles",
-  GameLog = "game-log",
-  SecondScreen = "second-screen",
-}
-
 interface AppStateState {
   announcement: string | null;
   // Goes up with every setAnnouncement call, so a message that repeats the last
@@ -41,7 +34,6 @@ interface AppStateState {
    */
   colorScheme: ColorScheme | null;
 
-  currentReferenceTab: ReferenceTabs;
   gameLogNotificationCount: number;
   // An id for each Game Log that is open, from useGameLogOpen. The unread
   // count stays at 0 while there is any.
@@ -65,11 +57,11 @@ interface AppStateActions {
   clearAllRolls: () => void;
   addRollCardHost: (hostId: string, isPage?: boolean) => void;
   removeRollCardHost: (hostId: string) => void;
-  setCurrentReferenceTab: (tab: ReferenceTabs) => void;
   setGameLogNotificationCount: (count: number) => void;
   addOpenGameLog: (logId: string) => void;
   removeOpenGameLog: (logId: string) => void;
-  resetReference: () => void;
+  /** Clears the unread count, for a game page that is just opening. */
+  resetGameLogNotificationCount: () => void;
 }
 
 const defaultAppState: AppStateState = {
@@ -82,7 +74,6 @@ const defaultAppState: AppStateState = {
   visibleRolls: [],
   rollCardHosts: [],
   colorScheme: null,
-  currentReferenceTab: ReferenceTabs.Moves,
   gameLogNotificationCount: 0,
   openGameLogs: [],
 };
@@ -180,11 +171,6 @@ export const useAppState = createWithEqualityFn<
         );
       });
     },
-    setCurrentReferenceTab: (tab) => {
-      set((state) => {
-        state.currentReferenceTab = tab;
-      });
-    },
     setGameLogNotificationCount: (count) => {
       set((state) => {
         state.gameLogNotificationCount =
@@ -202,9 +188,8 @@ export const useAppState = createWithEqualityFn<
         state.openGameLogs = state.openGameLogs.filter((id) => id !== logId);
       });
     },
-    resetReference: () => {
+    resetGameLogNotificationCount: () => {
       set((state) => {
-        state.currentReferenceTab = defaultAppState.currentReferenceTab;
         state.gameLogNotificationCount =
           defaultAppState.gameLogNotificationCount;
       });

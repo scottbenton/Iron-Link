@@ -27,7 +27,8 @@ interface BlockLayoutState {
   layout: BlockLayout;
   /**
    * The block each slot is showing. Kept here, rather than in the slots, so
-   * a collapsed column's rail can open one of them. Not saved between
+   * a collapsed column's rail can open one of them. Sheet First's reference
+   * column opens `end`'s (`useOpenReferenceBlock`). Not saved between
    * visits.
    */
   openBlocks: OpenBlocks;
@@ -40,13 +41,14 @@ interface BlockLayoutState {
 // cannot throw away the widths and collapsed state it keeps.
 export const useBlockLayoutStore = create<BlockLayoutState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       layout: DEFAULT_BLOCK_LAYOUT,
       openBlocks: DEFAULT_OPEN_BLOCKS,
       setLayout: (layout) => set({ layout }),
       setOpenBlock: (slot, block) => {
-        // A rail button opens a block of its own slot.
-        if (!get().layout[slot].includes(block)) return;
+        // Sheet First's reference tab is the end slot's open block, so it
+        // can be a block Notes First keeps in another slot. A slot whose
+        // open block isn't in it shows its first block.
         set((state) => ({
           openBlocks: { ...state.openBlocks, [slot]: block },
         }));
