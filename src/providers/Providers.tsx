@@ -3,6 +3,7 @@ import { BrowserRouter } from "react-router";
 
 import { AppUIProvider } from "./AppUIProvider";
 import { HeadProvider } from "./HeadProvider";
+import { MotionProvider } from "./MotionProvider";
 import { ThemeProvider } from "./ThemeProvider";
 
 export function Providers(props: PropsWithChildren) {
@@ -10,11 +11,13 @@ export function Providers(props: PropsWithChildren) {
 
   return (
     <ThemeProvider>
-      <HeadProvider>
-        <BrowserRouter>
-          <AppUIProvider>{children}</AppUIProvider>
-        </BrowserRouter>
-      </HeadProvider>
+      <MotionProvider>
+        <HeadProvider>
+          <BrowserRouter>
+            <AppUIProvider>{children}</AppUIProvider>
+          </BrowserRouter>
+        </HeadProvider>
+      </MotionProvider>
     </ThemeProvider>
   );
 }
