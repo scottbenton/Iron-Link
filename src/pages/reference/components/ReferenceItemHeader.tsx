@@ -16,6 +16,7 @@ import {
   getReferenceItemHref,
 } from "../data/referencePaths";
 import { ReferenceSection, ReferenceTab } from "../data/referenceTabs";
+import { REFERENCE_ITEM_HEADING_ID } from "../hooks/useReferenceItemFocus";
 import {
   isPackageShown,
   useReferenceSettings,
@@ -76,7 +77,13 @@ export function ReferenceItemHeader(props: ReferenceItemHeaderProps) {
         flexWrap="wrap"
       >
         <HStack gap="2" flexWrap="wrap">
-          <Text variant="h2" as="h2">
+          <Text
+            variant="h2"
+            as="h2"
+            id={REFERENCE_ITEM_HEADING_ID}
+            tabIndex={-1}
+            data-route-focus=""
+          >
             {name}
           </Text>
           {isFromOtherSource && <Chip size="sm">{packageName}</Chip>}

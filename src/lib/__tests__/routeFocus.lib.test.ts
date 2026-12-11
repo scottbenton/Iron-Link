@@ -38,6 +38,17 @@ describe("getRouteFocusKey", () => {
     );
   });
 
+  it("treats every item in a reference section as the section", () => {
+    const moves = "/reference/starforged/moves";
+    expect(getRouteFocusKey(moves)).toBe(moves);
+    expect(getRouteFocusKey(`${moves}/adventure/face_danger`)).toBe(moves);
+    expect(getRouteFocusKey("/reference/starforged/oracles/core")).not.toBe(
+      moves,
+    );
+    expect(getRouteFocusKey("/reference/classic/moves/x")).not.toBe(moves);
+    expect(getRouteFocusKey("/reference")).toBe("/reference");
+  });
+
   it("keeps other paths as they are", () => {
     expect(getRouteFocusKey("/worlds/create")).toBe("/worlds/create");
     expect(getRouteFocusKey("/worlds/w/garbage")).toBe("/worlds/w/garbage");

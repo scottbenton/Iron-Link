@@ -83,11 +83,20 @@ describe("ReferencePage", () => {
       LOAD,
     );
     expect(category).toHaveAttribute("aria-expanded", "false");
+    expect(document.title).toBe("Moves | Starforged Reference | Iron Link");
     await userEvent.click(category);
-    expect(screen.getByRole("link", { name: "Face Danger" })).toHaveAttribute(
+    const link = screen.getByRole("link", { name: "Face Danger" });
+    expect(link).toHaveAttribute(
       "href",
       "/reference/starforged/moves/adventure/face_danger",
     );
+
+    // Opening the move stays on the page and reads the move's name first.
+    await userEvent.click(link);
+    expect(
+      screen.getByRole("heading", { name: "Face Danger", level: 2 }),
+    ).toHaveFocus();
+    expect(document.title).toBe("Face Danger | Moves | Iron Link");
   });
 
   it("opens a move from its link, with its rolls and a way to share it", async () => {

@@ -213,8 +213,6 @@ describe("AuthPage", () => {
       "Couldn't sign in with this one time password. Token expired";
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(code).toHaveAttribute("aria-invalid", "true");
-    expect(code).toHaveAccessibleDescription(
-      expect.stringContaining(message),
-    );
+    expect(code).toHaveAccessibleDescription(expect.stringContaining(message));
   });
 });
