@@ -350,6 +350,7 @@
   "game.join-load-failure": "Failed to load game",
   "game.join-loading": "Loading invite",
   "game.join-name": "Join {{gameName}}",
+  "game.layout-prompt.intro": "Choose how games open on this device. You can change it later from Game Layout in App Settings.",
   "game.layout.add-character": "Add Character",
   "game.layout.overview": "Overview",
   "game.layout.tabs": "Game Pages",
