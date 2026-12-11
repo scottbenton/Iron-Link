@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
+import { Checkbox } from "ui/components/Checkbox";
 import {
   Dialog,
   DialogActions,
@@ -14,21 +15,30 @@ import { Stack } from "ui/primitives";
 
 export interface AltTextDialogProps {
   open: boolean;
-  altText: string;
+  /** The saved text: empty for a decorative image, unset if never given. */
+  altText: string | undefined;
   onClose: () => void;
-  onSave: (altText: string) => void;
+  /** Saves the text, empty for a decorative image. */
+  onSave: (altText: string | undefined) => void;
 }
 
-/** Edits an image's alt text. Each opening starts from the saved text. */
+/**
+ * Edits an image's alt text, or marks the image decorative so screen
+ * readers skip it. Each opening starts from the saved text.
+ */
 export function AltTextDialog(props: AltTextDialogProps) {
   const { open, altText, onClose, onSave } = props;
   const { t } = useTranslation();
 
-  const [draft, setDraft] = useState(altText);
+  const [draft, setDraft] = useState(altText ?? "");
+  const [decorative, setDecorative] = useState(altText === "");
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setDraft(altText);
+    if (open) {
+      setDraft(altText ?? "");
+      setDecorative(altText === "");
+    }
   }
 
   return (
@@ -36,7 +46,7 @@ export function AltTextDialog(props: AltTextDialogProps) {
       open={open}
       onClose={onClose}
       onSubmit={() => {
-        onSave(draft);
+        onSave(decorative ? "" : draft.trim() || undefined);
         onClose();
       }}
     >
@@ -51,8 +61,18 @@ export function AltTextDialog(props: AltTextDialogProps) {
           </DialogDescription>
           <TextField
             label={t("notes.image-node.alt-text", "Alt Text")}
-            value={draft}
+            value={decorative ? "" : draft}
             onValueChange={setDraft}
+            disabled={decorative}
+          />
+          <Checkbox
+            label={t("notes.image-node.decorative", "Decorative image")}
+            description={t(
+              "notes.image-node.decorative-description",
+              "Screen readers skip it.",
+            )}
+            checked={decorative}
+            onCheckedChange={setDecorative}
           />
         </Stack>
       </DialogBody>
