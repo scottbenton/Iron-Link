@@ -154,12 +154,24 @@ export function WorldEntryView(props: WorldEntryViewProps) {
           canEdit={permissions.canEdit}
           onError={onError}
         />
-        <Box flex="1 1 200px" minWidth="0">
-          <WorldEntryNameField
-            key={entry.id}
-            entry={entry}
-            canEdit={permissions.canEdit}
-          />
+        <Box flex="1 1 240px" minWidth="0">
+          {/* The actions share the name's line, so they line up with its
+              dice, and wrap under it together when the name needs the room. */}
+          <Flex align="center" wrap="wrap" columnGap="4" rowGap="1">
+            <Box flex="1 1 200px" minWidth="0">
+              <WorldEntryNameField
+                key={entry.id}
+                entry={entry}
+                canEdit={permissions.canEdit}
+              />
+            </Box>
+            <WorldEntryHeaderActions
+              entry={entry}
+              category={category}
+              navigation={navigation}
+              onError={onError}
+            />
+          </Flex>
           {subtitle && (
             <Text
               variant="bodySm"
@@ -170,12 +182,6 @@ export function WorldEntryView(props: WorldEntryViewProps) {
             </Text>
           )}
         </Box>
-        <WorldEntryHeaderActions
-          entry={entry}
-          category={category}
-          navigation={navigation}
-          onError={onError}
-        />
       </Flex>
       {error && (
         <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>
