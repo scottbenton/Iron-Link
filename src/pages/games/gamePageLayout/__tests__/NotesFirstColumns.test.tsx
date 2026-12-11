@@ -7,7 +7,7 @@ import {
   ModifierKeys,
   useAccessibilityState,
 } from "stores/accessibility.store";
-import { ReferenceTabs, useAppState } from "stores/appState.store";
+import { useAppState } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
 import { useBlockLayoutStore } from "stores/blockLayout.store";
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
@@ -160,7 +160,7 @@ beforeEach(() => {
   Element.prototype.scrollBy ??= () => {};
   secondScreen.on = false;
   assetsCrash.on = false;
-  useAppState.getState().resetReference();
+  useAppState.getState().resetGameLogNotificationCount();
   useAuthStore.setState({ uid: "me" });
   useDataswornTreeStore.setState({ rulesError: null });
   useGameStore.setState({
@@ -740,18 +740,19 @@ describe("the Game Log's unread count", () => {
       act(() => useAppState.getState().setGameLogNotificationCount(3));
       expect(useAppState.getState().gameLogNotificationCount).toBe(3);
 
-      act(() =>
-        useAppState.getState().setCurrentReferenceTab(ReferenceTabs.GameLog),
-      );
+      act(() => useBlockLayoutStore.getState().setOpenBlock("end", "game-log"));
       expect(useAppState.getState().gameLogNotificationCount).toBe(0);
       act(() => useAppState.getState().setGameLogNotificationCount(4));
       expect(useAppState.getState().gameLogNotificationCount).toBe(0);
 
-      act(() =>
-        useAppState.getState().setCurrentReferenceTab(ReferenceTabs.Moves),
-      );
+      // A block that isn't a reference tab, open in Notes First's end slot,
+      // leaves Sheet First's reference on Moves.
+      act(() => useBlockLayoutStore.getState().setOpenBlock("end", "notes"));
       act(() => useAppState.getState().setGameLogNotificationCount(5));
       expect(useAppState.getState().gameLogNotificationCount).toBe(5);
+      expect(
+        screen.getByRole("tab", { name: "Moves", selected: true }),
+      ).toBeInTheDocument();
     } finally {
       useGamePageLayoutStore.getState().setArrangement("notesFirst");
     }

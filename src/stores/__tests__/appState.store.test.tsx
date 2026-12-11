@@ -2,7 +2,6 @@ import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
-  ReferenceTabs,
   useAppState,
   useGameLogOpen,
   useIsActiveRollCardHost,
@@ -38,7 +37,7 @@ describe("useIsActiveRollCardHost", () => {
 
 describe("the Game Log's unread count", () => {
   beforeEach(() => {
-    useAppState.getState().resetReference();
+    useAppState.getState().resetGameLogNotificationCount();
     useAppState.setState({ openGameLogs: [] });
   });
 
@@ -46,8 +45,7 @@ describe("the Game Log's unread count", () => {
     return useAppState.getState().gameLogNotificationCount;
   }
 
-  it("counts while no log is open, whatever the reference tab", () => {
-    useAppState.getState().setCurrentReferenceTab(ReferenceTabs.GameLog);
+  it("counts while no log is open", () => {
     useAppState.getState().setGameLogNotificationCount(3);
     expect(count()).toBe(3);
   });

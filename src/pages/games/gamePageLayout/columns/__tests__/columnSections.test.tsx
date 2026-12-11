@@ -1,8 +1,6 @@
 import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { ReferenceTabs } from "stores/appState.store";
-
 import { TestWrapper } from "tests/TestWrapper";
 
 import { DEFAULT_BLOCK_LAYOUT, SLOT_IDS } from "../../blocks/blockLayout";
@@ -202,19 +200,19 @@ describe("the columns' existing section hooks", () => {
     let sections = renderHook(() => useReferenceSections(), { wrapper }).result
       .current;
     expect(sections.map((section) => [section.id, section.title])).toEqual([
-      [ReferenceTabs.Moves, "Moves"],
-      [ReferenceTabs.Oracles, "Oracles"],
-      [ReferenceTabs.GameLog, "Game Log"],
+      ["moves", "Moves"],
+      ["oracles", "Oracles"],
+      ["game-log", "Game Log"],
     ]);
 
     secondScreen.on = true;
     sections = renderHook(() => useReferenceSections(), { wrapper }).result
       .current;
     expect(sections.map((section) => section.id)).toEqual([
-      ReferenceTabs.Moves,
-      ReferenceTabs.Oracles,
-      ReferenceTabs.GameLog,
-      ReferenceTabs.SecondScreen,
+      "moves",
+      "oracles",
+      "game-log",
+      "second-screen",
     ]);
   });
 });

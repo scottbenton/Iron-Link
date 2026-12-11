@@ -7,17 +7,16 @@ import { LayoutPanel } from "ui/layout";
 
 import { ReferenceSidebarContents } from "pages/games/characterSheet/components/ReferenceSidebarContents";
 
-import { ReferenceTabs, useAppState } from "stores/appState.store";
-
+import { ReferenceBlockId } from "../blocks/blockLayout";
 import { REFERENCE_ID } from "../hooks/useGameKeybinds";
 import { useReferenceSections } from "./columnSections";
+import { useOpenReferenceBlock } from "./useOpenReferenceBlock";
 
 /** The reference column: moves, oracles, the game log and Second Screen. */
 export function useReferencePanel(): LayoutPanel {
   const { t } = useTranslation();
   const sections = useReferenceSections();
-  const section = useAppState((state) => state.currentReferenceTab);
-  const setSection = useAppState((state) => state.setCurrentReferenceTab);
+  const [section, setSection] = useOpenReferenceBlock();
 
   return {
     id: "reference",
@@ -26,7 +25,7 @@ export function useReferencePanel(): LayoutPanel {
     headingId: REFERENCE_ID,
     sections,
     activeSectionId: section,
-    onActiveSectionChange: (id) => setSection(id as ReferenceTabs),
+    onActiveSectionChange: (id) => setSection(id as ReferenceBlockId),
     content: (
       <ErrorBoundary>
         <ReferenceSidebarContents />

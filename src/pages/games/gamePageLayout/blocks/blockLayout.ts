@@ -9,6 +9,19 @@ export type BlockId =
   | "second-screen"
   | "notes";
 
+/** The blocks of Sheet First's reference column. */
+export type ReferenceBlockId = Extract<
+  BlockId,
+  "moves" | "oracles" | "game-log" | "second-screen"
+>;
+
+export const REFERENCE_BLOCK_IDS: readonly ReferenceBlockId[] = [
+  "moves",
+  "oracles",
+  "game-log",
+  "second-screen",
+];
+
 /** One of the game page's three columns. */
 export type SlotId = "start" | "main" | "end";
 

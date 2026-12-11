@@ -23,20 +23,11 @@ import { GameLog } from "pages/games/characterSheet/components/GameLog";
 import { NotesSection } from "pages/games/characterSheet/components/NotesSection";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
-import { ReferenceTabs, useAppState } from "stores/appState.store";
+import { useAppState } from "stores/appState.store";
 
 import { GameType } from "repositories/game.repository";
 
 type PhoneSection = "page" | "notes" | "moves" | "oracles" | "log";
-
-// The reference tab each reference section stands for. Choosing one from
-// the bar makes it the reference tab, so the reference column of Sheet
-// First, from 600px, opens on the same one; the others move it off the log.
-const referenceTabs: Partial<Record<PhoneSection, ReferenceTabs>> = {
-  moves: ReferenceTabs.Moves,
-  oracles: ReferenceTabs.Oracles,
-  log: ReferenceTabs.GameLog,
-};
 
 export interface PhoneGamePageProps {
   /** A character's page, rather than the game's overview. */
@@ -58,8 +49,6 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
   const { t } = useTranslation();
   const [section, setSection] = useState<PhoneSection>("page");
 
-  const referenceTab = useAppState((state) => state.currentReferenceTab);
-  const setReferenceTab = useAppState((state) => state.setCurrentReferenceTab);
   const unread = useAppState((state) => state.gameLogNotificationCount);
   const { gameType } = useGamePermissions();
 
@@ -67,22 +56,6 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
   useEffect(() => {
     setSection("page");
   }, [pageKey]);
-
-  // Sheet First's reference counts its Game Log as read while the log is its
-  // reference tab, even with the column collapsed, so a Game Log tab kept
-  // from here or from a wider window moves to Moves once the log isn't the
-  // section on screen.
-  useEffect(() => {
-    if (section !== "log" && referenceTab === ReferenceTabs.GameLog) {
-      setReferenceTab(ReferenceTabs.Moves);
-    }
-  }, [section, referenceTab, setReferenceTab]);
-
-  const select = (id: PhoneSection) => {
-    setSection(id);
-    const tab = referenceTabs[id];
-    if (tab) setReferenceTab(tab);
-  };
 
   const sections: {
     id: PhoneSection;
@@ -151,7 +124,7 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
     currentIcon: item.currentIcon,
     current: item.id === section,
     badge: item.badge,
-    onSelect: () => select(item.id),
+    onSelect: () => setSection(item.id),
   }));
 
   return (
