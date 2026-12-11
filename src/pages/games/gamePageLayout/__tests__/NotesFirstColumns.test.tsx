@@ -350,9 +350,9 @@ describe("the keybinds at 1280px", () => {
     useAccessibilityState.setState({
       modifierKey: ModifierKeys.Alt,
       keybinds: {
-        "overview-section": "1",
-        "notes-section": "2",
-        "reference-section": "3",
+        "overview-section": "Digit1",
+        "notes-section": "Digit2",
+        "reference-section": "Digit3",
       },
     });
   });
@@ -658,9 +658,9 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     useAccessibilityState.setState({
       modifierKey: ModifierKeys.Alt,
       keybinds: {
-        "overview-section": "1",
-        "notes-section": "2",
-        "reference-section": "3",
+        "overview-section": "Digit1",
+        "notes-section": "Digit2",
+        "reference-section": "Digit3",
       },
     });
     showLayout({

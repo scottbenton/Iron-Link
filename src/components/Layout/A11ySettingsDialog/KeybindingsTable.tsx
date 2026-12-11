@@ -13,10 +13,13 @@ import { VisuallyHidden } from "ui/components/VisuallyHidden";
 
 import { ModifierKeys } from "stores/accessibility.store";
 
+import { formatShortcutCode } from "lib/shortcutKeys.lib";
+
 import { getKeybindActions } from "./keybindActions";
 
 export interface KeybindingsTableProps {
   modifierKey: ModifierKeys | undefined;
+  /** Each action's key, as a `KeyboardEvent.code`. */
   keybinds: Record<string, string | undefined>;
   listeningFor: string | undefined;
   onListen: (actionKey: string) => void;
@@ -43,7 +46,9 @@ export function KeybindingsTable(props: KeybindingsTableProps) {
       </TableHead>
       <TableBody>
         {getKeybindActions(t).map((action) => {
-          const key = keybinds[action.key] ?? none;
+          const code = keybinds[action.key];
+          const key = code ? formatShortcutCode(code) : none;
+          const listening = action.key === listeningFor;
           return (
             <TableRow key={action.key}>
               <TableCell>{action.label}</TableCell>
@@ -54,9 +59,20 @@ export function KeybindingsTable(props: KeybindingsTableProps) {
                 <Button
                   variant="text"
                   size="sm"
+                  aria-label={
+                    listening
+                      ? t(
+                          "a11y.listening-for-key",
+                          "Listening for {{action}} key",
+                          { action: action.label },
+                        )
+                      : t("a11y.set-key-for", "Set key for {{action}}", {
+                          action: action.label,
+                        })
+                  }
                   onClick={() => onListen(action.key)}
                 >
-                  {action.key === listeningFor
+                  {listening
                     ? t("a11y.current-key-setting", "Listening")
                     : t("a11y.set-key", "Set")}
                 </Button>

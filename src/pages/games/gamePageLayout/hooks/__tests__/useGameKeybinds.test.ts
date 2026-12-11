@@ -1,8 +1,21 @@
+import { renderHook } from "@testing-library/react";
+import { createElement } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
+import {
+  ModifierKeys,
+  useAccessibilityState,
+} from "stores/accessibility.store";
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
-import { NOTES_ID, focusFirstElement, focusNotes } from "../useGameKeybinds";
+import {
+  GAME_TAB_ID,
+  NOTES_ID,
+  focusFirstElement,
+  focusNotes,
+  useGameKeybinds,
+} from "../useGameKeybinds";
 
 describe("focusFirstElement", () => {
   afterEach(() => {
@@ -50,5 +63,35 @@ describe("focusNotes", () => {
     focusNotes();
     expect(document.activeElement?.id).toBe(NOTES_ID);
     expect(useGamePageLayoutStore.getState().sheetFirstTab).toBe("assets");
+  });
+});
+
+describe("useGameKeybinds", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    useAccessibilityState.setState({ modifierKey: undefined, keybinds: {} });
+  });
+
+  it("matches an Option shortcut by its key's code", () => {
+    useAccessibilityState.setState({
+      modifierKey: ModifierKeys.Alt,
+      keybinds: { "game-bar": "Digit1" },
+    });
+    document.body.innerHTML = `<button id="${GAME_TAB_ID}">Tabs</button>`;
+    const { unmount } = renderHook(() => useGameKeybinds(), {
+      wrapper: ({ children }) => createElement(MemoryRouter, null, children),
+    });
+
+    // Option+1 on macOS types "¡": the key changes, the code doesn't.
+    const event = new KeyboardEvent("keydown", {
+      key: "¡",
+      code: "Digit1",
+      altKey: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
+    expect(document.activeElement?.id).toBe(GAME_TAB_ID);
+    expect(event.defaultPrevented).toBe(true);
+    unmount();
   });
 });
