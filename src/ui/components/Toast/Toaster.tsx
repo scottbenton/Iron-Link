@@ -18,11 +18,12 @@ import { useCollapseAfterRemoval } from "./useCollapseAfterRemoval";
 import { useHoldToastTimers } from "./useHoldToastTimers";
 
 const BASE_OFFSET = "calc(20px + env(safe-area-inset-bottom, 0px))";
-// On phones the stack also clears the 56px MobileNav bar, so a toast never
-// covers the section the person is on. The bar has no published height to
-// read, so its own (MobileNav's item height) is written here.
+// On phones the stack also clears the MobileNav bar, so a toast never covers
+// the section the person is on. The bar publishes its height, safe area
+// included, as `--bottom-nav-height`; without the bar the safe area alone is
+// cleared.
 const MOBILE_BASE_OFFSET =
-  "calc(20px + 56px + env(safe-area-inset-bottom, 0px))";
+  "calc(20px + max(var(--bottom-nav-height, 0px), env(safe-area-inset-bottom, 0px)))";
 const FOOTER_SPACE = 48;
 const TOAST_WIDTH = 400;
 const SIDE_OFFSET = 24;
