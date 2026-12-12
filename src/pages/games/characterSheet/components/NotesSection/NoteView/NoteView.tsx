@@ -6,6 +6,7 @@ import {
   RtcRichTextEditor,
 } from "components/RichTextEditor";
 
+import { useIsMobile } from "ui/hooks/useIsMobile";
 import { EmptyState } from "ui/layout/EmptyState";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
@@ -13,6 +14,7 @@ import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissi
 
 import { useNotesStore } from "stores/notes.store";
 
+import { NoteScroller } from "./NoteScroller";
 import { NoteToolbars } from "./NoteToolbars";
 import { getNoteSecretsConfig } from "./noteSecrets";
 import { useNotePermission } from "./useNotePermission";
@@ -70,6 +72,8 @@ export function NoteView(props: NoteViewProps) {
     [getNoteContentStore, openNoteId],
   );
 
+  const isMobile = useIsMobile();
+
   const { gameType, gamePermission } = useGamePermissions();
   const readPermissions = useNotesStore(
     (store) => store.noteState.notes[openNoteId]?.readPermissions,
@@ -116,8 +120,11 @@ export function NoteView(props: NoteViewProps) {
     return <></>;
   }
 
+  // On a larger screen the text scrolls under its toolbar, which holds the
+  // editing controls; on a phone those ride on the keyboard, so the toolbar
+  // scrolls away with the text.
   return (
-    <>
+    <NoteScroller scrollsToolbar={isMobile}>
       <RtcRichTextEditor
         id={openNoteId}
         roomPrefix={`notes-${gameId}-`}
@@ -126,11 +133,12 @@ export function NoteView(props: NoteViewProps) {
         Toolbar={Toolbar}
         initialValue={noteContent}
         inset
+        fill={isMobile}
         uploadImage={uploadImage}
         contentStore={
           loading || !notePermissions.canEdit ? undefined : contentStore
         }
       />
-    </>
+    </NoteScroller>
   );
 }
