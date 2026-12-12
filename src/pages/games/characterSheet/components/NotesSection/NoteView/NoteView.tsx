@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSnackbar } from "providers/SnackbarProvider";
+
 import {
   RichTextToolbarProps,
   RtcRichTextEditor,
 } from "components/RichTextEditor";
 
 import { EmptyState } from "ui/layout/EmptyState";
+import { Box } from "ui/primitives";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
@@ -26,6 +29,18 @@ export function NoteView(props: NoteViewProps) {
   const { t } = useTranslation();
 
   const gameId = useGameId();
+  const { error: showError } = useSnackbar();
+  const title = useNotesStore(
+    (store) => store.noteState.notes[openNoteId]?.title,
+  );
+  const saveErrorMessage = t(
+    "notes.save-error",
+    "This note couldn't be saved. Your changes are kept here, and saving will be tried again shortly.",
+  );
+  const onSaveError = useCallback(
+    () => showError(saveErrorMessage),
+    [showError, saveErrorMessage],
+  );
   const getNoteContentStore = useNotesStore(
     (store) => store.getNoteContentStore,
   );
@@ -118,8 +133,13 @@ export function NoteView(props: NoteViewProps) {
 
   return (
     <>
+      {/* The breadcrumb shows the title; this makes it the tab's heading. */}
+      <Box as="h3" srOnly>
+        {title}
+      </Box>
       <RtcRichTextEditor
         id={openNoteId}
+        label={title}
         roomPrefix={`notes-${gameId}-`}
         roomKeySource={{ noteId: openNoteId }}
         secrets={secrets}
@@ -127,6 +147,7 @@ export function NoteView(props: NoteViewProps) {
         initialValue={noteContent}
         inset
         uploadImage={uploadImage}
+        onSaveError={onSaveError}
         contentStore={
           loading || !notePermissions.canEdit ? undefined : contentStore
         }

@@ -22,9 +22,14 @@ export function useAutoSaveRtcEditor(params: {
   // More extensions for this editor. Keep the array stable; a new one
   // recreates the editor.
   extensions?: Extensions;
-  // The editor's accessible name. Tiptap already gives it role="textbox".
+  // The editor's accessible name. Tiptap gives an editor role="textbox"; a
+  // read-only one is a document instead, since it can't be typed in.
   label?: string;
-}): { editor: ReturnType<typeof useEditor>; saving: boolean } {
+}): {
+  editor: ReturnType<typeof useEditor>;
+  saving: boolean;
+  saveFailed: boolean;
+} {
   const {
     documentId,
     roomName,
@@ -45,7 +50,7 @@ export function useAutoSaveRtcEditor(params: {
   const textValueRef = useRef<string | null>(null);
   const getText = useCallback(() => textValueRef.current ?? "", []);
 
-  const { doc, provider, saving } = useRtcDocument({
+  const { doc, provider, saving, saveFailed } = useRtcDocument({
     documentId,
     roomName,
     roomKey,
@@ -74,9 +79,14 @@ export function useAutoSaveRtcEditor(params: {
         }
       },
       enablePasteRules: true,
-      editorProps: label
-        ? { attributes: { "aria-label": label, "aria-multiline": "true" } }
-        : undefined,
+      editorProps: {
+        attributes: {
+          ...(readOnly
+            ? { role: "document" }
+            : label && { "aria-multiline": "true" }),
+          ...(label && { "aria-label": label }),
+        },
+      },
     },
     [doc, provider, uid, displayName, readOnly, extensions, label],
   );
@@ -85,8 +95,9 @@ export function useAutoSaveRtcEditor(params: {
     return {
       editor: null,
       saving,
+      saveFailed,
     };
   }
 
-  return { editor, saving };
+  return { editor, saving, saveFailed };
 }

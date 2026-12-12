@@ -4,6 +4,7 @@ import { LinkComponent } from "components/LinkComponent";
 import { WorldEntryHoverCard } from "components/worlds/entries/WorldEntryHoverCard";
 
 import { Chip } from "ui/components/Chip";
+import { Popover, PopoverContent, PopoverTrigger } from "ui/components/Popover";
 import {
   PreviewCard,
   PreviewCardContent,
@@ -42,23 +43,30 @@ export function WorldEntryMention({ entryId }: { entryId: string }) {
     );
   }
 
-  const card = (
-    <PreviewCardContent side="bottom" align="start">
-      <WorldEntryHoverCard entry={entry} />
-    </PreviewCardContent>
-  );
-
   if (!getLinkProps) {
-    // Not a link here (the game log), so only a pointer can show the card.
+    // Not a link here (the game log): a button that shows the card on a
+    // press, and on hover as the link does.
     return (
-      <PreviewCard>
-        <PreviewCardTrigger delay={HOVER_CARD_DELAY} render={<span />}>
-          <Chip size="sm" variant="soft" icon={<AtIcon />} quietIcon>
-            {entry.name}
-          </Chip>
-        </PreviewCardTrigger>
-        {card}
-      </PreviewCard>
+      <Popover>
+        <Chip
+          size="sm"
+          variant="soft"
+          icon={<AtIcon />}
+          quietIcon
+          render={
+            <PopoverTrigger
+              openOnHover
+              delay={HOVER_CARD_DELAY}
+              render={<button type="button" />}
+            />
+          }
+        >
+          {entry.name}
+        </Chip>
+        <PopoverContent side="bottom" align="start" aria-label={entry.name}>
+          <WorldEntryHoverCard entry={entry} />
+        </PopoverContent>
+      </Popover>
     );
   }
 
@@ -86,7 +94,9 @@ export function WorldEntryMention({ entryId }: { entryId: string }) {
       >
         {entry.name}
       </Chip>
-      {card}
+      <PreviewCardContent side="bottom" align="start">
+        <WorldEntryHoverCard entry={entry} />
+      </PreviewCardContent>
     </PreviewCard>
   );
 }

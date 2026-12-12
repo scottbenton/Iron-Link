@@ -9,6 +9,7 @@ import { useWorldEntriesStore } from "stores/worldEntries.store";
 import { i18n } from "i18n/config";
 
 import SuggestionList, { type SuggestionListRef } from "./SuggestionList";
+import { setMentionComboboxAttributes } from "./mentionCombobox";
 import { findWorldEntryMentionCandidates } from "./worldEntryMentions";
 
 export type MentionKind = "note" | "worldEntry";
@@ -92,9 +93,15 @@ export const mentionSuggestionOptions: MentionOptions["suggestion"] = {
   render: () => {
     let component: ReactRenderer<SuggestionListRef> | undefined;
     let popup: TippyInstance | undefined;
+    // The query Escape closed the list at. Until the query changes, the list
+    // stays closed and arrows and Enter reach the editor.
+    let dismissedQuery: string | null = null;
+    let query = "";
 
     return {
       onStart: (props) => {
+        dismissedQuery = null;
+        query = props.query;
         component = new ReactRenderer(SuggestionList, {
           props,
           editor: props.editor,
@@ -113,7 +120,14 @@ export const mentionSuggestionOptions: MentionOptions["suggestion"] = {
       },
 
       onUpdate(props) {
-        component?.updateProps(props);
+        query = props.query;
+        const dismissed =
+          dismissedQuery !== null && props.query === dismissedQuery;
+        if (!dismissed && dismissedQuery !== null) {
+          dismissedQuery = null;
+          popup?.show();
+        }
+        component?.updateProps({ ...props, dismissed });
 
         popup?.setProps({
           getReferenceClientRect: () =>
@@ -123,7 +137,11 @@ export const mentionSuggestionOptions: MentionOptions["suggestion"] = {
 
       onKeyDown(props) {
         if (props.event.key === "Escape") {
+          // A second Escape is the editor's.
+          if (dismissedQuery !== null) return false;
+          dismissedQuery = query;
           popup?.hide();
+          component?.updateProps({ dismissed: true });
           return true;
         }
 
@@ -134,9 +152,10 @@ export const mentionSuggestionOptions: MentionOptions["suggestion"] = {
         return component.ref.onKeyDown(props);
       },
 
-      onExit() {
+      onExit(props) {
         popup?.destroy();
         component?.destroy();
+        setMentionComboboxAttributes(props.editor.view.dom, null);
 
         // Remove references to the old popup and component upon destruction/exit.
         // (This should prevent redundant calls to `popup.destroy()`, which Tippy
@@ -145,6 +164,7 @@ export const mentionSuggestionOptions: MentionOptions["suggestion"] = {
         // a user chooses an option, *and* when the editor itself is destroyed.)
         popup = undefined;
         component = undefined;
+        dismissedQuery = null;
       },
     };
   },

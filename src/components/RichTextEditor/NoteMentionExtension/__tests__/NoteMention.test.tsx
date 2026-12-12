@@ -95,11 +95,11 @@ describe("NoteMention", () => {
 
   it("shows a note that no longer exists, and opens nothing", () => {
     renderMention("gone", "Old note");
-    expect(screen.getByText("Old note")).toBeInTheDocument();
+    expect(screen.getByText("Old note (deleted note)")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Old note" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("Old note"));
+    fireEvent.click(screen.getByText("Old note (deleted note)"));
     expect(openItemTab).not.toHaveBeenCalled();
   });
 });
