@@ -25,6 +25,7 @@ import {
 import { BlockContext, BlockDefinition, useBlocks } from "../columns";
 import { GamePageTier } from "../hooks/useGamePageTier";
 import { useGamePermissions } from "../hooks/usePermissions";
+import { useSlotTitles } from "../hooks/useSlotTitles";
 import { SlotContent, SlotSection } from "./SlotContent";
 
 export interface NotesFirstColumnsProps {
@@ -137,9 +138,7 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
   };
 
   const pinnable = tier !== "compact";
-  const startTitle = onCharacter
-    ? t("character.character-sidebar.header", "Character")
-    : t("game.overview-sidebar.header", "Game Overview");
+  const titles = useSlotTitles(onCharacter);
 
   const sidebar = (
     slot: "start" | "end",
@@ -152,7 +151,7 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
       panels: [
         {
           id: slot,
-          title: start ? startTitle : t("game.reference", "Reference"),
+          title: titles[slot],
           icon: start ? (
             onCharacter ? (
               <UserIcon />
@@ -190,7 +189,7 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
       stackSidebars={tier !== "wide"}
       main={{
         id: "main",
-        title: t("game.notes", "Notes"),
+        title: titles.main,
         headingId: slotHeadingId("main"),
         hideTitle: true,
         content: slotContent("main"),

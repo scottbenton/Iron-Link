@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BlockLayout,
   DEFAULT_BLOCK_LAYOUT,
+  moveBlock,
   readBlockLayout,
   resolveActiveBlock,
+  slotOf,
 } from "../blockLayout";
 
 describe("DEFAULT_BLOCK_LAYOUT", () => {
@@ -144,5 +147,74 @@ describe("resolveActiveBlock", () => {
 
   it("gives nothing for an empty slot", () => {
     expect(resolveActiveBlock([], "moves")).toBeUndefined();
+  });
+});
+
+describe("moveBlock", () => {
+  it("puts a block last in a slot that is not its own", () => {
+    expect(moveBlock(DEFAULT_BLOCK_LAYOUT, "game-log", "main")).toEqual({
+      format: 1,
+      start: ["sheet", "assets", "tracks"],
+      main: ["notes", "game-log"],
+      end: ["moves", "oracles", "second-screen"],
+    });
+    expect(moveBlock(DEFAULT_BLOCK_LAYOUT, "game-log", "start").start).toEqual([
+      "sheet",
+      "assets",
+      "tracks",
+      "game-log",
+    ]);
+  });
+
+  it("returns a block to its default place in its own slot", () => {
+    const away = moveBlock(DEFAULT_BLOCK_LAYOUT, "game-log", "main");
+    expect(moveBlock(away, "game-log", "end")).toEqual(DEFAULT_BLOCK_LAYOUT);
+  });
+
+  it("keeps the order of the other blocks", () => {
+    const layout: BlockLayout = {
+      format: 1,
+      start: ["sheet", "assets", "tracks"],
+      main: ["notes"],
+      end: ["oracles", "moves", "game-log", "second-screen"],
+    };
+    const moved = moveBlock(layout, "game-log", "main");
+    expect(moved.end).toEqual(["oracles", "moves", "second-screen"]);
+  });
+
+  it("leaves the layout it was given as it was", () => {
+    const before = JSON.stringify(DEFAULT_BLOCK_LAYOUT);
+    moveBlock(DEFAULT_BLOCK_LAYOUT, "game-log", "start");
+    expect(JSON.stringify(DEFAULT_BLOCK_LAYOUT)).toBe(before);
+  });
+
+  it("leaves a block already in the slot where it is", () => {
+    const away = moveBlock(DEFAULT_BLOCK_LAYOUT, "game-log", "start");
+    expect(moveBlock(away, "game-log", "start")).toBe(away);
+  });
+
+  it("does not empty the main slot", () => {
+    expect(moveBlock(DEFAULT_BLOCK_LAYOUT, "notes", "end")).toBe(
+      DEFAULT_BLOCK_LAYOUT,
+    );
+  });
+
+  it("does not leave the main slot with only Screen", () => {
+    const layout: BlockLayout = {
+      format: 1,
+      start: ["sheet", "assets", "tracks", "notes"],
+      main: ["game-log", "second-screen"],
+      end: ["moves", "oracles"],
+    };
+    expect(moveBlock(layout, "game-log", "end")).toBe(layout);
+  });
+});
+
+describe("slotOf", () => {
+  it("names the slot that holds a block", () => {
+    expect(slotOf(DEFAULT_BLOCK_LAYOUT, "game-log")).toBe("end");
+    expect(
+      slotOf(moveBlock(DEFAULT_BLOCK_LAYOUT, "game-log", "main"), "game-log"),
+    ).toBe("main");
   });
 });
