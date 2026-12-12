@@ -18,7 +18,10 @@ import {
 } from "stores/accessibility.store";
 import { useSetAnnouncement } from "stores/appState.store";
 
+import { formatShortcutCode } from "lib/shortcutKeys.lib";
+
 import { KeybindingsTable } from "./KeybindingsTable";
+import { MotionSetting } from "./MotionSetting";
 import { useKeyCapture } from "./useKeyCapture";
 
 export interface A11ySettingsDialogProps {
@@ -42,15 +45,24 @@ export function A11ySettingsDialog(props: A11ySettingsDialogProps) {
   const setAnnouncement = useSetAnnouncement();
 
   const handleCapture = useCallback(
-    (actionKey: string, key: string) => {
-      setKeybind(actionKey, key);
+    (actionKey: string, code: string) => {
+      setKeybind(actionKey, code);
       setAnnouncement(
-        t("a11y.key-set", "Key set to {{keyName}}", { keyName: key }),
+        t("a11y.key-set", "Key set to {{keyName}}", {
+          keyName: formatShortcutCode(code),
+        }),
       );
     },
     [setKeybind, setAnnouncement, t],
   );
   const { listeningFor, listenFor } = useKeyCapture(open, handleCapture);
+  const handleListen = useCallback(
+    (actionKey: string) => {
+      listenFor(actionKey);
+      setAnnouncement(t("a11y.press-a-key", "Press a key, Escape to cancel"));
+    },
+    [listenFor, setAnnouncement, t],
+  );
 
   return (
     <Dialog open={open} onClose={onClose} size="md">
@@ -59,6 +71,7 @@ export function A11ySettingsDialog(props: A11ySettingsDialogProps) {
       />
       <DialogBody>
         <Stack gap="4">
+          <MotionSetting />
           <Text variant="h3" as="h3" id={headingId}>
             {t("a11y.keybindings", "Keybindings")}
           </Text>
@@ -97,7 +110,7 @@ export function A11ySettingsDialog(props: A11ySettingsDialogProps) {
             modifierKey={modifierKey}
             keybinds={keybinds}
             listeningFor={listeningFor}
-            onListen={listenFor}
+            onListen={handleListen}
           />
         </Stack>
       </DialogBody>

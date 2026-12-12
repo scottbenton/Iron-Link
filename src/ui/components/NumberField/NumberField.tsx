@@ -118,7 +118,13 @@ const stepButton = css({
   "[data-number-field][data-size=sm] > &": {
     width: "24px",
     height: "24px",
-    _touch: { width: "control.sm", height: "control.sm" },
+    _touch: {
+      width: "control.sm",
+      height: "control.sm",
+      _after: {
+        inset: "calc((token(sizes.control.sm) - token(sizes.touch)) / 2)",
+      },
+    },
   },
 });
 

@@ -39,7 +39,15 @@ export default defineConfig({
       dark: "[data-theme=dark] &",
       light: "[data-theme=light] &",
       hoverable: "@media (hover: hover)",
-      reducedMotion: "@media (prefers-reduced-motion: reduce)",
+      // Reduced motion is the system's setting unless Iron Link's Motion
+      // setting (data-motion on <html>, written by applyUIMotion) says
+      // otherwise: "reduced" turns it on, "full" keeps it off.
+      reducedMotion: {
+        "@media (prefers-reduced-motion: reduce)": {
+          ":root:not([data-motion=full]) &": "@slot",
+        },
+        ":root[data-motion=reduced] &": "@slot",
+      },
       touch: "@media (pointer: coarse)",
       // Disabled controls never answer a hover or a press, whatever order
       // the atomic rules land in.

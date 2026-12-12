@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "ui/theme/uiMotion";
+
 /**
  * The adds badge's change animation: a small bump of the pill and the new
  * number sliding in from the side it moved towards (up for more, down for
@@ -7,17 +9,6 @@
  * `durations.normal` (200ms) for the bump, `durations.fast` (140ms) for the
  * number, both on `easings.out`.
  */
-
-/** Iron Link's reduced motion: its own setting first, then the system's. */
-export function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined") return true;
-  const mode = document.documentElement.getAttribute("data-motion");
-  if (mode === "reduced") return true;
-  if (mode === "full") return false;
-  return (
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
-  );
-}
 
 function readToken(element: Element, name: string): string {
   return getComputedStyle(element).getPropertyValue(name).trim();

@@ -49,9 +49,10 @@ const toggleStyles = css({
   _pressed: overlayTint("token(colors.overlay.pressed)"),
   _focusVisible: focusRing.outset,
   _touch: { minHeight: "touch" },
+  // fg.muted: fg.subtle falls under 4.5:1 on the emphasized band.
   "& [data-count]": {
     fontVariantNumeric: "tabular-nums",
-    color: "fg.subtle",
+    color: "fg.muted",
   },
   "& [data-caret]": {
     flex: "none",

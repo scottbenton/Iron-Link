@@ -83,7 +83,8 @@ rest of the app). Import as `ui/components/Button`.
   control never takes a hover or press tint), `_dark`, `_open`, `_current` (aria-current, selected),
   `_disabled`, `_startingStyle`/`_endingStyle` (Base UI transitions),
   `_hoverable` (`@media (hover: hover)`), `_touch` (`pointer: coarse`),
-  `_reducedMotion`, breakpoints `sm` 600, `md` 900, `lg` 1200 and `smDown` etc.
+  `_reducedMotion` (the system's setting, unless `data-motion` on <html>,
+  written by `applyUIMotion`, says `reduced` or `full`), breakpoints `sm` 600, `md` 900, `lg` 1200 and `smDown` etc.
   (widths in `theme/breakpoints.ts`; `hooks/useBreakpoint` switches at the
   same pixel in JavaScript, and the app's `useIsBreakpoint` is the same
   hook).
@@ -114,7 +115,8 @@ rest of the app). Import as `ui/components/Button`.
 - Motion: CSS transitions for hover and press; Base UI's
   `data-starting-style`/`data-ending-style` for enter and exit. Enter with
   `easings.out` over `durations.normal`, exit faster with `easings.in`.
-  Every movement respects reduced motion.
+  Every movement respects reduced motion; an animation run from JavaScript
+  asks `prefersReducedMotion()` (`theme/uiMotion`), never `matchMedia`.
 - Radii: controls `md` (8px), cards `lg` (12px), dialogs `xl` (16px), chips
   `full`. Touch targets are 44px under `_touch`.
 - Type: `fonts.heading` (condensed) for titles, labels and numbers;
