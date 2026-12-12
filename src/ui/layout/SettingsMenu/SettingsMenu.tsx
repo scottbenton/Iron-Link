@@ -9,7 +9,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../../components/Menu";
-import { GameLayoutDialog } from "../GameLayoutDialog";
+import { GameLayoutDialog, GameLogColumnSetting } from "../GameLayoutDialog";
 import { DeleteConfirm } from "./DeleteConfirm";
 import { SettingsItems } from "./SettingsItems";
 import { PendingDelete, SharedMenuProps } from "./settingsMenuProps";
@@ -41,6 +41,8 @@ export interface SettingsMenuProps
   onLogSoundChange?: (on: boolean) => void;
   /** Called with the layout chosen in the Game Layout dialog. */
   onGamePageLayoutChange?: (layout: SettingsMenuGamePageLayout) => void;
+  /** The Game Log's column, which the Game Layout dialog can move. */
+  gameLog?: GameLogColumnSetting;
   /** Called after the person confirms Delete Game. */
   onDeleteGame?: () => void;
 }
@@ -90,6 +92,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
     hideTheme,
     gamePageLayout,
     onGamePageLayoutChange,
+    gameLog,
     colorMode,
     onColorModeChange,
     logSound,
@@ -172,6 +175,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
           onClose={() => setGameLayoutOpen(false)}
           value={gamePageLayout}
           onValueChange={(layout) => onGamePageLayoutChange?.(layout)}
+          gameLog={gameLog}
         />
       )}
     </>

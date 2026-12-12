@@ -9,6 +9,9 @@ import {
   AppSettingsContribution,
   useAppSettingsMenuStore,
 } from "stores/appSettingsMenu.store";
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
+
+import { mockWindowWidth } from "tests/mockWindowWidth";
 
 import { AppSettingsMenu } from "../AppSettingsMenu";
 
@@ -203,5 +206,41 @@ describe("AppSettingsMenu", () => {
     expect(
       within(menu).queryByRole("menuitem", { name: /Edit Game Name/ }),
     ).toBeNull();
+  });
+
+  it("offers the game page's Game Log column in Game Layout until the page leaves", async () => {
+    const restoreWidth = mockWindowWidth(1280);
+    try {
+      useGamePageLayoutStore.setState({ arrangement: "notesFirst" });
+      const contribution = contribute({
+        gameLog: {
+          column: "end",
+          columnNames: { start: "Character", main: "Notes", end: "Reference" },
+          onColumnChange: vi.fn(),
+        },
+      });
+      renderMenu();
+      const { user } = await openMenu();
+      await user.click(
+        await screen.findByRole("menuitem", { name: /Game Layout/ }),
+      );
+      const dialog = await screen.findByRole("dialog", {
+        name: "Game Layout",
+      });
+      expect(
+        within(dialog).getByRole("radiogroup", { name: "Game Log" }),
+      ).toBeInTheDocument();
+
+      // The rail's menu outlives the game page, which takes its
+      // contribution with it when the player leaves.
+      act(() =>
+        useAppSettingsMenuStore.getState().clearContribution(contribution),
+      );
+      expect(
+        within(dialog).queryByRole("radiogroup", { name: "Game Log" }),
+      ).toBeNull();
+    } finally {
+      restoreWidth();
+    }
   });
 });

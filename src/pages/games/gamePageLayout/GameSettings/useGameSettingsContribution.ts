@@ -20,13 +20,14 @@ import { useCharacterIdOptional } from "../../characterSheet/hooks/useCharacterI
 import { useIsOwnerOfCharacter } from "../../characterSheet/hooks/useIsOwnerOfCharacter";
 import { useDeleteGame } from "../../overviewSheet/gameSettings/useDeleteGame";
 import { useGameIdOptional } from "../hooks/useGameId";
+import { useGameLogColumnSetting } from "../hooks/useGameLogColumnSetting";
 import { useGamePermissions } from "../hooks/usePermissions";
 
 /**
  * The game page's part of the app's settings menu: the open character's
  * settings when the person can edit it, the game's (with Second Screen when
- * it is turned on) and the log sound. Change Theme opens the game page's
- * Theme dialog. Null until the game has loaded.
+ * it is turned on), the log sound and the Game Log's column. Change Theme
+ * opens the game page's Theme dialog. Null until the game has loaded.
  */
 export function useGameSettingsContribution() {
   const { t } = useTranslation();
@@ -46,6 +47,7 @@ export function useGameSettingsContribution() {
   const secondScreen = useSecondScreenFeature();
   const logSound = useGameLogStore((store) => store.playSoundOnLog);
   const setLogSound = useGameLogStore((store) => store.setPlaySoundOnLog);
+  const gameLog = useGameLogColumnSetting();
 
   const menuState = useMenuState();
   const deleteCharacter = useDeleteCharacter();
@@ -111,6 +113,7 @@ export function useGameSettingsContribution() {
         : undefined,
       logSound,
       onLogSoundChange: setLogSound,
+      gameLog,
       onSelect,
       onDeleteCharacter: deleteCharacter,
       onDeleteGame: deleteGame,
@@ -129,6 +132,7 @@ export function useGameSettingsContribution() {
     isCharacterOwner,
     logSound,
     setLogSound,
+    gameLog,
     deleteCharacter,
     deleteGame,
     setIsCharacterDetailsDialogOpen,
