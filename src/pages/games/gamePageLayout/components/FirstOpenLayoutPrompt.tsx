@@ -5,6 +5,8 @@ import { GameLayoutDialog } from "ui/layout";
 
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
+import { useGameLogColumnSetting } from "../hooks/useGameLogColumnSetting";
+
 /**
  * Offers the Game Layout dialog the first time a game's columns open on
  * this device, since few players would find the setting in App Settings.
@@ -21,6 +23,7 @@ export function FirstOpenLayoutPrompt() {
   const setLayoutPromptShown = useGamePageLayoutStore(
     (state) => state.setLayoutPromptShown,
   );
+  const gameLog = useGameLogColumnSetting();
   // Read once: marking it shown below must not close the open dialog.
   const [open, setOpen] = useState(
     () => !useGamePageLayoutStore.getState().layoutPromptShown,
@@ -40,6 +43,7 @@ export function FirstOpenLayoutPrompt() {
         "game.layout-prompt.intro",
         "Choose how games open on this device. You can change it later from Game Layout in App Settings.",
       )}
+      gameLog={gameLog}
     />
   );
 }
