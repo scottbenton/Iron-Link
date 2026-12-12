@@ -2,8 +2,6 @@ import { PropsWithChildren } from "react";
 
 import { Flex } from "ui/primitives";
 
-import { NotesScrolledContext, useNotesScrolled } from "../Layout";
-
 export interface NoteScrollerProps extends PropsWithChildren {
   // The breadcrumbs and the actions strip scroll away with the text, rather
   // than staying put over it. The editor inside then takes its `fill`
@@ -16,27 +14,23 @@ export interface NoteScrollerProps extends PropsWithChildren {
 // out as if absent, and the editor's text scrolls under the toolbar.
 export function NoteScroller(props: NoteScrollerProps) {
   const { scrollsToolbar, children } = props;
-  const scrolled = useNotesScrolled();
 
   return (
-    // A toolbar that scrolls away draws no rule under it.
-    <NotesScrolledContext.Provider value={scrollsToolbar ? false : scrolled}>
+    <Flex
+      direction="column"
+      flex="1 1 auto"
+      minHeight="0"
+      overflowY={scrollsToolbar ? "auto" : undefined}
+    >
+      {/* While scrolling, it grows past the box and never shrinks, so
+          the editor below the toolbar keeps its whole height. */}
       <Flex
         direction="column"
-        flex="1 1 auto"
-        minHeight="0"
-        overflowY={scrollsToolbar ? "auto" : undefined}
+        flex={scrollsToolbar ? "1 0 auto" : "1 1 auto"}
+        minHeight={scrollsToolbar ? undefined : "0"}
       >
-        {/* While scrolling, it grows past the box and never shrinks, so
-            the editor below the toolbar keeps its whole height. */}
-        <Flex
-          direction="column"
-          flex={scrollsToolbar ? "1 0 auto" : "1 1 auto"}
-          minHeight={scrollsToolbar ? undefined : "0"}
-        >
-          {children}
-        </Flex>
+        {children}
       </Flex>
-    </NotesScrolledContext.Provider>
+    </Flex>
   );
 }

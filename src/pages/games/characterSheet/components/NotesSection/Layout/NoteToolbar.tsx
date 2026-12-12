@@ -10,15 +10,18 @@ import { useNotesScrolled } from "./notesScrolled";
 export interface NoteToolbarProps {
   /** Names the strip of actions, such as "Folder actions". */
   label: string;
+  // Draws no rule under the strip, for a toolbar that scrolls away with the
+  // content rather than staying over it.
+  noRule?: boolean;
   children?: ReactNode;
 }
 
 // Breadcrumbs over a strip of the open item's actions, the same chrome on
-// every Notes tab. It stays put while the content under it scrolls, and
+// every Notes tab. Where it stays put while the content under it scrolls, it
 // draws a rule along its bottom once that content has scrolled.
 export function NoteToolbar(props: NoteToolbarProps) {
-  const { label, children } = props;
-  const scrolled = useNotesScrolled();
+  const { label, noRule, children } = props;
+  const scrolled = useNotesScrolled() && !noRule;
 
   return (
     <Box
