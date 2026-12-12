@@ -111,3 +111,47 @@ export function readBlockLayout(stored: unknown): BlockLayout {
     ? layout
     : DEFAULT_BLOCK_LAYOUT;
 }
+
+/** The slot a layout puts a block in. */
+export function slotOf(layout: BlockLayout, block: BlockId): SlotId {
+  return (
+    SLOT_IDS.find((slot) => layout[slot].includes(block)) ??
+    defaultSlotOf(block)
+  );
+}
+
+/**
+ * The layout with one block moved to a slot. Back in its default slot a
+ * block returns to its default place, after the blocks that come before it
+ * there by default; in any other slot it goes last. The other blocks keep
+ * their order, and the layout it was given is left as it was. The layout
+ * comes back unchanged when the block is already in the slot, or when the
+ * move would leave the main slot with no block but Screen, which
+ * readBlockLayout would not keep.
+ */
+export function moveBlock(
+  layout: BlockLayout,
+  block: BlockId,
+  slot: SlotId,
+): BlockLayout {
+  if (layout[slot].includes(block)) return layout;
+  const moved: BlockLayout = { format: 1, start: [], main: [], end: [] };
+  for (const from of SLOT_IDS) {
+    moved[from] = layout[from].filter((id) => id !== block);
+  }
+  if (!moved.main.some((id) => id !== "second-screen")) return layout;
+  if (slot !== defaultSlotOf(block)) {
+    moved[slot].push(block);
+    return moved;
+  }
+  const before = DEFAULT_BLOCK_LAYOUT[slot].slice(
+    0,
+    DEFAULT_BLOCK_LAYOUT[slot].indexOf(block),
+  );
+  const lastBefore = Math.max(
+    ...before.map((id) => moved[slot].indexOf(id)),
+    -1,
+  );
+  moved[slot].splice(lastBefore + 1, 0, block);
+  return moved;
+}
