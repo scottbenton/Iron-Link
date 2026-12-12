@@ -83,8 +83,7 @@ rest of the app). Import as `ui/components/Button`.
   control never takes a hover or press tint), `_dark`, `_open`, `_current` (aria-current, selected),
   `_disabled`, `_startingStyle`/`_endingStyle` (Base UI transitions),
   `_hoverable` (`@media (hover: hover)`), `_touch` (`pointer: coarse`),
-  `_reducedMotion` (the system's setting, unless `data-motion` on <html>,
-  written by `applyUIMotion`, says `reduced` or `full`), breakpoints `sm` 600, `md` 900, `lg` 1200 and `smDown` etc.
+  `_reducedMotion`, breakpoints `sm` 600, `md` 900, `lg` 1200 and `smDown` etc.
   (widths in `theme/breakpoints.ts`; `hooks/useBreakpoint` switches at the
   same pixel in JavaScript, and the app's `useIsBreakpoint` is the same
   hook).

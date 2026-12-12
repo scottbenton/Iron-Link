@@ -2,7 +2,6 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { MotionProvider } from "providers/MotionProvider";
 import { ThemeProvider } from "providers/ThemeProvider";
 
 import { useAccessibilityState } from "stores/accessibility.store";
@@ -21,12 +20,7 @@ function renderDialog() {
 }
 
 beforeEach(() => {
-  useAccessibilityState.setState({
-    modifierKey: undefined,
-    keybinds: {},
-    motion: "system",
-  });
-  document.documentElement.removeAttribute("data-motion");
+  useAccessibilityState.setState({ modifierKey: undefined, keybinds: {} });
 });
 
 describe("A11ySettingsDialog", () => {
@@ -77,24 +71,6 @@ describe("A11ySettingsDialog", () => {
     expect(
       within(row).getByRole("button", { name: "Set key for Notes Section" }),
     ).toBeInTheDocument();
-  });
-
-  it("sets the app's motion and writes it on the page", async () => {
-    const user = userEvent.setup();
-    render(
-      <MotionProvider>
-        <A11ySettingsDialog open onClose={() => {}} />
-      </MotionProvider>,
-    );
-    const group = screen.getByRole("radiogroup", { name: "Motion" });
-    expect(within(group).getByRole("radio", { name: /System/ })).toBeChecked();
-
-    await user.click(within(group).getByText("Reduced"));
-    expect(useAccessibilityState.getState().motion).toBe("reduced");
-    expect(document.documentElement.dataset.motion).toBe("reduced");
-
-    await user.click(within(group).getByText("System"));
-    expect(document.documentElement.dataset.motion).toBeUndefined();
   });
 
   it("stops listening on Escape without setting a key or closing", async () => {

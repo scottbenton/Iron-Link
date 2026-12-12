@@ -60,20 +60,18 @@ const dieStyles = css({
   // The action die matches the progress score's chip: the emphasized fill,
   // no outline.
   "&[data-kind=action]": { "--die-stroke": "{colors.bg.emphasized}" },
-  // A beaten die is solid and a held one only outlined, so the status
-  // reads without telling green from red.
   "&[data-state=beaten]": {
-    "--die-fill": "{colors.success.fg}",
-    "--die-stroke": "{colors.success.fg}",
-    "--die-fg": "{colors.bg.surface}",
+    "--die-fill": "{colors.success.soft}",
+    "--die-stroke": "color-mix(in oklab, {colors.success.fg} 55%, transparent)",
+    "--die-fg": "{colors.success.fg}",
   },
   "&[data-state=held]": {
     "--die-fill": "{colors.danger.soft}",
-    "--die-stroke": "{colors.danger.fg}",
+    "--die-stroke": "color-mix(in oklab, {colors.danger.fg} 55%, transparent)",
     "--die-fg": "{colors.danger.fg}",
   },
-  // A colour of the caller's (Sundered Isles' cinder and wraith) in place
-  // of green and red, solid and outlined the same way.
+  // A colour of the caller's (Sundered Isles' cinder and wraith): a beaten
+  // die is solid in it, a held one only outlined, so the status still reads.
   "&[data-hue][data-state=beaten]": {
     "--die-fill": "var(--die-hue)",
     "--die-stroke": "var(--die-hue)",

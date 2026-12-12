@@ -4,8 +4,6 @@ import { persist } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 import { createWithEqualityFn } from "zustand/traditional";
 
-import type { UIMotionPreference } from "ui/theme/uiMotion";
-
 import { keyToShortcutCode } from "lib/shortcutKeys.lib";
 
 export enum ModifierKeys {
@@ -14,19 +12,15 @@ export enum ModifierKeys {
   Meta = "Meta",
 }
 
-export type MotionPreference = UIMotionPreference;
-
 interface AccessibilityState {
   modifierKey: ModifierKeys | undefined;
   /** Each focus shortcut's key, as a `KeyboardEvent.code` ("KeyN"). */
   keybinds: Record<string, string>;
-  motion: MotionPreference;
 }
 
 interface AccessibilityActions {
   setModifierKey: (modifierKey: ModifierKeys | undefined) => void;
   setKeybind: (action: string, code: string) => void;
-  setMotion: (motion: MotionPreference) => void;
 }
 
 /**
@@ -56,7 +50,6 @@ export const useAccessibilityState = createWithEqualityFn<
     immer((set) => ({
       modifierKey: undefined,
       keybinds: {},
-      motion: "system",
 
       setModifierKey: (modifierKey) => {
         set((state) => {
@@ -66,11 +59,6 @@ export const useAccessibilityState = createWithEqualityFn<
       setKeybind: (action, code) => {
         set((state) => {
           state.keybinds[action] = code;
-        });
-      },
-      setMotion: (motion) => {
-        set((state) => {
-          state.motion = motion;
         });
       },
     })),

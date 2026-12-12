@@ -1,9 +1,9 @@
+import { MotionConfig } from "motion/react";
 import { PropsWithChildren } from "react";
 import { BrowserRouter } from "react-router";
 
 import { AppUIProvider } from "./AppUIProvider";
 import { HeadProvider } from "./HeadProvider";
-import { MotionProvider } from "./MotionProvider";
 import { ThemeProvider } from "./ThemeProvider";
 
 export function Providers(props: PropsWithChildren) {
@@ -11,13 +11,13 @@ export function Providers(props: PropsWithChildren) {
 
   return (
     <ThemeProvider>
-      <MotionProvider>
+      <MotionConfig reducedMotion="user">
         <HeadProvider>
           <BrowserRouter>
             <AppUIProvider>{children}</AppUIProvider>
           </BrowserRouter>
         </HeadProvider>
-      </MotionProvider>
+      </MotionConfig>
     </ThemeProvider>
   );
 }

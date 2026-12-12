@@ -21,7 +21,6 @@ import { useSetAnnouncement } from "stores/appState.store";
 import { formatShortcutCode } from "lib/shortcutKeys.lib";
 
 import { KeybindingsTable } from "./KeybindingsTable";
-import { MotionSetting } from "./MotionSetting";
 import { useKeyCapture } from "./useKeyCapture";
 
 export interface A11ySettingsDialogProps {
@@ -71,7 +70,6 @@ export function A11ySettingsDialog(props: A11ySettingsDialogProps) {
       />
       <DialogBody>
         <Stack gap="4">
-          <MotionSetting />
           <Text variant="h3" as="h3" id={headingId}>
             {t("a11y.keybindings", "Keybindings")}
           </Text>
