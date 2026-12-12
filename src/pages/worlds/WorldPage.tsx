@@ -12,7 +12,6 @@ import {
 import { Page404 } from "pages/404Page/404Page";
 import { pathConfig } from "pages/pathConfig";
 
-import { useDocumentTitle } from "hooks/useDocumentTitle";
 import {
   PageCategory,
   useSendPageViewEvent,
@@ -21,6 +20,7 @@ import {
 import { useWorldStore } from "stores/world.store";
 
 import { WorldPageLayout } from "./WorldPageLayout";
+import { useWorldPageTitle } from "./useWorldPageTitle";
 
 // One catchall route renders every world destination; the path is read only
 // by parseWorldViewPath, and one it does not know is a 404.
@@ -38,7 +38,7 @@ function WorldPageContent(props: { parsed: ParsedWorldViewPath }) {
   const worldName = useWorldStore((store) =>
     store.worldId === worldId ? store.world?.name : undefined,
   );
-  useDocumentTitle(worldName);
+  useWorldPageTitle(parsed.view, worldName);
 
   const navigation: WorldNavigation = {
     view: parsed.view,

@@ -24,14 +24,24 @@ export default function GameJoinPage() {
   const uid = useUID();
   const { gameName, loading, error, join } = useGameInvite(inviteKey, uid);
 
+  const unavailableTitle = t("game.join-unavailable", "Invite Unavailable");
   useDocumentTitle(
-    gameName ? t("game.join-name", "Join {{gameName}}", { gameName }) : null,
+    error
+      ? unavailableTitle
+      : gameName
+        ? t("game.join-name", "Join {{gameName}}", { gameName })
+        : null,
   );
 
   if (error) {
     return (
       <PageContent maxWidth="md">
-        <EmptyState icon={<LinkBreakIcon />} message={error} />
+        <EmptyState
+          icon={<LinkBreakIcon />}
+          title={unavailableTitle}
+          titleAs="h1"
+          message={error}
+        />
       </PageContent>
     );
   }

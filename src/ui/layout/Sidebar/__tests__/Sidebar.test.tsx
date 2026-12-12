@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 
@@ -250,5 +251,31 @@ describe("a rail shared by two sidebars", () => {
     fireEvent.click(screen.getByRole("button", { name: "Oracles" }));
     fireEvent.click(screen.getByRole("button", { name: /^Keep .* Open$/ }));
     expect(expanded).toEqual(["reference"]);
+  });
+});
+
+describe("an open sidebar's width", () => {
+  it("steps wider and narrower from a menu a click on the handle opens", async () => {
+    const user = userEvent.setup();
+    function WidthHarness() {
+      const [width, setWidth] = useState(360);
+      return (
+        <Sidebar
+          collapsed={false}
+          width={width}
+          onWidthChange={setWidth}
+          panels={[{ id: "character", title: "Character", content: null }]}
+        />
+      );
+    }
+    render(<WidthHarness />);
+    const separator = screen.getByRole("separator");
+
+    await user.click(separator);
+    await user.click(await screen.findByRole("menuitem", { name: "Wider" }));
+    expect(separator).toHaveAttribute("aria-valuenow", "424");
+    await user.click(screen.getByRole("menuitem", { name: "Narrower" }));
+    await user.click(screen.getByRole("menuitem", { name: "Narrower" }));
+    expect(separator).toHaveAttribute("aria-valuenow", "296");
   });
 });

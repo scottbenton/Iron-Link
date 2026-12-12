@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { focusRing } from "ui/styles/focus";
@@ -8,9 +9,11 @@ import { Badge } from "../../components/Badge";
 import { GradientBox } from "../../components/GradientBox";
 import { VisuallyHidden } from "../../components/VisuallyHidden";
 import { CssProp, withCssProp } from "../../styles/cssProp";
+import { BOTTOM_NAV_HEIGHT_PROPERTY } from "../shared/barHeights";
 import { LayoutLinkComponent } from "../shared/linkComponentContext";
 import { NavItem } from "../shared/navItem";
 import { useLinkComponent } from "../shared/useLinkComponent";
+import { useRootHeightProperty } from "../shared/useRootHeightProperty";
 
 const barStyles = css({
   boxSizing: "border-box",
@@ -81,14 +84,15 @@ const itemStyles = css({
   _reducedMotion: {
     "& [data-part=pill]::before": { animation: "none" },
   },
+  // Up to two lines, so a label still reads at large text sizes.
   "& [data-part=label]": {
     maxWidth: "100%",
     fontSize: "xs",
     fontWeight: "semibold",
     lineHeight: "snug",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
+    textAlign: "center",
+    lineClamp: "2",
+    overflowWrap: "anywhere",
   },
   _hoverable: {
     _hover: {
@@ -152,13 +156,16 @@ export interface MobileNavProps extends CssProp {
  * The bottom tab bar on phones: one item per destination, each the full
  * height of the bar (past the 44px touch target). Items are the rail's: an
  * icon in a pill over its label, the current one's pill in the scheme's
- * turning gradient ring (a GradientBox), with `aria-current="page"`. Unlike
+ * turning gradient ring (a GradientBox), with `aria-current`: `"page"` on
+ * a link, `"true"` on a button that switches a section in place. Unlike
  * the rail it follows the page's mode. Items are
  * links, or buttons that switch the page's section (the game page's Sheet,
  * Notes, Moves, Oracles and Log), and can carry a count badge.
  *
  * Leave it out while the on-screen keyboard is up, so it never sits between
- * the keyboard and the text being typed.
+ * the keyboard and the text being typed. While mounted, its height is on the
+ * root as `--bottom-nav-height` (`BOTTOM_NAV_HEIGHT_PROPERTY`), 0px while it
+ * steps aside.
  */
 export function MobileNav(props: MobileNavProps) {
   const { t } = useTranslation();
@@ -171,9 +178,11 @@ export function MobileNav(props: MobileNavProps) {
     className,
   } = withCssProp(props);
   const Link = useLinkComponent(linkComponent);
+  const navRef = useRef<HTMLElement>(null);
+  useRootHeightProperty(navRef, BOTTOM_NAV_HEIGHT_PROPERTY);
 
   return (
-    <nav aria-label={label} className={cx(barStyles, className)}>
+    <nav ref={navRef} aria-label={label} className={cx(barStyles, className)}>
       <ul className={listStyles}>
         {items.map((item) => {
           const badge = item.badge ?? 0;
@@ -225,7 +234,7 @@ export function MobileNav(props: MobileNavProps) {
                 <button
                   type="button"
                   className={itemStyles}
-                  aria-current={item.current ? "page" : undefined}
+                  aria-current={item.current ? "true" : undefined}
                   onClick={item.onSelect}
                 >
                   {content}

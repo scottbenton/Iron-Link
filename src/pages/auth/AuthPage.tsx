@@ -21,6 +21,7 @@ import {
   useSendPageViewEvent,
 } from "hooks/useSendPageViewEvents";
 
+import { useSetAnnouncement } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
 
 import { SocialLoginOptions } from "./components/SocialLoginOptions";
@@ -37,12 +38,14 @@ export default function AuthPage() {
   const [otp, setOtp] = useState("");
 
   const [otpSent, setOtpSent] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [sendError, setSendError] = useState("");
+  const [verifyError, setVerifyError] = useState("");
   const [otpSendLoading, setOtpSendLoading] = useState(false);
   const [verifyOtpLoading, setVerifyOtpLoading] = useState(false);
 
   const sendOtp = useAuthStore((state) => state.sendOTPCodeToEmail);
   const verifyOtp = useAuthStore((state) => state.verifyOTPCode);
+  const announce = useSetAnnouncement();
 
   const isLocalEnvironment = useIsLocalEnvironment();
 
@@ -69,10 +72,11 @@ export default function AuthPage() {
       sendOtp(email)
         .then(() => {
           setOtpSent(true);
-          setErrorMessage("");
+          setSendError("");
+          setVerifyError("");
         })
         .catch((e) => {
-          setErrorMessage(
+          setSendError(
             t("auth.error-sending", "Error sending OTP: {{message}}", {
               message: e.message,
             }),
@@ -89,27 +93,40 @@ export default function AuthPage() {
     (evt?: FormEvent) => {
       evt?.preventDefault();
       if (verifyOtpLoading) return;
+      // The error shows on the code field, which describes it once focused;
+      // the announcement reaches someone whose focus is on the button.
+      const showError = (message: string) => {
+        setVerifyError(message);
+        announce(message);
+      };
       if (!otp) {
-        setErrorMessage(t("auth.otp-required-error", "OTP is required"));
+        showError(
+          t(
+            "auth.otp-required-error",
+            "Enter the one time password from your email.",
+          ),
+        );
         return;
       }
       setVerifyOtpLoading(true);
       verifyOtp(email, otp)
         .then(() => {
-          setErrorMessage("");
+          setVerifyError("");
         })
         .catch((e) => {
-          setErrorMessage(
-            t("auth.error-verifying", "Error verifying OTP: {{message}}", {
-              message: e.message,
-            }),
+          showError(
+            t(
+              "auth.otp-verify-error",
+              "Couldn't sign in with this one time password. {{message}}",
+              { message: e.message },
+            ),
           );
         })
         .finally(() => {
           setVerifyOtpLoading(false);
         });
     },
-    [email, otp, t, verifyOtp, verifyOtpLoading],
+    [announce, email, otp, t, verifyOtp, verifyOtpLoading],
   );
 
   return (
@@ -133,7 +150,7 @@ export default function AuthPage() {
                     "Get a one time password sent to your email.",
                   )}
                 </Alert>
-                {errorMessage && (
+                {sendError && (
                   <Alert
                     tone="danger"
                     role="alert"
@@ -142,7 +159,7 @@ export default function AuthPage() {
                       "Error Sending One Time Password",
                     )}
                   >
-                    {errorMessage}
+                    {sendError}
                   </Alert>
                 )}
                 <TextField
@@ -178,21 +195,23 @@ export default function AuthPage() {
                   />
                 </Alert>
               )}
-              <Text>
-                {t(
+              <TextField
+                label={t("auth.otp-label", "One Time Password")}
+                description={t(
                   "auth.otp-sent",
                   "A one time password has been sent to {{emailAddress}}. Please enter it here to complete your login.",
                   { emailAddress: email },
                 )}
-              </Text>
-              <TextField
-                label={t("auth.otp-label", "One Time Password")}
+                error={verifyError}
                 value={otp}
                 placeholder="123456"
                 autoFocus
                 autoComplete="one-time-code"
                 inputMode="numeric"
-                onValueChange={setOtp}
+                onValueChange={(value) => {
+                  setOtp(value);
+                  setVerifyError("");
+                }}
               />
               <FormActions>
                 <Button

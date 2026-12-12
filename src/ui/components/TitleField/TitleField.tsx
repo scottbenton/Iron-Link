@@ -7,6 +7,7 @@ import { css, cx } from "styled-system/css";
 import { useControllableState } from "../../hooks/useControllableState";
 import { dangerHalo, focusHalo } from "../Field/fieldStyles";
 import { Text, TextVariant } from "../Text";
+import { VisuallyHidden } from "../VisuallyHidden";
 
 const wellStyles = css({
   display: "flex",
@@ -101,6 +102,9 @@ export const TitleField = forwardRef<HTMLInputElement, TitleFieldProps>(
     return (
       <div className={cx(css({ minWidth: 0 }), className)}>
         <Text as={as} variant={variant}>
+          {/* Heading lists read a heading's text, and an input's value
+              isn't text, so the value is here too. */}
+          <VisuallyHidden>{value}</VisuallyHidden>
           <span className={wellStyles} data-invalid={error ? "" : undefined}>
             <input
               ref={ref}

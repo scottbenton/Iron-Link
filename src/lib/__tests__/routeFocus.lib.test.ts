@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  getRouteFocusKey,
-  shouldMoveFocusOnRouteChange,
-} from "../routeFocus.lib";
+import { getRouteFocusKey } from "../routeFocus.lib";
 
 describe("getRouteFocusKey", () => {
   it("treats a game's overview, characters and Add Character as one page", () => {
@@ -38,40 +35,19 @@ describe("getRouteFocusKey", () => {
     );
   });
 
+  it("treats every item in a reference section as the section", () => {
+    const moves = "/reference/starforged/moves";
+    expect(getRouteFocusKey(moves)).toBe(moves);
+    expect(getRouteFocusKey(`${moves}/adventure/face_danger`)).toBe(moves);
+    expect(getRouteFocusKey("/reference/starforged/oracles/core")).not.toBe(
+      moves,
+    );
+    expect(getRouteFocusKey("/reference/classic/moves/x")).not.toBe(moves);
+    expect(getRouteFocusKey("/reference")).toBe("/reference");
+  });
+
   it("keeps other paths as they are", () => {
     expect(getRouteFocusKey("/worlds/create")).toBe("/worlds/create");
     expect(getRouteFocusKey("/worlds/w/garbage")).toBe("/worlds/w/garbage");
-  });
-});
-
-describe("shouldMoveFocusOnRouteChange", () => {
-  it("moves focus to a new page", () => {
-    expect(shouldMoveFocusOnRouteChange("/games", "/worlds", false)).toBe(true);
-  });
-
-  it("leaves focus within a page while the control is still there", () => {
-    expect(
-      shouldMoveFocusOnRouteChange("/games/abc", "/games/abc/c/kai", false),
-    ).toBe(false);
-  });
-
-  it("moves focus within a page when the control went away", () => {
-    expect(
-      shouldMoveFocusOnRouteChange("/games/abc", "/games/abc/create", true),
-    ).toBe(true);
-  });
-
-  it("leaves focus when an entry switches between Details, Places and Map", () => {
-    const entry = "/worlds/w/categories/c/entries/e";
-    expect(shouldMoveFocusOnRouteChange(entry, `${entry}/map`, false)).toBe(
-      false,
-    );
-    expect(
-      shouldMoveFocusOnRouteChange(`${entry}/map`, `${entry}/places`, false),
-    ).toBe(false);
-  });
-
-  it("does nothing when the path did not change", () => {
-    expect(shouldMoveFocusOnRouteChange("/games", "/games", true)).toBe(false);
   });
 });
