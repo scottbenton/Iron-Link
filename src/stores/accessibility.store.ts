@@ -13,11 +13,14 @@ export enum ModifierKeys {
 interface AccessibilityState {
   modifierKey: ModifierKeys | undefined;
   keybinds: Record<string, string>;
+  /** Toasts that would close themselves stay until dismissed. */
+  keepNotificationsUntilDismissed: boolean;
 }
 
 interface AccessibilityActions {
   setModifierKey: (modifierKey: ModifierKeys | undefined) => void;
   setKeybind: (action: string, key: string) => void;
+  setKeepNotificationsUntilDismissed: (keep: boolean) => void;
 }
 
 export const useAccessibilityState = createWithEqualityFn<
@@ -27,6 +30,7 @@ export const useAccessibilityState = createWithEqualityFn<
     immer((set) => ({
       modifierKey: undefined,
       keybinds: {},
+      keepNotificationsUntilDismissed: false,
 
       setModifierKey: (modifierKey) => {
         set((state) => {
@@ -36,6 +40,11 @@ export const useAccessibilityState = createWithEqualityFn<
       setKeybind: (action, key) => {
         set((state) => {
           state.keybinds[action] = key;
+        });
+      },
+      setKeepNotificationsUntilDismissed: (keep) => {
+        set((state) => {
+          state.keepNotificationsUntilDismissed = keep;
         });
       },
     })),

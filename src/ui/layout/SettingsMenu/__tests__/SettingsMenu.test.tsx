@@ -219,7 +219,10 @@ describe("SettingsMenu", () => {
       <SettingsMenu {...baseProps} character={kira} game={solo} />,
     );
     expect(
-      await screen.findByRole("menuitem", { name: /This game or the app/ }),
+      await screen.findByRole("menuitem", {
+        name: "Change Theme",
+        description: /This game or the app/,
+      }),
     ).toBeInTheDocument();
     unmount();
     render(
@@ -231,7 +234,8 @@ describe("SettingsMenu", () => {
     );
     expect(
       await screen.findByRole("menuitem", {
-        name: /Your characters, this game or the app/,
+        name: "Change Theme",
+        description: /Your characters, this game or the app/,
       }),
     ).toBeInTheDocument();
   });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alert } from "ui/components/Alert";
 import { Button } from "ui/components/Button";
 import {
   Dialog,
@@ -19,7 +20,10 @@ export interface GameNameDialogProps {
   onClose: () => void;
 }
 
-/** Renames the game. It closes once the new name is saved. */
+/**
+ * Renames the game. It closes once the new name is saved, and stays open
+ * with an error if it could not be.
+ */
 export function GameNameDialog(props: GameNameDialogProps) {
   const { open, onClose } = props;
 
@@ -34,22 +38,36 @@ export function GameNameDialog(props: GameNameDialogProps) {
   }, [gameName]);
 
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const changeName = useGameStore((store) => store.updateGameName);
   const handleSave = () => {
     if (!gameId || saving) return;
     setSaving(true);
+    setFailed(false);
     changeName(gameId, newGameName)
       .then(() => onClose())
-      .catch(() => {})
+      .catch(() => setFailed(true))
       .finally(() => setSaving(false));
+  };
+  const handleClose = () => {
+    setFailed(false);
+    onClose();
   };
 
   return (
-    <Dialog open={!!gameId && open} onClose={onClose} onSubmit={handleSave}>
+    <Dialog open={!!gameId && open} onClose={handleClose} onSubmit={handleSave}>
       <DialogHeader
         title={t("game.overview-sidebar.change-name", "Change Game Name")}
       />
       <DialogBody>
+        {failed && (
+          <Alert tone="danger" role="alert">
+            {t(
+              "game.overview-sidebar.game-name-error",
+              "The game name could not be saved. Try again.",
+            )}
+          </Alert>
+        )}
         <TextField
           label={t("game.overview-sidebar.game-name", "Game Name")}
           value={newGameName}
@@ -57,7 +75,7 @@ export function GameNameDialog(props: GameNameDialogProps) {
         />
       </DialogBody>
       <DialogActions>
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" onClick={handleClose}>
           {t("common.cancel", "Cancel")}
         </Button>
         <Button

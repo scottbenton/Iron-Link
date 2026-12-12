@@ -445,9 +445,17 @@ export function WorldCategoryManager(props: WorldCategoryManagerProps) {
               {oracles.error}
             </Alert>
           )}
-          {loadError && <Alert tone="danger">{loadError}</Alert>}
+          {loadError && (
+            <Alert tone="danger" role="alert">
+              {loadError}
+            </Alert>
+          )}
           {error && (
-            <Alert tone="danger" onClose={() => setError(undefined)}>
+            <Alert
+              tone="danger"
+              role="alert"
+              onClose={() => setError(undefined)}
+            >
               {error}
             </Alert>
           )}

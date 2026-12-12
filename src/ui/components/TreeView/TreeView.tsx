@@ -6,6 +6,7 @@ import {
   MouseEvent,
   ReactNode,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -298,6 +299,13 @@ export function TreeView<T = unknown>(props: TreeViewProps<T>) {
 
   const index = useMemo(() => indexItems(items), [items]);
   const visible = useMemo(() => visibleIds(items, expanded), [items, expanded]);
+  // One status line for the whole tree, outside every item, so "Loading"
+  // is announced and never becomes part of an item's name.
+  const anyLoading = visible.some((id) => {
+    const item = index.get(id)?.item;
+    return !!item && expanded.has(id) && !item.children && !!item.hasChildren;
+  });
+  const idPrefix = useId();
 
   // The roving tab stop: the focused item, else the selected, else the first.
   const [focusedIdState, setFocusedId] = useState<string | null>(null);
@@ -502,6 +510,7 @@ export function TreeView<T = unknown>(props: TreeViewProps<T>) {
         loading,
       };
       const actions = renderActions?.(item, state);
+      const labelId = `${idPrefix}${encodeURIComponent(item.id)}`;
 
       const onRowClick = (event: MouseEvent<HTMLDivElement>) => {
         if ((event.target as HTMLElement).closest("[data-tree-actions]")) {
@@ -522,6 +531,8 @@ export function TreeView<T = unknown>(props: TreeViewProps<T>) {
             else elements.current.delete(item.id);
           }}
           role="treeitem"
+          // Named by its own label, not by its actions or its children.
+          aria-labelledby={labelId}
           data-tree-id={item.id}
           aria-level={level}
           aria-setsize={list.length}
@@ -556,7 +567,7 @@ export function TreeView<T = unknown>(props: TreeViewProps<T>) {
                 {item.icon}
               </span>
             )}
-            <span className={labelStyles}>
+            <span id={labelId} className={labelStyles}>
               {renderLabel ? renderLabel(item, state) : item.label}
             </span>
             {actions && (
@@ -572,23 +583,25 @@ export function TreeView<T = unknown>(props: TreeViewProps<T>) {
           {isExpanded && item.children && item.children.length > 0 && (
             <ul role="group">{renderItems(item.children, level + 1)}</ul>
           )}
-          {loading && (
-            <VisuallyHidden role="status">{loadingLabel}</VisuallyHidden>
-          )}
         </li>
       );
     });
 
   return (
-    <ul
-      ref={treeRef}
-      role="tree"
-      aria-label={ariaLabel}
-      className={cx(treeStyles, className)}
-      onKeyDown={onKeyDown}
-      onFocus={onFocus}
-    >
-      {renderItems(items, 1)}
-    </ul>
+    <>
+      <ul
+        ref={treeRef}
+        role="tree"
+        aria-label={ariaLabel}
+        className={cx(treeStyles, className)}
+        onKeyDown={onKeyDown}
+        onFocus={onFocus}
+      >
+        {renderItems(items, 1)}
+      </ul>
+      <VisuallyHidden role="status">
+        {anyLoading ? loadingLabel : ""}
+      </VisuallyHidden>
+    </>
   );
 }

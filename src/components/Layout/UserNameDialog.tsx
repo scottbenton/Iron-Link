@@ -66,7 +66,7 @@ export function UserNameDialog(props: UserNameDialogProps) {
             )}
           </DialogDescription>
           {failed && (
-            <Alert tone="danger">
+            <Alert tone="danger" role="alert">
               {t(
                 "layout.userNameDialog.error",
                 "Your name could not be saved. Try again.",

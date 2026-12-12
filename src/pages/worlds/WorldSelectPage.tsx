@@ -53,6 +53,7 @@ export default function WorldSelectPage() {
           <Progress label={t("worlds.list.loading", "Loading your worlds")} />
         ) : error ? (
           <EmptyState
+            role="alert"
             title={t(
               "worlds.list.error-loading-worlds",
               "Failed to load your worlds. Please try again later.",

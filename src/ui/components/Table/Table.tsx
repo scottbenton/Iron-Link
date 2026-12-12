@@ -1,5 +1,6 @@
-import { ComponentProps, ReactNode, forwardRef } from "react";
+import { ComponentProps, ReactNode, forwardRef, useRef } from "react";
 
+import { useIsOverflowing } from "ui/hooks/useIsOverflowing";
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 import { focusRing } from "ui/styles/focus";
 
@@ -43,8 +44,8 @@ export interface TableProps
   /** The scrolling box's maximum height, such as "360px". */
   maxHeight?: string;
   /**
-   * Names the scrolling box when it scrolls, so keyboard users can reach
-   * it. Usually the same as the caption.
+   * Names the scrolling box when it scrolls (it is too wide or too tall),
+   * so keyboard users can reach it. Usually the same as the caption.
    */
   "aria-label"?: string;
   /** Class for the scrolling box around the table. */
@@ -69,12 +70,15 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(
       className: boxClassName,
       ...rest
     } = withCssProp({ ...ownProps, className: containerClassName });
-    const scrolls = maxHeight !== undefined;
+    const boxRef = useRef<HTMLDivElement>(null);
+    const overflowing = useIsOverflowing(boxRef);
+    const scrolls = maxHeight !== undefined || overflowing;
     return (
       <TableContext.Provider value={{ density, stickyHeader }}>
         <div
+          ref={boxRef}
           className={cx(containerStyles, boxClassName)}
-          style={scrolls ? { maxHeight } : undefined}
+          style={maxHeight !== undefined ? { maxHeight } : undefined}
           // A box that scrolls must be reachable from the keyboard.
           tabIndex={scrolls ? 0 : undefined}
           role={scrolls ? "region" : undefined}

@@ -138,7 +138,9 @@ describe("Toaster", () => {
       toast.info("Invite link copied");
     });
     await flush();
-    const region = screen.getByRole("region", { name: "Notifications" });
+    const region = screen.getByRole("region", {
+      name: "Notifications (Alt+T)",
+    });
     expect(region).toHaveAttribute("aria-live", "off");
   });
 
@@ -167,5 +169,98 @@ describe("Toaster", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+  // A keyboard user tabs a long way to reach Undo; the toast must not close
+  // on the way, or once they are there.
+  it("holds a timed toast while focus is inside, and says how to reach Undo", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(
+        <AnnouncerProvider>
+          <button type="button">Outside</button>
+          <Toaster />
+        </AnnouncerProvider>,
+      );
+      act(() => {
+        toast.success("Pin moved", {
+          duration: 5000,
+          action: { label: "Undo", onClick: () => {} },
+        });
+      });
+      await flush();
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Pin moved. Undo available, press Alt+T",
+        ),
+      );
+
+      act(() => screen.getByRole("button", { name: "Undo" }).focus());
+      await act(async () => {
+        vi.advanceTimersByTime(8000);
+      });
+      // Past Sonner's exit, had it started.
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(getToastItems()).toHaveLength(1);
+
+      // Leaving the toasts lets the rest of its time run out.
+      act(() => screen.getByRole("button", { name: "Outside" }).focus());
+      await act(async () => {
+        vi.advanceTimersByTime(6000);
+      });
+      await waitFor(() => expect(getToastItems()).toHaveLength(0));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps timed toasts until dismissed when asked to", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(
+        <AnnouncerProvider>
+          <Toaster keepUntilDismissed />
+        </AnnouncerProvider>,
+      );
+      act(() => {
+        toast.info("Invite link copied", { duration: 5000 });
+      });
+      await flush();
+      await act(async () => {
+        vi.advanceTimersByTime(60000);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(getToastItems()).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows one toast with Undo at a time", async () => {
+    render(
+      <AnnouncerProvider>
+        <Toaster />
+      </AnnouncerProvider>,
+    );
+    const undo = { label: "Undo", onClick: () => {} };
+    act(() => {
+      toast.success("Pin moved", { action: undo });
+    });
+    await flush();
+    act(() => {
+      toast.info("Invite link copied");
+      toast.success("Pin removed", { action: undo });
+    });
+    await waitFor(() => {
+      const items = getToastItems();
+      expect(items).toHaveLength(2);
+      expect(items.map((item) => item.textContent).join()).not.toContain(
+        "Pin moved",
+      );
+    });
+    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
   });
 });

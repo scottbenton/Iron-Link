@@ -8,11 +8,11 @@ import { cx } from "styled-system/css";
 
 import { OracleTable } from "../OracleTable";
 import { HeadingLike } from "./HeadingLike";
+import { RulesTable } from "./RulesTable";
 import { RulesTextMacro, RulesTextOptions } from "./RulesTextContext";
 import { parseBlockMacro } from "./macros";
 import { mergeRulesTextOptions } from "./mergeRulesTextOptions";
 import {
-  compactTableStyles,
   rulesLinkStyles,
   rulesTextStyles,
   tableScrollStyles,
@@ -145,11 +145,7 @@ function getComponents(
     h4: HeadingLike,
     h5: HeadingLike,
     h6: HeadingLike,
-    table: ({ children }) => (
-      <div className={tableScrollStyles}>
-        <table className={compactTableStyles}>{children}</table>
-      </div>
-    ),
+    table: ({ children }) => <RulesTable>{children}</RulesTable>,
     a: ({ href, children }) => {
       const url = href ?? "";
       if (disableLinks) return <>{children}</>;
