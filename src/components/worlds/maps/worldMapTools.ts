@@ -1,5 +1,6 @@
 import { TFunction } from "i18next";
 
+import { WorldMapCell } from "lib/worldMap/chunks";
 import { PaintTool } from "lib/worldMap/paint";
 
 // The tool in hand: panning, one of the paint tools, placing pins, placing
@@ -45,4 +46,19 @@ export function getTerrainLabel(t: TFunction, key: string): string {
     default:
       return key;
   }
+}
+
+// What a painted cell holds, in words, for the keyboard's highlighted cell.
+export function describeWorldMapCell(
+  t: TFunction,
+  cell: WorldMapCell | undefined,
+): string {
+  const terrain = cell?.c ? getTerrainLabel(t, cell.c) : undefined;
+  if (terrain && cell?.p)
+    return t("worlds.maps.cell.terrain-and-path", "{{terrain}} with a path", {
+      terrain,
+    });
+  if (terrain) return terrain;
+  if (cell?.p) return t("worlds.maps.cell.path", "Path");
+  return t("worlds.maps.cell.empty", "Empty");
 }

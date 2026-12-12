@@ -26,6 +26,7 @@ export function worldMap(overrides: Partial<IWorldMap> = {}): IWorldMap {
     grid: "hex_pointy" as WorldMapGrid,
     hexFlowers: false,
     background: null,
+    description: null,
     ...overrides,
   };
 }

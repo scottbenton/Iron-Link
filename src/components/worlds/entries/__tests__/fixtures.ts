@@ -13,6 +13,7 @@ export function worldEntry(overrides: Partial<IWorldEntry> = {}): IWorldEntry {
     name: "Hollowmere",
     imageFilename: null,
     imageCrop: null,
+    imageDescription: null,
     icon: null,
     readPermissions: ReadPermissions.AllPlayers,
     editPermissions: EditPermissions.GuidesAndAuthor,

@@ -98,6 +98,7 @@ export function WorldMapScreen(props: WorldMapScreenProps) {
           label={t("worlds.maps.label", "Map of {{name}}", {
             name: entry.name,
           })}
+          description={map.description}
           renderPin={({ id, pin, screen, scale }) =>
             pin.entries.length === 0 && pin.icons.length === 1 ? (
               <WorldMapIconMarker

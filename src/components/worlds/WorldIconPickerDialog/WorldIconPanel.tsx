@@ -6,6 +6,8 @@ import { Stack } from "ui/primitives";
 
 import { IconColors, IconDefinition } from "types/Icon.type";
 
+import { useAnnounceSearchResults } from "hooks/useAnnounceSearchResults";
+
 import { useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
@@ -84,6 +86,15 @@ export function WorldIconPanel(props: WorldIconPanelProps) {
   const matchCount = sections.reduce(
     (total, { keys }) => total + keys.length,
     0,
+  );
+  useAnnounceSearchResults(
+    query,
+    matchCount === 0
+      ? t("worlds.categories.no-icons", "No matching icons.")
+      : t("worlds.categories.icon-results", "{{count}} icons found", {
+          count: matchCount,
+          defaultValue_one: "1 icon found",
+        }),
   );
   // Sections share the rendering batch, in order.
   let remaining = limit;

@@ -191,6 +191,10 @@ select is(split_part(pg_temp.outcome($$select pg_temp.put(3,pg_temp.f('main','np
 select pg_temp.as_user(3);
 select is(pg_temp.outcome($$update public.world_entries set name='Mine, renamed' where id=pg_temp.e(3)$$),'ok',
   'the author edits their entry');
+select is(pg_temp.outcome($$update public.world_entries set image_description='A hooded figure' where id=pg_temp.e(3)$$),'ok',
+  'the author describes their entry''s image');
+select is(split_part(pg_temp.outcome($$update public.world_entries set image_description=repeat('x',1001) where id=pg_temp.e(3)$$),' ',1),
+  '23514','an image description has a length limit');
 select is(pg_temp.outcome($$select pg_temp.put(3,pg_temp.f('main','npcs','pronouns'),'"she"')$$),'ok',
   'the author writes its values');
 select pg_temp.as_user(2);

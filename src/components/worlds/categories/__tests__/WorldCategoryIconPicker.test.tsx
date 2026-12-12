@@ -31,13 +31,13 @@ describe("WorldCategoryIconPicker", () => {
       target: { value: "Viking Longhouse" },
     });
     await user.click(
-      await screen.findByRole("button", { name: "Viking Longhouse" }),
+      await screen.findByRole("radio", { name: "Viking Longhouse" }),
     );
     // Picking previews the icon; nothing is saved until Save.
     expect(change).not.toHaveBeenCalled();
     expect(
-      screen.getByRole("button", { name: "Viking Longhouse" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      screen.getByRole("radio", { name: "Viking Longhouse" }),
+    ).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(change).toHaveBeenCalledWith({
       key: "GiVikingLonghouse",
@@ -68,7 +68,7 @@ describe("WorldCategoryIconPicker", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
       target: { value: "Compass" },
     });
-    const compass = await screen.findByRole("button", { name: "Compass" });
+    const compass = await screen.findByRole("radio", { name: "Compass" });
     expect(compass).toHaveAttribute("data-icon-color", IconColors.Blue);
     await user.click(red);
     expect(red).toHaveAttribute("aria-pressed", "true");
@@ -90,7 +90,7 @@ describe("WorldCategoryIconPicker", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search icons" }), {
       target: { value: "Groups" },
     });
-    await user.click(await screen.findByRole("button", { name: "Groups" }));
+    await user.click(await screen.findByRole("radio", { name: "Groups" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(change).toHaveBeenCalledWith({
       key: GROUPS_CATEGORY_ICON_KEY,

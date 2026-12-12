@@ -34,6 +34,7 @@ const ENTRY_LIST_COLUMNS = `
   name,
   icon,
   image_filename,
+  image_description,
   image_position_x,
   image_position_y,
   image_scale,

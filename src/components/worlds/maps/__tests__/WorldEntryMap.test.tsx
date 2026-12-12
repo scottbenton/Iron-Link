@@ -162,6 +162,21 @@ describe("WorldEntryMap", () => {
     ).toBeInTheDocument();
   });
 
+  it("paints the highlighted cell from the keyboard", async () => {
+    const actions = loadMap(town.id, { map: worldMap() });
+    renderEntryMap();
+    await userEvent.click(screen.getByRole("button", { name: "Paint Grass" }));
+    const map = screen.getByRole("application", { name: "Map of Hollowmere" });
+    expect(map).toHaveAccessibleDescription(/Space or Enter uses the tool/);
+    map.focus();
+    // The first arrow shows the cell in the middle; the next moves it.
+    await userEvent.keyboard("{ArrowRight}{ArrowRight} ");
+    expect(actions.paint).toHaveBeenCalledTimes(1);
+    expect(actions.paint).toHaveBeenCalledWith(town.id, {
+      "1,0": { c: "grass" },
+    });
+  });
+
   it("offers a map without a grid an image, and no paint tools", () => {
     loadMap(town.id, { map: worldMap({ grid: "none" }) });
     renderEntryMap();

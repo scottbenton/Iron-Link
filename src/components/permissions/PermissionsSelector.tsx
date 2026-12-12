@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { Radio, RadioGroup } from "ui/components/RadioGroup";
 import { Stack } from "ui/primitives";
 
+import { useSetAnnouncement } from "stores/appState.store";
+
 import { EditPermissions, ReadPermissions } from "repositories/shared.types";
 
 import {
@@ -32,7 +34,8 @@ export interface PermissionsSelectorProps {
 }
 
 // Who can view and who can edit, where edit options that do not fit the
-// chosen read permission are disabled and a read change narrows edit to fit.
+// chosen read permission are disabled, with a note saying why, and a read
+// change narrows edit to fit and says so.
 export function PermissionsSelector(props: PermissionsSelectorProps) {
   const {
     readOptions,
@@ -45,19 +48,37 @@ export function PermissionsSelector(props: PermissionsSelectorProps) {
     isEditPermissionAllowed = isEditPermissionWithinReadPermission,
   } = props;
   const { t } = useTranslation();
+  const announce = useSetAnnouncement();
+
+  const isEditOptionDisabled = (edit: EditPermissions) =>
+    !!readPermissions && !isEditPermissionAllowed(readPermissions, edit);
+  const limitNote = editOptions.some(({ value }) => isEditOptionDisabled(value))
+    ? t(
+        "permissions.edit-limited",
+        "Options that would let someone edit what they cannot view are turned off.",
+      )
+    : undefined;
 
   const handleReadChange = (read: ReadPermissions) => {
-    onChange({
-      readPermissions: read,
-      editPermissions:
-        editPermissions &&
-        getCompatibleEditPermission(
-          read,
-          editPermissions,
-          editOptions,
-          isEditPermissionAllowed,
-        ),
-    });
+    const nextEdit =
+      editPermissions &&
+      getCompatibleEditPermission(
+        read,
+        editPermissions,
+        editOptions,
+        isEditPermissionAllowed,
+      );
+    onChange({ readPermissions: read, editPermissions: nextEdit });
+    const nextLabel = editOptions.find(
+      ({ value }) => value === nextEdit,
+    )?.label;
+    if (nextEdit !== editPermissions && nextLabel) {
+      announce(
+        t("permissions.edit-narrowed", "Who can edit changed to {{option}}", {
+          option: nextLabel,
+        }),
+      );
+    }
   };
 
   return (
@@ -74,7 +95,15 @@ export function PermissionsSelector(props: PermissionsSelectorProps) {
       </RadioGroup>
       <RadioGroup<EditPermissions>
         label={t("permissions.edit", "Who can edit?")}
-        description={editHelperText}
+        description={
+          editHelperText && limitNote ? (
+            <>
+              {editHelperText} {limitNote}
+            </>
+          ) : (
+            (editHelperText ?? limitNote)
+          )
+        }
         value={editPermissions}
         onValueChange={(value) =>
           onChange({ readPermissions, editPermissions: value })
@@ -85,10 +114,7 @@ export function PermissionsSelector(props: PermissionsSelectorProps) {
             key={option.value}
             value={option.value}
             label={option.label}
-            disabled={
-              !!readPermissions &&
-              !isEditPermissionAllowed(readPermissions, option.value)
-            }
+            disabled={isEditOptionDisabled(option.value)}
           />
         ))}
       </RadioGroup>
