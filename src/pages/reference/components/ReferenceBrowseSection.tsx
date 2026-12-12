@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import { routeFocusTarget } from "components/Layout/useFocusPageOnNavigate";
 import { LinkComponent } from "components/LinkComponent";
 
 import { Button } from "ui/components/Button";
@@ -86,7 +87,7 @@ export function ReferenceBrowseSection(props: ReferenceBrowseSectionProps) {
   const tree = (
     <Stack gap="3" paddingInline="4" paddingBlock="3">
       <HStack justifyContent="space-between" gap="2">
-        <Text variant="h3" as="h2">
+        <Text variant="h3" as="h2" {...routeFocusTarget("if-lost")}>
           {section === "moves"
             ? t("reference.moves.heading", "Moves")
             : t("reference.oracles.heading", "Oracles")}

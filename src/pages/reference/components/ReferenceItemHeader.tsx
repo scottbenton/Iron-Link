@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { routeFocusTarget } from "components/Layout/useFocusPageOnNavigate";
 import { LinkComponent } from "components/LinkComponent";
 
 import { Alert } from "ui/components/Alert";
@@ -76,7 +77,7 @@ export function ReferenceItemHeader(props: ReferenceItemHeaderProps) {
         flexWrap="wrap"
       >
         <HStack gap="2" flexWrap="wrap">
-          <Text variant="h2" as="h2">
+          <Text variant="h2" as="h2" {...routeFocusTarget("always")}>
             {name}
           </Text>
           {isFromOtherSource && <Chip size="sm">{packageName}</Chip>}

@@ -91,6 +91,10 @@ describe("GameJoinPage", () => {
 
     expect(await screen.findByText("Failed to load game")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Invite Unavailable" }),
+    ).toBeInTheDocument();
+    expect(document.title).toBe("Invite Unavailable | Iron Link");
   });
 
   it("says when the join fails", async () => {

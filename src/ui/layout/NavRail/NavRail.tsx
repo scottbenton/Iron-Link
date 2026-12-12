@@ -154,7 +154,8 @@ export interface NavRailProps extends CssProp {
  * The column of destinations on wide screens, 80px wide, dark in both modes. Each item is an
  * icon over its label; the current page's icon sits in a pill with the
  * scheme's turning gradient border (a GradientBox, as in the live app), and
- * the link has `aria-current="page"`.
+ * the link has `aria-current="page"`. It renders as `<header>`, the page's
+ * banner, so place it outside `<main>` (AppShell's `rail` does).
  */
 export function NavRail(props: NavRailProps) {
   const { t } = useTranslation();
@@ -170,7 +171,8 @@ export function NavRail(props: NavRailProps) {
   const Link = useLinkComponent(linkComponent);
 
   return (
-    <div className={cx(railStyles, className)} data-theme="dark">
+    // The banner landmark: the shell puts the rail beside <main>, not in it.
+    <header className={cx(railStyles, className)} data-theme="dark">
       {homeHref ? (
         <Link href={homeHref} className={homeStyles}>
           <Logo size={40} label={homeLabel} />
@@ -212,6 +214,6 @@ export function NavRail(props: NavRailProps) {
         </ul>
       </nav>
       {actions && <div className={actionsStyles}>{actions}</div>}
-    </div>
+    </header>
   );
 }

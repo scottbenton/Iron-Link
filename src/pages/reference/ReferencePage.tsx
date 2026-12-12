@@ -22,6 +22,7 @@ import { PageTab, PageTabs } from "ui/components/Tabs";
 import { EmptyState } from "ui/layout";
 import { Box, Stack } from "ui/primitives";
 
+import { useDocumentTitle } from "hooks/useDocumentTitle";
 import { useIsMobile } from "hooks/useIsMobile";
 import {
   PageCategory,
@@ -246,6 +247,33 @@ export default function ReferencePage() {
     [navigate, openDialog, tabId],
   );
 
+  const sectionLabels: Record<ReferenceSection, string> = {
+    moves: t("reference.sections.moves", "Moves"),
+    oracles: t("reference.sections.oracles", "Oracles"),
+    assets: t("reference.sections.assets", "Assets"),
+    rules: t("reference.sections.rules", "Rules"),
+  };
+  // "Face Danger | Starforged" for an open item, "Moves | Starforged" for a
+  // section's list.
+  let pageTitle: string | undefined;
+  if (
+    tab &&
+    section &&
+    item &&
+    (section !== "assets" || item.type === "asset")
+  ) {
+    pageTitle = t("reference.item-page-title", "{{item}} | {{system}}", {
+      item: getItemName(item),
+      system: tab.label,
+    });
+  } else if (tab && section) {
+    pageTitle = t("reference.section-page-title", "{{section}} | {{system}}", {
+      section: sectionLabels[section],
+      system: tab.label,
+    });
+  }
+  useDocumentTitle(pageTitle);
+
   const getTabHref = (targetTabId: string, targetSection: ReferenceSection) => {
     const lastId = lastItemIds[targetTabId]?.[targetSection];
     const itemHref = lastId ? getReferenceItemHref(lastId) : undefined;
@@ -283,12 +311,6 @@ export default function ReferencePage() {
   }
 
   const currentSection: ReferenceSection = section ?? "moves";
-  const sectionLabels: Record<ReferenceSection, string> = {
-    moves: t("reference.sections.moves", "Moves"),
-    oracles: t("reference.sections.oracles", "Oracles"),
-    assets: t("reference.sections.assets", "Assets"),
-    rules: t("reference.sections.rules", "Rules"),
-  };
 
   const note =
     switchNote &&
@@ -524,5 +546,22 @@ function getItemId(
       return item.asset._id;
     case "asset_collection":
       return item.assetCollection._id;
+  }
+}
+
+function getItemName(item: NonNullable<ReturnType<typeof getDataswornItem>>) {
+  switch (item.type) {
+    case "move":
+      return item.move.name;
+    case "move_category":
+      return item.moveCategory.name;
+    case "oracle_rollable":
+      return item.oracle.name;
+    case "oracle_collection":
+      return item.oracleCollection.name;
+    case "asset":
+      return item.asset.name;
+    case "asset_collection":
+      return item.assetCollection.name;
   }
 }

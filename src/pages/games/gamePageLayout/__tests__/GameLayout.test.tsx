@@ -497,7 +497,7 @@ describe("GameLayout at 375px", () => {
     expect(useAppState.getState().gameLogNotificationCount).toBe(5);
   });
 
-  it("counts unread log entries on the Log item", () => {
+  it("counts unread log entries on the Log item and announces them", async () => {
     // Solo games have no one else writing to the log.
     useGameStore.setState({
       game: { name: "Ashen Reach", worldId: null, gameType: "co-op" } as never,
@@ -505,6 +505,11 @@ describe("GameLayout at 375px", () => {
     useAppState.setState({ gameLogNotificationCount: 3 });
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
     expect(sectionButton(/^Log/)).toHaveAccessibleName(/^Log ?, 3 unread$/);
+
+    // Focus stays on the bar, so picking a section says which it is.
+    await userEvent.click(sectionButton(/^Log/));
+    expect(useAppState.getState().announcement).toBe("Game Log, 3 unread");
+    expect(sectionButton("Log")).toHaveAttribute("aria-current", "true");
   });
 
   it("names the first section Overview on the overview", () => {

@@ -77,6 +77,7 @@ export function UserNameDialog(props: UserNameDialogProps) {
             label={t("layout.userNameDialog.nameLabel", "Name")}
             value={name}
             onValueChange={setName}
+            autoComplete="nickname"
             required
           />
         </Stack>

@@ -40,7 +40,14 @@ const fillStyles = css({
   height: "var(--app-shell-height, 100dvh)",
   "& [data-part=frame]": { height: "100%" },
   "& [data-part=column]": { height: "100%", minHeight: 0 },
-  "& [data-part=main]": { minHeight: 0, overflow: "auto" },
+  // The page scrolls here rather than in the document, so the bars'
+  // scroll padding (see globalCss) applies here too.
+  "& [data-part=main]": {
+    minHeight: 0,
+    overflow: "auto",
+    scrollPaddingTop: "var(--top-bar-height, 0px)",
+    scrollPaddingBottom: "var(--bottom-nav-height, 0px)",
+  },
 });
 
 const railSlotStyles = css({

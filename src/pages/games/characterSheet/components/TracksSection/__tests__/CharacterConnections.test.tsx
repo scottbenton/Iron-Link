@@ -212,16 +212,17 @@ describe("character connections on the Tracks tab", () => {
     const dialog = screen.getByRole("dialog");
 
     await user.click(within(dialog).getByRole("combobox", { name: "For" }));
-    await user.click(screen.getByRole("option", { name: "The party" }));
+    await user.click(await screen.findByRole("option", { name: "The party" }));
     await user.click(within(dialog).getByRole("combobox", { name: "NPC" }));
+    const pilotOption = await screen.findByRole("option", { name: "Pilot" });
     // Kira already has a connection with the Captain, so only the Pilot can
     // be the party's.
     expect(
       screen.queryByRole("option", { name: "Captain" }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("option", { name: "Pilot" }));
+    await user.click(pilotOption);
     await user.click(within(dialog).getByRole("combobox", { name: /Rank/ }));
-    await user.click(screen.getByRole("option", { name: "Formidable" }));
+    await user.click(await screen.findByRole("option", { name: "Formidable" }));
     await user.click(
       within(dialog).getByRole("button", { name: "Create Connection" }),
     );
@@ -256,7 +257,9 @@ describe("character connections on the Tracks tab", () => {
       await screen.findByRole("option", { name: 'Create "Navigator"' }),
     );
     await user.click(within(dialog).getByRole("combobox", { name: /Rank/ }));
-    await user.click(screen.getByRole("option", { name: "Troublesome" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Troublesome" }),
+    );
     await user.click(
       within(dialog).getByRole("button", { name: "Create Connection" }),
     );

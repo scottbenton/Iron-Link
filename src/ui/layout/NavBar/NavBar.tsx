@@ -13,10 +13,12 @@ import { css, cx } from "styled-system/css";
 import { IconButton } from "../../components/IconButton";
 import { CssProp, withCssProp } from "../../styles/cssProp";
 import { Logo } from "../Logo";
+import { TOP_BAR_HEIGHT_PROPERTY } from "../shared/barHeights";
 import { LayoutLinkComponent } from "../shared/linkComponentContext";
 import { NavItem } from "../shared/navItem";
 import { phoneOnly } from "../shared/shell";
 import { useLinkComponent } from "../shared/useLinkComponent";
+import { useRootHeightProperty } from "../shared/useRootHeightProperty";
 
 const barStyles = css({
   boxSizing: "border-box",
@@ -66,9 +68,10 @@ const titleStyles = css({
   fontWeight: "bold",
   fontSize: "lg",
   lineHeight: "tight",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
+  // Two lines before it cuts off, so a long name still reads at large text
+  // sizes.
+  lineClamp: "2",
+  overflowWrap: "anywhere",
 });
 
 /** Visually hidden on wide screens, where the page shows its own title. */
@@ -249,6 +252,8 @@ export interface NavBarProps extends CssProp {
   /** The navigation landmark's name. */
   navLabel?: string;
   menuLabel?: string;
+  /** The phone menu drawer's name, apart from the navigation inside it. */
+  menuDialogLabel?: string;
   closeMenuLabel?: string;
   /** Shown at the foot of the phone menu, such as the signed in account. */
   menuFooter?: ReactNode;
@@ -280,6 +285,7 @@ export function NavBar(props: NavBarProps) {
     secondaryRow,
     navLabel = t("ui.nav.main", "Main"),
     menuLabel = t("ui.nav-bar.open-menu", "Open Navigation Menu"),
+    menuDialogLabel = t("ui.nav-bar.menu-dialog", "Navigation Menu"),
     closeMenuLabel = t("ui.nav-bar.close-menu", "Close Navigation Menu"),
     menuFooter,
     linkComponent,
@@ -287,6 +293,9 @@ export function NavBar(props: NavBarProps) {
   } = withCssProp(props);
 
   const Link = useLinkComponent(linkComponent);
+  const barRef = useRef<HTMLElement>(null);
+  // Wide screens keep only the sr-only h1 here, so the bar measures 0.
+  useRootHeightProperty(barRef, TOP_BAR_HEIGHT_PROPERTY);
   const [menuOpen, setMenuOpen] = useState(false);
   // A link chosen in the menu navigates; focus then belongs to the new page,
   // not back on the menu button.
@@ -306,7 +315,7 @@ export function NavBar(props: NavBarProps) {
   );
 
   return (
-    <header className={cx(barStyles, className)}>
+    <header ref={barRef} className={cx(barStyles, className)}>
       <div className={rowStyles} data-part="row">
         {hasMenu && (
           <span className={phoneOnly}>
@@ -328,7 +337,7 @@ export function NavBar(props: NavBarProps) {
                 <BaseDialog.Backdrop className={backdropStyles} />
                 <BaseDialog.Popup
                   className={cx("ui-root", drawerStyles)}
-                  aria-label={navLabel}
+                  aria-label={menuDialogLabel}
                   finalFocus={() => !navigatedRef.current}
                 >
                   <div className={drawerHeaderStyles}>

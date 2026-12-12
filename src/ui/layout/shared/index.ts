@@ -1,3 +1,4 @@
+export * from "./barHeights";
 export * from "./contentRail";
 export * from "./layoutPanel";
 export * from "./LinkComponentProvider";
