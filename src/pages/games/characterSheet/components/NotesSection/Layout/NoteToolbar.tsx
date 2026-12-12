@@ -21,7 +21,7 @@ export interface NoteToolbarProps {
 // draws a rule along its bottom once that content has scrolled.
 export function NoteToolbar(props: NoteToolbarProps) {
   const { label, noRule, children } = props;
-  const scrolled = useNotesScrolled() && !noRule;
+  const showRule = useNotesScrolled() && !noRule;
 
   return (
     <Box
@@ -31,8 +31,8 @@ export function NoteToolbar(props: NoteToolbarProps) {
       paddingBlockEnd="2"
       borderBottom="1px solid transparent"
       transition="border-color token(durations.fast) linear"
-      data-scrolled={scrolled || undefined}
-      css={{ "&[data-scrolled]": { borderColor: "border.default" } }}
+      data-show-rule={showRule || undefined}
+      css={{ "&[data-show-rule]": { borderColor: "border.default" } }}
     >
       <ActionToolbar label={label} breadcrumbs={<NoteBreadcrumbs />}>
         {children}
