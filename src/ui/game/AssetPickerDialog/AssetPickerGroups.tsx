@@ -155,6 +155,7 @@ export function AssetPickerGroups(props: AssetPickerGroupsProps) {
                         <ListItemButton
                           selected={current}
                           aria-current={current || undefined}
+                          data-asset-id={asset._id}
                           onClick={() => onPick(asset)}
                         >
                           <ListItemText

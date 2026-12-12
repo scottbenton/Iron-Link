@@ -352,7 +352,10 @@ export function AssetCard(props: AssetCardProps) {
                     onCheckedChange={(checked) =>
                       toggleAbility?.(index, checked)
                     }
-                    aria-labelledby={textId}
+                    // Named by the ability, short enough to tell the boxes
+                    // apart; its text is the description.
+                    aria-label={ability.name ?? strings.abilityLabel(index + 1)}
+                    aria-describedby={textId}
                   >
                     <span className={checkboxFillStyles} aria-hidden />
                     <svg

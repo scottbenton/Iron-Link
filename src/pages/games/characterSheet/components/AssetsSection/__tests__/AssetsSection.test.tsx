@@ -199,10 +199,12 @@ describe("AssetsSection", () => {
     await renderSection();
     const second = /^When you first visit or interact/;
     expect(
-      screen.queryByRole("checkbox", { name: second }),
+      screen.queryByRole("checkbox", { description: second }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByText("Show all abilities"));
-    expect(screen.getByRole("checkbox", { name: second })).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { description: second }),
+    ).toBeInTheDocument();
   });
 
   it("adds a character's asset after the last one", async () => {

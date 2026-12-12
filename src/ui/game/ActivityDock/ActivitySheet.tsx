@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { FocusEvent, useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { css } from "styled-system/css";
@@ -67,6 +67,28 @@ export function ActivitySheet(props: ActivitySheetProps) {
     }
     hadItems.current = items.length > 0;
   }, [open, items.length]);
+
+  // A card that leaves while it holds focus (dismissed, or deleted from its
+  // menu) hands focus to the card that took its place, or the one before.
+  const listRef = useRef<HTMLUListElement>(null);
+  const dismissButtons = useRef(new Map<string, HTMLElement>());
+  const focused = useRef<{ id: string; index: number } | null>(null);
+  const ids = newestFirst.map((item) => item.id);
+  const idKey = ids.join(" ");
+  useLayoutEffect(() => {
+    const lost = focused.current;
+    if (!lost || idKey.split(" ").includes(lost.id)) return;
+    focused.current = null;
+    if (listRef.current?.contains(document.activeElement)) return;
+    const shown = idKey ? idKey.split(" ") : [];
+    const next = shown[Math.min(lost.index, shown.length - 1)];
+    if (next) dismissButtons.current.get(next)?.focus();
+  }, [idKey]);
+  const trackFocus = (event: FocusEvent<HTMLElement>) => {
+    const id = event.target.closest("li")?.getAttribute("data-item-id");
+    focused.current = id ? { id, index: ids.indexOf(id) } : null;
+  };
+
   return (
     <Drawer open={open} onClose={onClose} side="bottom" size="lg">
       <DrawerHeader
@@ -86,10 +108,17 @@ export function ActivitySheet(props: ActivitySheetProps) {
             {emptyLabel}
           </p>
         ) : (
-          <ul className={listStyles}>
+          <ul ref={listRef} className={listStyles} onFocus={trackFocus}>
             {newestFirst.map((item) => (
-              <li key={item.id}>
-                <DockedCard item={item} onDismiss={() => onDismiss(item.id)} />
+              <li key={item.id} data-item-id={item.id}>
+                <DockedCard
+                  item={item}
+                  onDismiss={() => onDismiss(item.id)}
+                  dismissButtonRef={(element) => {
+                    if (element) dismissButtons.current.set(item.id, element);
+                    else dismissButtons.current.delete(item.id);
+                  }}
+                />
               </li>
             ))}
           </ul>

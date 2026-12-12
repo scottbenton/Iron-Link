@@ -11,6 +11,7 @@ import {
   DialogHeader,
 } from "ui/components/Dialog";
 import { Text } from "ui/components/Text";
+import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { Die, DieShape } from "ui/game/DiceDisplay";
 import { RollCard } from "ui/game/RollCard";
 import { Flex, Stack } from "ui/primitives";
@@ -25,7 +26,7 @@ import { useGameLogStore } from "stores/gameLog.store";
 
 import { DEFAULT_MOMENTUM } from "data/constants";
 
-import { toRollData } from "lib/rollSummary.lib";
+import { getRollSummary, toRollData } from "lib/rollSummary.lib";
 
 import { RollResult } from "repositories/shared.types";
 
@@ -39,6 +40,37 @@ export interface DieRerollDialogProps {
 }
 
 type DieKey = "action" | "challenge1" | "challenge2";
+
+/** The roll as it stands with these dice. */
+function getRerolledRoll(
+  roll: IStatRoll,
+  dice: Record<DieKey, number>,
+  momentum: number,
+): IStatRoll {
+  const { action, challenge1, challenge2 } = dice;
+  const matchedNegativeMomentum = momentum < 0 && Math.abs(momentum) === action;
+  const actionTotal = Math.min(
+    10,
+    (matchedNegativeMomentum ? 0 : action) +
+      (roll.modifier ?? 0) +
+      (roll.adds ?? 0),
+  );
+
+  let result: RollResult = RollResult.WeakHit;
+  if (actionTotal > challenge1 && actionTotal > challenge2) {
+    result = RollResult.StrongHit;
+  } else if (actionTotal <= challenge1 && actionTotal <= challenge2) {
+    result = RollResult.Miss;
+  }
+  return {
+    ...roll,
+    action,
+    challenge1,
+    challenge2,
+    result,
+    matchedNegativeMomentum,
+  };
+}
 
 /**
  * Rerolls one or more dice of a saved action roll, showing the new result
@@ -60,30 +92,7 @@ export function DieRerollDialog(props: DieRerollDialogProps) {
     challenge1: roll.challenge1,
     challenge2: roll.challenge2,
   });
-  const { action, challenge1, challenge2 } = dice;
-
-  const matchedNegativeMomentum = momentum < 0 && Math.abs(momentum) === action;
-  const actionTotal = Math.min(
-    10,
-    (matchedNegativeMomentum ? 0 : action) +
-      (roll.modifier ?? 0) +
-      (roll.adds ?? 0),
-  );
-
-  let result: RollResult = RollResult.WeakHit;
-  if (actionTotal > challenge1 && actionTotal > challenge2) {
-    result = RollResult.StrongHit;
-  } else if (actionTotal <= challenge1 && actionTotal <= challenge2) {
-    result = RollResult.Miss;
-  }
-  const updatedRoll: IStatRoll = {
-    ...roll,
-    action,
-    challenge1,
-    challenge2,
-    result,
-    matchedNegativeMomentum,
-  };
+  const updatedRoll = getRerolledRoll(roll, dice, momentum);
 
   const dieRows: {
     key: DieKey;
@@ -133,10 +142,23 @@ export function DieRerollDialog(props: DieRerollDialogProps) {
     },
   ];
 
+  // The toast says which die changed; a screen reader also hears the
+  // roll's new outcome.
   const rerollDie = (row: (typeof dieRows)[number]) => {
     const value = getRoll(row.sides);
-    setDice((current) => ({ ...current, [row.key]: value }));
-    info(row.rerolled(value));
+    const next = { ...dice, [row.key]: value };
+    setDice(next);
+    const rerolled = getRerolledRoll(roll, next, momentum);
+    info(row.rerolled(value), {
+      announcement: t(
+        "game.log.reroll-dialog.rerolled-announcement",
+        "{{rerolled}}. {{summary}}",
+        {
+          rerolled: row.rerolled(value),
+          summary: getRollSummary(rerolled, getRollSummaryNames(rerolled), t),
+        },
+      ),
+    });
   };
 
   const setGameLog = useGameLogStore((store) => store.setGameLog);
@@ -184,7 +206,14 @@ export function DieRerollDialog(props: DieRerollDialogProps) {
                   size="sm"
                 />
                 <Text variant="bodySm" color="muted">
-                  {row.label}
+                  <span aria-hidden>{row.label}</span>
+                  <VisuallyHidden>
+                    {t(
+                      "game.log.reroll-dialog.die-value",
+                      "{{die}}: {{value}}",
+                      { die: row.label, value: dice[row.key] },
+                    )}
+                  </VisuallyHidden>
                 </Text>
               </Flex>
               <Button
