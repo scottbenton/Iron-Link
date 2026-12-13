@@ -114,7 +114,8 @@ rest of the app). Import as `ui/components/Button`.
 - Motion: CSS transitions for hover and press; Base UI's
   `data-starting-style`/`data-ending-style` for enter and exit. Enter with
   `easings.out` over `durations.normal`, exit faster with `easings.in`.
-  Every movement respects reduced motion.
+  Every movement respects reduced motion; an animation run from JavaScript
+  asks `prefersReducedMotion()` (`theme/uiMotion`), never `matchMedia`.
 - Radii: controls `md` (8px), cards `lg` (12px), dialogs `xl` (16px), chips
   `full`. Touch targets are 44px under `_touch`.
 - Type: `fonts.heading` (condensed) for titles, labels and numbers;

@@ -4,6 +4,7 @@ import { ReactNode, Ref, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
+import { focusRing } from "ui/styles/focus";
 
 import { css, cx } from "styled-system/css";
 import { visuallyHidden } from "styled-system/patterns";
@@ -209,6 +210,7 @@ const chipStyles = css({
 });
 
 const chipRemoveStyles = css({
+  position: "relative",
   boxSizing: "border-box",
   appearance: "none",
   display: "inline-grid",
@@ -223,9 +225,19 @@ const chipRemoveStyles = css({
   background: "transparent",
   color: "inherit",
   cursor: "pointer",
+  outline: "none",
+  WebkitTapHighlightColor: "transparent",
   "& > svg": { width: "12px", height: "12px" },
   _hover: { background: "overlay.hover" },
   _pressed: { background: "overlay.pressed" },
+  _focusVisible: focusRing.outset,
+  // A larger target than it looks, 44px for fingers, as Chip's remove.
+  _before: {
+    content: '""',
+    position: "absolute",
+    inset: "-6px",
+    _touch: { inset: "-12px" },
+  },
   "&:is(:disabled, [data-disabled])": { display: "none" },
 });
 

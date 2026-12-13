@@ -114,6 +114,10 @@ export const statRollableStyles = css({
     },
   },
 
+  // Under reduced motion the Draw cut opens and closes at once. Important,
+  // because the Draw rules above sit under a page attribute of their own.
+  _reducedMotion: { _after: { transition: "none!" } },
+
   // Thicken: the inner layer covers the ring at rest and shrinks to show it.
   [thickenReveal]: {
     padding: 0,

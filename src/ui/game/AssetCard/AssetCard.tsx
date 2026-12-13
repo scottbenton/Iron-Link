@@ -109,6 +109,12 @@ const marksStyles = css({
   "& svg": { flex: "none" },
 });
 
+// The collapse caret turns over; under reduced motion it flips at once.
+const caretStyles = css({
+  transition: "rotate var(--durations-normal) var(--easings-out)",
+  _reducedMotion: { transition: "none" },
+});
+
 const abilitiesStyles = css({
   display: "grid",
   gap: "3",
@@ -273,11 +279,8 @@ export function AssetCard(props: AssetCardProps) {
                 onClick={() => onCollapsedChange(!collapsed)}
               >
                 <CaretDown
-                  style={{
-                    rotate: collapsed ? "0deg" : "180deg",
-                    transition:
-                      "rotate var(--durations-normal) var(--easings-out)",
-                  }}
+                  className={caretStyles}
+                  style={{ rotate: collapsed ? "0deg" : "180deg" }}
                 />
               </IconButton>
             )}
