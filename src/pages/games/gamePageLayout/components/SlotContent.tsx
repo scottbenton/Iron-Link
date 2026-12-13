@@ -144,20 +144,22 @@ export function SlotContent(props: SlotContentProps) {
     );
   }
 
-  const fill = blocks.some((block) => fills(block.id));
+  // Each panel scrolls on its own under the slot's tabs, so the column's
+  // scrollbar starts below them. A block that fills also leaves out the
+  // panel's padding.
   return (
     <ColumnTabs
       label={label}
       sections={sections}
       value={active}
       onValueChange={(id) => onActiveChange(id as BlockId)}
-      fill={fill}
+      fill
     >
       {blocks.map((block) => (
         <ColumnTabPanel
           key={block.id}
           value={block.id}
-          fill={fill}
+          fill
           flush={fills(block.id)}
         >
           <BlockBody
