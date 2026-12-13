@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 
-import { css } from "styled-system/css";
+import { css, cx } from "styled-system/css";
 
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
@@ -16,7 +16,9 @@ import {
   DialogBody,
   DialogHeader,
 } from "../../components/Dialog";
+import type { HeadingComponent } from "../../components/HeadingOffset";
 import { IconButton } from "../../components/IconButton";
+import { SectionHeading } from "../../layout/SectionHeading";
 import { ImpactGroup, ImpactsChecklist } from "../ImpactsChecklist";
 import {
   ImpactsSummaryStrings,
@@ -61,6 +63,13 @@ const noneStyles = css({
   color: "fg.muted",
 });
 
+const plainStyles = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "2",
+  minWidth: 0,
+});
+
 const sentenceCase = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -80,6 +89,14 @@ export interface ImpactsSummaryProps extends CssProp {
   wording?: "ironsworn" | "starforged";
   strings?: Partial<ImpactsSummaryStrings>;
   /**
+   * `card`, a card with its own label and Edit button. `plain`, no card:
+   * one heading (Impacts or Debilities) with Edit at its end, over the
+   * marked impacts, as `SectionHeading`'s `plain` variant draws it.
+   */
+  variant?: "card" | "plain";
+  /** The plain variant's heading element. */
+  headingAs?: HeadingComponent;
+  /**
    * Under the checklist in the dialog, from the marks it shows, such as
    * "Max momentum +8, reset 0".
    */
@@ -89,9 +106,9 @@ export interface ImpactsSummaryProps extends CssProp {
 
 /**
  * A character's marked impacts (debilities in Ironsworn), as the live sheet
- * shows them: a card listing what is marked, or None, and an Edit button
- * that opens the full checklist in a dialog. Each box saves as it is
- * ticked; Done (or Close, or Escape) only closes the dialog.
+ * shows them: what is marked, or None, in a card or under a plain heading,
+ * and an Edit button that opens the full checklist in a dialog. Each box
+ * saves as it is ticked; Done (or Close, or Escape) only closes the dialog.
  */
 export function ImpactsSummary(props: ImpactsSummaryProps) {
   const {
@@ -100,6 +117,8 @@ export function ImpactsSummary(props: ImpactsSummaryProps) {
     onImpactChange,
     wording = "starforged",
     strings: stringsProp,
+    variant = "card",
+    headingAs = "h3",
     dialogFooter,
     className,
   } = withCssProp(props);
@@ -143,43 +162,57 @@ export function ImpactsSummary(props: ImpactsSummaryProps) {
     }
   };
 
+  const editButton = onImpactChange && (
+    <IconButton
+      label={strings.edit}
+      size="sm"
+      onClick={() => {
+        setFailedKey(undefined);
+        setOpen(true);
+      }}
+    >
+      <PencilSimpleIcon />
+    </IconButton>
+  );
+  const list =
+    marked.length > 0 ? (
+      <ul className={listStyles} aria-label={strings.activeLabel}>
+        {marked.map((impact) => (
+          <li key={impact.key}>
+            <Chip variant="soft" tone="danger" size="sm">
+              {sentenceCase(impact.label)}
+            </Chip>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className={noneStyles}>{strings.none}</p>
+    );
+
   return (
     <>
-      <Card padding="none" className={className}>
-        {/* One child, so the card's own gap does not open between the two. */}
-        <div data-read-only={onImpactChange ? undefined : ""}>
-          <div className={headStyles}>
-            <span className={labelStyles}>{strings.activeLabel}</span>
-            {onImpactChange && (
-              <IconButton
-                label={strings.edit}
-                size="sm"
-                onClick={() => {
-                  setFailedKey(undefined);
-                  setOpen(true);
-                }}
-              >
-                <PencilSimpleIcon />
-              </IconButton>
-            )}
-          </div>
-          <div className={bodyStyles}>
-            {marked.length > 0 ? (
-              <ul className={listStyles} aria-label={strings.activeLabel}>
-                {marked.map((impact) => (
-                  <li key={impact.key}>
-                    <Chip variant="soft" tone="danger" size="sm">
-                      {sentenceCase(impact.label)}
-                    </Chip>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={noneStyles}>{strings.none}</p>
-            )}
-          </div>
+      {variant === "plain" ? (
+        <div className={cx(plainStyles, className)}>
+          <SectionHeading
+            variant="plain"
+            as={headingAs}
+            title={strings.title}
+            actions={editButton}
+          />
+          {list}
         </div>
-      </Card>
+      ) : (
+        <Card padding="none" className={className}>
+          {/* One child, so the card's own gap does not open between the two. */}
+          <div data-read-only={onImpactChange ? undefined : ""}>
+            <div className={headStyles}>
+              <span className={labelStyles}>{strings.activeLabel}</span>
+              {editButton}
+            </div>
+            <div className={bodyStyles}>{list}</div>
+          </div>
+        </Card>
+      )}
 
       {onImpactChange && (
         <Dialog open={open} onClose={() => setOpen(false)} size="md">

@@ -1,7 +1,9 @@
 import type { TFunction } from "i18next";
 
 export interface ImpactsSummaryStrings {
-  /** The card's label over the marked impacts. */
+  /** The plain variant's heading. */
+  title: string;
+  /** The card's label over the marked impacts, and the list's name. */
   activeLabel: string;
   /** Shown when nothing is marked. */
   none: string;
@@ -34,6 +36,7 @@ export function getImpactsSummaryWording(
   return wording === "ironsworn"
     ? {
         ...shared,
+        title: t("ui.impacts-summary.debilities", "Debilities"),
         activeLabel: t(
           "ui.impacts-summary.active-debilities",
           "Active Debilities",
@@ -42,6 +45,7 @@ export function getImpactsSummaryWording(
       }
     : {
         ...shared,
+        title: t("ui.impacts-summary.impacts", "Impacts"),
         activeLabel: t("ui.impacts-summary.active-impacts", "Active Impacts"),
         edit: t("ui.impacts-summary.edit-impacts", "Edit Impacts"),
       };

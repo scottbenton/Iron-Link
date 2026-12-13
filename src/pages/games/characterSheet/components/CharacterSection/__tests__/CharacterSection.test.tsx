@@ -37,6 +37,7 @@ import { GameType } from "repositories/game.repository";
 import { ICharacter } from "services/character.service";
 
 import { CharacterDetails } from "../CharacterDetails";
+import { CharacterSection } from "../CharacterSection";
 import { ConditionMeters } from "../ConditionMeters";
 import { ExperienceSection } from "../ExperienceSection";
 import { ImpactsSection } from "../ImpactsSection";
@@ -173,6 +174,50 @@ function renderSection(element: React.ReactElement) {
 function asViewer() {
   session.uid = "someone-else";
 }
+
+describe("the overview's headings", () => {
+  function headings() {
+    return screen
+      .getAllByRole("heading")
+      .map((heading) => `${heading.tagName} ${heading.textContent}`);
+  }
+
+  it("gives each section one h3, Impacts with its Edit button", () => {
+    renderSection(<CharacterSection />);
+
+    expect(headings()).toEqual([
+      "H3 Kira",
+      "H3 Stats",
+      "H3 Meters",
+      "H3 Impacts",
+      "H3 Legacy Tracks",
+      "H3 Experience",
+    ]);
+    expect(screen.queryByText("Active Impacts")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit Impacts" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says Debilities and Special Tracks where the rules do", () => {
+    useDataswornTreeStore.setState((state) => {
+      state.activeRules = {
+        [ironswornRulesetConfig.id]: {} as Datasworn.RulesPackage,
+      };
+      state.specialTrackRules = {
+        quests_legacy: { label: "quests", optional: false },
+        notoriety: { label: "notoriety", optional: false },
+      } as unknown as Record<string, Datasworn.SpecialTrackRule>;
+    });
+    renderSection(<CharacterSection />);
+
+    expect(headings()).toContain("H3 Debilities");
+    expect(headings()).toContain("H3 Special Tracks");
+    expect(
+      screen.getByRole("button", { name: "Edit Debilities" }),
+    ).toBeInTheDocument();
+  });
+});
 
 describe("the character's header", () => {
   it("names the character and changes initiative from its chip", async () => {
@@ -398,6 +443,8 @@ describe("impacts", () => {
     expect(
       screen.getByRole("heading", { level: 3, name: "Impacts" }),
     ).toBeInTheDocument();
+    // Sheet First's tab keeps the card's own label under the heading.
+    expect(screen.getByText("Active Impacts")).toBeInTheDocument();
     expect(screen.getByText(/wounded/i)).toBeInTheDocument();
     expect(screen.getByText(/cursed/i)).toBeInTheDocument();
   });

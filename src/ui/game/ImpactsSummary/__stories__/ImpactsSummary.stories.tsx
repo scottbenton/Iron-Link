@@ -129,6 +129,28 @@ export const ReadOnly: Story = {
   args: { onImpactChange: undefined, value: { shaken: true, doomed: true } },
 };
 
+/**
+ * No card: one plain heading with Edit at its end, over what is marked, as
+ * the character column shows it.
+ */
+export const Plain: Story = {
+  args: { variant: "plain" },
+};
+
+/** Plain, with nothing marked. */
+export const PlainNoneMarked: Story = {
+  args: { variant: "plain", value: {} },
+};
+
+/** Plain, for someone else's character: the heading has no Edit button. */
+export const PlainReadOnly: Story = {
+  args: {
+    variant: "plain",
+    onImpactChange: undefined,
+    value: { shaken: true, doomed: true },
+  },
+};
+
 /** Ironsworn says Debilities. */
 export const IronswornDebilities: Story = {
   args: {

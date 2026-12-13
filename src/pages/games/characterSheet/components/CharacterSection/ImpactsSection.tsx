@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ImpactGroup } from "ui/game/ImpactsChecklist";
 import { ImpactsSummary } from "ui/game/ImpactsSummary";
 import { capitalize } from "ui/game/shared";
-import { SectionHeading } from "ui/layout";
+import { SectionHeading, SectionHeadingProps } from "ui/layout";
 import { Stack } from "ui/primitives";
 
 import { useImpactRules } from "stores/dataswornTree.store";
@@ -16,7 +16,16 @@ import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterId } from "../../hooks/useCharacterId";
 import { useImpactsWording } from "../../hooks/useImpactsWording";
 
-export function ImpactsSection() {
+export interface ImpactsSectionProps {
+  /**
+   * `plain`: one plain heading with Edit at its end, and no card around the
+   * marked impacts.
+   */
+  headingVariant?: SectionHeadingProps["variant"];
+}
+
+export function ImpactsSection(props: ImpactsSectionProps) {
+  const { headingVariant = "band" } = props;
   const { t } = useTranslation();
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
@@ -41,18 +50,22 @@ export function ImpactsSection() {
 
   return (
     <Stack gap="2" as="section">
-      <SectionHeading
-        title={
-          wording === "ironsworn"
-            ? t("character.character-sidebar.debilities", "Debilities")
-            : t("character.character-sidebar.impacts", "Impacts")
-        }
-        as="h3"
-      />
+      {headingVariant === "band" && (
+        <SectionHeading
+          title={
+            wording === "ironsworn"
+              ? t("character.character-sidebar.debilities", "Debilities")
+              : t("character.character-sidebar.impacts", "Impacts")
+          }
+          as="h3"
+        />
+      )}
       <ImpactsSummary
         groups={groups}
         value={impacts}
         wording={wording}
+        variant={headingVariant === "plain" ? "plain" : "card"}
+        headingAs="h3"
         onImpactChange={
           canEditCharacter && characterId
             ? (key, marked) => updateImpactValue(characterId, key, marked)

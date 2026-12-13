@@ -74,6 +74,31 @@ describe("ImpactsSummary", () => {
     expect(screen.getByRole("checkbox", { name: "Wounded" })).not.toBeChecked();
   });
 
+  it("can be a plain heading with Edit, in place of its card", async () => {
+    const user = userEvent.setup();
+    render(
+      <ImpactsSummary
+        groups={groups}
+        value={{ wounded: true }}
+        variant="plain"
+        headingAs="h4"
+        onImpactChange={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Impacts" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Active Impacts")).toBeNull();
+    expect(
+      screen.getByRole("list", { name: "Active Impacts" }),
+    ).toHaveTextContent("Wounded");
+
+    await user.click(screen.getByRole("button", { name: "Edit Impacts" }));
+    expect(
+      screen.getByRole("dialog", { name: "Edit Impacts" }),
+    ).toBeInTheDocument();
+  });
+
   it("says Debilities for Ironsworn", () => {
     render(
       <ImpactsSummary

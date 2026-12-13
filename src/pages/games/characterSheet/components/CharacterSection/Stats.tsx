@@ -16,7 +16,7 @@ export function Stats() {
     <Stack gap="3">
       <CharacterAddsControl />
       <Stack gap="2" as="section">
-        <SectionHeading title={title} as="h3" />
+        <SectionHeading title={title} as="h3" variant="plain" />
         <CharacterStatGrid label={title} />
       </Stack>
     </Stack>
