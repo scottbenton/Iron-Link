@@ -43,14 +43,14 @@ const textareaStyles = css({
   background: "transparent",
   color: "fg.default",
   fontFamily: "body",
-  fontSize: "sm",
+  // Under 16px, iOS zooms the page into the focused field.
+  fontSize: "md",
   lineHeight: "normal",
   resize: "none",
   fieldSizing: "content",
   overflowY: "auto",
   _placeholder: { color: "fg.subtle" },
   _disabled: { color: "fg.disabled" },
-  _touch: { fontSize: "md" },
 });
 
 export interface GameLogComposerProps extends CssProp {

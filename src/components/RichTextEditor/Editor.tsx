@@ -103,6 +103,9 @@ const textStyles = {
     minHeight: "var(--editor-min-height)",
   },
   "& .ProseMirror": {
+    // At least 16px wherever the editor sits: iOS zooms the page into
+    // editable text smaller than that.
+    fontSize: "max(token(fontSizes.md), 1em)",
     minHeight: "100%",
     border: "1px solid transparent",
     wordBreak: "break-word",

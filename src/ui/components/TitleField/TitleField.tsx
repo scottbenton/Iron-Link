@@ -43,6 +43,9 @@ const inputStyles = css({
   background: "transparent",
   color: "inherit",
   font: "inherit",
+  // The heading's size, but never under 16px: iOS zooms the page into a
+  // focused field with smaller text.
+  fontSize: "max(token(fontSizes.md), 1em)",
   letterSpacing: "inherit",
 });
 

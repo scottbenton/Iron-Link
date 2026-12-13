@@ -134,14 +134,17 @@ export const fieldShellStyles = cva({
           },
       },
     },
+    /**
+     * `sm` is a shorter well, not smaller text: every field's text stays at
+     * 16px, because iOS zooms the page into a focused field whose text is
+     * smaller than that, whatever the pointer.
+     */
     size: {
       sm: {
         minHeight: "control.sm",
         paddingInline: "10px",
-        fontSize: "sm",
         gap: "1.5",
-        // 16px text keeps iOS from zooming into a focused field.
-        _touch: { minHeight: "control.md", fontSize: "md" },
+        _touch: { minHeight: "control.md" },
       },
       md: {},
     },
@@ -337,8 +340,10 @@ export const fieldInputRecipe = cva({
       size: "sm",
       variant: "quiet",
       css: {
-        paddingBlock: "1",
-        scrollPaddingBlock: "1",
+        "--quiet-line-pad":
+          "calc((token(sizes.control.xs) - 2px - token(lineHeights.snug) * 1em) / 2)",
+        paddingBlock: "var(--quiet-line-pad)",
+        scrollPaddingBlock: "var(--quiet-line-pad)",
         lineHeight: "snug",
         _touch: {
           paddingBlock: "1.5",
