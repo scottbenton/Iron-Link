@@ -30,7 +30,7 @@ import { formatNames } from "./worldBondLabels";
 // Changes characters' bonds, keeping their Bonds track in step: forming an
 // Ironlands bond marks a tick, and a connection becoming a bond marks its
 // rank's reward for everyone who shares it. Each such change says what it
-// marked. There is no Undo: unchecking the bond takes the ticks off again.
+// marked; unchecking the bond takes the ticks off again.
 export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
   const { t } = useTranslation();
   const addBondToStore = useWorldEntryBondsStore((store) => store.addBond);
