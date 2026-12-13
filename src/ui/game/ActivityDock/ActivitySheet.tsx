@@ -5,6 +5,10 @@ import { css } from "styled-system/css";
 
 import { Button } from "../../components/Button";
 import { Drawer, DrawerBody, DrawerHeader } from "../../components/Drawer";
+import {
+  itemAtOrBefore,
+  useKeepFocusOnRemoval,
+} from "../../hooks/useKeepFocusOnRemoval";
 import { DockedCard } from "./DockedCard";
 import type { DockedItem } from "./DockedCard";
 
@@ -67,6 +71,25 @@ export function ActivitySheet(props: ActivitySheetProps) {
     }
     hadItems.current = items.length > 0;
   }, [open, items.length]);
+
+  // A card that leaves while it holds focus (dismissed, or deleted from its
+  // menu) hands focus to the card that took its place, or the one before.
+  const dismissButtons = useRef(new Map<string, HTMLElement>());
+  const trackFocus = useKeepFocusOnRemoval({
+    locate: (target) => {
+      const key = target.closest("li")?.getAttribute("data-item-id");
+      if (!key) return null;
+      return {
+        key,
+        index: newestFirst.findIndex((item) => item.id === key),
+      };
+    },
+    getReplacement: ({ index }) => {
+      const next = itemAtOrBefore(newestFirst, index);
+      return next && dismissButtons.current.get(next.id);
+    },
+  });
+
   return (
     <Drawer open={open} onClose={onClose} side="bottom" size="lg">
       <DrawerHeader
@@ -86,10 +109,17 @@ export function ActivitySheet(props: ActivitySheetProps) {
             {emptyLabel}
           </p>
         ) : (
-          <ul className={listStyles}>
+          <ul className={listStyles} onFocus={trackFocus}>
             {newestFirst.map((item) => (
-              <li key={item.id}>
-                <DockedCard item={item} onDismiss={() => onDismiss(item.id)} />
+              <li key={item.id} data-item-id={item.id}>
+                <DockedCard
+                  item={item}
+                  onDismiss={() => onDismiss(item.id)}
+                  dismissButtonRef={(element) => {
+                    if (element) dismissButtons.current.set(item.id, element);
+                    else dismissButtons.current.delete(item.id);
+                  }}
+                />
               </li>
             ))}
           </ul>

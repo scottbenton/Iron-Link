@@ -84,7 +84,7 @@ export function useRollCardActions(): (
           id: "delete",
           label: t("datasworn.roll-card.delete", "Delete"),
           icon: <TrashIcon />,
-          onClick: () => runner.deleteRoll(rollId),
+          onClick: () => runner.deleteRoll(rollId, roll),
           inMenu: true,
           tone: "danger",
         });

@@ -184,6 +184,13 @@ describe("recent rolls on a phone's game page", () => {
     expect(
       within(sheet).getByRole("button", { name: "Dismiss Edge" }),
     ).toBeInTheDocument();
+    // Dismissing a card hands focus to the card that takes its place.
+    await user.click(
+      within(sheet).getByRole("button", { name: "Dismiss Heart" }),
+    );
+    expect(
+      within(sheet).getByRole("button", { name: "Dismiss Edge" }),
+    ).toHaveFocus();
     // Its own sheet covers the dock rather than the dock rising over it.
     expect(
       screen.getByRole("region", { name: "Recent rolls", hidden: true }),

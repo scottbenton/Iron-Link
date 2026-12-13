@@ -6,6 +6,7 @@ import { css, cx } from "styled-system/css";
 
 import { Button } from "../../components/Button";
 import { toastViewportAttribute } from "../../components/Toast/toastViewport";
+import { useKeepFocusOnRemoval } from "../../hooks/useKeepFocusOnRemoval";
 import { CssProp, withCssProp } from "../../styles/cssProp";
 import { ActivitySheet } from "./ActivitySheet";
 import { DockedCard } from "./DockedCard";
@@ -150,6 +151,15 @@ export function ActivityDock(props: ActivityDockProps) {
     return () => observer.disconnect();
   }, [newest, clampHeight]);
 
+  // When the front card leaves while it holds focus (dismissed, or deleted
+  // from its menu), focus moves to the card that comes to the front.
+  const frontDismissRef = useRef<HTMLElement>(null);
+  const trackFocus = useKeepFocusOnRemoval({
+    locate: (target) =>
+      contentRef.current?.contains(target) ? { index: 0 } : null,
+    getReplacement: () => frontDismissRef.current,
+  });
+
   if (items.length === 0) return null;
 
   // An empty `aria-live` keeps the dock readable while a modal hides the
@@ -167,6 +177,7 @@ export function ActivityDock(props: ActivityDockProps) {
   return (
     <>
       <section
+        onFocus={trackFocus}
         aria-label={label}
         {...overModalProps}
         className={cx(dockStyles, className)}
@@ -210,6 +221,7 @@ export function ActivityDock(props: ActivityDockProps) {
                 item={newest}
                 docked
                 onDismiss={() => onDismiss(newest.id)}
+                dismissButtonRef={frontDismissRef}
                 className={cardStyles}
               />
             </div>

@@ -5,7 +5,7 @@ import {
   WarningOctagonIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { ReactNode } from "react";
+import { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { css, cva, cx } from "styled-system/css";
@@ -104,6 +104,7 @@ export interface ToastCardProps {
   /** The named close button. Every toast has one. */
   onDismiss: () => void;
   dismissLabel?: string;
+  dismissButtonRef?: Ref<HTMLElement>;
   /** Floating, with the shadow: in the toast stack or the activity dock. */
   elevated?: boolean;
   className?: string;
@@ -126,6 +127,7 @@ export function ToastCard(props: ToastCardProps) {
     action,
     onDismiss,
     dismissLabel = t("ui.common.dismiss", "Dismiss"),
+    dismissButtonRef,
     elevated,
     className,
     children,
@@ -159,7 +161,12 @@ export function ToastCard(props: ToastCardProps) {
             {action.label}
           </Button>
         )}
-        <IconButton label={dismissLabel} size="sm" onClick={onDismiss}>
+        <IconButton
+          ref={dismissButtonRef}
+          label={dismissLabel}
+          size="sm"
+          onClick={onDismiss}
+        >
           <XIcon weight="bold" />
         </IconButton>
       </div>

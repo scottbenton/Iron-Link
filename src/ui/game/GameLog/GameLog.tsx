@@ -13,8 +13,13 @@ import { CssProp, withCssProp } from "ui/styles/cssProp";
 
 import { css, cx } from "styled-system/css";
 
+import { useAnnounce } from "../../components/Announcer";
 import { Button } from "../../components/Button";
 import { Spinner } from "../../components/Spinner";
+import {
+  itemAtOrBefore,
+  useKeepFocusOnRemoval,
+} from "../../hooks/useKeepFocusOnRemoval";
 import { RollCardAction } from "../RollCard/RollCard";
 import { RollTextOverrides } from "../RollCard/getRollSummary";
 import { RollData } from "../RollCard/rollTypes";
@@ -189,6 +194,11 @@ export interface GameLogProps extends CssProp {
   onSend?: GameLogComposerProps["onSend"];
   /** More entries before the first; shows Load Earlier Entries. */
   hasMore?: boolean;
+  /**
+   * Loads earlier entries. Set `loading` while it runs: the button stays,
+   * busy, and once `loading` is false again the log announces how many
+   * entries arrived.
+   */
   onLoadMore?: () => void;
   /** Entries are loading (shown at the top). */
   loading?: boolean;
@@ -262,9 +272,11 @@ export function GameLog(props: GameLogProps) {
       });
     });
 
+  const announce = useAnnounce();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const pinnedToBottom = useRef(true);
   const lastId = entries[entries.length - 1]?.id;
+  const firstId = entries[0]?.id;
 
   // Keep the newest entry in view as entries arrive, unless the reader has
   // scrolled up to read older ones.
@@ -274,6 +286,64 @@ export function GameLog(props: GameLogProps) {
       scroller.scrollTop = scroller.scrollHeight;
     }
   }, [lastId]);
+
+  // Earlier entries arrive above the ones being read: keep those where they
+  // were on screen.
+  const scrollHeight = useRef(0);
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (scroller && !pinnedToBottom.current && scrollHeight.current) {
+      scroller.scrollTop += scroller.scrollHeight - scrollHeight.current;
+    }
+  }, [firstId]);
+  useLayoutEffect(() => {
+    scrollHeight.current = scrollerRef.current?.scrollHeight ?? 0;
+  });
+
+  // Load Earlier Entries stays put while it loads, then says what it found.
+  const loadingEarlier = useRef<{ firstId?: string; count: number } | null>(
+    null,
+  );
+  const loadEarlier = () => {
+    if (loading || !onLoadMore) return;
+    loadingEarlier.current = { firstId, count: entries.length };
+    onLoadMore();
+  };
+  useLayoutEffect(() => {
+    const pending = loadingEarlier.current;
+    if (!pending || loading) return;
+    loadingEarlier.current = null;
+    const index = entries.findIndex((entry) => entry.id === pending.firstId);
+    const added =
+      index >= 0 ? index : Math.max(0, entries.length - pending.count);
+    announce(added > 0 ? strings.loadedEarlier(added) : strings.noEarlier);
+  });
+
+  // An entry that leaves while it holds focus (a deleted roll), or Load
+  // Earlier Entries once nothing is left to load, hands focus to the entry
+  // that took its place, the one before, or the log itself, rather than
+  // letting it fall to the page.
+  const trackFocus = useKeepFocusOnRemoval({
+    locate: (target) => {
+      const key =
+        target.closest("[data-entry-id]")?.getAttribute("data-entry-id") ??
+        undefined;
+      return {
+        key,
+        index: key ? entries.findIndex((entry) => entry.id === key) : -1,
+      };
+    },
+    getReplacement: ({ index }) => {
+      const scroller = scrollerRef.current;
+      const items = Array.from(
+        scroller?.querySelectorAll<HTMLElement>("[data-entry-id]") ?? [],
+      );
+      return (
+        itemAtOrBefore(items, index)?.querySelector<HTMLElement>("button") ??
+        scroller
+      );
+    },
+  });
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
     const el = event.currentTarget;
@@ -288,8 +358,7 @@ export function GameLog(props: GameLogProps) {
   );
 
   return (
-    <section
-      aria-label={strings.label}
+    <div
       className={cx(rootStyles, className)}
       style={
         maxContentWidth
@@ -301,23 +370,29 @@ export function GameLog(props: GameLogProps) {
         ref={scrollerRef}
         className={scrollerStyles}
         onScroll={handleScroll}
+        onFocus={trackFocus}
         tabIndex={0}
         aria-label={strings.label}
         role="region"
       >
         {(loading || hasMore) && (
           <div className={cx(moreStyles, railStyles)}>
-            {loading ? (
+            {hasMore && onLoadMore ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                loading={loading}
+                loadingLabel={strings.loading}
+                aria-busy={loading || undefined}
+                onClick={loadEarlier}
+              >
+                {strings.loadEarlier}
+              </Button>
+            ) : (
               <>
                 <Spinner />
                 {strings.loading}
               </>
-            ) : (
-              onLoadMore && (
-                <Button size="sm" variant="ghost" onClick={onLoadMore}>
-                  {strings.loadEarlier}
-                </Button>
-              )
             )}
           </div>
         )}
@@ -361,6 +436,6 @@ export function GameLog(props: GameLogProps) {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

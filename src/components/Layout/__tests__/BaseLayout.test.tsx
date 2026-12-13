@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AppUIProvider } from "providers/AppUIProvider";
 import { ThemeProvider } from "providers/ThemeProvider";
 
 import { BaseLayout } from "../BaseLayout";
@@ -45,16 +46,18 @@ function renderShell(path: string) {
   return render(
     <ThemeProvider>
       <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<BaseLayout />}>
-            <Route index element={<h1>Home</h1>} />
-            <Route element={<DefaultLayout />}>
-              <Route path="/games" element={<h1>Your Games</h1>} />
-              <Route path="/reference/*" element={<h1>Reference</h1>} />
-              <Route path="/auth" element={<h1>Sign In</h1>} />
+        <AppUIProvider>
+          <Routes>
+            <Route element={<BaseLayout />}>
+              <Route index element={<h1>Home</h1>} />
+              <Route element={<DefaultLayout />}>
+                <Route path="/games" element={<h1>Your Games</h1>} />
+                <Route path="/reference/*" element={<h1>Reference</h1>} />
+                <Route path="/auth" element={<h1>Sign In</h1>} />
+              </Route>
             </Route>
-          </Route>
-        </Routes>
+          </Routes>
+        </AppUIProvider>
       </MemoryRouter>
     </ThemeProvider>,
   );

@@ -26,7 +26,9 @@ describe("RollCard actions", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Copy Withstand Damage" }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reroll" })).toBeNull();
 
     await user.click(
@@ -39,5 +41,21 @@ describe("RollCard actions", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: "Reroll" }));
     expect(reroll).toHaveBeenCalledOnce();
+  });
+
+  it("moves focus on when a used action goes from the row", async () => {
+    const user = userEvent.setup();
+    const copy = { id: "copy", label: "Copy", onClick: vi.fn() };
+    const burn = { id: "burn", label: "Burn Momentum", onClick: vi.fn() };
+    const { rerender } = render(
+      <RollCard roll={withstandDamageMissMatch} actions={[copy, burn]} />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Burn Momentum Withstand Damage" }),
+    );
+    rerender(<RollCard roll={withstandDamageMissMatch} actions={[copy]} />);
+    expect(
+      screen.getByRole("button", { name: "Copy Withstand Damage" }),
+    ).toHaveFocus();
   });
 });

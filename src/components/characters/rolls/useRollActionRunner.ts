@@ -1,13 +1,18 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useSnackbar } from "providers/SnackbarProvider";
+import { reportCaughtError, useSnackbar } from "providers/SnackbarProvider";
 
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
 import { useMomentumParameters } from "pages/games/characterSheet/hooks/useMomentumResetValue";
 
+import { getRollSummaryNames } from "hooks/useRollSummary";
+
+import { useSetAnnouncement } from "stores/appState.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useGameLogStore } from "stores/gameLog.store";
+
+import { getRollSummary, getRollTitle } from "lib/rollSummary.lib";
 
 import { RollType } from "repositories/shared.types";
 
@@ -23,6 +28,7 @@ import { getBurnMomentumResult } from "./rollActions";
 export function useRollActionRunner() {
   const { t } = useTranslation();
   const { error, success } = useSnackbar();
+  const announce = useSetAnnouncement();
 
   const currentCharacterId = useCharacterIdOptional();
   const momentum = useGameCharactersStore((store) =>
@@ -65,18 +71,28 @@ export function useRollActionRunner() {
       if (!currentCharacterId || roll.type !== RollType.Stat || !momentum) {
         return;
       }
+      const burned = {
+        ...roll,
+        momentumBurned: momentum,
+        result: getBurnMomentumResult(roll, momentum),
+      };
       Promise.all([
-        burnMomentumOnLog(
-          rollId,
-          momentum,
-          getBurnMomentumResult(roll, momentum),
-        ),
+        burnMomentumOnLog(rollId, momentum, burned.result),
         setMomentum(currentCharacterId, momentumResetValue),
       ])
-        .catch(() => {})
         .then(() => {
-          success(t("game.log.momentum-burned", "Burned Momentum"));
-        });
+          // The roll's new outcome is read with the toast, once.
+          success(t("game.log.momentum-burned", "Burned Momentum"), {
+            announcement: t(
+              "game.log.momentum-burned-announcement",
+              "Burned Momentum. {{summary}}",
+              {
+                summary: getRollSummary(burned, getRollSummaryNames(burned), t),
+              },
+            ),
+          });
+        })
+        .catch(reportCaughtError);
     },
     [
       currentCharacterId,
@@ -89,11 +105,19 @@ export function useRollActionRunner() {
     ],
   );
 
+  // The card leaves the log, so a screen reader hears what went.
   const deleteRoll = useCallback(
-    (rollId: string) => {
-      deleteLog(rollId).catch(() => {});
+    (rollId: string, roll: IGameLogRoll) => {
+      const rollName = getRollTitle(roll, getRollSummaryNames(roll));
+      deleteLog(rollId)
+        .then(() => {
+          announce(
+            t("game.log.roll-deleted", "Deleted {{rollName}}", { rollName }),
+          );
+        })
+        .catch(reportCaughtError);
     },
-    [deleteLog],
+    [deleteLog, announce, t],
   );
 
   return { copy, burnMomentum, deleteRoll, currentCharacterId, momentum };

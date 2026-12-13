@@ -24,6 +24,11 @@ export interface SnackbarAction {
 export interface SnackbarOptions {
   /** A button beside Dismiss, such as Undo. */
   action?: SnackbarAction;
+  /**
+   * What a screen reader hears in place of the message, for a message that
+   * says less than the action did.
+   */
+  announcement?: string;
 }
 
 type SnackbarVariant = "info" | "success" | "warning" | "error";
@@ -40,6 +45,7 @@ function showSnackbar(
     id: `app-snackbar:${message}`,
     duration: variant === "error" ? undefined : AUTO_HIDE_MS,
     action: options.action,
+    announcement: options.announcement,
     dismissLabel: i18n.t("common.dismiss-notification", "Dismiss notification"),
   });
 }

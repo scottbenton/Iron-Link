@@ -193,6 +193,7 @@ export function GameLogItem(props: GameLogItemProps) {
   return (
     <li
       className={entryStyles}
+      data-entry-id={entry.id}
       data-you={author.isYou || undefined}
       data-guide-only={entry.guideOnly || undefined}
       data-continued={showHeader ? undefined : ""}

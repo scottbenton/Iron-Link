@@ -270,8 +270,17 @@ export function Clock(props: ClockProps) {
     }
   };
 
-  const fillNext = (announceChange: boolean) =>
-    set(complete ? 0 : value + 1, announceChange);
+  // Enter, Space and a screen reader's activate fill the next segment and
+  // rest once the clock is full, as the centre does; emptying it takes
+  // ArrowDown or Home.
+  const fillNext = (announceChange: boolean) => {
+    const next = advanceClock(value, segments);
+    if (next === null) {
+      if (interactive) announce(strings.fullHint);
+      return;
+    }
+    set(next, announceChange);
+  };
 
   const handleKeyDown = (event: KeyboardEvent) => {
     // A focused slider reads its new value itself, so keys don't announce.

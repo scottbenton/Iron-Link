@@ -210,6 +210,9 @@ export function MoveCard(props: MoveCardProps) {
                 <RollButton
                   key={oracle._id}
                   size="sm"
+                  aria-label={t("ui.move-card.roll-oracle", "Roll {{name}}", {
+                    name: oracle.name,
+                  })}
                   onClick={() => onRollOracle(oracle)}
                 >
                   {oracle.name}

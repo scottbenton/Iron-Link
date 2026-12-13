@@ -1,3 +1,5 @@
+import { Ref } from "react";
+
 import { ToastCard } from "../../components/Toast";
 import type { ToastCardProps } from "../../components/Toast";
 import { RollCard } from "../RollCard";
@@ -28,16 +30,18 @@ export type DockedItem =
 export function DockedCard(props: {
   item: DockedItem;
   onDismiss: () => void;
+  dismissButtonRef?: Ref<HTMLElement>;
   /** In the dock: raised, sliding in. */
   docked?: boolean;
   className?: string;
 }) {
-  const { item, onDismiss, docked, className } = props;
+  const { item, onDismiss, dismissButtonRef, docked, className } = props;
   return item.roll ? (
     <RollCard
       roll={item.roll}
       actions={item.actions}
       dismissLabel={item.dismissLabel}
+      dismissButtonRef={dismissButtonRef}
       elevated={docked}
       animateIn={docked}
       onDismiss={onDismiss}
@@ -46,6 +50,7 @@ export function DockedCard(props: {
   ) : (
     <ToastCard
       {...item.toast}
+      dismissButtonRef={dismissButtonRef}
       elevated={docked}
       onDismiss={onDismiss}
       className={className}
