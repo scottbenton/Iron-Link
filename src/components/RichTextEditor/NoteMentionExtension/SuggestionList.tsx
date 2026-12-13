@@ -5,6 +5,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -107,9 +108,10 @@ const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>(
       itemRefs.current[selectedIndex]?.scrollIntoView({ block: "nearest" });
     }, [selectedIndex]);
 
-    // The editor is the combobox while the list shows.
+    // The editor is the combobox while the list shows, set in the same
+    // commit that shows the list.
     const dom = editor?.view?.dom;
-    useEffect(() => {
+    useLayoutEffect(() => {
       if (!dom) return;
       setMentionComboboxAttributes(
         dom,
