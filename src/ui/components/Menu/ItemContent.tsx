@@ -6,14 +6,23 @@ import {
   menuItemLabelStyles,
   menuItemShortcutStyles,
 } from "./menuStyles";
+import { ItemContentIds } from "./useItemContentAria";
 
 export interface ItemContentProps {
   /** An icon before the label. */
   icon?: ReactNode;
   /** A second line under the label. */
   description?: ReactNode;
-  /** Right-hand text: a keyboard shortcut ("Ctrl K") or a short value. */
+  /**
+   * Right-hand text: a keyboard shortcut ("Ctrl K") or a short value. It
+   * describes the item rather than naming it.
+   */
   shortcut?: ReactNode;
+  /**
+   * The shortcut for screen readers, in `aria-keyshortcuts` syntax
+   * ("Control+K"), since the shown wording isn't a valid value.
+   */
+  keyShortcuts?: string;
   /** Leave room for an icon on a row without one, so labels line up. */
   inset?: boolean;
   children?: ReactNode;
@@ -24,9 +33,9 @@ export interface ItemContentProps {
  * indicator at the end, so checkable rows line up with plain ones.
  */
 export function ItemContent(
-  props: ItemContentProps & { indicator?: ReactNode },
+  props: ItemContentProps & { indicator?: ReactNode; ids?: ItemContentIds },
 ) {
-  const { icon, description, shortcut, children, indicator } = props;
+  const { icon, description, shortcut, children, indicator, ids } = props;
   return (
     <>
       {icon && (
@@ -35,12 +44,18 @@ export function ItemContent(
         </span>
       )}
       <span className={menuItemLabelStyles}>
-        <span>{children}</span>
+        <span id={ids?.label}>{children}</span>
         {description && (
-          <span className={menuItemDescriptionStyles}>{description}</span>
+          <span id={ids?.description} className={menuItemDescriptionStyles}>
+            {description}
+          </span>
         )}
       </span>
-      {shortcut && <span className={menuItemShortcutStyles}>{shortcut}</span>}
+      {shortcut && (
+        <span id={ids?.shortcut} className={menuItemShortcutStyles}>
+          {shortcut}
+        </span>
+      )}
       {indicator}
     </>
   );

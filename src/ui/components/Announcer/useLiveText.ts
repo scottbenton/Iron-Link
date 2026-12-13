@@ -15,16 +15,23 @@ export interface LiveMessage {
  * The text a live region should hold. It starts empty, so a region mounted
  * after a message (a dialog opening) does not read that message again, and
  * it is cleared and rewritten for every new message, repeats included.
+ * While not `active` it stays empty and lets messages pass, so it does not
+ * read them late once it is active again.
  * Ported from Iron Link's `useLiveRegionText`.
  */
-export function useLiveText(message: LiveMessage | null) {
+export function useLiveText(message: LiveMessage | null, active = true) {
   const [text, setText] = useState("");
-  const mountedNonce = useRef(message?.nonce);
+  const skippedNonce = useRef(message?.nonce);
   useEffect(() => {
-    if (!message || message.nonce === mountedNonce.current) return;
+    if (!active) {
+      skippedNonce.current = message?.nonce;
+      setText("");
+      return;
+    }
+    if (!message || message.nonce === skippedNonce.current) return;
     setText("");
     const timeout = setTimeout(() => setText(message.text), CLEAR_DELAY_MS);
     return () => clearTimeout(timeout);
-  }, [message]);
+  }, [message, active]);
   return text;
 }

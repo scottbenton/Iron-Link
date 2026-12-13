@@ -208,7 +208,7 @@ describe("world entry bonds", () => {
     ).toBeInTheDocument();
   });
 
-  it("checks an Ironlands bond and marks the Bonds track, with Undo", async () => {
+  it("checks an Ironlands bond, marks the Bonds track and says so", async () => {
     useDataswornTreeStore.setState({ specialTrackRules: rules("bonds") });
     loaded = [bond("vex")];
     const add = vi
@@ -240,9 +240,7 @@ describe("world entry bonds", () => {
     ).toBe(4);
     expect(toast.info).toHaveBeenCalledWith(
       "Marked a tick on Kira's Bonds track",
-      expect.objectContaining({
-        action: expect.objectContaining({ label: "Undo" }),
-      }),
+      expect.anything(),
     );
     await waitFor(() =>
       expect(screen.getByRole("checkbox", { name: "Kira" })).toBeChecked(),

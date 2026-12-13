@@ -54,6 +54,9 @@ export const compactTableStyles = css({
 export const tableScrollStyles = css({
   maxWidth: "100%",
   overflowX: "auto",
+  // A box that scrolls takes focus (RulesTable).
+  outline: "none",
+  _focusVisible: focusRing.outset,
   marginBlockEnd: "0.75em",
   "&:last-child": { marginBlockEnd: 0 },
 });

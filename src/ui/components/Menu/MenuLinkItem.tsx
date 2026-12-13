@@ -6,6 +6,7 @@ import { cx } from "styled-system/css";
 import { ItemContent, ItemContentProps } from "./ItemContent";
 import { menuItemInsetStyles, menuItemStyles } from "./menuStyles";
 import { textLabel } from "./textLabel";
+import { useItemContentAria } from "./useItemContentAria";
 
 export interface MenuLinkItemProps
   extends ItemContentProps,
@@ -24,6 +25,7 @@ export const MenuLinkItem = forwardRef<HTMLAnchorElement, MenuLinkItemProps>(
       icon,
       description,
       shortcut,
+      keyShortcuts,
       inset,
       tone,
       className,
@@ -32,9 +34,16 @@ export const MenuLinkItem = forwardRef<HTMLAnchorElement, MenuLinkItemProps>(
       closeOnClick = true,
       ...rest
     } = props;
+    const { ids, aria } = useItemContentAria({
+      description,
+      shortcut,
+      keyShortcuts,
+      ariaLabel: rest["aria-label"],
+    });
     return (
       <BaseMenu.LinkItem
         ref={ref}
+        {...aria}
         className={cx(
           menuItemStyles({ tone }),
           inset && !icon && menuItemInsetStyles,
@@ -44,7 +53,12 @@ export const MenuLinkItem = forwardRef<HTMLAnchorElement, MenuLinkItemProps>(
         closeOnClick={closeOnClick}
         {...rest}
       >
-        <ItemContent icon={icon} description={description} shortcut={shortcut}>
+        <ItemContent
+          icon={icon}
+          description={description}
+          shortcut={shortcut}
+          ids={ids}
+        >
           {children}
         </ItemContent>
       </BaseMenu.LinkItem>

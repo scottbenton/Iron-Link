@@ -16,11 +16,14 @@ interface AccessibilityState {
   modifierKey: ModifierKeys | undefined;
   /** Each focus shortcut's key, as a `KeyboardEvent.code` ("KeyN"). */
   keybinds: Record<string, string>;
+  /** Toasts that would close themselves stay until dismissed. */
+  keepNotificationsUntilDismissed: boolean;
 }
 
 interface AccessibilityActions {
   setModifierKey: (modifierKey: ModifierKeys | undefined) => void;
   setKeybind: (action: string, code: string) => void;
+  setKeepNotificationsUntilDismissed: (keep: boolean) => void;
 }
 
 /**
@@ -50,6 +53,7 @@ export const useAccessibilityState = createWithEqualityFn<
     immer((set) => ({
       modifierKey: undefined,
       keybinds: {},
+      keepNotificationsUntilDismissed: false,
 
       setModifierKey: (modifierKey) => {
         set((state) => {
@@ -59,6 +63,11 @@ export const useAccessibilityState = createWithEqualityFn<
       setKeybind: (action, code) => {
         set((state) => {
           state.keybinds[action] = code;
+        });
+      },
+      setKeepNotificationsUntilDismissed: (keep) => {
+        set((state) => {
+          state.keepNotificationsUntilDismissed = keep;
         });
       },
     })),

@@ -5,6 +5,7 @@ import { DataswornRulesTextProvider } from "components/datasworn/DataswornRulesT
 import { ConfirmOptions } from "ui/components/ConfirmDialog";
 import { UIProvider } from "ui/components/UIProvider";
 
+import { useAccessibilityState } from "stores/accessibility.store";
 import {
   useAnnouncement,
   useAnnouncementId,
@@ -20,13 +21,17 @@ const confirmDefaults: ConfirmOptions = { tone: "danger" };
  * through `useSetAnnouncement`, so the page's region and library dialogs' and
  * drawers' regions all read one store. `useConfirm`
  * and snackbars render through the library too. Rules text opens its
- * `datasworn:` links the app's way.
+ * `datasworn:` links the app's way. Toasts stay until dismissed when the
+ * Accessibility Settings say so.
  */
 export function AppUIProvider(props: PropsWithChildren) {
   const { children } = props;
   const announce = useSetAnnouncement();
   const message = useAnnouncement();
   const nonce = useAnnouncementId();
+  const keepToastsUntilDismissed = useAccessibilityState(
+    (store) => store.keepNotificationsUntilDismissed,
+  );
 
   return (
     <UIProvider
@@ -34,6 +39,7 @@ export function AppUIProvider(props: PropsWithChildren) {
       message={message}
       nonce={nonce}
       confirmDefaults={confirmDefaults}
+      keepToastsUntilDismissed={keepToastsUntilDismissed}
     >
       <DataswornRulesTextProvider>{children}</DataswornRulesTextProvider>
     </UIProvider>

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { useNow } from "../../hooks/useNow";
 import { Tooltip } from "../Tooltip";
+import { VisuallyHidden } from "../VisuallyHidden";
 import { formatRelativeTime } from "./formatRelativeTime";
 
 export interface RelativeTimeProps {
@@ -25,7 +26,7 @@ export interface RelativeTimeProps {
  * A time shown relative to now ("5 minutes ago") that keeps itself up to
  * date. Every RelativeTime on the page reads one shared clock (`useNow`), so
  * a tick re-renders the labels alone, never the list they sit in. Hover shows
- * the absolute time.
+ * the absolute time, and a screen reader reads it after the relative one.
  */
 export function RelativeTime(props: RelativeTimeProps) {
   const { t } = useTranslation();
@@ -52,6 +53,10 @@ export function RelativeTime(props: RelativeTimeProps) {
     <Tooltip title={absolute}>
       <time dateTime={dateTime} className={className}>
         {relative}
+        <VisuallyHidden>
+          {" "}
+          {t("ui.relative-time.absolute", "({{absolute}})", { absolute })}
+        </VisuallyHidden>
       </time>
     </Tooltip>
   );

@@ -100,6 +100,11 @@ export interface EmptyStateProps extends CssProp {
   /** A second, quieter action beside it. */
   secondaryAction?: ReactNode;
   size?: "sm" | "md";
+  /**
+   * `alert` when it shows a failure in place of something that was loading,
+   * so a screen reader hears it; leave it out for a plain empty state.
+   */
+  role?: "alert" | "status";
   className?: string;
 }
 
@@ -117,11 +122,12 @@ export function EmptyState(props: EmptyStateProps) {
     action,
     secondaryAction,
     size,
+    role,
     className,
   } = withCssProp(props);
 
   return (
-    <div className={cx(rootStyles({ size }), className)}>
+    <div className={cx(rootStyles({ size }), className)} role={role}>
       {icon && (
         <span className={iconStyles({ size })} aria-hidden="true">
           {icon}

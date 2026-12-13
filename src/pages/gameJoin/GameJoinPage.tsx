@@ -37,6 +37,7 @@ export default function GameJoinPage() {
     return (
       <PageContent maxWidth="md">
         <EmptyState
+          role="alert"
           icon={<LinkBreakIcon />}
           title={unavailableTitle}
           titleAs="h1"

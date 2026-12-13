@@ -152,7 +152,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
             </Button>
           </div>
           {/* The page is inert behind a modal; this reads the same store. */}
-          <LiveRegion />
+          <LiveRegion layer="modal" />
         </AlertDialog.Popup>
       </AlertDialog.Portal>
     </AlertDialog.Root>

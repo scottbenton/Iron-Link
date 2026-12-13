@@ -190,7 +190,7 @@ export function Drawer(props: DrawerProps) {
             {side === "bottom" && <div className={handleStyles} aria-hidden />}
             <HeadingOffset reset>{children}</HeadingOffset>
             {/* A modal drawer makes the page inert; this reads the same store. */}
-            {modal && <LiveRegion />}
+            {modal && <LiveRegion layer="modal" />}
           </BaseDrawer.Popup>
         </BaseDrawer.Viewport>
       </BaseDrawer.Portal>

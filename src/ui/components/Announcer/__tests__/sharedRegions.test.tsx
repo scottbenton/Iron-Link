@@ -78,7 +78,7 @@ describe("shared live regions", () => {
     ["drawer", "Notes"],
     ["confirm", "Delete World"],
   ] as const)(
-    "gives the %s its own region on the same store",
+    "gives the %s its own region on the same store, and quiets the page's",
     async (modal, name) => {
       render(<App modal={modal} />);
       const popup = await screen.findByRole(
@@ -90,6 +90,8 @@ describe("shared live regions", () => {
 
       announce("Momentum 3");
       await waitFor(() => expect(region).toHaveTextContent("Momentum 3"));
+      // Read once: the page's region is still exposed beside the modal.
+      expect(document.getElementById("page-region")).toBeEmptyDOMElement();
     },
   );
 

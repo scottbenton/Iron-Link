@@ -15,6 +15,7 @@ import {
   menuPopupStyles,
 } from "./menuStyles";
 import { textLabel } from "./textLabel";
+import { useItemContentAria } from "./useItemContentAria";
 
 export interface MenuSubmenuProps extends Omit<ItemContentProps, "shortcut"> {
   /** The row that opens the submenu. */
@@ -46,15 +47,17 @@ export function MenuSubmenu(props: MenuSubmenuProps) {
     openOnHover,
     className,
   } = props;
+  const { ids, aria } = useItemContentAria({ description });
   return (
     <BaseMenu.SubmenuRoot>
       <BaseMenu.SubmenuTrigger
+        {...aria}
         className={cx(menuItemStyles(), inset && !icon && menuItemInsetStyles)}
         disabled={disabled}
         openOnHover={openOnHover}
         label={textLabel(isValidElement(label) ? undefined : label)}
       >
-        <ItemContent icon={icon} description={description}>
+        <ItemContent icon={icon} description={description} ids={ids}>
           {label}
         </ItemContent>
         <CaretRightIcon className={caret} aria-hidden />

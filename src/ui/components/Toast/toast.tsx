@@ -3,6 +3,7 @@ import { toast as sonnerToast } from "sonner";
 
 import { ToastCard, ToastTone } from "./ToastCard";
 import { announceToast } from "./toastAnnouncements";
+import { clearToastTimer, startToastTimer } from "./toastTimers";
 
 export interface ToastAction {
   label: string;
@@ -26,8 +27,10 @@ export interface ToastOptions {
   /** Allow a swipe to dismiss, as well as the Dismiss button. */
   swipeToDismiss?: boolean;
   /**
-   * Milliseconds before it closes itself, paused while hovered. Leave it
-   * out to keep it until dismissed, as the library does by default.
+   * Milliseconds before it closes itself, paused while the pointer or focus
+   * is in the toasts. Leave it out to keep it until dismissed, as the
+   * library does by default. The Toaster can keep every toast until
+   * dismissed (`keepUntilDismissed`).
    */
   duration?: number;
   /** Runs however the toast closes. */
@@ -57,6 +60,8 @@ export interface PromiseToastMessages<T> {
 
 let nextId = 0;
 const openIds = new Set<string>();
+/** The open toast with an action, if any. */
+let actionToastId: string | null = null;
 
 function createId() {
   nextId += 1;
@@ -71,31 +76,57 @@ function dismissAll() {
   sonnerToast.dismiss();
 }
 
-function custom(
+interface CustomToastInternals {
+  /** The action's label, which the announcement tells how to reach. */
+  actionLabel?: string;
+}
+
+function showCustom(
   render: (controls: ToastControls) => ReactNode,
-  options: CustomToastOptions = {},
+  options: CustomToastOptions,
+  internals: CustomToastInternals,
 ): string {
   const id = options.id ?? createId();
   const controls: ToastControls = { id, dismiss: () => dismiss(id) };
   openIds.add(id);
-  // Sonner reports a timed close apart from a dismissal; both close it.
   const onClosed = () => {
     openIds.delete(id);
+    clearToastTimer(id);
+    if (actionToastId === id) actionToastId = null;
     options.onDismiss?.();
   };
   sonnerToast.custom(() => <>{render(controls)}</>, {
     id,
-    duration: options.duration ?? Infinity,
+    // Timed by `startToastTimer`, which also holds for keyboard focus.
+    duration: Infinity,
     dismissible: options.swipeToDismiss ?? false,
     onDismiss: onClosed,
-    onAutoClose: onClosed,
   });
-  if (options.announcement) announceToast(options.announcement);
+  const duration = options.duration ?? Infinity;
+  if (Number.isFinite(duration)) {
+    startToastTimer(id, duration, () => dismiss(id));
+  } else {
+    clearToastTimer(id);
+  }
+  if (options.announcement) {
+    announceToast({
+      message: options.announcement,
+      action: internals.actionLabel,
+    });
+  }
   return id;
+}
+
+function custom(
+  render: (controls: ToastControls) => ReactNode,
+  options: CustomToastOptions = {},
+): string {
+  return showCustom(render, options, {});
 }
 
 function show(tone: ToastTone, message: string, options: ToastOptions = {}) {
   const { description, action, announcement, dismissLabel } = options;
+  const id = options.id ?? createId();
   const spoken =
     announcement === false
       ? undefined
@@ -103,7 +134,17 @@ function show(tone: ToastTone, message: string, options: ToastOptions = {}) {
         (typeof description === "string" && description
           ? `${message}. ${description}`
           : message));
-  return custom(
+  // One toast with an action at a time: a new one replaces the last, so the
+  // stack never holds a row of Undo buttons for someone to tell apart.
+  if (action) {
+    if (actionToastId !== null && actionToastId !== id) {
+      dismiss(actionToastId);
+    }
+    actionToastId = id;
+  } else if (actionToastId === id) {
+    actionToastId = null;
+  }
+  return showCustom(
     ({ dismiss: close }) => (
       <ToastCard
         tone={tone}
@@ -124,12 +165,13 @@ function show(tone: ToastTone, message: string, options: ToastOptions = {}) {
       />
     ),
     {
-      id: options.id,
+      id,
       announcement: spoken,
       swipeToDismiss: options.swipeToDismiss,
       duration: options.duration,
       onDismiss: options.onDismiss,
     },
+    { actionLabel: action?.label },
   );
 }
 
@@ -186,7 +228,8 @@ export interface ToastApi {
  * Toasts, callable from anywhere (stores and services included); `useToast()`
  * returns the same object. Nothing dismisses itself unless given a
  * `duration`: every toast has a Dismiss button, and the Toaster offers Clear
- * All when several are open.
+ * All when several are open. Only one toast with an action (Undo) is open at
+ * a time; a new one replaces it.
  * Each toast is announced once through `useAnnounce()`; Sonner's own live
  * region is switched off so nothing is read twice. An open modal dialog or
  * drawer reads the same announcement in its own region.

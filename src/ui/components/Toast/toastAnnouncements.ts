@@ -1,16 +1,22 @@
-type Listener = (message: string) => void;
+export interface ToastAnnouncement {
+  message: string;
+  /** The toast's action, such as "Undo", which the Toaster tells how to reach. */
+  action?: string;
+}
+
+type Listener = (announcement: ToastAnnouncement) => void;
 
 let listener: Listener | null = null;
-let pending: string | null = null;
+let pending: ToastAnnouncement | null = null;
 
 /**
  * Hands a toast's announcement to the mounted Toaster, which reads it
  * through `useAnnounce()`. A message sent before the Toaster mounts waits
  * for it.
  */
-export function announceToast(message: string) {
-  if (listener) listener(message);
-  else pending = message;
+export function announceToast(announcement: ToastAnnouncement) {
+  if (listener) listener(announcement);
+  else pending = announcement;
 }
 
 export function subscribeToToastAnnouncements(next: Listener) {
