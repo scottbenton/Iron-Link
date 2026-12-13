@@ -6,9 +6,13 @@ import {
   Sparkle,
   X,
 } from "@phosphor-icons/react";
-import { FocusEvent, ReactNode, Ref, useLayoutEffect, useRef } from "react";
+import { ReactNode, Ref, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import {
+  itemAtOrBefore,
+  useKeepFocusOnRemoval,
+} from "ui/hooks/useKeepFocusOnRemoval";
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 import { focusRing } from "ui/styles/focus";
 
@@ -563,29 +567,24 @@ export function RollCard(props: RollCardProps) {
   // Focus then moves to the action that took its place, or the one before
   // it, the ⋯ menu or the card's Dismiss, rather than falling to the page.
   const cardRef = useRef<HTMLDivElement>(null);
-  const focusedAction = useRef<{ id: string; index: number } | null>(null);
-  const rowActionIds = rowActions.map((action) => action.id).join(" ");
-  useLayoutEffect(() => {
-    const lost = focusedAction.current;
-    if (!lost || rowActionIds.split(" ").includes(lost.id)) return;
-    focusedAction.current = null;
-    const active = document.activeElement;
-    if (active && active !== document.body) return;
-    const card = cardRef.current;
-    if (!card) return;
-    const buttons = Array.from(
-      card.querySelectorAll<HTMLElement>(
-        "[data-roll-card-actions] button, [data-roll-card-dismiss] button",
-      ),
-    );
-    buttons[Math.min(lost.index, buttons.length - 1)]?.focus();
-  }, [rowActionIds]);
-  const trackActionFocus = (event: FocusEvent<HTMLElement>) => {
-    const id = event.target.getAttribute("data-roll-card-action");
-    focusedAction.current = id
-      ? { id, index: rowActions.findIndex((action) => action.id === id) }
-      : null;
-  };
+  const trackActionFocus = useKeepFocusOnRemoval({
+    locate: (target) => {
+      const key = target.getAttribute("data-roll-card-action");
+      if (!key) return null;
+      return {
+        key,
+        index: rowActions.findIndex((action) => action.id === key),
+      };
+    },
+    getReplacement: ({ index }) => {
+      const buttons = Array.from(
+        cardRef.current?.querySelectorAll<HTMLElement>(
+          "[data-roll-card-actions] button, [data-roll-card-dismiss] button",
+        ) ?? [],
+      );
+      return itemAtOrBefore(buttons, index);
+    },
+  });
   const actionName = (action: RollCardAction) =>
     t("ui.roll-card.action-name", "{{action}} {{title}}", {
       action: action.label,

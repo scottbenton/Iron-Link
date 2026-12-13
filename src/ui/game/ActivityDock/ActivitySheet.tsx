@@ -1,10 +1,14 @@
-import { FocusEvent, useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { css } from "styled-system/css";
 
 import { Button } from "../../components/Button";
 import { Drawer, DrawerBody, DrawerHeader } from "../../components/Drawer";
+import {
+  itemAtOrBefore,
+  useKeepFocusOnRemoval,
+} from "../../hooks/useKeepFocusOnRemoval";
 import { DockedCard } from "./DockedCard";
 import type { DockedItem } from "./DockedCard";
 
@@ -70,24 +74,21 @@ export function ActivitySheet(props: ActivitySheetProps) {
 
   // A card that leaves while it holds focus (dismissed, or deleted from its
   // menu) hands focus to the card that took its place, or the one before.
-  const listRef = useRef<HTMLUListElement>(null);
   const dismissButtons = useRef(new Map<string, HTMLElement>());
-  const focused = useRef<{ id: string; index: number } | null>(null);
-  const ids = newestFirst.map((item) => item.id);
-  const idKey = ids.join(" ");
-  useLayoutEffect(() => {
-    const lost = focused.current;
-    if (!lost || idKey.split(" ").includes(lost.id)) return;
-    focused.current = null;
-    if (listRef.current?.contains(document.activeElement)) return;
-    const shown = idKey ? idKey.split(" ") : [];
-    const next = shown[Math.min(lost.index, shown.length - 1)];
-    if (next) dismissButtons.current.get(next)?.focus();
-  }, [idKey]);
-  const trackFocus = (event: FocusEvent<HTMLElement>) => {
-    const id = event.target.closest("li")?.getAttribute("data-item-id");
-    focused.current = id ? { id, index: ids.indexOf(id) } : null;
-  };
+  const trackFocus = useKeepFocusOnRemoval({
+    locate: (target) => {
+      const key = target.closest("li")?.getAttribute("data-item-id");
+      if (!key) return null;
+      return {
+        key,
+        index: newestFirst.findIndex((item) => item.id === key),
+      };
+    },
+    getReplacement: ({ index }) => {
+      const next = itemAtOrBefore(newestFirst, index);
+      return next && dismissButtons.current.get(next.id);
+    },
+  });
 
   return (
     <Drawer open={open} onClose={onClose} side="bottom" size="lg">
@@ -108,7 +109,7 @@ export function ActivitySheet(props: ActivitySheetProps) {
             {emptyLabel}
           </p>
         ) : (
-          <ul ref={listRef} className={listStyles} onFocus={trackFocus}>
+          <ul className={listStyles} onFocus={trackFocus}>
             {newestFirst.map((item) => (
               <li key={item.id} data-item-id={item.id}>
                 <DockedCard

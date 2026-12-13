@@ -1,17 +1,12 @@
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react";
-import {
-  CSSProperties,
-  FocusEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { css, cx } from "styled-system/css";
 
 import { Button } from "../../components/Button";
 import { toastViewportAttribute } from "../../components/Toast/toastViewport";
+import { useKeepFocusOnRemoval } from "../../hooks/useKeepFocusOnRemoval";
 import { CssProp, withCssProp } from "../../styles/cssProp";
 import { ActivitySheet } from "./ActivitySheet";
 import { DockedCard } from "./DockedCard";
@@ -158,22 +153,12 @@ export function ActivityDock(props: ActivityDockProps) {
 
   // When the front card leaves while it holds focus (dismissed, or deleted
   // from its menu), focus moves to the card that comes to the front.
-  const sectionRef = useRef<HTMLElement>(null);
   const frontDismissRef = useRef<HTMLElement>(null);
-  const focusedFrontId = useRef<string | null>(null);
-  const newestId = newest?.id;
-  useLayoutEffect(() => {
-    const lost = focusedFrontId.current;
-    if (!lost || lost === newestId) return;
-    focusedFrontId.current = null;
-    if (sectionRef.current?.contains(document.activeElement)) return;
-    frontDismissRef.current?.focus();
-  }, [newestId]);
-  const trackFocus = (event: FocusEvent<HTMLElement>) => {
-    focusedFrontId.current = contentRef.current?.contains(event.target)
-      ? (newestId ?? null)
-      : null;
-  };
+  const trackFocus = useKeepFocusOnRemoval({
+    locate: (target) =>
+      contentRef.current?.contains(target) ? { index: 0 } : null,
+    getReplacement: () => frontDismissRef.current,
+  });
 
   if (items.length === 0) return null;
 
@@ -192,7 +177,6 @@ export function ActivityDock(props: ActivityDockProps) {
   return (
     <>
       <section
-        ref={sectionRef}
         onFocus={trackFocus}
         aria-label={label}
         {...overModalProps}

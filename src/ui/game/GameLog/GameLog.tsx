@@ -1,7 +1,6 @@
 import { ChatCircle } from "@phosphor-icons/react";
 import {
   CSSProperties,
-  FocusEvent,
   Fragment,
   ReactNode,
   UIEvent,
@@ -17,6 +16,10 @@ import { css, cx } from "styled-system/css";
 import { useAnnounce } from "../../components/Announcer";
 import { Button } from "../../components/Button";
 import { Spinner } from "../../components/Spinner";
+import {
+  itemAtOrBefore,
+  useKeepFocusOnRemoval,
+} from "../../hooks/useKeepFocusOnRemoval";
 import { RollCardAction } from "../RollCard/RollCard";
 import { RollTextOverrides } from "../RollCard/getRollSummary";
 import { RollData } from "../RollCard/rollTypes";
@@ -320,38 +323,27 @@ export function GameLog(props: GameLogProps) {
   // Earlier Entries once nothing is left to load, hands focus to the entry
   // that took its place, the one before, or the log itself, rather than
   // letting it fall to the page.
-  const focused = useRef<{
-    element: HTMLElement;
-    entryId?: string;
-    index: number;
-  } | null>(null);
-  const entryIds = entries.map((entry) => entry.id).join(" ");
-  useLayoutEffect(() => {
-    const lost = focused.current;
-    if (!lost || lost.element.isConnected) return;
-    focused.current = null;
-    const active = document.activeElement;
-    if (active && active !== document.body) return;
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const items = Array.from(
-      scroller.querySelectorAll<HTMLElement>("[data-entry-id]"),
-    );
-    const neighbour =
-      lost.entryId === undefined
-        ? undefined
-        : items[Math.min(lost.index, items.length - 1)];
-    (neighbour?.querySelector<HTMLElement>("button") ?? scroller).focus();
-  }, [entryIds, hasMore, loading]);
-  const trackFocus = (event: FocusEvent<HTMLElement>) => {
-    const entry = event.target.closest<HTMLElement>("[data-entry-id]");
-    const entryId = entry?.getAttribute("data-entry-id") ?? undefined;
-    focused.current = {
-      element: event.target,
-      entryId,
-      index: entryId ? entries.findIndex((item) => item.id === entryId) : -1,
-    };
-  };
+  const trackFocus = useKeepFocusOnRemoval({
+    locate: (target) => {
+      const key =
+        target.closest("[data-entry-id]")?.getAttribute("data-entry-id") ??
+        undefined;
+      return {
+        key,
+        index: key ? entries.findIndex((entry) => entry.id === key) : -1,
+      };
+    },
+    getReplacement: ({ index }) => {
+      const scroller = scrollerRef.current;
+      const items = Array.from(
+        scroller?.querySelectorAll<HTMLElement>("[data-entry-id]") ?? [],
+      );
+      return (
+        itemAtOrBefore(items, index)?.querySelector<HTMLElement>("button") ??
+        scroller
+      );
+    },
+  });
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
     const el = event.currentTarget;
