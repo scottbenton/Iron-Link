@@ -55,7 +55,11 @@ export function NoteToolbars(props: NoteToolbarsProps) {
 
   return (
     <>
-      <NoteToolbar label={t("notes.toolbar.note-label", "Note toolbar")}>
+      <NoteToolbar
+        label={t("notes.toolbar.note-label", "Note toolbar")}
+        // On a phone the toolbar scrolls away with the text.
+        noRule={isMobile}
+      >
         {strip}
       </NoteToolbar>
       <MobileStickyNoteToolbar

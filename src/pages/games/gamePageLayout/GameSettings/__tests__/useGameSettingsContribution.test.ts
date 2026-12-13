@@ -63,6 +63,15 @@ vi.mock(
 vi.mock("pages/games/overviewSheet/gameSettings/useDeleteGame", () => ({
   useDeleteGame: () => state.deleteGame,
 }));
+// The Game Log's column has its own tests; here it only has to be carried.
+const gameLog = vi.hoisted(() => ({
+  column: "end" as const,
+  columnNames: { start: "Character", main: "Notes", end: "Reference" },
+  onColumnChange: () => {},
+}));
+vi.mock("pages/games/gamePageLayout/hooks/useGameLogColumnSetting", () => ({
+  useGameLogColumnSetting: () => gameLog,
+}));
 
 beforeEach(() => {
   state.gameId = "game-1";
@@ -102,6 +111,11 @@ describe("useGameSettingsContribution", () => {
     expect(useMenuState.getState().isThemeDialogOpen).toBe(true);
     act(() => result.current?.onSelect("gameName"));
     expect(useMenuState.getState().isGameNameDialogOpen).toBe(true);
+  });
+
+  it("carries the Game Log's column", () => {
+    const { result } = renderHook(() => useGameSettingsContribution());
+    expect(result.current?.gameLog).toBe(gameLog);
   });
 
   it("opens the second screen's settings, for phones", () => {

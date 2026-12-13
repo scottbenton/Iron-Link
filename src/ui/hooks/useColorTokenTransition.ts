@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 
 import type { UIColorMode } from "ui/theme";
 import { semanticTokens } from "ui/theme/tokens";
+import { prefersReducedMotion } from "ui/theme/uiMotion";
 
 // Surfaces and lines change slowly, on the landscape's clock
 // (DayNightScene). Words wait until the surfaces behind them are half way,
@@ -94,7 +95,7 @@ export function useColorTokenTransition(mode: UIColorMode) {
   useLayoutEffect(() => {
     if (settledMode.current === mode) return;
     settledMode.current = mode;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
 
     const root = document.documentElement;
     const settle = () => {

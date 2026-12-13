@@ -390,6 +390,9 @@ describe("GameLayout's first-open Game Layout prompt", () => {
     expect(
       within(dialog).getByText(/change it later from Game Layout/),
     ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("radiogroup", { name: "Game Log" }),
+    ).toBeInTheDocument();
     expect(useGamePageLayoutStore.getState().layoutPromptShown).toBe(true);
 
     await user.click(

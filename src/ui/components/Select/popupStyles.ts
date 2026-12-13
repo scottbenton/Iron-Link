@@ -1,4 +1,4 @@
-import { quietPressable } from "ui/styles/pressable";
+import { highlightedSelector, quietPressable } from "ui/styles/pressable";
 
 import { css } from "styled-system/css";
 
@@ -65,6 +65,8 @@ export const listStyles = css({
 /**
  * An option. It never moves; hover and keyboard highlight both answer with
  * `overlay.hover`, and the chosen one is semibold with a check at its end.
+ * A highlight away from the pointer (the keyboard's) also takes the inset
+ * ring menu items use, since a tint alone is too faint to follow.
  */
 export const listItemStyles = css({
   ...quietPressable,
@@ -85,6 +87,9 @@ export const listItemStyles = css({
   userSelect: "none",
   scrollMarginBlock: "1",
   "&:is([data-selected], [aria-selected=true])": { fontWeight: "semibold" },
+  [`${highlightedSelector}:not(:hover)`]: {
+    boxShadow: "inset 0 0 0 2px token(colors.focusRing)",
+  },
   _touch: { minHeight: "touch" },
 });
 

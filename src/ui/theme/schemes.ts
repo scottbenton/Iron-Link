@@ -64,8 +64,8 @@ export const schemes = {
   eidolon: {
     label: "Eidolon",
     light: {
-      fg: "oklch(55.38% 0.1207 66.44)",
-      solid: "oklch(55.38% 0.1207 66.44)",
+      fg: "oklch(54% 0.1207 66.44)",
+      solid: "oklch(54% 0.1207 66.44)",
       onSolid: onLight,
     },
     dark: {

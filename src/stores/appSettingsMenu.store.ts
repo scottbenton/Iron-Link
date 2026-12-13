@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import {
+  GameLogColumnSetting,
   SettingsMenuAction,
   SettingsMenuCharacter,
   SettingsMenuGame,
@@ -14,8 +15,9 @@ export type ContributedSettingsAction = Exclude<
 
 /**
  * What a page adds to the one settings menu: the game page's game and
- * character sections and the log sound. With a contribution, Change Theme
- * goes to its `onSelect`, which opens the page's own Theme dialog.
+ * character sections, the log sound and the Game Log's column. With a
+ * contribution, Change Theme goes to its `onSelect`, which opens the page's
+ * own Theme dialog.
  */
 export interface AppSettingsContribution {
   game?: SettingsMenuGame;
@@ -23,6 +25,8 @@ export interface AppSettingsContribution {
   character?: SettingsMenuCharacter;
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
+  /** The Game Log's column, for the Game Layout dialog. */
+  gameLog?: GameLogColumnSetting;
   onSelect: (action: ContributedSettingsAction) => void;
   onDeleteCharacter?: () => void;
   onDeleteGame?: () => void;

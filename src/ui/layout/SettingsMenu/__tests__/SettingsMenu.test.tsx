@@ -205,6 +205,34 @@ describe("SettingsMenu", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("moves the Game Log from the Game Layout dialog", async () => {
+    const onColumnChange = vi.fn();
+    render(
+      <SettingsMenu
+        {...baseProps}
+        gamePageLayout="notesFirst"
+        onGamePageLayoutChange={() => {}}
+        gameLog={{
+          column: "end",
+          columnNames: { start: "Character", main: "Notes", end: "Reference" },
+          onColumnChange,
+        }}
+      />,
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: /Game Layout/ }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Game Layout" });
+    const group = within(dialog).getByRole("radiogroup", {
+      name: "Game Log",
+    });
+    expect(
+      within(group).getByRole("radio", { name: "Reference" }),
+    ).toBeChecked();
+    await userEvent.click(within(group).getByRole("radio", { name: "Notes" }));
+    expect(onColumnChange).toHaveBeenCalledWith("main");
+  });
+
   it("drops Dark Mode with hideColorMode", async () => {
     render(<SettingsMenu {...baseProps} hideColorMode />);
     expect(await screen.findByText("App Settings")).toBeInTheDocument();

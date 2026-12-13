@@ -49,35 +49,45 @@ describe("A11ySettingsDialog", () => {
     const user = userEvent.setup();
     renderDialog();
     const row = screen.getByRole("row", { name: /Notes Section/ });
-    await user.click(within(row).getByRole("button", { name: "Set" }));
-    expect(
-      within(row).getByRole("button", { name: "Listening" }),
-    ).toBeInTheDocument();
-
-    await user.keyboard("n");
-    expect(useAccessibilityState.getState().keybinds["notes-section"]).toBe(
-      "n",
+    await user.click(
+      within(row).getByRole("button", { name: "Set key for Notes Section" }),
     );
-    expect(useAppState.getState().announcement).toBe("Key set to n");
     expect(
-      within(row).getByRole("button", { name: "Set" }),
+      within(row).getByRole("button", {
+        name: "Listening for Notes Section key",
+      }),
+    ).toBeInTheDocument();
+    expect(useAppState.getState().announcement).toBe(
+      "Press a key, Escape to cancel",
+    );
+
+    // A modifier alone is skipped; the key is stored by its code.
+    await user.keyboard("{Shift}n");
+    expect(useAccessibilityState.getState().keybinds["notes-section"]).toBe(
+      "KeyN",
+    );
+    expect(useAppState.getState().announcement).toBe("Key set to N");
+    expect(within(row).getByText("N")).toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", { name: "Set key for Notes Section" }),
     ).toBeInTheDocument();
   });
 
   it("stops listening on Escape without setting a key or closing", async () => {
     const user = userEvent.setup();
-    useAccessibilityState.setState({ keybinds: { "notes-section": "n" } });
+    useAccessibilityState.setState({ keybinds: { "notes-section": "KeyN" } });
     renderDialog();
     const row = screen.getByRole("row", { name: /Notes Section/ });
-    await user.click(within(row).getByRole("button", { name: "Set" }));
+    const set = within(row).getByRole("button", {
+      name: "Set key for Notes Section",
+    });
+    await user.click(set);
 
     await user.keyboard("{Escape}");
     expect(useAccessibilityState.getState().keybinds["notes-section"]).toBe(
-      "n",
+      "KeyN",
     );
-    expect(
-      within(row).getByRole("button", { name: "Set" }),
-    ).toBeInTheDocument();
+    expect(set).toHaveAccessibleName("Set key for Notes Section");
     expect(
       screen.getByRole("dialog", { name: "Accessibility Settings" }),
     ).toBeInTheDocument();

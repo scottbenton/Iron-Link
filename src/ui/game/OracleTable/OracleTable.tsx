@@ -15,6 +15,7 @@ import { RollButton } from "ui/game/RollButton";
 import { useIsOverflowing } from "ui/hooks/useIsOverflowing";
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 import { focusRing } from "ui/styles/focus";
+import { prefersReducedMotion } from "ui/theme/uiMotion";
 
 import { css, cx } from "styled-system/css";
 import { visuallyHidden } from "styled-system/patterns";
@@ -208,9 +209,7 @@ export function OracleTable(props: OracleTableProps) {
       rowTop -
       headerHeight -
       (visibleHeight - row.offsetHeight) / 2;
-    const reduced = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reduced = prefersReducedMotion();
     box.scrollTo?.({
       top: Math.max(0, target),
       behavior: reduced ? "auto" : "smooth",

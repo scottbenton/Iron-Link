@@ -1,5 +1,7 @@
 import { RefObject, useLayoutEffect } from "react";
 
+import { prefersReducedMotion } from "ui/theme/uiMotion";
+
 /**
  * Scrolls a strip so `child` is fully in view, without scrolling the page
  * (unlike `scrollIntoView`). Leaves room for the faded edge.
@@ -19,9 +21,7 @@ export function scrollChildIntoView(
     delta = childRect.right - stripRect.right + margin;
   }
   if (delta === 0) return;
-  const reduceMotion =
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = prefersReducedMotion();
   strip.scrollBy({
     left: delta,
     behavior: smooth && !reduceMotion ? "smooth" : "auto",

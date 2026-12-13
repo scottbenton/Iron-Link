@@ -350,9 +350,9 @@ describe("the keybinds at 1280px", () => {
     useAccessibilityState.setState({
       modifierKey: ModifierKeys.Alt,
       keybinds: {
-        "overview-section": "1",
-        "notes-section": "2",
-        "reference-section": "3",
+        "overview-section": "Digit1",
+        "notes-section": "Digit2",
+        "reference-section": "Digit3",
       },
     });
   });
@@ -658,9 +658,9 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     useAccessibilityState.setState({
       modifierKey: ModifierKeys.Alt,
       keybinds: {
-        "overview-section": "1",
-        "notes-section": "2",
-        "reference-section": "3",
+        "overview-section": "Digit1",
+        "notes-section": "Digit2",
+        "reference-section": "Digit3",
       },
     });
     showLayout({
@@ -809,5 +809,73 @@ describe("a block that crashes", () => {
 
     await userEvent.click(screen.getByRole("tab", { name: "Journal" }));
     expect(screen.getByText("Notes content")).toBeVisible();
+  });
+});
+
+describe("a column whose open block moves away", () => {
+  it("opens its first block instead", () => {
+    restoreWidth = mockWindowWidth(1280);
+    useBlockLayoutStore.getState().setOpenBlock("end", "game-log");
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    expect(screen.getByText("Game Log, open")).toBeInTheDocument();
+
+    act(() =>
+      showLayout({
+        format: 1,
+        start: ["sheet", "assets", "tracks"],
+        main: ["notes", "game-log"],
+        end: ["moves", "oracles", "second-screen"],
+      }),
+    );
+    expect(
+      screen.getByRole("tab", { name: "Moves", hidden: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Game Log, closed")).toBeInTheDocument();
+  });
+});
+
+describe("a layout with Game Log in the start slot", () => {
+  beforeEach(() => {
+    showLayout({
+      format: 1,
+      start: ["sheet", "assets", "tracks", "game-log"],
+      main: ["notes"],
+      end: ["moves", "oracles", "second-screen"],
+    });
+  });
+
+  describe.each([1280, 1000, 700])("at %spx", (width) => {
+    beforeEach(() => {
+      restoreWidth = mockWindowWidth(width);
+    });
+
+    it("counts the log as read while its tab is open, and not otherwise", () => {
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+
+      act(() => useAppState.getState().setGameLogNotificationCount(3));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(3);
+      expect(gameLogSeen).not.toHaveBeenCalled();
+
+      act(() =>
+        useBlockLayoutStore.getState().setOpenBlock("start", "game-log"),
+      );
+      act(() => useAppState.getState().setGameLogNotificationCount(4));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(0);
+      expect(gameLogSeen).toHaveBeenCalled();
+
+      gameLogSeen.mockClear();
+      act(() => useBlockLayoutStore.getState().setOpenBlock("start", "sheet"));
+      act(() => useAppState.getState().setGameLogNotificationCount(5));
+      expect(useAppState.getState().gameLogNotificationCount).toBe(5);
+      expect(gameLogSeen).not.toHaveBeenCalled();
+    });
+
+    it("counts unread entries on the log's tab, in a game with others", () => {
+      useAppState.setState({ gameLogNotificationCount: 3 });
+      renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+      expect(
+        screen.getByRole("tab", { name: /Game Log/, hidden: true }),
+      ).toHaveAccessibleName("Game Log, 3 new");
+    });
   });
 });
