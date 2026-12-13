@@ -13,7 +13,7 @@ import { useRegisterOpenModal } from "../../hooks/useIsModalOpen";
 import { LiveRegion } from "../Announcer";
 import { HeadingOffset } from "../HeadingOffset";
 import { isPressOnToasts } from "../Toast/toastViewport";
-import { findFirstField } from "./findFirstField";
+import { findOpeningFocus } from "./findOpeningFocus";
 
 export const dialogBackdropStyles = css({
   position: "fixed",
@@ -151,8 +151,9 @@ export function Dialog(props: DialogProps) {
 
   useRegisterOpenModal(open);
 
-  // A form opens on its first field. Opened by touch, Base UI's own choice
-  // (the popup) stands, so the keyboard doesn't cover the form at once.
+  // A form opens on its first field, or with none, the first control in its
+  // body. Opened by touch, Base UI's own choice (the popup) stands, so the
+  // keyboard doesn't cover the form at once.
   const popupRef = useRef<HTMLDivElement>(null);
   const focusOnOpen: DialogProps["initialFocus"] =
     initialFocus ??
@@ -160,7 +161,7 @@ export function Dialog(props: DialogProps) {
       ? (openType) =>
           openType === "touch"
             ? true
-            : (findFirstField(popupRef.current) ?? true)
+            : (findOpeningFocus(popupRef.current) ?? true)
       : undefined);
 
   return (

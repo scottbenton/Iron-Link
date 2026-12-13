@@ -16,5 +16,11 @@ export const dialogBodyStyles = css({
 
 export function DialogBody(props: ComponentProps<"div">) {
   const { className, ...rest } = props;
-  return <div className={cx(dialogBodyStyles, className)} {...rest} />;
+  return (
+    <div
+      className={cx(dialogBodyStyles, className)}
+      data-dialog-body=""
+      {...rest}
+    />
+  );
 }

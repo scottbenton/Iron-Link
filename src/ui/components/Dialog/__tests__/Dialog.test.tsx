@@ -64,4 +64,24 @@ describe("Dialog", () => {
       expect(screen.getByRole("textbox", { name: "Name" })).toHaveFocus(),
     );
   });
+
+  it("opens a form with no fields on the first control in its body", async () => {
+    render(
+      <Dialog open onClose={() => {}} onSubmit={() => {}}>
+        <DialogHeader title="Reroll" />
+        <DialogBody>
+          <Button>Reroll action die</Button>
+        </DialogBody>
+        <DialogActions>
+          <Button type="submit">Save</Button>
+        </DialogActions>
+      </Dialog>,
+    );
+    await screen.findByRole("dialog", { name: "Reroll" });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Reroll action die" }),
+      ).toHaveFocus(),
+    );
+  });
 });
