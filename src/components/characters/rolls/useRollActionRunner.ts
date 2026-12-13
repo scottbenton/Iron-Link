@@ -3,8 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { reportCaughtError, useSnackbar } from "providers/SnackbarProvider";
 
-import { useConfirm } from "ui/components/ConfirmDialog";
-
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
 import { useMomentumParameters } from "pages/games/characterSheet/hooks/useMomentumResetValue";
 
@@ -30,7 +28,6 @@ import { getBurnMomentumResult } from "./rollActions";
 export function useRollActionRunner() {
   const { t } = useTranslation();
   const { error, success } = useSnackbar();
-  const confirm = useConfirm();
   const announce = useSetAnnouncement();
 
   const currentCharacterId = useCharacterIdOptional();
@@ -108,32 +105,19 @@ export function useRollActionRunner() {
     ],
   );
 
-  // A deleted roll is gone for everyone, with no undo, so it is confirmed.
+  // The card leaves the log, so a screen reader hears what went.
   const deleteRoll = useCallback(
     (rollId: string, roll: IGameLogRoll) => {
       const rollName = getRollTitle(roll, getRollSummaryNames(roll));
-      confirm({
-        title: t("game.log.delete-roll-title", "Delete {{rollName}}", {
-          rollName,
-        }),
-        description: t(
-          "game.log.delete-roll-description",
-          "This roll is removed from the game log for everyone, and can't be brought back.",
-        ),
-        confirmationText: t("common.delete", "Delete"),
-        tone: "danger",
-      })
-        .then(({ confirmed }) => {
-          if (!confirmed) return;
-          return deleteLog(rollId).then(() => {
-            announce(
-              t("game.log.roll-deleted", "Deleted {{rollName}}", { rollName }),
-            );
-          });
+      deleteLog(rollId)
+        .then(() => {
+          announce(
+            t("game.log.roll-deleted", "Deleted {{rollName}}", { rollName }),
+          );
         })
         .catch(reportCaughtError);
     },
-    [confirm, deleteLog, announce, t],
+    [deleteLog, announce, t],
   );
 
   return { copy, burnMomentum, deleteRoll, currentCharacterId, momentum };

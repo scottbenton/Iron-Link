@@ -3,7 +3,7 @@
  * viewers, its empty and error states, and marking the log seen while it
  * is open.
  */
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -197,7 +197,7 @@ describe("GameLog", () => {
     expect(useAppState.getState().announcement).toBe("Loaded 1 earlier entry");
   });
 
-  it("deletes a roll once confirmed, says so, and keeps focus in the log", async () => {
+  it("deletes a roll at once, says so, and keeps focus in the log", async () => {
     const user = userEvent.setup();
     const deleteLog = vi.fn(() => {
       useGameLogStore.setState({ logs: { message } });
@@ -211,12 +211,6 @@ describe("GameLog", () => {
       screen.getByRole("button", { name: "More actions for Edge" }),
     );
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
-    const confirm = await screen.findByRole("alertdialog", {
-      name: "Delete Edge",
-    });
-    expect(deleteLog).not.toHaveBeenCalled();
-    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
-
     expect(deleteLog).toHaveBeenCalledWith("roll");
     await waitFor(() =>
       expect(useAppState.getState().announcement).toBe("Deleted Edge"),
