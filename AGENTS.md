@@ -96,6 +96,8 @@ the file under 150 lines; to add one past that, cut a weaker one.
   including in-progress states ("Creating World"). A loading status that
   isn't a control may keep one.
 - Checkboxes, never switches, for on/off settings in forms.
+- Editable text (inputs, textareas, rich text) is at least 16px at every size
+  and pointer, or iOS zooms the page into the focused field.
 - Inputs with a submit button are a real form, so Enter submits: a dialog
   passes `onSubmit` to the library `Dialog`, its main button is
   `type="submit"`, and the handler ignores a submit while one is in flight.
