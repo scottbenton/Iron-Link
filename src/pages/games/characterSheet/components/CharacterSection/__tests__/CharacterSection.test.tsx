@@ -36,6 +36,7 @@ import { GameType } from "repositories/game.repository";
 
 import { ICharacter } from "services/character.service";
 
+import { CharacterAddsControl } from "../CharacterAddsControl";
 import { CharacterDetails } from "../CharacterDetails";
 import { CharacterMeters } from "../CharacterMeters";
 import { CharacterSection } from "../CharacterSection";
@@ -312,6 +313,33 @@ describe("stats", () => {
     expect(screen.getByRole("list", { name: "Stats" })).not.toHaveAttribute(
       "data-variant",
       "compact",
+    );
+  });
+
+  it("puts a slim Adds at the end of the Stats heading's line", () => {
+    renderSection(<Stats />);
+
+    const line = screen
+      .getByRole("heading", { name: "Stats" })
+      .closest("[data-variant=plain]") as HTMLElement;
+    const adds = within(line).getByRole("group", { name: "Adds 0" });
+    expect(adds).toHaveAttribute("data-size", "sm");
+    for (const name of [
+      "About Adds",
+      "Subtract 1 from Adds",
+      "Add 1 to Adds",
+    ]) {
+      expect(within(adds).getByRole("button", { name })).toBeInTheDocument();
+    }
+  });
+
+  // Sheet First's header renders Adds without asking for the slim pill.
+  it("keeps Adds' own size by default", () => {
+    renderSection(<CharacterAddsControl />);
+
+    expect(screen.getByRole("group", { name: "Adds 0" })).not.toHaveAttribute(
+      "data-size",
+      "sm",
     );
   });
 

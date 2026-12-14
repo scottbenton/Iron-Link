@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { AddsControl } from "ui/game/ConditionMeter";
+import { AddsControl, AddsControlProps } from "ui/game/ConditionMeter";
 
 import {
   useGameCharacter,
@@ -11,13 +11,14 @@ import { useCanEditCharacter } from "../../hooks/useCanEditCharacter.ts";
 import { useCharacterId } from "../../hooks/useCharacterId.ts";
 
 export interface CharacterAddsControlProps {
+  size?: AddsControlProps["size"];
   className?: string;
 }
 
 // The character's adds, which change whichever stat or meter the next roll
 // uses. Read-only for someone who can't edit the character.
 export function CharacterAddsControl(props: CharacterAddsControlProps) {
-  const { className } = props;
+  const { size, className } = props;
   const { t } = useTranslation();
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
@@ -31,6 +32,7 @@ export function CharacterAddsControl(props: CharacterAddsControlProps) {
     <AddsControl
       label={t("character.character-sidebar.adds", "Adds")}
       value={adds}
+      size={size}
       className={className}
       onChange={
         canEditCharacter && characterId
