@@ -39,6 +39,7 @@ import { ICharacter } from "services/character.service";
 import { CharacterDetails } from "../CharacterDetails";
 import { CharacterMeters } from "../CharacterMeters";
 import { CharacterSection } from "../CharacterSection";
+import { CharacterStatGrid } from "../CharacterStatGrid";
 import { ConditionMeters } from "../ConditionMeters";
 import { ExperienceSection } from "../ExperienceSection";
 import { ImpactsSection } from "../ImpactsSection";
@@ -295,6 +296,23 @@ describe("stats", () => {
       adds: 1,
       momentum: 3,
     });
+  });
+
+  // The compact grid's narrower cards and centred short row are CSS; the
+  // browser checks measure them.
+  it("lays the column's stats out compactly, and others as before", () => {
+    const { unmount } = renderSection(<Stats />);
+    expect(screen.getByRole("list", { name: "Stats" })).toHaveAttribute(
+      "data-variant",
+      "compact",
+    );
+    unmount();
+
+    renderSection(<CharacterStatGrid label="Stats" />);
+    expect(screen.getByRole("list", { name: "Stats" })).not.toHaveAttribute(
+      "data-variant",
+      "compact",
+    );
   });
 
   it("saves adds from its steppers", async () => {
