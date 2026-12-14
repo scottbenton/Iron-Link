@@ -3,6 +3,7 @@ import { CaretLeftIcon, ListIcon, XIcon } from "@phosphor-icons/react";
 import { ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { hideWhileEditing } from "ui/styles/editingToolbar";
 import { focusRing } from "ui/styles/focus";
 import { ledgeLayers } from "ui/styles/ledge";
 import { ledgeShadow } from "ui/styles/ledge";
@@ -315,7 +316,9 @@ export function NavBar(props: NavBarProps) {
   );
 
   return (
-    <header ref={barRef} className={cx(barStyles, className)}>
+    // While an editing toolbar is pinned (phones only), the bar steps aside
+    // so the toolbar is the only bar above the text.
+    <header ref={barRef} className={cx(barStyles, hideWhileEditing, className)}>
       <div className={rowStyles} data-part="row">
         {hasMenu && (
           <span className={phoneOnly}>

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import { hideWhileEditing } from "ui/styles/editingToolbar";
 import { focusRing } from "ui/styles/focus";
 
 import { css, cx } from "styled-system/css";
@@ -26,9 +27,6 @@ const barStyles = css({
   paddingInline:
     "env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px)",
   fontFamily: "body",
-  // Steps aside while an EditingToolbar is pinned (it marks itself with this
-  // attribute), leaving the room above the keyboard to the text.
-  "body:has([data-editing-toolbar-pinned]) &": { display: "none" },
 });
 
 const listStyles = css({
@@ -182,7 +180,13 @@ export function MobileNav(props: MobileNavProps) {
   useRootHeightProperty(navRef, BOTTOM_NAV_HEIGHT_PROPERTY);
 
   return (
-    <nav ref={navRef} aria-label={label} className={cx(barStyles, className)}>
+    // Steps aside while an editing toolbar is pinned, leaving the room above
+    // the keyboard to the text.
+    <nav
+      ref={navRef}
+      aria-label={label}
+      className={cx(barStyles, hideWhileEditing, className)}
+    >
       <ul className={listStyles}>
         {items.map((item) => {
           const badge = item.badge ?? 0;

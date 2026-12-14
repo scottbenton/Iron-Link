@@ -17,7 +17,9 @@ const barStyles = css({
   alignItems: "center",
   gap: "2",
   paddingInline: "2",
-  paddingBlock: "1.5",
+  // 2px around the 44px controls keeps the pinned bar small above the
+  // keyboard.
+  paddingBlock: "0.5",
   "&[data-editing-toolbar-pinned]": {
     position: "sticky",
     top: 0,
@@ -60,7 +62,8 @@ export interface EditingToolbarProps {
   /**
    * Sticks to the top of the box that scrolls it, with a rule under it, for
    * while its editor is being edited. Otherwise it sits in place and scrolls
-   * away with the text. A MobileNav hides while a toolbar is pinned.
+   * away with the text. Chrome marked with `hideWhileEditing` hides while a
+   * toolbar is pinned.
    */
   pinned?: boolean;
   /** Toolbar controls, which are 44px on a touch screen. */
@@ -82,7 +85,9 @@ export interface EditingToolbarProps {
  * don't fit scroll sideways with a fade at the clipped edge.
  *
  * Put it in the same scrolling box as the text so `pinned` can stick it to
- * that box's top. Keeping it in view when the browser scrolls the whole page
+ * that box's top. While pinned, chrome marked with `hideWhileEditing`
+ * (ui/styles) steps aside, so the bar is the only one above the text.
+ * Keeping it in view when the browser scrolls the whole page
  * for the keyboard is the caller's: it writes a `transform` to the forwarded
  * element.
  */

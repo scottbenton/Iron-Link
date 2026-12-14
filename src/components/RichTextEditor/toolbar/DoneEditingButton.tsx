@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
-import { CheckIcon } from "ui/icons";
 
 export interface DoneEditingButtonProps {
   /** Ends editing: the editor lets go of focus and the keyboard closes. */
@@ -17,12 +16,8 @@ export function DoneEditingButton(props: DoneEditingButtonProps) {
   const { t } = useTranslation();
 
   return (
-    <Button
-      variant="primary"
-      size="sm"
-      startIcon={<CheckIcon />}
-      onClick={onDone}
-    >
+    // A text button, so the pinned bar stays as short as its icon controls.
+    <Button variant="text" size="sm" onClick={onDone}>
       {t("note.editor-toolbar.done", "Done")}
     </Button>
   );

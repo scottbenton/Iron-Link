@@ -4,6 +4,7 @@ import { KeyboardEvent, ReactNode, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
+import { hideWhileEditing } from "ui/styles/editingToolbar";
 import { focusRing } from "ui/styles/focus";
 import { ledgeLayers } from "ui/styles/ledge";
 
@@ -375,7 +376,9 @@ export function NoteTabs(props: NoteTabsProps) {
       }}
       className={cx(rootStyles, className)}
     >
-      <div className={barStyles}>
+      {/* While an editing toolbar is pinned (phones only), the strip steps
+          aside so the toolbar is the only bar above the text. */}
+      <div className={cx(barStyles, hideWhileEditing)}>
         <BaseTabs.List
           ref={listRef}
           aria-label={ariaLabel}
