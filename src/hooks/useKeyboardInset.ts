@@ -16,7 +16,7 @@ export const KEYBOARD_INSET_PROBE_CLASS = "keyboard-inset-probe";
 
 type AreaListener = (area: VisibleArea) => void;
 
-const NO_KEYBOARD: VisibleArea = { inset: 0, offsetLeft: 0, scale: 1 };
+const NO_KEYBOARD: VisibleArea = { inset: 0, offsetTop: 0, scale: 1 };
 
 const listeners = new Set<AreaListener>();
 let area = NO_KEYBOARD;
@@ -27,7 +27,7 @@ let frame: number | null = null;
 // height is the layout height the keyboard inset is measured from, which
 // `innerHeight` is not everywhere: Firefox on Android reports the window
 // without its dynamic toolbar while fixed elements still sit above it, which
-// leaves a bar floating a toolbar's height over the keyboard.
+// would miscount the keyboard by the toolbar's height.
 function createProbe(): HTMLElement {
   const element = document.createElement("div");
   element.className = KEYBOARD_INSET_PROBE_CLASS;
@@ -46,7 +46,7 @@ function readArea(): VisibleArea {
       visualHeight: viewport.height,
       visualOffsetTop: viewport.offsetTop,
     }),
-    offsetLeft: viewport.offsetLeft,
+    offsetTop: viewport.offsetTop,
     scale: viewport.scale,
   };
 }
@@ -93,10 +93,11 @@ function detach() {
 }
 
 // Calls `listener` with the visible area (the on-screen keyboard's height in
-// CSS pixels, 0 with none, and the pinch zoom and pan) at once, then at most
-// once per frame while it changes. For code that writes to the DOM directly
-// to follow the keyboard frame by frame without a React render; anything that
-// renders reads `useSettledKeyboardInset`.
+// CSS pixels, 0 with none, how far the area sits below the layout viewport's
+// top, and the pinch zoom) at once, then at most once per frame while it
+// changes. For code that writes to the DOM directly to follow the visible area
+// frame by frame without a React render; anything that renders reads
+// `useSettledKeyboardInset`.
 //
 // One shared set of listeners and one probe however many subscribe: the first
 // subscriber attaches them and the last removes them. Without the visual
@@ -124,7 +125,7 @@ export function useSettledKeyboardInset(): number {
     let first = true;
     let last = 0;
     const unsubscribe = subscribeVisibleArea(({ inset: value }) => {
-      // Panning a zoomed page moves the area without changing the inset.
+      // The area can move without the inset changing.
       if (!first && value === last) return;
       last = value;
       if (first) {

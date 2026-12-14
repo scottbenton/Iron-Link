@@ -31,32 +31,32 @@ export function computeKeyboardInset(input: KeyboardInsetInput): number {
   );
 }
 
-// Where the visible area sits, as a bar fixed to the bottom of the layout box
-// needs to know to stay on its bottom edge at its own size.
+// Where the visible area sits within the layout viewport.
 export interface VisibleArea {
   // See `computeKeyboardInset`. While pinch zoomed it also counts the part of
   // the layout box below the zoomed view.
   inset: number;
-  // `visualViewport.offsetLeft`: how far a zoomed view is panned right.
-  offsetLeft: number;
+  // `visualViewport.offsetTop`: how far the visible area sits below the
+  // layout viewport's top, as when iOS scrolls the page up to keep a focused
+  // field clear of the keyboard.
+  offsetTop: number;
   // `visualViewport.scale`: the pinch zoom, 1 with none.
   scale: number;
 }
 
 export function isSameVisibleArea(a: VisibleArea, b: VisibleArea): boolean {
   return (
-    a.inset === b.inset && a.offsetLeft === b.offsetLeft && a.scale === b.scale
+    a.inset === b.inset && a.offsetTop === b.offsetTop && a.scale === b.scale
   );
 }
 
-// The transform that puts a bar fixed to the bottom left of the layout box on
-// the bottom edge of the visible area, as wide as it and at the bar's own
-// size however far the page is pinch zoomed. The bar's transform origin must
-// be its bottom left corner.
-export function getBottomBarTransform(area: VisibleArea): string {
-  const { inset, offsetLeft, scale } = area;
-  if (scale === 1 && offsetLeft === 0) {
-    return inset > 0 ? `translateY(${-inset}px)` : "";
-  }
-  return `translate(${offsetLeft}px, ${-inset}px) scale(${1 / scale})`;
+// How far to move a toolbar pinned to the top of its scroller down, in whole
+// CSS pixels, so it stays at the top of the visible area: 0 while its top,
+// `top` in layout viewport coordinates, is already in view. The browser can
+// scroll the layout viewport's top out of view to keep a caret clear of the
+// keyboard, taking a sticky toolbar with it. While the page is pinch zoomed
+// the toolbar stays put, like the rest of the page.
+export function getPinnedToolbarShift(area: VisibleArea, top: number): number {
+  if (area.scale !== 1) return 0;
+  return Math.max(0, Math.round(area.offsetTop - top));
 }

@@ -47,7 +47,7 @@ export interface ToolbarProps
   variant?: "bar" | "plain";
   /**
    * Whether controls that don't fit wrap onto another row (the default).
-   * Off for a strip that scrolls sideways instead, such as KeyboardToolbar.
+   * Off for a strip that scrolls sideways instead, such as EditingToolbar.
    */
   wrap?: boolean;
   className?: string;

@@ -11,7 +11,6 @@ import {
 class FakeVisualViewport extends EventTarget {
   height = 844;
   offsetTop = 0;
-  offsetLeft = 0;
   scale = 1;
 }
 
@@ -31,8 +30,8 @@ function setViewport(height: number, offsetTop = 0) {
   viewport.offsetTop = offsetTop;
 }
 
-function area(inset: number, offsetLeft = 0, scale = 1) {
-  return { inset, offsetLeft, scale };
+function area(inset: number, offsetTop = 0, scale = 1) {
+  return { inset, offsetTop, scale };
 }
 
 function nextFrame() {
@@ -87,7 +86,7 @@ describe("subscribeVisibleArea", () => {
     setViewport(508, 120);
     viewport.dispatchEvent(new Event("scroll"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(216));
+    expect(listener).toHaveBeenLastCalledWith(area(216, 120));
     unsubscribe();
   });
 
@@ -133,7 +132,7 @@ describe("subscribeVisibleArea", () => {
     setViewport(508, 40);
     window.dispatchEvent(new Event("touchmove"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(296));
+    expect(listener).toHaveBeenLastCalledWith(area(296, 40));
     unsubscribe();
   });
 
@@ -176,21 +175,20 @@ describe("subscribeVisibleArea", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it("reports pinch zoom and panning a zoomed page", () => {
+  it("reports pinch zoom and where the visible area sits", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeVisibleArea(listener);
 
     viewport.scale = 2;
-    viewport.offsetLeft = 100;
     setViewport(422, 300);
     viewport.dispatchEvent(new Event("resize"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(122, 100, 2));
+    expect(listener).toHaveBeenLastCalledWith(area(122, 300, 2));
 
-    viewport.offsetLeft = 150;
+    setViewport(422, 200);
     viewport.dispatchEvent(new Event("scroll"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(122, 150, 2));
+    expect(listener).toHaveBeenLastCalledWith(area(222, 200, 2));
     unsubscribe();
   });
 
@@ -257,7 +255,7 @@ describe("useSettledKeyboardInset", () => {
     expect(result.current).toBe(336);
   });
 
-  it("does not wait again when only a zoomed page's pan changes", () => {
+  it("does not wait again when the visible area moves but the inset holds", () => {
     let renders = 0;
     const { result } = renderHook(() => {
       renders += 1;
@@ -272,7 +270,8 @@ describe("useSettledKeyboardInset", () => {
     expect(result.current).toBe(336);
     const rendersSettled = renders;
 
-    viewport.offsetLeft = 40;
+    // Scrolled down by as much as it shrank, its bottom edge stays put.
+    setViewport(468, 40);
     viewport.dispatchEvent(new Event("scroll"));
     nextFrame();
     act(() => {

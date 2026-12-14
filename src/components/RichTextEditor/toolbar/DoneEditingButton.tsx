@@ -4,13 +4,13 @@ import { Button } from "ui/components/Button";
 import { CheckIcon } from "ui/icons";
 
 export interface DoneEditingButtonProps {
-  /** Ends editing: the editor lets go of focus and the bar hides. */
+  /** Ends editing: the editor lets go of focus and the keyboard closes. */
   onDone: () => void;
 }
 
 /**
- * Ends editing on a phone: the keyboard goes away and the keyboard bar that
- * holds this button hides with it.
+ * Ends editing on a phone: the keyboard goes away, and the pinned toolbar
+ * that holds this button goes back to its place above the text.
  */
 export function DoneEditingButton(props: DoneEditingButtonProps) {
   const { onDone } = props;

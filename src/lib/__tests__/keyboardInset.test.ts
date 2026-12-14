@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { computeKeyboardInset, getBottomBarTransform } from "../keyboardInset";
+import { computeKeyboardInset, getPinnedToolbarShift } from "../keyboardInset";
 
 describe("computeKeyboardInset", () => {
   it("is 0 with no keyboard", () => {
@@ -55,22 +55,25 @@ describe("computeKeyboardInset", () => {
   });
 });
 
-describe("getBottomBarTransform", () => {
-  it("leaves the bar in place with no keyboard or zoom", () => {
-    expect(getBottomBarTransform({ inset: 0, offsetLeft: 0, scale: 1 })).toBe(
-      "",
-    );
-  });
-
-  it("only raises the bar for the keyboard", () => {
-    expect(getBottomBarTransform({ inset: 336, offsetLeft: 0, scale: 1 })).toBe(
-      "translateY(-336px)",
-    );
-  });
-
-  it("moves the bar onto a zoomed view at its own size", () => {
+describe("getPinnedToolbarShift", () => {
+  it("leaves a toolbar in view where it is", () => {
     expect(
-      getBottomBarTransform({ inset: 122, offsetLeft: 100, scale: 2 }),
-    ).toBe("translate(100px, -122px) scale(0.5)");
+      getPinnedToolbarShift({ inset: 0, offsetTop: 0, scale: 1 }, 56),
+    ).toBe(0);
+    expect(
+      getPinnedToolbarShift({ inset: 336, offsetTop: 40, scale: 1 }, 56),
+    ).toBe(0);
+  });
+
+  it("moves a toolbar scrolled above the visible area down to its top", () => {
+    expect(
+      getPinnedToolbarShift({ inset: 36, offsetTop: 300, scale: 1 }, 56.4),
+    ).toBe(244);
+  });
+
+  it("leaves the toolbar with the page while pinch zoomed", () => {
+    expect(
+      getPinnedToolbarShift({ inset: 122, offsetTop: 300, scale: 2 }, 56),
+    ).toBe(0);
   });
 });

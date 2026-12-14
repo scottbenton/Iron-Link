@@ -121,8 +121,8 @@ export function NoteView(props: NoteViewProps) {
   }
 
   // On a larger screen the text scrolls under its toolbar, which holds the
-  // editing controls; on a phone those ride on the keyboard, so the toolbar
-  // scrolls away with the text.
+  // editing controls. On a phone the toolbars scroll with the text, the
+  // editing controls pinning to the top while the note is being edited.
   return (
     <NoteScroller scrollsToolbar={isMobile}>
       <RtcRichTextEditor

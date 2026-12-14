@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Editor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -22,16 +22,17 @@ Range.prototype.getClientRects = () => noRects;
 Range.prototype.getBoundingClientRect = () => new DOMRect();
 Element.prototype.getClientRects = () => noRects;
 
-// The bar, a child of the body, measures this tall,
-// and the probe the keyboard inset is read from fills an 844px window.
-const BAR_HEIGHT = 41;
+// The bar measures this tall, and the probe the keyboard inset is read from
+// fills an 844px window.
+const BAR_HEIGHT = 57;
 const WINDOW_HEIGHT = 844;
+// Where the bar's top sits in the window, before any shift of its own.
+let barTop = 0;
 const originalRect = HTMLElement.prototype.getBoundingClientRect;
 
 class FakeVisualViewport extends EventTarget {
   height = WINDOW_HEIGHT;
   offsetTop = 0;
-  offsetLeft = 0;
   scale = 1;
 }
 let viewport: FakeVisualViewport;
@@ -40,6 +41,7 @@ let editor: Editor | undefined;
 
 beforeEach(() => {
   vi.useFakeTimers();
+  barTop = 0;
   viewport = new FakeVisualViewport();
   Object.defineProperty(window, "visualViewport", {
     configurable: true,
@@ -49,8 +51,11 @@ beforeEach(() => {
     if (this.classList.contains(KEYBOARD_INSET_PROBE_CLASS)) {
       return { width: 0, height: WINDOW_HEIGHT } as DOMRect;
     }
-    if (this.parentElement === document.body) {
-      return { width: 390, height: BAR_HEIGHT } as DOMRect;
+    if (this.querySelector(':scope > [role="toolbar"]')) {
+      const shift = Number(
+        /translateY\((\d+)px\)/.exec(this.style.transform)?.[1] ?? 0,
+      );
+      return { width: 390, height: BAR_HEIGHT, top: barTop + shift } as DOMRect;
     }
     return originalRect.call(this);
   };
@@ -101,13 +106,14 @@ function textBox() {
 }
 
 function bar() {
-  // By its text: hidden, the button has no accessible name.
-  const button = screen.getByText("Bold");
-  const element = [...document.body.children].find(
-    (child) => child.contains(button) && !child.contains(editor!.view.dom),
-  );
-  if (!(element instanceof HTMLElement)) throw new Error("no bar");
+  const toolbar = screen.getByRole("toolbar", { name: "Formatting" });
+  const element = toolbar.parentElement;
+  if (!element) throw new Error("no bar");
   return element;
+}
+
+function isPinned() {
+  return bar().hasAttribute("data-editing-toolbar-pinned");
 }
 
 function nextFrame() {
@@ -116,34 +122,59 @@ function nextFrame() {
   });
 }
 
-function openKeyboard(height: number) {
-  viewport.height = WINDOW_HEIGHT - height;
+function setViewport(height: number, offsetTop = 0) {
+  viewport.height = height;
+  viewport.offsetTop = offsetTop;
   viewport.dispatchEvent(new Event("resize"));
   nextFrame();
 }
 
+function settle() {
+  act(() => {
+    vi.advanceTimersByTime(KEYBOARD_INSET_SETTLE_MS);
+  });
+}
+
 describe("MobileNotesToolbar", () => {
-  it("sits on the body, outside the page", () => {
+  it("sits in place above the text while the note is only read", () => {
     const { container } = renderToolbar();
-    expect(container).not.toContainElement(bar());
+    expect(container).toContainElement(bar());
+    expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
+    expect(isPinned()).toBe(false);
+    expect(
+      screen.queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("shows while the editor has focus and hides a frame after it leaves", () => {
+  it("starts editing with the control pressed while reading", async () => {
+    // userEvent waits between steps on real timers.
+    vi.useRealTimers();
+    const user = userEvent.setup();
     const { editor } = renderToolbar();
-    expect(bar()).not.toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Bold" }));
+    // Off a phone, Tiptap focuses the editor on the next frame.
+    await waitFor(() => expect(editor.view.dom).toHaveFocus());
+    expect(editor.isActive("bold")).toBe(true);
+    expect(isPinned()).toBe(true);
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  });
+
+  it("pins while the editor has focus and lets go a frame after it leaves", () => {
+    const { editor } = renderToolbar();
 
     act(() => editor.view.dom.focus());
-    // Showing is immediate, with no frame's wait.
-    expect(bar()).toBeVisible();
+    // Pinning is immediate, with no frame's wait.
+    expect(isPinned()).toBe(true);
 
     act(() => screen.getByRole("button", { name: "Elsewhere" }).focus());
-    // Hiding waits a frame, in case focus is only moving into the bar.
-    expect(bar()).toBeVisible();
+    // Letting go waits a frame, in case focus is only moving into the bar.
+    expect(isPinned()).toBe(true);
     nextFrame();
-    expect(bar()).not.toBeVisible();
+    expect(isPinned()).toBe(false);
   });
 
-  it("puts itself and the keyboard away on Done, leaving focus on the note", () => {
+  it("lets go of the top and the keyboard on Done, leaving focus on the note", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
 
@@ -151,16 +182,19 @@ describe("MobileNotesToolbar", () => {
     expect(bar()).toContainElement(done);
     act(() => done.click());
     expect(textBox()).toHaveFocus();
-    expect(bar()).not.toBeVisible();
+    expect(isPinned()).toBe(false);
     nextFrame();
     expect(textBox()).toHaveFocus();
-    expect(bar()).not.toBeVisible();
+    expect(isPinned()).toBe(false);
+    expect(
+      screen.queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("puts itself away on Done after a menu it opened had focus", () => {
+  it("lets go on Done after a menu it opened had focus", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
-    const bold = screen.getByText("Bold");
+    const bold = screen.getByRole("button", { name: "Bold" });
     bold.setAttribute("aria-expanded", "true");
     act(() => screen.getByRole("button", { name: "Menu item" }).focus());
     nextFrame();
@@ -170,33 +204,42 @@ describe("MobileNotesToolbar", () => {
     bold.setAttribute("aria-expanded", "false");
     act(() => bold.focus());
     nextFrame();
-    expect(bar()).not.toBeVisible();
+    expect(isPinned()).toBe(false);
     expect(textBox()).toHaveFocus();
 
-    // The editor itself brings it back.
+    // The editor itself pins it again.
     act(() => editor.view.dom.focus());
-    expect(bar()).toBeVisible();
+    expect(isPinned()).toBe(true);
   });
 
-  it("marks itself while it shows, so the bottom nav steps aside", () => {
+  it("pins again for a menu opened from it after Done", () => {
     const { editor } = renderToolbar();
-    expect(bar()).not.toHaveAttribute("data-keyboard-toolbar-shown");
     act(() => editor.view.dom.focus());
-    expect(bar()).toHaveAttribute("data-keyboard-toolbar-shown");
+    act(() => screen.getByRole("button", { name: "Done" }).click());
+    nextFrame();
+    expect(isPinned()).toBe(false);
+
+    screen
+      .getByRole("button", { name: "Bold" })
+      .setAttribute("aria-expanded", "true");
+    act(() => screen.getByRole("button", { name: "Menu item" }).focus());
+    expect(isPinned()).toBe(true);
+    expect(screen.getByRole("button", { name: "Menu item" })).toHaveFocus();
   });
 
-  it("stays up while a menu it opened has focus", () => {
+  it("stays pinned while a menu it opened has focus", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
     // The button that opened the menu says so.
-    screen.getByText("Bold").setAttribute("aria-expanded", "true");
+    screen
+      .getByRole("button", { name: "Bold" })
+      .setAttribute("aria-expanded", "true");
     act(() => screen.getByRole("button", { name: "Menu item" }).focus());
     nextFrame();
-    expect(bar()).toBeVisible();
+    expect(isPinned()).toBe(true);
   });
 
   it("keeps a button press from taking focus out of the editor", async () => {
-    // userEvent waits between steps on real timers.
     vi.useRealTimers();
     const user = userEvent.setup();
     const { editor } = renderToolbar();
@@ -207,53 +250,76 @@ describe("MobileNotesToolbar", () => {
     expect(editor.isActive("bold")).toBe(true);
   });
 
-  it("reports its clearance only while it shows", () => {
+  it("reports its height and the settled keyboard only while pinned", () => {
     const { editor, setClearance, unmount } = renderToolbar();
-    expect(setClearance).toHaveBeenLastCalledWith(0);
+    expect(setClearance).toHaveBeenLastCalledWith({ top: 0, bottom: 0 });
 
     act(() => editor.view.dom.focus());
-    expect(setClearance).toHaveBeenLastCalledWith(BAR_HEIGHT);
+    expect(setClearance).toHaveBeenLastCalledWith({
+      top: BAR_HEIGHT,
+      bottom: 0,
+    });
+
+    setViewport(WINDOW_HEIGHT - 200);
+    setViewport(WINDOW_HEIGHT - 336);
+    expect(setClearance).toHaveBeenLastCalledWith({
+      top: BAR_HEIGHT,
+      bottom: 0,
+    });
+    settle();
+    expect(setClearance).toHaveBeenLastCalledWith({
+      top: BAR_HEIGHT,
+      bottom: 336,
+    });
+    const reported = setClearance.mock.calls.map(([value]) => value.bottom);
+    expect(reported).not.toContain(200);
 
     unmount();
-    expect(setClearance).toHaveBeenLastCalledWith(0);
+    expect(setClearance).toHaveBeenLastCalledWith({ top: 0, bottom: 0 });
   });
 
-  it("follows the keyboard at once and adds it to its clearance once it settles", () => {
-    const { editor, setClearance } = renderToolbar();
-    act(() => editor.view.dom.focus());
-    expect(bar()).not.toHaveAttribute("data-keyboard-open");
-
-    openKeyboard(200);
-    expect(bar().style.transform).toBe("translateY(-200px)");
-    openKeyboard(336);
-    expect(bar().style.transform).toBe("translateY(-336px)");
-    expect(bar()).toHaveAttribute("data-keyboard-open");
-    expect(setClearance).toHaveBeenLastCalledWith(BAR_HEIGHT);
-
-    act(() => {
-      vi.advanceTimersByTime(KEYBOARD_INSET_SETTLE_MS);
-    });
-    expect(setClearance).toHaveBeenLastCalledWith(BAR_HEIGHT + 336);
-    const reported = setClearance.mock.calls.map(([value]) => value);
-    expect(reported).not.toContain(BAR_HEIGHT + 200);
-
-    openKeyboard(0);
+  it("follows the top of the visible area while pinned", () => {
+    const { editor } = renderToolbar();
+    barTop = 56;
+    // The page scrolled up for the keyboard while the note is only read.
+    setViewport(WINDOW_HEIGHT - 336 - 300, 300);
     expect(bar().style.transform).toBe("");
-    expect(bar()).not.toHaveAttribute("data-keyboard-open");
+
+    act(() => editor.view.dom.focus());
+    expect(bar().style.transform).toBe("translateY(244px)");
+
+    // The page scrolls back down part of the way.
+    setViewport(WINDOW_HEIGHT - 336 - 100, 100);
+    expect(bar().style.transform).toBe("translateY(44px)");
+
+    setViewport(WINDOW_HEIGHT - 336);
+    expect(bar().style.transform).toBe("");
+
+    setViewport(WINDOW_HEIGHT - 336 - 300, 300);
+    act(() => screen.getByRole("button", { name: "Done" }).click());
+    expect(bar().style.transform).toBe("");
   });
-  it("stays at its own size on the bottom of a pinch zoomed view", () => {
+
+  it("follows the bar as its scroller moves it", () => {
+    const { editor } = renderToolbar();
+    act(() => editor.view.dom.focus());
+    setViewport(WINDOW_HEIGHT - 336 - 300, 300);
+    expect(bar().style.transform).toBe("translateY(300px)");
+
+    barTop = 120;
+    act(() => {
+      document.body.dispatchEvent(new Event("scroll"));
+    });
+    nextFrame();
+    expect(bar().style.transform).toBe("translateY(180px)");
+  });
+
+  it("stays with the page while it is pinch zoomed", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
 
     viewport.scale = 2;
-    viewport.offsetLeft = 100;
-    viewport.offsetTop = 300;
-    viewport.height = WINDOW_HEIGHT / 2;
-    viewport.dispatchEvent(new Event("resize"));
-    nextFrame();
-    const inset = WINDOW_HEIGHT - (WINDOW_HEIGHT / 2 + 300);
-    expect(bar().style.transform).toBe(
-      `translate(100px, ${-inset}px) scale(0.5)`,
-    );
+    setViewport(WINDOW_HEIGHT / 2, 300);
+    expect(bar().style.transform).toBe("");
   });
 });

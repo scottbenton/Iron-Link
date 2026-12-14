@@ -1,18 +1,27 @@
 import { createContext, useContext, useEffect } from "react";
 
-// Given by the editor to its toolbar: tells the editor how many pixels at the
-// bottom of the window a phone toolbar covers (the bar and the keyboard under
-// it), so the editor keeps its caret and its last line clear of them.
+// How many pixels a phone toolbar keeps the caret clear of: `top`, under a
+// toolbar pinned to the top of the note's scroller, and `bottom`, the
+// keyboard at the bottom of the window.
+export interface ToolbarClearance {
+  top: number;
+  bottom: number;
+}
+
+export const NO_TOOLBAR_CLEARANCE: ToolbarClearance = { top: 0, bottom: 0 };
+
+// Given by the editor to its toolbar, so the editor keeps its caret and its
+// last line clear of what the toolbar reports.
 export const ToolbarClearanceContext = createContext<
-  (clearance: number) => void
+  (clearance: ToolbarClearance) => void
 >(() => {});
 
-// Reports `clearance` to the editor whose toolbar this is, and 0 once the
+// Reports a clearance to the editor whose toolbar this is, and none once the
 // caller unmounts.
-export function useReportToolbarClearance(clearance: number) {
+export function useReportToolbarClearance(top: number, bottom: number) {
   const setClearance = useContext(ToolbarClearanceContext);
   useEffect(() => {
-    setClearance(clearance);
-  }, [setClearance, clearance]);
-  useEffect(() => () => setClearance(0), [setClearance]);
+    setClearance({ top, bottom });
+  }, [setClearance, top, bottom]);
+  useEffect(() => () => setClearance(NO_TOOLBAR_CLEARANCE), [setClearance]);
 }

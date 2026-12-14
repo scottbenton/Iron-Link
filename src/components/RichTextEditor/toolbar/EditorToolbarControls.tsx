@@ -17,7 +17,7 @@ export interface EditorToolbarControlsProps {
 /**
  * The rich text editor's controls: text type, formatting, then images and
  * secrets. They have no toolbar of their own, so they join whichever one
- * holds them; a phone's keyboard bar has MobileEditorControls. Formatting
+ * holds them; a phone's toolbar has MobileEditorControls. Formatting
  * acts on the caret, so a reader's note offers only what secrets allow.
  */
 export function EditorToolbarControls(props: EditorToolbarControlsProps) {

@@ -21,7 +21,7 @@ export interface MobileEditorControlsProps {
 }
 
 /**
- * The phone keyboard bar's controls, one row: Bold, Italic, then bullets,
+ * The phone toolbar's controls, one row: Bold, Italic, then bullets,
  * an image and, for Guides, secrets, with the rest of the formatting in a
  * menu at the end.
  */

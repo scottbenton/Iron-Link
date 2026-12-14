@@ -1,5 +1,4 @@
 import { MouseEventHandler, ReactNode, forwardRef, useRef } from "react";
-import { createPortal } from "react-dom";
 
 import { Toolbar } from "ui/components/Toolbar";
 import { useScrollFade } from "ui/hooks/useScrollFade";
@@ -7,29 +6,25 @@ import { useScrollFade } from "ui/hooks/useScrollFade";
 import { css } from "styled-system/css";
 
 const barStyles = css({
-  position: "fixed",
-  insetInline: 0,
-  bottom: 0,
-  // Above the page's own sticky chrome. A MobileNav steps aside while the
-  // bar shows, rather than sitting under it.
-  zIndex: "sticky",
-  // Scaled for pinch zoom from the corner it is fixed by.
-  transformOrigin: "left bottom",
+  // Moved down from the top of its scroller by a transform, so it stays in
+  // view; see `pinned`.
+  transformOrigin: "left top",
   background: "bg.surface",
-  borderTop: "1px solid token(colors.border.subtle)",
+  // A rule that only shows while pinned, so pinning moves nothing.
+  borderBottom: "1px solid transparent",
   // The strip scrolls; whatever is at its end stays put.
   display: "flex",
   alignItems: "center",
   gap: "2",
   paddingInline: "2",
-  paddingBlockStart: "1.5",
-  // With the keyboard closed the bar sits on the home indicator's edge, so
-  // it keeps clear of it; on the keyboard there is no such edge.
-  "&:not([data-keyboard-open])": {
-    paddingBlockEnd:
-      "max(token(spacing.1.5), env(safe-area-inset-bottom, 0px))",
+  paddingBlock: "1.5",
+  "&[data-editing-toolbar-pinned]": {
+    position: "sticky",
+    top: 0,
+    // Above the content it scrolls over.
+    zIndex: "sticky",
+    borderBottomColor: "border.subtle",
   },
-  "&[data-keyboard-open]": { paddingBlockEnd: "1.5" },
 });
 
 const endStyles = css({
@@ -59,14 +54,15 @@ const stripStyles = css({
   },
 });
 
-export interface KeyboardToolbarProps {
+export interface EditingToolbarProps {
   /** Names the toolbar, such as "Formatting". */
   "aria-label": string;
   /**
-   * Hidden, the bar keeps its layout but leaves the tab order and the
-   * accessibility tree, so it can come back without a jump.
+   * Sticks to the top of the box that scrolls it, with a rule under it, for
+   * while its editor is being edited. Otherwise it sits in place and scrolls
+   * away with the text. A MobileNav hides while a toolbar is pinned.
    */
-  hidden?: boolean;
+  pinned?: boolean;
   /** Toolbar controls, which are 44px on a touch screen. */
   children?: ReactNode;
   /**
@@ -82,28 +78,26 @@ export interface KeyboardToolbarProps {
 }
 
 /**
- * A toolbar fixed to the bottom of the window, for a phone editor. Controls
- * that don't fit scroll sideways with a fade at the clipped edge.
+ * A phone editor's toolbar, placed above the text it edits. Controls that
+ * don't fit scroll sideways with a fade at the clipped edge.
  *
- * The bar only draws. Riding on the keyboard is the caller's: it writes a
- * `transform` to the forwarded element as the visible area changes, and sets
- * `data-keyboard-open` there to drop the safe-area padding. Portalled to the
- * body, so nothing on the page becomes its containing block. A MobileNav
- * hides while the bar shows, so the two never share the bottom edge.
+ * Put it in the same scrolling box as the text so `pinned` can stick it to
+ * that box's top. Keeping it in view when the browser scrolls the whole page
+ * for the keyboard is the caller's: it writes a `transform` to the forwarded
+ * element.
  */
-export const KeyboardToolbar = forwardRef<HTMLDivElement, KeyboardToolbarProps>(
-  function KeyboardToolbar(props, ref) {
-    const { "aria-label": label, hidden, onMouseDown, children, end } = props;
+export const EditingToolbar = forwardRef<HTMLDivElement, EditingToolbarProps>(
+  function EditingToolbar(props, ref) {
+    const { "aria-label": label, pinned, onMouseDown, children, end } = props;
     const strip = useRef<HTMLDivElement>(null);
     useScrollFade(strip);
 
-    return createPortal(
+    return (
       <div
         ref={ref}
         className={barStyles}
         onMouseDown={onMouseDown}
-        style={hidden ? { visibility: "hidden" } : undefined}
-        data-keyboard-toolbar-shown={hidden ? undefined : ""}
+        data-editing-toolbar-pinned={pinned ? "" : undefined}
       >
         <Toolbar
           ref={strip}
@@ -115,8 +109,7 @@ export const KeyboardToolbar = forwardRef<HTMLDivElement, KeyboardToolbarProps>(
           {children}
         </Toolbar>
         {end && <div className={endStyles}>{end}</div>}
-      </div>,
-      document.body,
+      </div>
     );
   },
 );

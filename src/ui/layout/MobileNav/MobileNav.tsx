@@ -26,9 +26,9 @@ const barStyles = css({
   paddingInline:
     "env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px)",
   fontFamily: "body",
-  // Steps aside while a KeyboardToolbar shows (it marks itself with this
-  // attribute), since the bar takes the same edge.
-  "body:has(> [data-keyboard-toolbar-shown]) &": { display: "none" },
+  // Steps aside while an EditingToolbar is pinned (it marks itself with this
+  // attribute), leaving the room above the keyboard to the text.
+  "body:has([data-editing-toolbar-pinned]) &": { display: "none" },
 });
 
 const listStyles = css({

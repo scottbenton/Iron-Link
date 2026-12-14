@@ -11,7 +11,10 @@ import type {
   RichTextToolbarProps,
   SecretsToolbarState,
 } from "./richTextToolbar";
-import { ToolbarClearanceContext } from "./toolbarClearance";
+import {
+  NO_TOOLBAR_CLEARANCE,
+  ToolbarClearanceContext,
+} from "./toolbarClearance";
 
 // ProseMirror's default scroll margin, kept on the other three sides.
 const DEFAULT_SCROLL_MARGIN = 5;
@@ -77,7 +80,7 @@ const savingStyles = {
 
 // The text and everything in it. The editor's own options decide these
 // attributes: data-outlined, data-editable, data-fill, data-inset and
-// data-clearance (a phone toolbar covering the bottom of the window).
+// data-clearance (a phone keyboard covering the bottom of the window).
 const textStyles = {
   ...flowContentStyles,
   flexGrow: 1,
@@ -115,8 +118,8 @@ const textStyles = {
     paddingRight: { base: "0", md: "4" },
     // The text is the last thing in whatever scrolls it (this box, the
     // Notes tab or the window), so room under it lets its end scroll clear
-    // of a phone toolbar. Without one, phones keep the extra room they
-    // have always had.
+    // of a phone keyboard. With no keyboard up, phones still get some room
+    // under the last line.
     paddingBottom: { base: "12", md: "var(--editor-block-pad)" },
     _focus: { outline: "none" },
     "& > .is-empty::before": {
@@ -215,36 +218,47 @@ export function Editor(props: EditorProps) {
     <Toolbar editor={toolbarEditor ?? editor} secrets={secrets} />
   );
 
-  // What a phone toolbar covers at the bottom of the window while it shows.
-  // It reports a settled value, once per keyboard open or close.
-  const [clearance, setClearance] = useState(0);
-  // Scrolling the caret into view keeps it above the toolbar, in the note and
-  // in a secret block holding the caret. Always set, even at 0: ProseMirror
-  // merges new props over old ones, so a prop left out would keep the last
-  // clearance.
+  // What a phone toolbar keeps the caret clear of while editing: itself,
+  // pinned at the top, and the keyboard at the bottom. It reports a settled
+  // value, once per keyboard open or close.
+  const [clearance, setClearance] = useState(NO_TOOLBAR_CLEARANCE);
+  const { top: clearTop, bottom: clearBottom } = clearance;
+  // Scrolling the caret into view keeps it below the toolbar and above the
+  // keyboard, in the note and in a secret block holding the caret. Always
+  // set, even at 0: ProseMirror merges new props over old ones, so a prop
+  // left out would keep the last clearance.
   useEffect(() => {
     for (const target of [editor, toolbarEditor]) {
       if (!target || target.isDestroyed) continue;
       target.setOptions({
         editorProps: {
           ...target.options.editorProps,
-          scrollThreshold: { top: 0, right: 0, left: 0, bottom: clearance },
+          scrollThreshold: {
+            top: clearTop,
+            right: 0,
+            left: 0,
+            bottom: clearBottom,
+          },
           scrollMargin: {
-            top: DEFAULT_SCROLL_MARGIN,
+            top: clearTop + DEFAULT_SCROLL_MARGIN,
             right: DEFAULT_SCROLL_MARGIN,
             left: DEFAULT_SCROLL_MARGIN,
-            bottom: clearance + DEFAULT_SCROLL_MARGIN,
+            bottom: clearBottom + DEFAULT_SCROLL_MARGIN,
           },
         },
       });
     }
     // New margins only apply to the next scroll, and the browser lifts the
-    // caret above the keyboard but not above the toolbar, so scroll now.
+    // caret above the keyboard but not below the toolbar, so scroll now.
     const caretEditor = toolbarEditor ?? editor;
-    if (clearance > 0 && caretEditor?.isFocused && !caretEditor.isDestroyed) {
+    if (
+      (clearTop > 0 || clearBottom > 0) &&
+      caretEditor?.isFocused &&
+      !caretEditor.isDestroyed
+    ) {
       caretEditor.commands.scrollIntoView();
     }
-  }, [editor, toolbarEditor, clearance]);
+  }, [editor, toolbarEditor, clearTop, clearBottom]);
 
   const skipToText = editor && label && editable && (
     <Box css={skipLinkStyles}>
@@ -293,14 +307,14 @@ export function Editor(props: EditorProps) {
           data-editable={flag(editable)}
           data-fill={flag(fill)}
           data-inset={flag(inset)}
-          data-clearance={flag(clearance > 0)}
+          data-clearance={flag(clearBottom > 0)}
           {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }}
           tabIndex={editable ? -1 : undefined}
           css={textStyles}
           style={
             {
               "--editor-min-height": `${minHeight}px`,
-              "--toolbar-clearance": `${clearance}px`,
+              "--toolbar-clearance": `${clearBottom}px`,
             } as CSSProperties
           }
         >

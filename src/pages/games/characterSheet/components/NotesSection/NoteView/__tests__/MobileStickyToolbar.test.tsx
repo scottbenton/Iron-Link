@@ -34,25 +34,24 @@ function renderToolbar(canEdit = true) {
 }
 
 describe("MobileStickyNoteToolbar", () => {
-  // The notes stay mounted while another section of the phone's game page
-  // shows, so the bar must not show just because the note is open.
-  it("shows only while the note is being edited", () => {
+  it("offers the formatting row, with Done while the note is being edited", () => {
     const current = renderToolbar();
-    expect(
-      screen.queryByRole("toolbar", { name: "Formatting" }),
-    ).not.toBeInTheDocument();
-
-    act(() => current.view.dom.focus());
     expect(
       screen.getByRole("toolbar", { name: "Formatting" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Done" }),
+    ).not.toBeInTheDocument();
+
+    act(() => current.view.dom.focus());
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
   });
 
   it("isn't there for someone who can't edit the note", () => {
     const current = renderToolbar(false);
     act(() => current.view.dom.focus());
     expect(
-      screen.queryByRole("button", { name: "Done" }),
+      screen.queryByRole("toolbar", { name: "Formatting" }),
     ).not.toBeInTheDocument();
   });
 });
