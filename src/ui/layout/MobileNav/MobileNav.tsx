@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { hideWhileEditing } from "ui/styles/editingToolbar";
+import { hideWhileKeyboardOpen } from "ui/styles/editingToolbar";
 import { focusRing } from "ui/styles/focus";
 
 import { css, cx } from "styled-system/css";
@@ -185,7 +185,7 @@ export function MobileNav(props: MobileNavProps) {
     <nav
       ref={navRef}
       aria-label={label}
-      className={cx(barStyles, hideWhileEditing, className)}
+      className={cx(barStyles, hideWhileKeyboardOpen, className)}
     >
       <ul className={listStyles}>
         {items.map((item) => {

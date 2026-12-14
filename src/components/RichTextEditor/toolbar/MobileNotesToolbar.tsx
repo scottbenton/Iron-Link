@@ -8,7 +8,11 @@ import {
   useSettledKeyboardInset,
 } from "hooks/useKeyboardInset";
 
-import { VisibleArea, getPinnedToolbarShift } from "lib/keyboardInset";
+import {
+  VisibleArea,
+  getPinnedToolbarShift,
+  isKeyboardOpen,
+} from "lib/keyboardInset";
 
 import { useReportToolbarClearance } from "../toolbarClearance";
 import { DoneEditingButton } from "./DoneEditingButton";
@@ -29,7 +33,8 @@ export interface MobileNotesToolbarProps extends PropsWithChildren {
 // puts the keyboard away and lets the bar go.
 //
 // While pinned it reports its own height and the keyboard's to the editor,
-// so the caret stays clear of both.
+// so the caret stays clear of both, and marks whether the keyboard is up, so
+// the bottom nav hides only while it is.
 export function MobileNotesToolbar(props: MobileNotesToolbarProps) {
   const { editor, label, children } = props;
 
@@ -107,6 +112,7 @@ export function MobileNotesToolbar(props: MobileNotesToolbarProps) {
       ref={bar}
       aria-label={label}
       pinned={editing}
+      keyboardOpen={isKeyboardOpen(settledInset)}
       // Pressing a button keeps the editor, and the keyboard, focused.
       onMouseDown={(event) => event.preventDefault()}
       end={editing && <DoneEditingButton onDone={endEditing} />}

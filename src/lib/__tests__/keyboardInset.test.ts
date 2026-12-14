@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { computeKeyboardInset, getPinnedToolbarShift } from "../keyboardInset";
+import {
+  KEYBOARD_OPEN_MIN_INSET,
+  computeKeyboardInset,
+  getPinnedToolbarShift,
+  isKeyboardOpen,
+} from "../keyboardInset";
 
 describe("computeKeyboardInset", () => {
   it("is 0 with no keyboard", () => {
@@ -52,6 +57,18 @@ describe("computeKeyboardInset", () => {
         visualOffsetTop: 500,
       }),
     ).toBe(0);
+  });
+});
+
+describe("isKeyboardOpen", () => {
+  it("counts an inset from its minimum up as a keyboard", () => {
+    expect(isKeyboardOpen(KEYBOARD_OPEN_MIN_INSET)).toBe(true);
+    expect(isKeyboardOpen(336)).toBe(true);
+  });
+
+  it("counts browser chrome's smaller gaps as no keyboard", () => {
+    expect(isKeyboardOpen(0)).toBe(false);
+    expect(isKeyboardOpen(KEYBOARD_OPEN_MIN_INSET - 1)).toBe(false);
   });
 });
 

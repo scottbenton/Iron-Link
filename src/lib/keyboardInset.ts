@@ -31,6 +31,17 @@ export function computeKeyboardInset(input: KeyboardInsetInput): number {
   );
 }
 
+// The least inset that counts as an on-screen keyboard. Smaller gaps come
+// from browser chrome: an address bar collapsing or Safari's form bar. An
+// iPad's floating keyboard and a hardware keyboard leave no inset, so they
+// count as no keyboard.
+export const KEYBOARD_OPEN_MIN_INSET = 150;
+
+// Whether an inset from `computeKeyboardInset` is an on-screen keyboard.
+export function isKeyboardOpen(inset: number): boolean {
+  return inset >= KEYBOARD_OPEN_MIN_INSET;
+}
+
 // Where the visible area sits within the layout viewport.
 export interface VisibleArea {
   // See `computeKeyboardInset`. While pinch zoomed it also counts the part of

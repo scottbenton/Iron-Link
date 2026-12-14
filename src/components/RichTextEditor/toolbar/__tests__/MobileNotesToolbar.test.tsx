@@ -116,6 +116,10 @@ function isPinned() {
   return bar().hasAttribute("data-editing-toolbar-pinned");
 }
 
+function marksKeyboard() {
+  return bar().hasAttribute("data-editing-toolbar-keyboard");
+}
+
 function nextFrame() {
   act(() => {
     vi.advanceTimersToNextFrame();
@@ -172,6 +176,29 @@ describe("MobileNotesToolbar", () => {
     expect(isPinned()).toBe(true);
     nextFrame();
     expect(isPinned()).toBe(false);
+  });
+
+  it("marks the keyboard only while it is up beside the pinned bar", () => {
+    const { editor } = renderToolbar();
+    setViewport(WINDOW_HEIGHT - 336);
+    settle();
+    // Read only: the keyboard belongs to something else.
+    expect(marksKeyboard()).toBe(false);
+
+    act(() => editor.view.dom.focus());
+    expect(marksKeyboard()).toBe(true);
+
+    // The keyboard closes while the note keeps focus, as Android's back
+    // gesture does.
+    setViewport(WINDOW_HEIGHT);
+    settle();
+    expect(isPinned()).toBe(true);
+    expect(marksKeyboard()).toBe(false);
+
+    // An address bar collapsing is not a keyboard.
+    setViewport(WINDOW_HEIGHT - 60);
+    settle();
+    expect(marksKeyboard()).toBe(false);
   });
 
   it("lets go of the top and the keyboard on Done, leaving focus on the note", () => {

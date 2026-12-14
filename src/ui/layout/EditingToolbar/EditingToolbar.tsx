@@ -63,9 +63,14 @@ export interface EditingToolbarProps {
    * Sticks to the top of the box that scrolls it, with a rule under it, for
    * while its editor is being edited. Otherwise it sits in place and scrolls
    * away with the text. While a toolbar is pinned, bars marked with
-   * `unstickWhileEditing` or `hideWhileEditing` (ui/styles) step aside.
+   * `unstickWhileEditing` (ui/styles) stop sticking.
    */
   pinned?: boolean;
+  /**
+   * Whether an on-screen keyboard is up while pinned. Bars marked with
+   * `hideWhileKeyboardOpen` (ui/styles) hide only then.
+   */
+  keyboardOpen?: boolean;
   /** Toolbar controls, which are 44px on a touch screen. */
   children?: ReactNode;
   /**
@@ -85,15 +90,23 @@ export interface EditingToolbarProps {
  * don't fit scroll sideways with a fade at the clipped edge.
  *
  * Put it in the same scrolling box as the text so `pinned` can stick it to
- * that box's top. While pinned, the page's own bars stop sticking or
- * hide (`unstickWhileEditing`, `hideWhileEditing` in ui/styles), so the bar
- * is the only one over the text. Keeping it in view when the browser scrolls
+ * that box's top. While pinned, the page's own top bars stop sticking
+ * (`unstickWhileEditing` in ui/styles), so the bar is the only one over the
+ * text, and bottom bars hide while the keyboard is up
+ * (`hideWhileKeyboardOpen`). Keeping it in view when the browser scrolls
  * the whole page for the keyboard is the caller's: it writes a `transform`
  * to the forwarded element.
  */
 export const EditingToolbar = forwardRef<HTMLDivElement, EditingToolbarProps>(
   function EditingToolbar(props, ref) {
-    const { "aria-label": label, pinned, onMouseDown, children, end } = props;
+    const {
+      "aria-label": label,
+      pinned,
+      keyboardOpen,
+      onMouseDown,
+      children,
+      end,
+    } = props;
     const strip = useRef<HTMLDivElement>(null);
     useScrollFade(strip);
 
@@ -103,6 +116,7 @@ export const EditingToolbar = forwardRef<HTMLDivElement, EditingToolbarProps>(
         className={barStyles}
         onMouseDown={onMouseDown}
         data-editing-toolbar-pinned={pinned ? "" : undefined}
+        data-editing-toolbar-keyboard={pinned && keyboardOpen ? "" : undefined}
       >
         <Toolbar
           ref={strip}
