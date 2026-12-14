@@ -62,8 +62,8 @@ export interface EditingToolbarProps {
   /**
    * Sticks to the top of the box that scrolls it, with a rule under it, for
    * while its editor is being edited. Otherwise it sits in place and scrolls
-   * away with the text. Chrome marked with `hideWhileEditing` hides while a
-   * toolbar is pinned.
+   * away with the text. While a toolbar is pinned, bars marked with
+   * `unstickWhileEditing` or `hideWhileEditing` (ui/styles) step aside.
    */
   pinned?: boolean;
   /** Toolbar controls, which are 44px on a touch screen. */
@@ -85,11 +85,11 @@ export interface EditingToolbarProps {
  * don't fit scroll sideways with a fade at the clipped edge.
  *
  * Put it in the same scrolling box as the text so `pinned` can stick it to
- * that box's top. While pinned, chrome marked with `hideWhileEditing`
- * (ui/styles) steps aside, so the bar is the only one above the text.
- * Keeping it in view when the browser scrolls the whole page
- * for the keyboard is the caller's: it writes a `transform` to the forwarded
- * element.
+ * that box's top. While pinned, the page's own bars stop sticking or
+ * hide (`unstickWhileEditing`, `hideWhileEditing` in ui/styles), so the bar
+ * is the only one over the text. Keeping it in view when the browser scrolls
+ * the whole page for the keyboard is the caller's: it writes a `transform`
+ * to the forwarded element.
  */
 export const EditingToolbar = forwardRef<HTMLDivElement, EditingToolbarProps>(
   function EditingToolbar(props, ref) {

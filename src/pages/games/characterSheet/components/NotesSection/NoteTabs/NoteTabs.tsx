@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "components/ErrorBoundary";
 
 import { NoteTabPanel, NoteTabs as NoteTabStrip } from "ui/components/Tabs";
+import { useIsMobile } from "ui/hooks/useIsMobile";
 import { EmptyState } from "ui/layout/EmptyState";
 
 import { usePinnedBlocks } from "pages/games/gamePageLayout/blocks/pinnedBlocks";
@@ -20,6 +21,7 @@ import { NoteTabContents } from "./NoteTabContents";
 
 export function NoteTabs() {
   const { t } = useTranslation();
+  const isMobile = useIsMobile();
 
   const openTabs = useNotesStore((store) => store.noteTabItems);
   const tabOrder = useNotesStore((store) => store.noteTabOrder);
@@ -162,7 +164,13 @@ export function NoteTabs() {
       {activeTab && openTabs[activeTab] && (
         // Mounted behind an open pinned tab too, so the note keeps its place
         // and the Notes keybind finds its breadcrumbs.
-        <NoteTabPanel key={activeTab} value={activeTab} keepMounted>
+        <NoteTabPanel
+          key={activeTab}
+          value={activeTab}
+          keepMounted
+          // On a phone the open tab scrolls with the page.
+          scrollsWithPage={isMobile}
+        >
           <NoteTabBody>
             {/* Keyed by destination so opening something else in the tab
                 clears a crash. A link can name anything, including what

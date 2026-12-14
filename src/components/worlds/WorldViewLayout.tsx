@@ -5,7 +5,6 @@ import { useHeadingComponent } from "ui/components/HeadingOffset";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { ActionToolbar } from "ui/layout/ActionToolbar";
 import { Box, Flex, HStack } from "ui/primitives";
-import { hideWhileEditing } from "ui/styles/editingToolbar";
 
 import { NOTES_PANE_INSET } from "pages/games/characterSheet/components/NotesSection/Layout/notesPaneInset";
 
@@ -43,10 +42,7 @@ export function WorldViewLayout(props: WorldViewLayoutProps) {
 
   return (
     <Flex direction="column" flexGrow="1" minHeight="0">
-      {/* The breadcrumbs step aside while a phone's Notes toolbar is pinned,
-          so it is the only bar above the text. */}
       <Box
-        className={hideWhileEditing}
         flex="none"
         paddingInline={NOTES_PANE_INSET}
         paddingBlockStart="3"

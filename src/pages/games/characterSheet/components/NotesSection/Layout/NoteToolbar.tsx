@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 
 import { ActionToolbar } from "ui/layout/ActionToolbar";
-import { Box } from "ui/primitives";
+import { Box, Flex } from "ui/primitives";
 
 import { NoteBreadcrumbs } from "./NoteBreadcrumbs";
 import { NOTES_PANE_INSET } from "./notesPaneInset";
@@ -13,6 +13,8 @@ export interface NoteToolbarProps {
   // Draws no rule under the strip, for a toolbar that scrolls away with the
   // content rather than staying over it.
   noRule?: boolean;
+  /** At the end of the breadcrumbs' row, such as a phone's actions menu. */
+  end?: ReactNode;
   children?: ReactNode;
 }
 
@@ -20,7 +22,7 @@ export interface NoteToolbarProps {
 // every Notes tab. Where it stays put while the content under it scrolls, it
 // draws a rule along its bottom once that content has scrolled.
 export function NoteToolbar(props: NoteToolbarProps) {
-  const { label, noRule, children } = props;
+  const { label, noRule, end, children } = props;
   const showRule = useNotesScrolled() && !noRule;
 
   return (
@@ -34,7 +36,21 @@ export function NoteToolbar(props: NoteToolbarProps) {
       data-show-rule={showRule || undefined}
       css={{ "&[data-show-rule]": { borderColor: "border.default" } }}
     >
-      <ActionToolbar label={label} breadcrumbs={<NoteBreadcrumbs />}>
+      <ActionToolbar
+        label={label}
+        breadcrumbs={
+          end ? (
+            <Flex alignItems="center" gap="2">
+              <Box flex="1 1 auto" minWidth="0">
+                <NoteBreadcrumbs />
+              </Box>
+              <Box flex="none">{end}</Box>
+            </Flex>
+          ) : (
+            <NoteBreadcrumbs />
+          )
+        }
+      >
         {children}
       </ActionToolbar>
     </Box>

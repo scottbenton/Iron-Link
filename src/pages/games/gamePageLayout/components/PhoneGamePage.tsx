@@ -1,8 +1,9 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
+import { useFillShell } from "components/Layout/useFillShell";
 import { RecentRollsDock } from "components/characters/rolls/RecentRollsDock";
 import { MoveTree } from "components/datasworn/MoveTree";
 import { OracleTree } from "components/datasworn/OracleTree";
@@ -43,6 +44,10 @@ export interface PhoneGamePageProps {
  * chosen from the bottom bar. Every section stays mounted, so an open note
  * or a scrolled list keeps its place. Second Screen, the reference column's
  * last tab elsewhere, is in the game's settings menu here.
+ *
+ * The notes scroll with the page, so the top bar, the note tabs and the
+ * breadcrumbs scroll away above a long note, and stay where they are while
+ * it is edited. The other sections fill the screen and scroll on their own.
  */
 export function PhoneGamePage(props: PhoneGamePageProps) {
   const { onCharacter, pageKey, banner } = props;
@@ -57,6 +62,31 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
   useEffect(() => {
     setSection("page");
   }, [pageKey]);
+
+  const notesShown = section === "notes";
+  useFillShell(!notesShown);
+
+  // The page's scroll position belongs to the notes while they show: noted
+  // as they scroll, and put back when they show again, once the page has
+  // stopped filling the screen. A layout effect, so it stops listening
+  // before hiding the notes shortens the page.
+  const notesScroll = useRef(0);
+  useLayoutEffect(() => {
+    if (!notesShown) return;
+    const saved = notesScroll.current;
+    const frame =
+      saved > 0
+        ? requestAnimationFrame(() => window.scrollTo(0, saved))
+        : undefined;
+    const onScroll = () => {
+      notesScroll.current = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [notesShown]);
 
   const sections: {
     id: PhoneSection;
@@ -154,28 +184,36 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
   return (
     <Flex direction="column" flex="1 1 auto" minHeight="0">
       {banner}
-      {sections.map((item) => (
-        <Box
-          as="section"
-          key={item.id}
-          aria-labelledby={`game-phone-${item.id}-heading`}
-          hidden={item.id !== section}
-          display="flex"
-          flex="1 1 auto"
-          minHeight="0"
-          overflowY="auto"
-          flexDirection="column"
-          css={{ "&[hidden]": { display: "none" } }}
-        >
-          <VisuallyHidden>
-            <h2 id={`game-phone-${item.id}-heading`} tabIndex={-1}>
-              {item.title}
-            </h2>
-          </VisuallyHidden>
-          <ErrorBoundary>{item.content}</ErrorBoundary>
-        </Box>
-      ))}
-      <Box position="relative" flex="none">
+      {sections.map((item) => {
+        const withPage = item.id === "notes";
+        return (
+          <Box
+            as="section"
+            key={item.id}
+            aria-labelledby={`game-phone-${item.id}-heading`}
+            hidden={item.id !== section}
+            // The notes grow with the page. They are a grid so the open tab,
+            // whose height is a share of the section's, still fills the
+            // screen below a short note.
+            display={withPage ? "grid" : "flex"}
+            gridTemplateColumns={withPage ? "minmax(0, 1fr)" : undefined}
+            flexDirection="column"
+            flex={withPage ? "1 0 auto" : "1 1 auto"}
+            minHeight={withPage ? undefined : "0"}
+            overflowY={withPage ? undefined : "auto"}
+            css={{ "&[hidden]": { display: "none" } }}
+          >
+            <VisuallyHidden>
+              <h2 id={`game-phone-${item.id}-heading`} tabIndex={-1}>
+                {item.title}
+              </h2>
+            </VisuallyHidden>
+            <ErrorBoundary>{item.content}</ErrorBoundary>
+          </Box>
+        );
+      })}
+      {/* Kept at the foot of the screen while the notes scroll the page. */}
+      <Box position="sticky" bottom="0" zIndex="sticky" flex="none">
         <RecentRollsDock />
         <MobileNav label={t("game.sections", "Game Sections")} items={items} />
       </Box>

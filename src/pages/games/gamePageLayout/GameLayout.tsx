@@ -95,8 +95,8 @@ export default function GameLayout() {
 
   const ready = hasGame && !error && !rulesPackageLoadError;
   // Character creation is a page that scrolls; the rest keeps its columns
-  // (or a phone's sections) in view, each scrolling on its own.
-  useFillShell(ready && !isOnCreatePage);
+  // in view, each scrolling on its own. A phone's page decides for itself.
+  useFillShell(ready && !isOnCreatePage && !phone);
 
   if (!hasGame && !error && !rulesPackageLoadError) {
     return <Progress />;

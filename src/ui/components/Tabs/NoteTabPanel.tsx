@@ -11,24 +11,31 @@ const panelStyles = css({
   overflow: "auto",
   outline: "none",
   _focusVisible: focusRing.inset,
+  "&[data-scrolls-with-page]": { overflow: "visible" },
 });
 
 export interface NoteTabPanelProps
   extends Omit<ComponentProps<typeof BaseTabs.Panel>, "className"> {
   className?: string;
+  /**
+   * Leaves the scrolling to the page around it rather than scrolling on its
+   * own, so a toolbar inside can stick to the top of the screen.
+   */
+  scrollsWithPage?: boolean;
 }
 
 /**
  * A note's content, shown while its tab is open. It fills the rest of the
- * column and scrolls.
+ * column and scrolls, unless `scrollsWithPage`.
  */
 export const NoteTabPanel = forwardRef<HTMLDivElement, NoteTabPanelProps>(
   function NoteTabPanel(props, ref) {
-    const { className, ...rest } = props;
+    const { className, scrollsWithPage, ...rest } = props;
     return (
       <BaseTabs.Panel
         ref={ref}
         className={cx(panelStyles, className)}
+        data-scrolls-with-page={scrollsWithPage || undefined}
         {...rest}
       />
     );

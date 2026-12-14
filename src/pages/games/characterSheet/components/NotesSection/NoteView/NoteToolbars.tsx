@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { SecretsToolbarState } from "components/RichTextEditor";
 
 import { useIsMobile } from "ui/hooks/useIsMobile";
-import { Flex } from "ui/primitives";
 
 import { NoteToolbar } from "../Layout";
 import { useNoteItemActions } from "../NoteItemActions";
@@ -20,10 +19,10 @@ export interface NoteToolbarsProps {
 }
 
 // The note's breadcrumbs and toolbar. On a larger screen the strip holds the
-// editing controls and the note's actions; on a phone it holds only the
-// actions, and the editing controls follow in a row of their own. The
-// actions' dialogs sit outside both toolbars, so their fields keep their own
-// arrow keys.
+// editing controls and the note's actions; on a phone the actions menu ends
+// the breadcrumbs' row, and the editing controls follow in a row of their
+// own. The actions' dialogs sit outside both toolbars, so their fields keep
+// their own arrow keys.
 export function NoteToolbars(props: NoteToolbarsProps) {
   const { openNoteId, editor, canEdit, secrets } = props;
   const { t } = useTranslation();
@@ -45,12 +44,6 @@ export function NoteToolbars(props: NoteToolbarsProps) {
         secrets={secrets}
       />
     );
-  } else if (isMobile && hasActions) {
-    strip = (
-      <Flex flexGrow={1} justifyContent="flex-end">
-        <NoteActionsMenu actions={actions} />
-      </Flex>
-    );
   }
 
   return (
@@ -59,6 +52,10 @@ export function NoteToolbars(props: NoteToolbarsProps) {
         label={t("notes.toolbar.note-label", "Note toolbar")}
         // On a phone the toolbar scrolls away with the text.
         noRule={isMobile}
+        end={
+          isMobile &&
+          hasActions && <NoteActionsMenu actions={actions} standalone />
+        }
       >
         {strip}
       </NoteToolbar>

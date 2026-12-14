@@ -10,7 +10,6 @@ import { useIsMobile } from "ui/hooks/useIsMobile";
 import { DiceFiveIcon } from "ui/icons";
 import { GameLayout } from "ui/layout";
 import { Flex } from "ui/primitives";
-import { hideWhileEditing } from "ui/styles/editingToolbar";
 
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
@@ -59,10 +58,7 @@ export function WorldPageLayout(props: WorldPageLayoutProps) {
         onValueChange={(value) => setTab(value as WorldPageTab)}
         css={{ display: "flex", flexDirection: "column", flexGrow: 1 }}
       >
-        {/* Steps aside while the Notes toolbar is pinned, so it is the only
-            bar above the text. */}
         <SectionTabList
-          className={hideWhileEditing}
           aria-label={t("worlds.page.tabs", "World page")}
           variant="underline"
           align="start"
