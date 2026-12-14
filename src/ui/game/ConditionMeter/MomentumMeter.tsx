@@ -83,6 +83,8 @@ export interface MomentumMeterProps extends CssProp {
   disabled?: boolean;
   /** 44px steppers at any pointer; see `ConditionMeter`. */
   stepperSize?: "sm" | "touch";
+  /** Where the name sits; see `ConditionMeter`. */
+  labelPlacement?: "inside" | "border";
   /** "Momentum", or "Focus" under Elegy. */
   label?: string;
   burnLabel?: string;
@@ -118,6 +120,7 @@ export function MomentumMeter(props: MomentumMeterProps) {
     resetValue = 2,
     disabled,
     stepperSize,
+    labelPlacement,
     label = t("ui.momentum-meter.label", "Momentum"),
     burnLabel = t("ui.momentum-meter.burn", "Burn"),
     resetLabel = t("ui.momentum-meter.reset", "Reset"),
@@ -254,6 +257,7 @@ export function MomentumMeter(props: MomentumMeterProps) {
       onChange={onChange}
       disabled={disabled}
       stepperSize={stepperSize}
+      labelPlacement={labelPlacement}
       tone={tone}
       showPips={false}
       changeAnnouncement={changeAnnouncement}

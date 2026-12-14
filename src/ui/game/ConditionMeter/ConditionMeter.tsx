@@ -47,6 +47,20 @@ const meterStyles = css({
   "&[data-read-only] [data-meter-value]": {
     minHeight: "control.sm",
   },
+  // A fieldset whose legend breaks its top border at the left, past the
+  // corner's curve, so the box holds only the steppers and the value.
+  "&[data-label-placement=border]": {
+    margin: 0,
+    "& > legend": {
+      // No wider than the box, so a long name ends in an ellipsis.
+      boxSizing: "border-box",
+      maxWidth: "calc(100% - token(spacing.1))",
+      paddingInline: "1",
+      marginInlineStart: "1",
+      textAlign: "start",
+      lineHeight: "none",
+    },
+  },
 });
 
 const labelStyles = css({
@@ -183,6 +197,11 @@ export interface ConditionMeterProps extends CssProp {
    * are 32px and grow to 40px under a coarse pointer.
    */
   stepperSize?: "sm" | "touch";
+  /**
+   * `inside` puts the name at the top of the box. `border` sets it in the
+   * box's top-left border, as a fieldset's legend, so the box is shorter.
+   */
+  labelPlacement?: "inside" | "border";
   /** Content under the meter: buttons, a caption. */
   children?: ReactNode;
   /**
@@ -221,6 +240,7 @@ export function ConditionMeter(props: ConditionMeterProps) {
     warnAtMin,
     showPips: showPipsProp,
     stepperSize = "sm",
+    labelPlacement = "inside",
     children,
     valueControl,
     rollLabel = t("ui.common.roll", "Roll"),
@@ -286,18 +306,24 @@ export function ConditionMeter(props: ConditionMeterProps) {
     </span>
   );
 
+  // A fieldset is already a group, so it takes no role.
+  const bordered = labelPlacement === "border";
+  const Root = bordered ? "fieldset" : "div";
+  const Label = bordered ? "legend" : "span";
+
   return (
-    <div
-      role="group"
+    <Root
+      role={bordered ? undefined : "group"}
       aria-labelledby={labelId}
       className={cx(meterStyles, className)}
       data-tone={tone}
       data-stepper-size={stepperSize}
+      data-label-placement={labelPlacement}
       data-read-only={!onChange || undefined}
     >
-      <span id={labelId} className={labelStyles}>
+      <Label id={labelId} className={labelStyles}>
         {label}
-      </span>
+      </Label>
       <div
         className={rowStyles}
         data-meter-row=""
@@ -345,6 +371,6 @@ export function ConditionMeter(props: ConditionMeterProps) {
         </div>
       )}
       {children}
-    </div>
+    </Root>
   );
 }

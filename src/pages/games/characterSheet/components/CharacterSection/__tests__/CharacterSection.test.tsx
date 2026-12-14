@@ -37,6 +37,7 @@ import { GameType } from "repositories/game.repository";
 import { ICharacter } from "services/character.service";
 
 import { CharacterDetails } from "../CharacterDetails";
+import { CharacterMeters } from "../CharacterMeters";
 import { CharacterSection } from "../CharacterSection";
 import { ConditionMeters } from "../ConditionMeters";
 import { ExperienceSection } from "../ExperienceSection";
@@ -340,6 +341,23 @@ describe("meters", () => {
       3,
     );
     expect(updateGameConditionMeter).toHaveBeenCalledWith("game", "supply", 4);
+  });
+
+  it("sets each meter's name in its border, under the same name", () => {
+    renderSection(<ConditionMeters />);
+
+    for (const name of ["Health", "Supply", "Momentum"]) {
+      const meter = screen.getByRole("group", { name });
+      expect(meter.querySelector("legend")).toHaveTextContent(name);
+    }
+  });
+
+  // Sheet First's band renders the meters without asking for the border.
+  it("keeps the name inside the box by default", () => {
+    renderSection(<CharacterMeters />);
+
+    const health = screen.getByRole("group", { name: "Health" });
+    expect(health.querySelector("legend")).toBeNull();
   });
 
   it("rolls a meter at its current value", async () => {
