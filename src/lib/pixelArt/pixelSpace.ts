@@ -9,6 +9,7 @@ import { mulberry32 } from "./random";
 
 // The side of one chunk, in space pixels.
 export const SPACE_CHUNK = 256;
+const BACKDROP_SHADE = 0.45;
 const CHUNK_CACHE_LIMIT = 96;
 const STAR_CACHE_LIMIT = 400;
 
@@ -240,6 +241,10 @@ export function paintSpace(
       ctx.drawImage(chunk, cx * T - x, cy * T - y);
     }
   }
+  // Nebulae and dust sit well back, so whatever is drawn over space stands
+  // out against it; stars keep their full brightness.
+  ctx.fillStyle = `rgba(0, 0, 0, ${BACKDROP_SHADE})`;
+  ctx.fillRect(0, 0, width, height);
   const palette = spacePalette(st.palette);
   const twinkle = st.animate ? t : null;
   for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) {
