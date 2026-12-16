@@ -17,6 +17,7 @@ import { Box } from "ui/primitives";
 
 import { useEffectiveColorScheme } from "stores/appTheme.store";
 
+import type { SpaceBackground } from "lib/pixelArt/pixelArtSettings";
 import {
   Camera,
   DEFAULT_CAMERA,
@@ -35,6 +36,7 @@ import { contentBounds, snapToGrid } from "lib/worldMap/content";
 import { Cell, Point, WorldMapGrid, cellAt } from "lib/worldMap/grid";
 
 import { WorldMapMinimap } from "./WorldMapMinimap";
+import { WorldMapSpaceLayer } from "./WorldMapSpaceLayer";
 import {
   ChunkCache,
   WorldMapBackgroundImage,
@@ -75,6 +77,8 @@ export interface WorldMapViewportProps<T> {
     y: number;
     width: number | null;
   } | null;
+  // Generated space behind the map, in place of a background image.
+  space?: SpaceBackground | null;
   pins: { id: string; pin: T; point: Point }[];
   // False until the map's cells and pins have loaded, so the first fit sees
   // all of them.
@@ -156,6 +160,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     chunks,
     hexFlowers,
     background,
+    space = null,
     pins,
     ready,
     label,
@@ -332,6 +337,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
           chunks: chunkMap,
           hexFlowers,
           background: backgroundRect,
+          clearGround: !!space,
           // A pin being dragged outlines the cell it would land in.
           highlight:
             draggedPin && grid !== "none"
@@ -354,6 +360,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     chunkMap,
     hexFlowers,
     backgroundRect,
+    space,
     highlight,
     toolActive,
     draggedPin,
@@ -728,8 +735,11 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       }}
       style={{ height, cursor: toolActive ? toolCursor : "grab" }}
     >
+      {space && view.width > 0 && (
+        <WorldMapSpaceLayer space={space} camera={camera} view={view} />
+      )}
       {/* Its colour is the accent, which the selection is drawn in. */}
-      <Box color="accent.solid" width="100%" height="100%">
+      <Box position="relative" color="accent.solid" width="100%" height="100%">
         <canvas
           ref={canvasRef}
           aria-hidden="true"

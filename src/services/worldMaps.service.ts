@@ -2,6 +2,10 @@ import { IconColors, RequiredIconDefinition } from "types/Icon.type";
 import { Json } from "types/supabase-generated.type";
 
 import {
+  SpaceBackground,
+  parseSpaceBackground,
+} from "lib/pixelArt/pixelArtSettings";
+import {
   WorldMapCell,
   WorldMapChunk,
   isWorldMapCell,
@@ -33,6 +37,9 @@ export interface IWorldMap {
   grid: WorldMapGrid;
   hexFlowers: boolean;
   background: IWorldMapBackground | null;
+  // Generated stars and nebulae behind the map, in place of an image. A map
+  // has one or the other.
+  space: SpaceBackground | null;
 }
 
 export interface IWorldMapPin {
@@ -53,7 +60,7 @@ export interface IWorldMapIcon {
 }
 
 export type IWorldMapUpdate = Partial<
-  Pick<IWorldMap, "grid" | "hexFlowers" | "background">
+  Pick<IWorldMap, "grid" | "hexFlowers" | "background" | "space">
 >;
 
 const ICON_COLORS = Object.values(IconColors) as string[];
@@ -149,6 +156,16 @@ export class WorldMapsService {
               background_y: update.background.y,
               background_width: update.background.width,
             }),
+      // Space takes the image's place, so setting it clears the image.
+      ...(update.space === undefined
+        ? {}
+        : update.space === null
+          ? { background_space: null }
+          : {
+              background_space: update.space as unknown as Json,
+              background_filename: null,
+              background_width: null,
+            }),
     }).then((map) => this.convertMap(map));
   }
 
@@ -233,6 +250,9 @@ export class WorldMapsService {
             width: map.background_width,
           }
         : null,
+      space: map.background_filename
+        ? null
+        : parseSpaceBackground(map.background_space),
     };
   }
 

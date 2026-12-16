@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { immer } from "zustand/middleware/immer";
 import { createWithEqualityFn } from "zustand/traditional";
 
+import type { SpaceBackground } from "lib/pixelArt/pixelArtSettings";
 import {
   WorldMapCell,
   WorldMapCells,
@@ -50,6 +51,13 @@ interface WorldMapsStoreActions {
   // Uploads a background image (or, with null, removes it) and removes the
   // old file once the map points at the new one.
   setBackground: (map: IWorldMap, file: File | null) => Promise<void>;
+  // Sets (or, with null, removes) a generated space background. It takes the
+  // place of a background image, whose file goes once the map no longer
+  // points at it.
+  setSpaceBackground: (
+    map: IWorldMap,
+    space: SpaceBackground | null,
+  ) => Promise<void>;
   // Paints (or, with null, erases) cells. Saves after a short pause.
   paint: (entryId: string, cells: Record<string, WorldMapCell | null>) => void;
   flush: (entryId: string) => Promise<void>;
@@ -288,6 +296,17 @@ export const useWorldMapsStore = createWithEqualityFn<WorldMapsStore>()(
           throw error;
         }
         if (previous)
+          WorldEntriesService.deleteWorldMapBackground(
+            map.worldId,
+            map.entryId,
+            previous.filename,
+          ).catch(() => undefined);
+      },
+
+      setSpaceBackground: async (map, space) => {
+        const previous = map.background;
+        await get().updateMap(map.entryId, { space });
+        if (space && previous)
           WorldEntriesService.deleteWorldMapBackground(
             map.worldId,
             map.entryId,
