@@ -20,8 +20,8 @@ import { Point } from "lib/worldMap/grid";
 import { IWorldEntry } from "services/worldEntries.service";
 import { IWorldMapIcon } from "services/worldMaps.service";
 
-import { WorldCategoryIcon } from "../categories/WorldCategoryIcon";
 import type { WorldNavigation } from "../worldNavigation";
+import { WorldMapIconGlyph } from "./WorldMapIconGlyph";
 import { WorldMapPinIcon } from "./WorldMapPinIcon";
 import {
   DOT,
@@ -212,7 +212,7 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
             <WorldMapPinIcon entry={list[0].entry} />
           ) : (
             list[0].icon && (
-              <WorldCategoryIcon icon={list[0].icon.icon} size="small" />
+              <WorldMapIconGlyph icon={list[0].icon.icon} size={size} />
             )
           ))}
         {list.length > 1 && !dot && (
@@ -350,7 +350,7 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
                 icon: entry ? (
                   <WorldMapPinIcon entry={entry} />
                 ) : (
-                  icon && <WorldCategoryIcon icon={icon.icon} size="small" />
+                  icon && <WorldMapIconGlyph icon={icon.icon} size={24} />
                 ),
                 ...(onDragStart && {
                   ...dragProps,

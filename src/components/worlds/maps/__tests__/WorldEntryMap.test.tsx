@@ -268,6 +268,47 @@ describe("WorldEntryMap", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens a planet icon on the Generate tab and saves a new variation with its glyph", async () => {
+    const planet = {
+      kind: "planet",
+      version: 1,
+      type: "terran-wet",
+      seed: 40,
+      palette: 0,
+      clouds: true,
+      ring: false,
+      animate: true,
+    } as const;
+    const station = {
+      ...ford,
+      icon: { key: "GiWorld", color: IconColors.Green, generated: planet },
+    };
+    const actions = loadMap(town.id, {
+      map: worldMap({ grid: "square" }),
+      icons: [station],
+    });
+    renderEntryMap();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit icon Ford" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Edit icon" });
+    expect(
+      within(dialog).getByRole("tab", { name: "Generate" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Variation 3" }),
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(actions.updateIcon).toHaveBeenCalledWith({
+      ...station,
+      icon: {
+        key: "GiWorld",
+        color: IconColors.Green,
+        generated: { ...planet, seed: 42 },
+      },
+    });
+  });
+
   it("lets editors relabel an icon, and remove it with an undo", async () => {
     const actions = loadMap(town.id, {
       map: worldMap({ grid: "square" }),
