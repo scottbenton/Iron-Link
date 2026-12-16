@@ -1,0 +1,5 @@
+{
+  "name": "eidolon",
+  "id": "panda-theme-eidolon",
+  "css": "[data-panda-theme=eidolon] {\n  --colors-scheme-light-fg: oklch(54% 0.1207 66.44);\n  --colors-scheme-light-solid: oklch(54% 0.1207 66.44);\n  --colors-scheme-light-on-solid: oklch(100% 0 0);\n  --colors-scheme-dark-fg: oklch(86.06% 0.1731 91.94);\n  --colors-scheme-dark-solid: oklch(79.52% 0.1617 86.05);\n  --colors-scheme-dark-on-solid: oklch(12.96% 0.0274 261.69);\n  --colors-ring-start: oklch(94.51% 0.1243 101.54);\n  --colors-ring-end: oklch(68.06% 0.1423 75.83);\n  --gradients-ring: radial-gradient(142% 91% at 111% 84%, oklch(94.51% 0.1243 101.54) 20%, oklch(68.06% 0.1423 75.83) 80%);\n  --gradients-icon: linear-gradient(150deg, oklch(90.52% 0.1657 98.11) 0%, oklch(47.62% 0.1034 61.91) 100%);\n}"
+}

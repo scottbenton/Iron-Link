@@ -1,0 +1,5 @@
+{
+  "name": "myriad",
+  "id": "panda-theme-myriad",
+  "css": "[data-panda-theme=myriad] {\n  --colors-scheme-light-fg: oklch(48.82% 0.2172 264.38);\n  --colors-scheme-light-solid: oklch(48.82% 0.2172 264.38);\n  --colors-scheme-light-on-solid: oklch(100% 0 0);\n  --colors-scheme-dark-fg: oklch(71.37% 0.1434 254.62);\n  --colors-scheme-dark-solid: oklch(62.31% 0.188 259.81);\n  --colors-scheme-dark-on-solid: oklch(12.96% 0.0274 261.69);\n  --colors-ring-start: oklch(79.71% 0.1339 211.53);\n  --colors-ring-end: oklch(54.61% 0.2152 262.88);\n  --gradients-ring: radial-gradient(142% 91% at 111% 84%, oklch(79.71% 0.1339 211.53) 20%, oklch(54.61% 0.2152 262.88) 80%);\n  --gradients-icon: linear-gradient(150deg, oklch(86.51% 0.1153 207.08) 0%, oklch(48.82% 0.2172 264.38) 100%);\n}"
+}

@@ -1,0 +1,5 @@
+{
+  "name": "hinterlands",
+  "id": "panda-theme-hinterlands",
+  "css": "[data-panda-theme=hinterlands] {\n  --colors-scheme-light-fg: oklch(50.81% 0.1049 165.61);\n  --colors-scheme-light-solid: oklch(50.81% 0.1049 165.61);\n  --colors-scheme-light-on-solid: oklch(100% 0 0);\n  --colors-scheme-dark-fg: oklch(77.29% 0.1535 163.22);\n  --colors-scheme-dark-solid: oklch(69.59% 0.1491 162.48);\n  --colors-scheme-dark-on-solid: oklch(12.96% 0.0274 261.69);\n  --colors-ring-start: oklch(84.52% 0.1299 164.98);\n  --colors-ring-end: oklch(59.6% 0.1274 163.23);\n  --gradients-ring: radial-gradient(142% 91% at 111% 84%, oklch(84.52% 0.1299 164.98) 20%, oklch(59.6% 0.1274 163.23) 80%);\n  --gradients-icon: linear-gradient(150deg, oklch(84.52% 0.1299 164.98) 0%, oklch(43.18% 0.0865 166.91) 100%);\n}"
+}
