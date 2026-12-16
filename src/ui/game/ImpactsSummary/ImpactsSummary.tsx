@@ -34,6 +34,15 @@ const rootStyles = css({
   minWidth: 0,
 });
 
+// Edit follows what is marked, so it reads as part of it. When the chips and
+// Edit do not fit on one line, Edit takes a line of its own under them.
+const rowStyles = css({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "1.5",
+});
+
 const listStyles = css({
   display: "flex",
   flexWrap: "wrap",
@@ -81,9 +90,9 @@ export interface ImpactsSummaryProps extends CssProp {
 
 /**
  * A character's marked impacts (debilities in Ironsworn), as the live sheet
- * shows them: a heading, what is marked or None, and an Edit button that
- * opens the full checklist in a dialog. Each box saves as it is ticked;
- * Done (or Close, or Escape) only closes the dialog.
+ * shows them: a heading, then what is marked or None with an Edit button
+ * after it that opens the full checklist in a dialog. Each box saves as it
+ * is ticked; Done (or Close, or Escape) only closes the dialog.
  */
 export function ImpactsSummary(props: ImpactsSummaryProps) {
   const {
@@ -171,9 +180,11 @@ export function ImpactsSummary(props: ImpactsSummaryProps) {
           variant={headingVariant}
           as={headingAs}
           title={strings.title}
-          actions={editButton}
         />
-        {list}
+        <div className={rowStyles}>
+          {list}
+          {editButton}
+        </div>
       </div>
 
       {onImpactChange && (

@@ -117,6 +117,35 @@ describe("ImpactsSummary", () => {
     ).toHaveAttribute("data-variant", "plain");
   });
 
+  // Where the row wraps is CSS; the browser checks measure it.
+  it("puts Edit on the marked impacts' row, after them", () => {
+    const { unmount } = render(
+      <ImpactsSummary
+        groups={groups}
+        value={{ wounded: true }}
+        onImpactChange={() => {}}
+      />,
+    );
+    const edit = screen.getByRole("button", { name: "Edit Impacts" });
+    const list = screen.getByRole("list", { name: "Active Impacts" });
+    expect(
+      screen
+        .getByRole("heading", { name: "Impacts" })
+        .closest("[data-variant]"),
+    ).not.toContainElement(edit);
+    expect(list).not.toContainElement(edit);
+    expect(edit.parentElement).toBe(list.parentElement);
+    expect(list.nextElementSibling).toBe(edit);
+    unmount();
+
+    render(
+      <ImpactsSummary groups={groups} value={{}} onImpactChange={() => {}} />,
+    );
+    expect(screen.getByText("None").nextElementSibling).toBe(
+      screen.getByRole("button", { name: "Edit Impacts" }),
+    );
+  });
+
   it("titles its heading with the checklist's own words", () => {
     // Answers with the key, so equal titles mean one key.
     const keyOf = ((key: string) => key) as unknown as TFunction;

@@ -89,7 +89,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * As in Sheet First's tab: a band heading with Edit, over what is marked.
+ * As in Sheet First's tab: a band heading over what is marked, then Edit.
  * Each box in the dialog saves as it is ticked; Done only closes it.
  */
 export const Starforged: Story = {};
@@ -139,7 +139,7 @@ export const PlainNoneMarked: Story = {
   args: { headingVariant: "plain", value: {} },
 };
 
-/** Plain, for someone else's character: the heading has no Edit button. */
+/** Plain, for someone else's character: no Edit button. */
 export const PlainReadOnly: Story = {
   args: {
     headingVariant: "plain",
