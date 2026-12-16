@@ -215,7 +215,7 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
             <WorldMapPinIcon entry={list[0].entry} spill />
           ) : (
             list[0].icon && (
-              <WorldMapIconGlyph icon={list[0].icon.icon} size={size} />
+              <WorldMapIconGlyph icon={list[0].icon.icon} size={size} spill />
             )
           ))}
         {list.length > 1 && !dot && (

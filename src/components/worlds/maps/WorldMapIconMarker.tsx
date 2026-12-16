@@ -39,7 +39,10 @@ const glyphFill = {
     background: "transparent",
   },
   "& svg": { width: "100%", height: "100%" },
-  "& [data-generated-planet]": { background: "transparent !important" },
+  "& [data-generated-planet]": {
+    background: "transparent !important",
+    overflow: "visible !important",
+  },
 } as const;
 
 export interface WorldMapIconMarkerProps {
@@ -94,7 +97,7 @@ export function WorldMapIconMarker(props: WorldMapIconMarkerProps) {
           css={glyphFill}
           style={{ width: size, height: size }}
         >
-          <WorldMapIconGlyph icon={icon.icon} size={size} />
+          <WorldMapIconGlyph icon={icon.icon} size={size} spill />
         </Box>
       )}
       {showLabel && icon.label && (
