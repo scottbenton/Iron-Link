@@ -65,11 +65,20 @@ const discFill = {
   "& [data-generated-planet]": {
     width: "100% !important",
     height: "100% !important",
-    borderRadius: "full",
+    background: "transparent !important",
+    filter: "drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6))",
   },
   "& .world-entry-image": { borderRadius: "full" },
-  // A planet fills the disc as a picture does.
-  "&:has([data-generated-planet])": { padding: "0 !important" },
+  // A generated planet sits straight on the map, with no disc behind it; a
+  // selected one keeps the disc's accent edge.
+  "&:has([data-generated-planet])": {
+    padding: "0 !important",
+    background: "transparent",
+    boxShadow: "none",
+  },
+  "&:has([data-generated-planet]):not([data-selected])": {
+    borderColor: "transparent",
+  },
 } as const;
 
 export interface WorldMapPinMarkerProps {
@@ -180,6 +189,7 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
         color="white"
         boxShadow="0 1px 3px rgba(0, 0, 0, 0.6)"
         boxSizing="border-box"
+        data-selected={selected ? "" : undefined}
         {...(dot
           ? { bg: selected ? "accent.solid" : "white" }
           : {
