@@ -1,6 +1,4 @@
-// How many art pixels a planet shown size CSS pixels across is drawn with.
-// Small icons show one art pixel per CSS pixel; larger ones scale each art
-// pixel up by half again, so the pixel look stays visible.
-export function planetArtPixels(size: number): number {
-  return size <= 30 ? size : Math.round((size * 2) / 3);
-}
+// Every generated planet is drawn with the same number of art pixels, so it
+// shows the same detail at every size: scaled up with crisp pixels where it
+// is shown larger, and smoothly down where it is shown smaller.
+export const PLANET_ART_PIXELS = 32;

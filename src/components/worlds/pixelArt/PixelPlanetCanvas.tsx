@@ -1,35 +1,61 @@
 import { useReducedMotion } from "motion/react";
-import { ReactNode, useEffect, useMemo, useRef } from "react";
-
-import type { IconTileSize } from "ui/game/IconTile";
+import { ReactNode, useEffect, useRef, useState } from "react";
 
 import type { GeneratedPlanet } from "lib/pixelArt/pixelArtSettings";
-import { drawSpriteFrame, getPlanetSprite } from "lib/pixelArt/pixelSprites";
+import {
+  PlanetSprite,
+  drawSpriteFrame,
+  loadPlanetSprite,
+  peekPlanetSprite,
+} from "lib/pixelArt/pixelSprites";
 
 import { PlanetFrame } from "./PlanetFrame";
 import { onPixelFrame } from "./pixelFrameTicker";
-import { planetArtPixels } from "./planetArtPixels";
+import { PLANET_ART_PIXELS } from "./planetArtPixels";
+
+// The share of its square a planet takes, leaving dark space around it.
+const PLANET_SHARE = 0.8;
 
 export interface PixelPlanetCanvasProps {
   planet: GeneratedPlanet;
   size: number;
-  tile?: IconTileSize;
   // Shown where the planet cannot be drawn, such as a browser without
   // WebGL2.
   fallback: ReactNode;
 }
 
-// A generated planet in a size by size square, or a smaller one where there
-// is less room, playing its loop while on
-// screen unless it is still or the device asks for reduced motion.
+// A generated planet on a size by size dark square, or a smaller one where
+// there is less room, playing its loop while on screen unless it is still or
+// the device asks for reduced motion.
 export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
-  const { planet, size, tile, fallback } = props;
+  const { planet, size, fallback } = props;
   const reduceMotion = useReducedMotion();
-  const pixels = planetArtPixels(size);
   const key = JSON.stringify(planet);
-  // getPlanetSprite caches by settings, so the key alone decides the sprite.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sprite = useMemo(() => getPlanetSprite(planet, pixels), [key, pixels]);
+  // A planet drawn before shows at once; a new one shows its empty square
+  // while it is drawn off the main thread.
+  const drawn = peekPlanetSprite(planet, PLANET_ART_PIXELS);
+  const [loaded, setLoaded] = useState<{
+    key: string;
+    sprite: PlanetSprite | null;
+  }>();
+  const sprite =
+    drawn !== undefined
+      ? drawn
+      : loaded?.key === key
+        ? loaded.sprite
+        : undefined;
+  useEffect(() => {
+    if (peekPlanetSprite(planet, PLANET_ART_PIXELS) !== undefined) return;
+    let live = true;
+    loadPlanetSprite(planet, PLANET_ART_PIXELS).then((next) => {
+      if (live) setLoaded({ key, sprite: next });
+    });
+    return () => {
+      live = false;
+    };
+    // The key alone decides the planet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -56,17 +82,19 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
     };
   }, [sprite, reduceMotion]);
 
+  if (sprite === undefined) return <PlanetFrame size={size} />;
   if (!sprite) return <>{fallback}</>;
   // A ring makes the sprite wider than the planet, so it shrinks to fit. The
   // canvas's width is a share of its square, so it shrinks with the square;
   // its height follows from its own shape.
+  const planetSize = size * PLANET_SHARE;
   const scale = Math.min(
-    size / pixels,
-    size / sprite.width,
-    size / sprite.height,
+    planetSize / PLANET_ART_PIXELS,
+    planetSize / sprite.width,
+    planetSize / sprite.height,
   );
   return (
-    <PlanetFrame size={size} tile={tile}>
+    <PlanetFrame size={size}>
       <canvas
         ref={ref}
         aria-hidden
@@ -75,7 +103,7 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
         style={{
           width: `${(sprite.width * scale * 100) / size}%`,
           height: "auto",
-          imageRendering: "pixelated",
+          imageRendering: scale >= 1 ? "pixelated" : "auto",
         }}
       />
     </PlanetFrame>
