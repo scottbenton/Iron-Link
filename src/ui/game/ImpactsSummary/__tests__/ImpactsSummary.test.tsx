@@ -1,8 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { TFunction } from "i18next";
 import { describe, expect, it, vi } from "vitest";
 
+import { getImpactsChecklistWording } from "../../ImpactsChecklist";
 import { ImpactsSummary } from "../ImpactsSummary";
+import { getImpactsSummaryWording } from "../impactsSummaryStrings";
 
 // jsdom has no PointerEvent; Base UI's checkbox dispatches one on click.
 if (!("PointerEvent" in window)) {
@@ -112,6 +115,16 @@ describe("ImpactsSummary", () => {
         .getByRole("heading", { level: 4, name: "Impacts" })
         .closest("[data-variant]"),
     ).toHaveAttribute("data-variant", "plain");
+  });
+
+  it("titles its heading with the checklist's own words", () => {
+    // Answers with the key, so equal titles mean one key.
+    const keyOf = ((key: string) => key) as unknown as TFunction;
+    for (const wording of ["ironsworn", "starforged"] as const) {
+      expect(getImpactsSummaryWording(keyOf, wording).title).toBe(
+        getImpactsChecklistWording(keyOf, wording).title,
+      );
+    }
   });
 
   it("says Debilities for Ironsworn", () => {

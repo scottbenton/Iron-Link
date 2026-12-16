@@ -1,7 +1,9 @@
 import type { TFunction } from "i18next";
 
+import { getImpactsChecklistWording } from "../ImpactsChecklist";
+
 export interface ImpactsSummaryStrings {
-  /** The heading. */
+  /** The heading, in the checklist's own words. */
   title: string;
   /** The marked impacts' list's name, for screen readers. */
   activeLabel: string;
@@ -23,6 +25,7 @@ export function getImpactsSummaryWording(
   wording: "ironsworn" | "starforged",
 ): ImpactsSummaryStrings {
   const shared = {
+    title: getImpactsChecklistWording(t, wording).title,
     none: t("ui.impacts-summary.none", "None"),
     done: t("ui.impacts-summary.done", "Done"),
     saveError: (impact: string) =>
@@ -36,7 +39,6 @@ export function getImpactsSummaryWording(
   return wording === "ironsworn"
     ? {
         ...shared,
-        title: t("ui.impacts-summary.debilities", "Debilities"),
         activeLabel: t(
           "ui.impacts-summary.active-debilities",
           "Active Debilities",
@@ -45,7 +47,6 @@ export function getImpactsSummaryWording(
       }
     : {
         ...shared,
-        title: t("ui.impacts-summary.impacts", "Impacts"),
         activeLabel: t("ui.impacts-summary.active-impacts", "Active Impacts"),
         edit: t("ui.impacts-summary.edit-impacts", "Edit Impacts"),
       };
