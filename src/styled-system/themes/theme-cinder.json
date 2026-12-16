@@ -1,5 +1,0 @@
-{
-  "name": "cinder",
-  "id": "panda-theme-cinder",
-  "css": "[data-panda-theme=cinder] {\n  --colors-scheme-light-fg: oklch(50.54% 0.1905 27.52);\n  --colors-scheme-light-solid: oklch(50.54% 0.1905 27.52);\n  --colors-scheme-light-on-solid: oklch(100% 0 0);\n  --colors-scheme-dark-fg: oklch(71.06% 0.1661 22.22);\n  --colors-scheme-dark-solid: oklch(63.68% 0.2078 25.33);\n  --colors-scheme-dark-on-solid: oklch(12.96% 0.0274 261.69);\n  --colors-ring-start: oklch(80.77% 0.1035 19.57);\n  --colors-ring-end: oklch(50.54% 0.1905 27.52);\n  --gradients-ring: radial-gradient(142% 91% at 111% 84%, oklch(80.77% 0.1035 19.57) 20%, oklch(50.54% 0.1905 27.52) 80%);\n  --gradients-icon: linear-gradient(150deg, oklch(71.06% 0.1661 22.22) 0%, oklch(44.37% 0.1613 26.9) 100%);\n}"
-}

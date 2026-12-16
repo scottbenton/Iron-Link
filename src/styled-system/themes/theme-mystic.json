@@ -1,5 +1,0 @@
-{
-  "name": "mystic",
-  "id": "panda-theme-mystic",
-  "css": "[data-panda-theme=mystic] {\n  --colors-scheme-light-fg: oklch(49.55% 0.2369 301.92);\n  --colors-scheme-light-solid: oklch(49.55% 0.2369 301.92);\n  --colors-scheme-light-on-solid: oklch(100% 0 0);\n  --colors-scheme-dark-fg: oklch(82.68% 0.1082 306.38);\n  --colors-scheme-dark-solid: oklch(72.17% 0.1767 305.5);\n  --colors-scheme-dark-on-solid: oklch(12.96% 0.0274 261.69);\n  --colors-ring-start: oklch(70.9% 0.1592 293.54);\n  --colors-ring-end: oklch(55.75% 0.2525 302.32);\n  --gradients-ring: radial-gradient(142% 91% at 111% 84%, oklch(70.9% 0.1592 293.54) 20%, oklch(55.75% 0.2525 302.32) 80%);\n  --gradients-icon: linear-gradient(150deg, oklch(70.9% 0.1592 293.54) 0%, oklch(43.83% 0.1983 303.72) 100%);\n}"
-}

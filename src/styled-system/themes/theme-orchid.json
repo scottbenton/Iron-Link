@@ -1,5 +1,0 @@
-{
-  "name": "orchid",
-  "id": "panda-theme-orchid",
-  "css": "[data-panda-theme=orchid] {\n  --colors-scheme-light-fg: oklch(52.46% 0.199 3.96);\n  --colors-scheme-light-solid: oklch(52.46% 0.199 3.96);\n  --colors-scheme-light-on-solid: oklch(100% 0 0);\n  --colors-scheme-dark-fg: oklch(72.53% 0.1752 349.76);\n  --colors-scheme-dark-solid: oklch(65.59% 0.2118 354.31);\n  --colors-scheme-dark-on-solid: oklch(12.96% 0.0274 261.69);\n  --colors-ring-start: oklch(72.53% 0.1752 349.76);\n  --colors-ring-end: oklch(59.16% 0.218 0.58);\n  --gradients-ring: radial-gradient(142% 91% at 111% 84%, oklch(72.53% 0.1752 349.76) 20%, oklch(59.16% 0.218 0.58) 80%);\n  --gradients-icon: linear-gradient(150deg, oklch(74.77% 0.207 322.16) 0%, oklch(52.46% 0.199 3.96) 100%);\n}"
-}
