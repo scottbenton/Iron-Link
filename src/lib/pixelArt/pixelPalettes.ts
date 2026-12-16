@@ -3,6 +3,7 @@
 // shaders expect. A saved palette is an index into its type's list, so new
 // schemes go at the end and none is ever removed or reordered.
 import type { PlanetType } from "./pixelArtSettings";
+import { SPACE_PALETTES } from "./spacePalettes";
 
 type Rgb = [number, number, number];
 
@@ -47,7 +48,7 @@ export const RINGS = {
 };
 
 export const PALETTES: Record<
-  Exclude<PlanetType, "star" | "binary-star">,
+  Exclude<PlanetType, "star" | "binary-star" | "nebula">,
   PlanetPalette[]
 > = {
   "terran-wet": [
@@ -745,6 +746,9 @@ export function hexToVec(list: string[]): number[] {
 export function paletteNames(type: PlanetType): string[] {
   if (type === "star") return SUNS.map((sun) => sun.name);
   if (type === "binary-star") return BINARY_PAIRS.map((pair) => pair.name);
+  if (type === "nebula") {
+    return SPACE_PALETTES.map((_, i) => `Space ${i + 1}`);
+  }
   return PALETTES[type].map((palette) => palette.name);
 }
 
@@ -760,6 +764,10 @@ export function swatchColors(type: PlanetType, palette: number): string[] {
     return BINARY_PAIRS[palette].suns
       .flatMap((i) => [SUNS[i].star[0], SUNS[i].star[2]])
       .map(css);
+  }
+  if (type === "nebula") {
+    const stops = SPACE_PALETTES[palette] ?? [];
+    return [1, 3, 5, 7].filter((i) => stops[i]).map((i) => css(stops[i]));
   }
   const all = Object.values(PALETTES[type][palette].layers).flatMap((v) =>
     Array.isArray(v) ? v : v.colors,

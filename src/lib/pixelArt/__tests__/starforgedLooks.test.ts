@@ -99,9 +99,9 @@ describe("getStarforgedLook", () => {
     expect(looksFor({ locationType: "Star", description })).toEqual([expected]);
   });
 
-  it("gives a sector a galaxy and the region's space", () => {
+  it("gives a sector a nebula and a map in the region's space colours", () => {
     expect(looksFor({ locationType: "Sector", region: "Outlands" })).toEqual([
-      "galaxy Gold",
+      "nebula Space 11",
     ]);
     const look = getStarforgedLook("a", {
       locationType: "Sector",

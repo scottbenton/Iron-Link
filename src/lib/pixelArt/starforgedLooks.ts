@@ -242,18 +242,17 @@ const STELLAR_OBJECTS: StellarObject[] = [
 ];
 
 interface RegionLook {
-  galaxy: number;
+  // A space colour scheme, shared by the sector's icon and its map.
   space: number;
   stars: number;
 }
 
-// Busier, brighter space nearer settled worlds. Galaxy schemes: Blue 1,
-// Rose 2, Gold 3, Violet 4.
+// Busier, brighter space nearer settled worlds.
 const REGIONS: Record<string, RegionLook> = {
-  terminus: { galaxy: 1, space: 2, stars: 0.75 },
-  outlands: { galaxy: 3, space: 10, stars: 0.5 },
-  expanse: { galaxy: 4, space: 4, stars: 0.3 },
-  void: { galaxy: 2, space: 6, stars: 0.12 },
+  terminus: { space: 2, stars: 0.75 },
+  outlands: { space: 10, stars: 0.5 },
+  expanse: { space: 4, stars: 0.3 },
+  void: { space: 6, stars: 0.12 },
 };
 
 function normalize(value: string | undefined): string {
@@ -338,7 +337,8 @@ function sectorLook(
   const region = REGIONS[normalize(values.region)];
   if (!region) return null;
   return {
-    planet: planet(["galaxy", region.galaxy], seed),
+    // A patch of the sector's own space, in its colours.
+    planet: planet(["nebula", region.space], seed),
     space: {
       kind: "space",
       version: 1,

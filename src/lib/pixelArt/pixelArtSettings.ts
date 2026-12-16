@@ -18,9 +18,12 @@ export const PLANET_TYPES = [
   "star",
   "binary-star",
   "artificial-star",
+  "nebula",
 ] as const;
 
 export type PlanetType = (typeof PLANET_TYPES)[number];
+
+export const SPACE_PALETTE_COUNT = 13;
 
 // How many colour schemes each type offers. A saved palette is an index into
 // that type's list in pixelPalettes.ts, so the lists only ever grow.
@@ -38,6 +41,8 @@ export const PALETTE_COUNTS: Record<PlanetType, number> = {
   star: 6,
   "binary-star": 3,
   "artificial-star": 3,
+  // A nebula takes the space backgrounds' schemes.
+  nebula: SPACE_PALETTE_COUNT,
 };
 
 export const RING_TYPES: ReadonlySet<PlanetType> = new Set([
@@ -58,6 +63,9 @@ export const CLOUD_TYPES: ReadonlySet<PlanetType> = new Set([
   "lava-world",
 ]);
 
+// Types drawn as one still frame, so the picker offers no animation.
+export const STILL_TYPES: ReadonlySet<PlanetType> = new Set(["nebula"]);
+
 // Types with one look per colour scheme, so the picker shows no variants.
 export const SINGLE_LOOK_TYPES: ReadonlySet<PlanetType> = new Set([
   "black-hole",
@@ -66,7 +74,6 @@ export const SINGLE_LOOK_TYPES: ReadonlySet<PlanetType> = new Set([
   "artificial-star",
 ]);
 
-export const SPACE_PALETTE_COUNT = 13;
 export const MAX_SEED = 1_000_000;
 
 export interface GeneratedPlanet {

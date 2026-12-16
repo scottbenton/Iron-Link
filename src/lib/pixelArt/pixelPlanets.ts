@@ -12,6 +12,7 @@ import {
 import { UniformParams, getPixelEngine } from "./pixelEngine";
 import { BINARY_PAIRS, PALETTES, RINGS, SUNS, hexToVec } from "./pixelPalettes";
 import { mulberry32 } from "./random";
+import { SPACE_PALETTES } from "./spacePalettes";
 
 type Rect = [number, number, number, number];
 
@@ -28,7 +29,7 @@ interface Layer {
 }
 
 const DATA_NAMES: Record<
-  Exclude<PlanetType, "binary-star" | "artificial-star">,
+  Exclude<PlanetType, "binary-star" | "artificial-star" | "nebula">,
   string
 > = {
   "terran-wet": "Terran Wet",
@@ -53,6 +54,7 @@ const VIEWS: Partial<Record<PlanetType, Rect>> = {
   star: STAR_VIEW,
   "binary-star": STAR_VIEW,
   "artificial-star": STAR_VIEW,
+  nebula: [0, 0, 100, 100],
 };
 const DEFAULT_LIGHT = [0.39, 0.39];
 
@@ -77,7 +79,7 @@ function sourceLayers(type: PlanetType) {
       },
     ];
   }
-  if (type === "binary-star") return [];
+  if (type === "binary-star" || type === "nebula") return [];
   return PIXEL_ART_DATA.planets[DATA_NAMES[type]];
 }
 
@@ -94,7 +96,7 @@ function behaviourOf(type: PlanetType) {
       ],
     };
   }
-  if (type === "binary-star") {
+  if (type === "binary-star" || type === "nebula") {
     return { seed: [], random: [], rotation: {}, light: [], loop: [] };
   }
   return PIXEL_ART_DATA.behaviour[DATA_NAMES[type]];
@@ -133,7 +135,7 @@ function buildLayers(st: PlanetDrawState) {
   const loop = [...behaviour.loop];
 
   const palette =
-    st.type === "star" || st.type === "binary-star"
+    st.type === "star" || st.type === "binary-star" || st.type === "nebula"
       ? undefined
       : (PALETTES[st.type][st.palette] ?? PALETTES[st.type][0]);
   if (palette) {
@@ -318,6 +320,10 @@ export function drawPlanet(
   const [width, height] = planetSize(st);
   engine.clear(width, height);
   ctx.clearRect(dx, dy, width, height);
+  if (st.type === "nebula") {
+    drawNebula(st, ctx, dx, dy);
+    return true;
+  }
   if (st.type === "binary-star") {
     drawBinaryStar(st, time, extent);
   } else {
@@ -327,4 +333,90 @@ export function drawPlanet(
   }
   ctx.drawImage(engine.canvas, 0, 0, width, height, dx, dy, width, height);
   return true;
+}
+
+// A round patch of space, from the same dust and nebula shaders and colour
+// schemes as a map's space background, with a few stars over it, drawn as
+// one still frame.
+function drawNebula(
+  st: PlanetDrawState,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  dx: number,
+  dy: number,
+) {
+  const engine = getPixelEngine();
+  if (!engine) return;
+  const size = st.pixels;
+  const palette = SPACE_PALETTES[st.palette] ?? SPACE_PALETTES[0];
+  const rng = mulberry32(st.seed);
+  const base = {
+    pixels: size,
+    should_tile: false,
+    reduce_background: false,
+    uv_correct: [1, 1],
+    world_offset: [0, 0],
+  };
+  const css = (c: number[], alpha = 1) =>
+    `rgb(${c.map((v) => Math.round(v * 255)).join(" ")} / ${alpha})`;
+
+  ctx.save();
+  // A pixel-stepped circle, so its edge stays as crisp as a planet's.
+  ctx.beginPath();
+  const radius = size / 2;
+  for (let y = 0; y < size; y++) {
+    const offset = y + 0.5 - radius;
+    const half = Math.round(Math.sqrt(Math.max(0, radius ** 2 - offset ** 2)));
+    if (half > 0) ctx.rect(dx + radius - half, dy + y, half * 2, 1);
+  }
+  ctx.clip();
+  ctx.fillStyle = css(palette[0]);
+  ctx.fillRect(dx, dy, size, size);
+  engine.setGradient(palette.slice(1));
+  engine.clear(size, size);
+  engine.drawLayer(
+    SHADERS.starStuff,
+    { ...PIXEL_ART_DATA.space.starStuff, ...base, seed: 1 + rng() * 9 },
+    0,
+    0,
+    size,
+    size,
+  );
+  ctx.drawImage(engine.canvas, 0, 0, size, size, dx, dy, size, size);
+  engine.clear(size, size);
+  engine.drawLayer(
+    SHADERS.nebulae,
+    {
+      ...PIXEL_ART_DATA.space.nebulae,
+      ...base,
+      seed: 1 + rng() * 9,
+      background_color: [...palette[0], 1],
+    },
+    0,
+    0,
+    size,
+    size,
+  );
+  ctx.drawImage(engine.canvas, 0, 0, size, size, dx, dy, size, size);
+  // A scatter of small stars and two plus-shaped bright ones.
+  const bright = palette[palette.length - 1];
+  for (let i = 0; i < Math.round(size / 4); i++) {
+    ctx.fillStyle = css(bright, 0.5 + rng() * 0.5);
+    ctx.fillRect(
+      dx + Math.floor(rng() * size),
+      dy + Math.floor(rng() * size),
+      1,
+      1,
+    );
+  }
+  const arm = Math.max(1, Math.round(size / 48));
+  for (let i = 0; i < 2; i++) {
+    const x = dx + Math.floor(size * (0.2 + rng() * 0.6));
+    const y = dy + Math.floor(size * (0.2 + rng() * 0.6));
+    ctx.fillStyle = css(bright, 0.8);
+    ctx.fillRect(x - arm, y, arm * 2 + 1, 1);
+    ctx.fillRect(x, y - arm, 1, arm * 2 + 1);
+    ctx.fillStyle = css(bright.map((v) => 0.6 + v * 0.4));
+    ctx.fillRect(x, y, 1, 1);
+  }
+  ctx.restore();
 }

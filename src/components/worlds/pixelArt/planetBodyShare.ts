@@ -23,6 +23,7 @@ const BODY_SHARE: Record<PlanetType, number> = {
   "binary-star": 0.62,
   "artificial-star": 0.6,
   "black-hole": 0.46,
+  nebula: 0.76,
 };
 const RINGED_BODY_SHARE = 0.54;
 
