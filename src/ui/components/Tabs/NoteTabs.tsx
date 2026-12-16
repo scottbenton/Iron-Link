@@ -4,6 +4,7 @@ import { KeyboardEvent, ReactNode, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
+import { unstickWhileEditing } from "ui/styles/editingToolbar";
 import { focusRing } from "ui/styles/focus";
 import { ledgeLayers } from "ui/styles/ledge";
 
@@ -30,6 +31,11 @@ const barStyles = css({
   padding: "1.5",
   background: "bg.canvas",
   borderBottom: "1px solid token(colors.border.default)",
+  "&[data-sticky]": {
+    position: "sticky",
+    top: "var(--top-bar-height, 0px)",
+    zIndex: "sticky",
+  },
 });
 
 const listStyles = css({
@@ -222,6 +228,13 @@ export interface NoteTabsProps extends CssProp {
   closeLabel?: (label: string) => string;
   /** Read after a tab's name when it has unread items, "3 new". */
   unreadLabel?: (count: number) => string;
+  /**
+   * Sticks the strip under the page's top bar as the page scrolls, for
+   * panels that scroll with the page (`NoteTabPanel`'s `scrollsWithPage`).
+   * It stops sticking while an editing toolbar is pinned, which then has the
+   * top of the screen to itself.
+   */
+  sticky?: boolean;
   /** The panels, one `NoteTabPanel` per tab; or an empty state. */
   children?: ReactNode;
   className?: string;
@@ -250,6 +263,7 @@ export function NoteTabs(props: NoteTabsProps) {
       t("ui.note-tabs.close", "Close {{label}}", { label }),
     unreadLabel = (count: number) =>
       t("ui.note-tabs.unread", "{{count}} new", { count }),
+    sticky,
     children,
     className,
   } = withCssProp(props);
@@ -375,7 +389,10 @@ export function NoteTabs(props: NoteTabsProps) {
       }}
       className={cx(rootStyles, className)}
     >
-      <div className={barStyles}>
+      <div
+        className={cx(barStyles, sticky && unstickWhileEditing)}
+        data-sticky={sticky || undefined}
+      >
         <BaseTabs.List
           ref={listRef}
           aria-label={ariaLabel}

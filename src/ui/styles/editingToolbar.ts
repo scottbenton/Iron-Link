@@ -15,12 +15,14 @@ export const unstickWhileEditing = css({
 });
 
 /**
- * For a bar along the bottom of the screen: it hides while the keyboard is up
- * for a pinned EditingToolbar, since the keyboard takes that edge, and comes
- * back as soon as the keyboard goes, however it goes.
+ * For a bar that sticks to the bottom of the page: it stops sticking while
+ * the keyboard is up for a pinned EditingToolbar, since the keyboard takes
+ * that edge, and sticks again as soon as the keyboard goes, however it goes.
+ * Meanwhile it waits at the end of the page, where scrolling to the end finds
+ * it.
  */
-export const hideWhileKeyboardOpen = css({
+export const unstickWhileKeyboardOpen = css({
   "body:has([data-editing-toolbar-pinned][data-editing-toolbar-keyboard]) &": {
-    display: "none",
+    position: "static",
   },
 });

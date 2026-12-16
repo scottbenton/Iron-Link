@@ -152,6 +152,8 @@ export function NoteTabs() {
       closeLabel={(label) =>
         t("notes.tabs.close", "Close {{label}}", { label })
       }
+      // On a phone the strip stays in view above a note being read.
+      sticky={isMobile}
       css={{ height: "100%" }}
     >
       {/* Pinned panels stay mounted while hidden, as a column's do, so
@@ -168,7 +170,7 @@ export function NoteTabs() {
           key={activeTab}
           value={activeTab}
           keepMounted
-          // On a phone the open tab scrolls with the page.
+          // On a phone the open tab scrolls with the page, under the strip.
           scrollsWithPage={isMobile}
         >
           <NoteTabBody>

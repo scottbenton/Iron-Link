@@ -28,6 +28,9 @@ const BAR_HEIGHT = 57;
 const WINDOW_HEIGHT = 844;
 // Where the bar's top sits in the window, before any shift of its own.
 let barTop = 0;
+// The probe's height: the window's, unless the page is resized for the
+// keyboard.
+let layoutHeight = WINDOW_HEIGHT;
 const originalRect = HTMLElement.prototype.getBoundingClientRect;
 
 class FakeVisualViewport extends EventTarget {
@@ -42,6 +45,7 @@ let editor: Editor | undefined;
 beforeEach(() => {
   vi.useFakeTimers();
   barTop = 0;
+  layoutHeight = WINDOW_HEIGHT;
   viewport = new FakeVisualViewport();
   Object.defineProperty(window, "visualViewport", {
     configurable: true,
@@ -49,7 +53,7 @@ beforeEach(() => {
   });
   HTMLElement.prototype.getBoundingClientRect = function boundingRect() {
     if (this.classList.contains(KEYBOARD_INSET_PROBE_CLASS)) {
-      return { width: 0, height: WINDOW_HEIGHT } as DOMRect;
+      return { width: 0, height: layoutHeight } as DOMRect;
     }
     if (this.querySelector(':scope > [role="toolbar"]')) {
       const shift = Number(
@@ -291,7 +295,7 @@ describe("MobileNotesToolbar", () => {
     expect(editor.isActive("bold")).toBe(true);
   });
 
-  it("reports its height and the settled keyboard only while pinned", () => {
+  it("reports its height and the settled keyboard's cover only while pinned", () => {
     const { editor, setClearance, unmount } = renderToolbar();
     expect(setClearance).toHaveBeenLastCalledWith({ top: 0, bottom: 0 });
 
@@ -317,6 +321,20 @@ describe("MobileNotesToolbar", () => {
 
     unmount();
     expect(setClearance).toHaveBeenLastCalledWith({ top: 0, bottom: 0 });
+  });
+
+  it("marks the keyboard but reports no cover where the page is resized for it", () => {
+    const { editor, setClearance } = renderToolbar();
+    act(() => editor.view.dom.focus());
+
+    layoutHeight = WINDOW_HEIGHT - 336;
+    setViewport(WINDOW_HEIGHT - 336);
+    settle();
+    expect(marksKeyboard()).toBe(true);
+    expect(setClearance).toHaveBeenLastCalledWith({
+      top: BAR_HEIGHT,
+      bottom: 0,
+    });
   });
 
   it("follows the top of the visible area while pinned", () => {

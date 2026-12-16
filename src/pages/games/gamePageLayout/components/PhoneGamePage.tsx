@@ -19,6 +19,7 @@ import {
 } from "ui/icons";
 import { MobileNav, MobileNavItem } from "ui/layout";
 import { Box, Flex } from "ui/primitives";
+import { unstickWhileKeyboardOpen } from "ui/styles/editingToolbar";
 
 import { GameLog } from "pages/games/characterSheet/components/GameLog";
 import { NotesSection } from "pages/games/characterSheet/components/NotesSection";
@@ -45,9 +46,11 @@ export interface PhoneGamePageProps {
  * or a scrolled list keeps its place. Second Screen, the reference column's
  * last tab elsewhere, is in the game's settings menu here.
  *
- * The notes scroll with the page, so the top bar, the note tabs and the
- * breadcrumbs scroll away above a long note, and stay where they are while
- * it is edited. The other sections fill the screen and scroll on their own.
+ * The notes scroll with the page. While a note is read, the top bar and the
+ * note tabs stay at the top of the screen and the breadcrumbs scroll away
+ * above the text. While it is edited, its formatting bar has the top to
+ * itself: the bars above keep their places in the page and scroll away. The
+ * other sections fill the screen and scroll on their own.
  */
 export function PhoneGamePage(props: PhoneGamePageProps) {
   const { onCharacter, pageKey, banner } = props;
@@ -212,8 +215,16 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
           </Box>
         );
       })}
-      {/* Kept at the foot of the screen while the notes scroll the page. */}
-      <Box position="sticky" bottom="0" zIndex="sticky" flex="none">
+      {/* Kept at the foot of the screen while the notes scroll the page,
+          and at the end of the page while a note is edited with the
+          keyboard up. */}
+      <Box
+        position="sticky"
+        bottom="0"
+        zIndex="sticky"
+        flex="none"
+        className={unstickWhileKeyboardOpen}
+      >
         <RecentRollsDock />
         <MobileNav label={t("game.sections", "Game Sections")} items={items} />
       </Box>

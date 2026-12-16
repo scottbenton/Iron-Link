@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect } from "react";
 
 // How many pixels a phone toolbar keeps the caret clear of: `top`, under a
-// toolbar pinned to the top of the note's scroller, and `bottom`, the
-// keyboard at the bottom of the window.
+// toolbar pinned to the top of the note's scroller, and `bottom`, the part
+// of the page a keyboard covers at the bottom of the window.
 export interface ToolbarClearance {
   top: number;
   bottom: number;

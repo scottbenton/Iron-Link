@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { hideWhileKeyboardOpen } from "ui/styles/editingToolbar";
+import { unstickWhileKeyboardOpen } from "ui/styles/editingToolbar";
 import { focusRing } from "ui/styles/focus";
 
 import { css, cx } from "styled-system/css";
@@ -180,12 +180,12 @@ export function MobileNav(props: MobileNavProps) {
   useRootHeightProperty(navRef, BOTTOM_NAV_HEIGHT_PROPERTY);
 
   return (
-    // Steps aside while an editing toolbar is pinned, leaving the room above
-    // the keyboard to the text.
+    // Waits at the end of the page while the keyboard is up for an editing
+    // toolbar, leaving the room above the keyboard to the text.
     <nav
       ref={navRef}
       aria-label={label}
-      className={cx(barStyles, hideWhileKeyboardOpen, className)}
+      className={cx(barStyles, unstickWhileKeyboardOpen, className)}
     >
       <ul className={listStyles}>
         {items.map((item) => {

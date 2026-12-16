@@ -6,7 +6,7 @@ import {
   KEYBOARD_INSET_SETTLE_MS,
   subscribeVisibleArea,
   useKeyboardOpen,
-  useSettledKeyboardInset,
+  useSettledKeyboardOverlap,
 } from "../useKeyboardInset";
 
 class FakeVisualViewport extends EventTarget {
@@ -32,8 +32,9 @@ function setViewport(height: number, offsetTop = 0) {
   viewport.offsetTop = offsetTop;
 }
 
-function area(inset: number, offsetTop = 0, scale = 1) {
-  return { inset, offsetTop, scale };
+// The overlap equals the inset unless the page was resized for the keyboard.
+function area(inset: number, offsetTop = 0, scale = 1, overlap = inset) {
+  return { inset, overlap, offsetTop, scale };
 }
 
 function nextFrame() {
@@ -98,12 +99,20 @@ describe("subscribeVisibleArea", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeVisibleArea(listener);
 
-    // The layout viewport shrinks with the visible area.
+    // The layout viewport shrinks with the visible area, so the keyboard
+    // covers none of the page.
     layoutHeight = 508;
     setViewport(508);
     viewport.dispatchEvent(new Event("resize"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(336));
+    expect(listener).toHaveBeenLastCalledWith(area(336, 0, 1, 0));
+
+    // Browser chrome showing above the keyboard shrinks both alike.
+    layoutHeight = 452;
+    setViewport(452);
+    viewport.dispatchEvent(new Event("resize"));
+    nextFrame();
+    expect(listener).toHaveBeenLastCalledWith(area(392, 0, 1, 0));
 
     layoutHeight = 844;
     setViewport(844);
@@ -122,7 +131,7 @@ describe("subscribeVisibleArea", () => {
     setViewport(508);
     const listener = vi.fn();
     const unsubscribe = subscribeVisibleArea(listener);
-    expect(listener).toHaveBeenLastCalledWith(area(336));
+    expect(listener).toHaveBeenLastCalledWith(area(336, 0, 1, 0));
     unsubscribe();
   });
 
@@ -254,12 +263,12 @@ describe("subscribeVisibleArea", () => {
   });
 });
 
-describe("useSettledKeyboardInset", () => {
-  it("updates once the inset has held still, not per frame", () => {
+describe("useSettledKeyboardOverlap", () => {
+  it("updates once the overlap has held still, not per frame", () => {
     let renders = 0;
     const { result } = renderHook(() => {
       renders += 1;
-      return useSettledKeyboardInset();
+      return useSettledKeyboardOverlap();
     });
     const rendersAtRest = renders;
 
@@ -283,8 +292,8 @@ describe("useSettledKeyboardInset", () => {
     expect(renders).toBe(rendersAtRest + 1);
   });
 
-  it("restarts the wait while the inset keeps changing", () => {
-    const { result } = renderHook(() => useSettledKeyboardInset());
+  it("restarts the wait while the overlap keeps changing", () => {
+    const { result } = renderHook(() => useSettledKeyboardOverlap());
     setViewport(600);
     viewport.dispatchEvent(new Event("resize"));
     nextFrame();
@@ -304,11 +313,11 @@ describe("useSettledKeyboardInset", () => {
     expect(result.current).toBe(336);
   });
 
-  it("does not wait again when the visible area moves but the inset holds", () => {
+  it("does not wait again when the visible area moves but the overlap holds", () => {
     let renders = 0;
     const { result } = renderHook(() => {
       renders += 1;
-      return useSettledKeyboardInset();
+      return useSettledKeyboardOverlap();
     });
     setViewport(508);
     viewport.dispatchEvent(new Event("resize"));
@@ -329,8 +338,20 @@ describe("useSettledKeyboardInset", () => {
     expect(renders).toBe(rendersSettled);
   });
 
+  it("is 0 where the page is resized for the keyboard", () => {
+    const { result } = renderHook(() => useSettledKeyboardOverlap());
+    layoutHeight = 508;
+    setViewport(508);
+    viewport.dispatchEvent(new Event("resize"));
+    nextFrame();
+    act(() => {
+      vi.advanceTimersByTime(KEYBOARD_INSET_SETTLE_MS);
+    });
+    expect(result.current).toBe(0);
+  });
+
   it("removes the probe on unmount", () => {
-    const { unmount } = renderHook(() => useSettledKeyboardInset());
+    const { unmount } = renderHook(() => useSettledKeyboardOverlap());
     expect(probes()).toHaveLength(1);
     unmount();
     expect(probes()).toHaveLength(0);

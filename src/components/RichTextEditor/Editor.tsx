@@ -80,7 +80,7 @@ const savingStyles = {
 
 // The text and everything in it. The editor's own options decide these
 // attributes: data-outlined, data-editable, data-fill, data-inset and
-// data-clearance (a phone keyboard covering the bottom of the window).
+// data-clearance (a phone keyboard covering the bottom of the page).
 const textStyles = {
   ...flowContentStyles,
   flexGrow: 1,
@@ -137,8 +137,11 @@ const textStyles = {
     "& > p:last-child": { marginBottom: 0 },
   },
   "&[data-inset] .ProseMirror": { paddingInline: { base: "2", sm: "4" } },
+  // Never less than the room phones get anyway, so the few pixels a page
+  // resized for the keyboard can still read as covered change nothing.
   "&[data-clearance] .ProseMirror": {
-    paddingBottom: "calc(var(--editor-block-pad) + var(--toolbar-clearance))",
+    paddingBottom:
+      "max(token(spacing.12), calc(var(--editor-block-pad) + var(--toolbar-clearance)))",
   },
   "&:not([data-outlined]) .ProseMirror": { marginInline: "auto" },
   // Flex items shrink to their content around auto margins.

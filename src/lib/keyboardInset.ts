@@ -52,6 +52,28 @@ export function trackFullHeight(
 // count as no keyboard.
 export const KEYBOARD_OPEN_MIN_INSET = 150;
 
+// What the keyboard overlap is computed from.
+export interface KeyboardOverlapInput {
+  // The layout viewport's height as it is now.
+  layoutHeight: number;
+  // `visualViewport.height`, as for `computeKeyboardInset`.
+  visualHeight: number;
+  // `visualViewport.scale`, as for `computeKeyboardInset`.
+  scale: number;
+}
+
+// How much of the page an on-screen keyboard covers, in whole CSS pixels: its
+// height less what the layout viewport shrank by to make room for it. Where
+// the page is resized for the keyboard (`interactive-widget=resizes-content`,
+// Android browsers) the page ends at the keyboard's top and nothing is
+// covered. Elsewhere, as on iOS, the keyboard covers the bottom of the page
+// by its whole height. Browser chrome that shows and hides as the page
+// scrolls changes both heights alike, so it leaves the overlap as it is.
+export function computeKeyboardOverlap(input: KeyboardOverlapInput): number {
+  const { layoutHeight, visualHeight, scale } = input;
+  return Math.max(0, Math.round(layoutHeight - visualHeight * scale));
+}
+
 // Whether an inset from `computeKeyboardInset` is an on-screen keyboard.
 export function isKeyboardOpen(inset: number): boolean {
   return inset >= KEYBOARD_OPEN_MIN_INSET;
@@ -61,6 +83,8 @@ export function isKeyboardOpen(inset: number): boolean {
 export interface VisibleArea {
   // The keyboard's height (see `computeKeyboardInset`).
   inset: number;
+  // How much of the page the keyboard covers (see `computeKeyboardOverlap`).
+  overlap: number;
   // `visualViewport.offsetTop`: how far the visible area sits below the
   // layout viewport's top, as when iOS scrolls the page up to keep a focused
   // field clear of the keyboard.
@@ -71,7 +95,10 @@ export interface VisibleArea {
 
 export function isSameVisibleArea(a: VisibleArea, b: VisibleArea): boolean {
   return (
-    a.inset === b.inset && a.offsetTop === b.offsetTop && a.scale === b.scale
+    a.inset === b.inset &&
+    a.overlap === b.overlap &&
+    a.offsetTop === b.offsetTop &&
+    a.scale === b.scale
   );
 }
 

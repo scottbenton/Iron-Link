@@ -6,7 +6,7 @@ import { EditingToolbar } from "ui/layout/EditingToolbar";
 import {
   subscribeVisibleArea,
   useKeyboardOpen,
-  useSettledKeyboardInset,
+  useSettledKeyboardOverlap,
 } from "hooks/useKeyboardInset";
 
 import { VisibleArea, getPinnedToolbarShift } from "lib/keyboardInset";
@@ -29,21 +29,21 @@ export interface MobileNotesToolbarProps extends PropsWithChildren {
 // bar opened) the bar pins to the top of that box with Done at its end, which
 // puts the keyboard away and lets the bar go.
 //
-// While pinned it reports its own height and the keyboard's to the editor,
-// so the caret stays clear of both, and marks whether the keyboard is up, so
-// the bottom nav hides only while it is.
+// While pinned it reports its own height and how much of the page the
+// keyboard covers to the editor, so the caret stays clear of both, and marks
+// whether the keyboard is up, so the bottom nav steps aside only while it is.
 export function MobileNotesToolbar(props: MobileNotesToolbarProps) {
   const { editor, label, children } = props;
 
   const bar = useRef<HTMLDivElement>(null);
   const { editing, endEditing } = useEditingToolbarState(editor, bar);
 
-  const settledInset = useSettledKeyboardInset();
+  const settledOverlap = useSettledKeyboardOverlap();
   const keyboardOpen = useKeyboardOpen();
   const [barHeight, setBarHeight] = useState(0);
   useReportToolbarClearance(
     editing ? barHeight : 0,
-    editing ? settledInset : 0,
+    editing ? settledOverlap : 0,
   );
 
   useLayoutEffect(() => {

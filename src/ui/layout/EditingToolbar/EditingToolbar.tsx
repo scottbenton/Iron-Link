@@ -68,7 +68,7 @@ export interface EditingToolbarProps {
   pinned?: boolean;
   /**
    * Whether an on-screen keyboard is up while pinned. Bars marked with
-   * `hideWhileKeyboardOpen` (ui/styles) hide only then.
+   * `unstickWhileKeyboardOpen` (ui/styles) stop sticking only then.
    */
   keyboardOpen?: boolean;
   /** Toolbar controls, which are 44px on a touch screen. */
@@ -92,8 +92,8 @@ export interface EditingToolbarProps {
  * Put it in the same scrolling box as the text so `pinned` can stick it to
  * that box's top. While pinned, the page's own top bars stop sticking
  * (`unstickWhileEditing` in ui/styles), so the bar is the only one over the
- * text, and bottom bars hide while the keyboard is up
- * (`hideWhileKeyboardOpen`). Keeping it in view when the browser scrolls
+ * text, and bottom bars wait at the end of the page while the keyboard is up
+ * (`unstickWhileKeyboardOpen`). Keeping it in view when the browser scrolls
  * the whole page for the keyboard is the caller's: it writes a `transform`
  * to the forwarded element.
  */

@@ -4,12 +4,13 @@ import {
   FullHeight,
   VisibleArea,
   computeKeyboardInset,
+  computeKeyboardOverlap,
   isKeyboardOpen,
   isSameVisibleArea,
   trackFullHeight,
 } from "lib/keyboardInset";
 
-// How long the inset must hold still before `useSettledKeyboardInset`
+// How long the overlap must hold still before `useSettledKeyboardOverlap`
 // reports it: past the gaps between a keyboard animation's frames, short
 // enough that the caret's clearance lands as the keyboard does.
 export const KEYBOARD_INSET_SETTLE_MS = 100;
@@ -19,7 +20,12 @@ export const KEYBOARD_INSET_PROBE_CLASS = "keyboard-inset-probe";
 
 type AreaListener = (area: VisibleArea) => void;
 
-const NO_KEYBOARD: VisibleArea = { inset: 0, offsetTop: 0, scale: 1 };
+const NO_KEYBOARD: VisibleArea = {
+  inset: 0,
+  overlap: 0,
+  offsetTop: 0,
+  scale: 1,
+};
 
 const listeners = new Set<AreaListener>();
 let area = NO_KEYBOARD;
@@ -52,6 +58,11 @@ function readArea(): VisibleArea {
   return {
     inset: computeKeyboardInset({
       fullHeight: fullHeight.height,
+      visualHeight: viewport.height,
+      scale: viewport.scale,
+    }),
+    overlap: computeKeyboardOverlap({
+      layoutHeight: layout.height,
       visualHeight: viewport.height,
       scale: viewport.scale,
     }),
@@ -102,15 +113,15 @@ function detach() {
 }
 
 // Calls `listener` with the visible area (the on-screen keyboard's height in
-// CSS pixels, 0 with none, how far the area sits below the layout viewport's
-// top, and the pinch zoom) at once, then at most once per frame while it
+// CSS pixels, 0 with none, how much of the page it covers, how far the area
+// sits below the layout viewport's top, and the pinch zoom) at once, then at most once per frame while it
 // changes. For code that writes to the DOM directly to follow the visible area
 // frame by frame without a React render; anything that renders reads
-// `useSettledKeyboardInset`.
+// `useSettledKeyboardOverlap` or `useKeyboardOpen`.
 //
 // One shared set of listeners and one probe however many subscribe: the first
 // subscriber attaches them and the last removes them. Without the visual
-// viewport API (jsdom, very old browsers) the inset is always 0.
+// viewport API (jsdom, very old browsers) there is never a keyboard.
 export function subscribeVisibleArea(listener: AreaListener): () => void {
   // Wrapped, so the same function subscribed twice is two subscriptions.
   const entry: AreaListener = (value) => listener(value);
@@ -123,18 +134,18 @@ export function subscribeVisibleArea(listener: AreaListener): () => void {
   };
 }
 
-// The keyboard inset once it has held still for `KEYBOARD_INSET_SETTLE_MS`:
-// one update per keyboard open or close rather than one per frame of its
-// motion, so React and the editor do their work once. The first reading
-// applies at once.
-export function useSettledKeyboardInset(): number {
+// How much of the page the keyboard covers (see `computeKeyboardOverlap`),
+// once it has held still for `KEYBOARD_INSET_SETTLE_MS`: one update per
+// keyboard open or close rather than one per frame of its motion, so React
+// and the editor do their work once. The first reading applies at once.
+export function useSettledKeyboardOverlap(): number {
   const [settled, setSettled] = useState(0);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let first = true;
     let last = 0;
-    const unsubscribe = subscribeVisibleArea(({ inset: value }) => {
-      // The area can move without the inset changing.
+    const unsubscribe = subscribeVisibleArea(({ overlap: value }) => {
+      // The area can move without the overlap changing.
       if (!first && value === last) return;
       last = value;
       if (first) {
@@ -158,9 +169,9 @@ export function useSettledKeyboardInset(): number {
 
 // Whether an on-screen keyboard is up (see `isKeyboardOpen`), from the moment
 // its height crosses the threshold rather than once it settles. Where the
-// page is resized for the keyboard, something hidden while it is up would
-// otherwise show just above it until the inset settled. Renders once per open
-// or close.
+// page is resized for the keyboard, a bar that steps aside while it is up
+// would otherwise sit just above it until a settled value came. Renders once
+// per open or close.
 export function useKeyboardOpen(): boolean {
   const [open, setOpen] = useState(false);
   useEffect(
