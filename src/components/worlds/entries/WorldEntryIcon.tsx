@@ -38,12 +38,15 @@ const PORTRAIT_SIZE: Record<WorldCategoryIconSize, number> = {
 export function WorldEntryIcon({
   entry,
   size = "small",
+  spill = false,
 }: {
   entry: Pick<
     IWorldEntry,
     "id" | "worldId" | "categoryId" | "icon" | "imageFilename" | "imageCrop"
   >;
   size?: WorldCategoryIconSize;
+  /** A generated planet's ring or flares may reach past the icon, as on a map. */
+  spill?: boolean;
 }) {
   const inheritedIcon = useWorldEntryInheritedIcon(entry);
   if (entry.imageFilename) {
@@ -77,6 +80,7 @@ export function WorldEntryIcon({
       planet={planet}
       size={PORTRAIT_SIZE[size]}
       fallback={iconNode}
+      spill={spill}
     />
   ) : (
     iconNode
