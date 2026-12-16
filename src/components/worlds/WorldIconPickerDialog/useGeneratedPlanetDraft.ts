@@ -14,7 +14,7 @@ function firstSeedOfSet(seed: number): number {
   return Math.min(seed, MAX_SEED - VARIANT_COUNT + 1);
 }
 
-// The planet being made on a Planet tab: the saved one, else a new one,
+// The planet being made on a Space tab: the saved one, else a new one,
 // and the set of variations shown beside it.
 export function useGeneratedPlanetDraft(saved: GeneratedPlanet | null) {
   const [planet, setPlanet] = useState<GeneratedPlanet>(

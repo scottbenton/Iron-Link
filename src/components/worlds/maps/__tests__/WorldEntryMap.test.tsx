@@ -268,7 +268,7 @@ describe("WorldEntryMap", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens a planet icon on the Planet tab and saves a new variation with its glyph", async () => {
+  it("opens a planet icon on the Space tab and saves a new variation with its glyph", async () => {
     const planet = {
       kind: "planet",
       version: 1,
@@ -292,7 +292,7 @@ describe("WorldEntryMap", () => {
       screen.getByRole("button", { name: "Edit icon Ford" }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Edit icon" });
-    expect(within(dialog).getByRole("tab", { name: "Planet" })).toHaveAttribute(
+    expect(within(dialog).getByRole("tab", { name: "Space" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
