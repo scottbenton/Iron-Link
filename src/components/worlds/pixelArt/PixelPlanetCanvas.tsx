@@ -139,7 +139,10 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
   // flares) still fits the square, unless the art spills past it: then
   // every kind is drawn larger by the same amount, a plain planet's body
   // filling the square. The canvas's width is a share of its square, so it
-  // shrinks with the square; its height follows from its own shape.
+  // shrinks with the square; its height follows from its own shape. It is
+  // placed on the square's centre rather than laid out in it, so art larger
+  // than the square, like a ring or a binary star's orbit, reaches past every
+  // side equally and never stretches the square.
   const bodyScale =
     (size * getPlanetBodyShare(planet, round)) / PLANET_ART_PIXELS;
   const scale = spill
@@ -153,9 +156,12 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
         width={sprite.width}
         height={sprite.height}
         style={{
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          transform: "translate(-50%, -50%)",
           width: `${(sprite.width * scale * 100) / size}%`,
           height: "auto",
-          flexShrink: 0,
           imageRendering: scale >= 1 ? "pixelated" : "auto",
         }}
       />

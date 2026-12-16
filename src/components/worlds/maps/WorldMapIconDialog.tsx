@@ -37,10 +37,10 @@ export const WORLD_MAP_ICON_LABEL_MAX_LENGTH = 100;
 // Picks icons from the places shortlist first.
 const PLACES = { name: "", supportsMap: true, supportsBonds: false };
 
-type IconTab = "icon" | "generate";
+type IconTab = "icon" | "planet";
 
 // Both panels share one grid cell, so the dialog keeps the Icon panel's size
-// when switching. The Generate panel mounts only while shown, so its planets
+// when switching. The Planet panel mounts only while shown, so its planets
 // draw only then.
 const panelCss = {
   gridArea: "1 / 1",
@@ -63,7 +63,7 @@ export interface WorldMapIconDialogProps {
 }
 
 // Chooses an icon, its colour and an optional label for an icon on a map,
-// before it is put down or to change one already there. The Generate tab
+// before it is put down or to change one already there. The Planet tab
 // makes a pixel-art planet instead, saved with a glyph for its type that
 // shows wherever the planet cannot be drawn. Saving shows the change on the
 // map at once.
@@ -77,7 +77,7 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
   const savedPlanet = parseGeneratedPlanet(icon?.generated);
   const { planet, setPlanet, firstSeed, newSet } =
     useGeneratedPlanetDraft(savedPlanet);
-  const [tab, setTab] = useState<IconTab>(savedPlanet ? "generate" : "icon");
+  const [tab, setTab] = useState<IconTab>(savedPlanet ? "planet" : "icon");
   const [labelDraft, setLabelDraft] = useState(label ?? "");
   const { icons, error } = useCategoryIconSet();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -90,12 +90,12 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
       ? icon.key
       : null;
 
-  const canSave = tab === "generate" || !!draft.key;
+  const canSave = tab === "planet" || !!draft.key;
 
   const submit = () => {
     if (!canSave) return;
     const chosen: RequiredIconDefinition =
-      tab === "generate"
+      tab === "planet"
         ? { ...getPlanetGlyph(planet.type), generated: planet }
         : { key: draft.key ?? "", color: draft.color ?? IconColors.Grey };
     onSave(chosen, labelDraft.trim() || null);
@@ -136,8 +136,8 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
               <SectionTab value="icon">
                 {t("worlds.entries.icon-tab", "Icon")}
               </SectionTab>
-              <SectionTab value="generate">
-                {t("worlds.entries.generate-tab", "Generate")}
+              <SectionTab value="planet">
+                {t("worlds.entries.planet-tab", "Planet")}
               </SectionTab>
             </SectionTabList>
             <Grid paddingBlockStart="3">
@@ -152,7 +152,7 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
                   searchRef={searchRef}
                 />
               </TabPanel>
-              <TabPanel value="generate" css={panelCss}>
+              <TabPanel value="planet" css={panelCss}>
                 <WorldIconGeneratePanel
                   planet={planet}
                   onPlanetChange={setPlanet}

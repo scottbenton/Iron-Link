@@ -136,7 +136,7 @@ describe("WorldIconPickerDialog", () => {
     expect(upload).toHaveBeenCalledWith(file);
   });
 
-  it("opens a generated planet on the Generate tab and saves it with no icon key", async () => {
+  it("opens a generated planet on the Planet tab and saves it with no icon key", async () => {
     const user = userEvent.setup();
     const planet = {
       kind: "planet",
@@ -152,7 +152,7 @@ describe("WorldIconPickerDialog", () => {
       value: { key: null, color: null, generated: planet },
       allowGenerated: true,
     });
-    expect(screen.getByRole("tab", { name: "Generate" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Planet" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -187,7 +187,7 @@ describe("WorldIconPickerDialog", () => {
       inherited: { key: "GiWorld", color: null, generated: planet },
       allowGenerated: true,
     });
-    expect(screen.getByRole("tab", { name: "Generate" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "Planet" })).toHaveAttribute(
       "aria-selected",
       "true",
     );

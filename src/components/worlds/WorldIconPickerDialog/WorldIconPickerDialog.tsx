@@ -26,7 +26,7 @@ import { WorldIconUploadPanel } from "./WorldIconUploadPanel";
 import { useCategoryIconSet } from "./useCategoryIconSet";
 import { useGeneratedPlanetDraft } from "./useGeneratedPlanetDraft";
 
-type PickerTab = "icon" | "image" | "generate";
+type PickerTab = "icon" | "image" | "planet";
 
 export interface WorldIconPickerDialogProps {
   value: IconDefinition | null;
@@ -43,7 +43,7 @@ export interface WorldIconPickerDialogProps {
   // cancelled or refused file leaves it open.
   onUploadImage?: (file?: File) => void;
   uploadDisabled?: boolean;
-  // Adds a Generate tab for a pixel-art planet, saved on the icon as
+  // Adds a Planet tab for a pixel-art planet, saved on the icon as
   // `generated` with no key.
   allowGenerated?: boolean;
 }
@@ -52,9 +52,9 @@ export interface WorldIconPickerDialogProps {
 // the icon shown today (an entry's own, else the one it inherits) so either
 // the icon or the color can be changed alone. An entry's picker passes
 // onUploadImage, which adds Icon and Image tabs so an upload is as easy to
-// find as an icon, and allowGenerated, which adds a Generate tab for a
+// find as an icon, and allowGenerated, which adds a Planet tab for a
 // pixel-art planet; categories have neither and get no tabs. An entry with a
-// generated planet opens on the Generate tab. The grid is
+// generated planet opens on the Planet tab. The grid is
 // in sections (iconPickerOrder.ts): a shortlist led by the group that fits
 // the category, then icons already in the world, then all the rest.
 // Nothing is saved until Save.
@@ -96,11 +96,11 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
     : null;
   const { planet, setPlanet, firstSeed, newSet } =
     useGeneratedPlanetDraft(savedPlanet);
-  const [tab, setTab] = useState<PickerTab>(savedPlanet ? "generate" : "icon");
+  const [tab, setTab] = useState<PickerTab>(savedPlanet ? "planet" : "icon");
   const searchRef = useRef<HTMLInputElement>(null);
 
   const save = () => {
-    if (tab === "generate") {
+    if (tab === "planet") {
       // Saving the inherited planet unchanged keeps following the fields.
       const keepsInherited =
         !value?.generated &&
@@ -158,15 +158,15 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
             </SectionTab>
           )}
           {allowGenerated && (
-            <SectionTab value="generate">
-              {t("worlds.entries.generate-tab", "Generate")}
+            <SectionTab value="planet">
+              {t("worlds.entries.planet-tab", "Planet")}
             </SectionTab>
           )}
         </SectionTabList>
         {/* The panels share one grid cell. Phones show one at a time; wider
             screens keep the Icon and Image panels in the cell, invisible, so
             the dialog keeps the Icon panel's size when switching. The
-            Generate panel mounts only while shown, so its planets draw only
+            Planet panel mounts only while shown, so its planets draw only
             then. */}
         <Grid paddingBlockStart="3">
           <TabPanel value="icon" keepMounted css={panelCss}>
@@ -181,7 +181,7 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
             </TabPanel>
           )}
           {allowGenerated && (
-            <TabPanel value="generate" css={panelCss}>
+            <TabPanel value="planet" css={panelCss}>
               <WorldIconGeneratePanel
                 planet={planet}
                 onPlanetChange={setPlanet}
