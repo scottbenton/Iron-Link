@@ -45,6 +45,10 @@ const chipStyles = css({
   transitionDuration: "fast",
   transitionTimingFunction: "out",
   "&[data-read-only]": { paddingInlineEnd: "1" },
+  // Slim: as tall as its 24px buttons, the last stepper's circle sitting
+  // in the pill's round end.
+  "&[data-size=sm]": { paddingInlineStart: "2", paddingBlock: 0 },
+  "&[data-size=sm]:not([data-read-only])": { paddingInlineEnd: 0 },
   "&[data-active]": {
     background: "accent.soft",
     borderColor:
@@ -67,6 +71,7 @@ const labelStyles = css({
   letterSpacing: "label",
   color: "fg.muted",
   "[data-active] &": { color: "accent.fg" },
+  "[data-size=sm] &": { fontSize: "xs" },
 });
 
 /**
@@ -126,6 +131,22 @@ const stepperStyles = css({
     height: "touch",
     minHeight: "touch",
   },
+  // Slim, 24px with a mouse. Round, they count as undersized under WCAG 2.2's
+  // 2.5.8 and pass by its spacing exception, so keep other targets clear of
+  // a 24px circle on each. The theme has no 24px control size; Chip's small
+  // size uses the same raw 24px.
+  "[data-adds-control][data-size=sm][data-stepper-size=sm] &": {
+    width: "24px",
+    minWidth: "24px",
+    height: "24px",
+    minHeight: "24px",
+    _touch: {
+      width: "touch",
+      minWidth: "touch",
+      height: "touch",
+      minHeight: "touch",
+    },
+  },
 });
 
 /** The help button keeps a little room before the stepper. */
@@ -147,6 +168,11 @@ export interface AddsControlProps extends CssProp {
   disabled?: boolean;
   /** 44px steppers at any pointer, for a phone sheet; see `ConditionMeter`. */
   stepperSize?: "sm" | "touch";
+  /**
+   * `sm`: a slimmer pill, for the end of a heading's line: a smaller label,
+   * and its help and steppers 24px with a mouse, 44px on touch.
+   */
+  size?: "md" | "sm";
   label?: string;
   /**
    * What adds apply to: shown in a popover from the help button beside the
@@ -168,8 +194,8 @@ export interface AddsControlProps extends CssProp {
  * action roll, whichever stat or meter it uses, and then reset to 0 (the app
  * clears it once a roll uses it). The stat cards and meter rollers show it
  * as a badge in the corner; this is where it is set. A compact chip, the
- * label and a stepper in one pill, meant to sit above the stats as a
- * modifier on everything below it. The group's name includes the value
+ * label and a stepper in one pill, meant to sit with the stats or the rolls
+ * it modifies. The group's name includes the value
  * ("Adds +2"), so a screen reader hears it on reaching either stepper. What
  * adds do sits behind a help button (a popover, so it works on touch,
  * which a tooltip does not), and is also the group's description.
@@ -183,6 +209,7 @@ export function AddsControl(props: AddsControlProps) {
     max = 9,
     disabled,
     stepperSize = "sm",
+    size = "md",
     label = t("ui.adds-control.label", "Adds"),
     hint = t("ui.adds-control.hint", "Added to your next action roll"),
     helpLabel = (l) =>
@@ -215,6 +242,7 @@ export function AddsControl(props: AddsControlProps) {
       className={cx(chipStyles, className)}
       data-adds-control=""
       data-stepper-size={stepperSize}
+      data-size={size}
       data-disabled={disabled || undefined}
       data-active={active}
       data-read-only={!onChange || undefined}
