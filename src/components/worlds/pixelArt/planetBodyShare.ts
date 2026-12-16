@@ -10,14 +10,15 @@ import {
 // square: a ring reaches 1.8 times the body's width, a star's flares 1.5
 // times and a black hole's disc twice. A sector's patch of space fills its
 // square, unless it is drawn as a disc, as on a map.
+export const PLANET_SHARE = 0.7;
 const BODY_SHARE: Record<PlanetType, number> = {
-  "terran-wet": 0.7,
-  "terran-dry": 0.7,
-  islands: 0.7,
-  "no-atmosphere": 0.7,
-  "gas-giant": 0.7,
-  "ice-world": 0.7,
-  "lava-world": 0.7,
+  "terran-wet": PLANET_SHARE,
+  "terran-dry": PLANET_SHARE,
+  islands: PLANET_SHARE,
+  "no-atmosphere": PLANET_SHARE,
+  "gas-giant": PLANET_SHARE,
+  "ice-world": PLANET_SHARE,
+  "lava-world": PLANET_SHARE,
   asteroid: 0.74,
   galaxy: 0.9,
   star: 0.6,

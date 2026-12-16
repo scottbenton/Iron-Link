@@ -41,6 +41,7 @@ export function WorldEntryIcon({
   entry,
   size = "small",
   round,
+  spill = false,
 }: {
   entry: Pick<
     IWorldEntry,
@@ -48,6 +49,8 @@ export function WorldEntryIcon({
   >;
   size?: WorldCategoryIconSize;
   round?: boolean;
+  /** A generated planet's ring or flares may reach past the icon, as on a map. */
+  spill?: boolean;
 }) {
   const inheritedIcon = useWorldEntryInheritedIcon(entry);
   if (entry.imageFilename) {
@@ -87,6 +90,7 @@ export function WorldEntryIcon({
       size={PORTRAIT_SIZE[size]}
       round={round}
       fallback={iconNode}
+      spill={spill}
     />
   ) : (
     iconNode
