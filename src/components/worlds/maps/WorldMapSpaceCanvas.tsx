@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Box } from "ui/primitives";
 
 import type { SpaceBackground } from "lib/pixelArt/pixelArtSettings";
-import { paintSpace } from "lib/pixelArt/pixelSpace";
+import { SPACE_DETAIL, paintSpace } from "lib/pixelArt/pixelSpace";
 import { LOOP_MS } from "lib/pixelArt/pixelSprites";
 import { Camera, ViewSize } from "lib/worldMap/camera";
 
@@ -88,8 +88,8 @@ export default function WorldMapSpaceCanvas(props: WorldMapSpaceCanvasProps) {
       <canvas
         ref={ref}
         aria-hidden
-        width={width}
-        height={height}
+        width={width * SPACE_DETAIL}
+        height={height * SPACE_DETAIL}
         style={{
           display: "block",
           width: width * pixelSize,
