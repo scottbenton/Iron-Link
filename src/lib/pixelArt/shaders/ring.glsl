@@ -47,7 +47,7 @@ void main() {
   if (r.y < 0.0 && length(c) < planet_r) discard;
   float t = (d - ring_inner) / (ring_outer - ring_inner);
 
-  // 0 light, 1 mid, 2 dark. The narrow band at 0.58 to 0.66 is a gap, drawn solid and dark.
+  // 0 light, 1 mid, 2 dark. The narrow band at 0.58 to 0.66 is a gap, drawn in the darkest shade.
   bool gap = t >= 0.58 && t < 0.66;
   int band = t < 0.22 ? 2 : (t < 0.58 ? 0 : 1);
 
@@ -57,15 +57,18 @@ void main() {
   if (n > 0.72 && band < 2) band += 1;
   else if (n < 0.18 && band > 0) band -= 1;
 
+  if (gap) band = 2;
+
+  // Lit like the planet: a shade darker on the side away from its light.
   vec2 pu = c / (2.0 * planet_r) + 0.5;
   float ld = distance(pu, light_origin);
-  // The planet's shadow falls across the near half, on the side away from the light.
+  if (ld > 1.25 && band < 2) band += 1;
+  // The planet's shadow falls on the far half, behind it as seen from the light.
   vec2 ldir = normalize(vec2(0.5) - light_origin);
   vec2 rel = c / planet_r;
   float along = dot(rel, ldir);
   float across = abs(rel.x * ldir.y - rel.y * ldir.x);
-  bool dim = ld > 1.25 || (r.y > 0.0 && along > 0.0 && across < 1.0);
-  vec4 col = dim ? dark_colors[band] : colors[band];
-  if (gap) col = dark_colors[dim ? 2 : 1];
+  bool shadow = r.y < 0.0 && along > 0.0 && across < 1.0;
+  vec4 col = shadow ? dark_colors[band == 2 ? 1 : 0] : colors[band];
   fragColor = vec4(col.rgb, 1.0);
 }

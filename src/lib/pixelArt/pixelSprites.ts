@@ -1,57 +1,138 @@
 // A planet's whole loop as one strip of frames, drawn once and then played
 // by copying a frame at a time, so a list of animated icons costs a canvas
-// copy per frame rather than a stack of shader passes.
+// copy per frame rather than a stack of shader passes. Strips are drawn in a
+// worker; where the browser cannot draw there, the main thread draws them a
+// frame at a time, letting the page respond between frames.
 import { GeneratedPlanet } from "./pixelArtSettings";
-import { drawPlanet, planetSize } from "./pixelPlanets";
+import { PlanetDrawState } from "./pixelPlanets";
+import type {
+  PlanetSpriteRequest,
+  PlanetSpriteResponse,
+} from "./planetSprite.worker";
+import { drawPlanetStrip, planetStripSize } from "./planetStrip";
 
 export const LOOP_MS = 10_000;
-const FRAMES = 48;
 const CACHE_LIMIT = 200;
 
 export interface PlanetSprite {
-  canvas: HTMLCanvasElement;
+  image: CanvasImageSource;
   width: number;
   height: number;
   frames: number;
 }
 
 const cache = new Map<string, PlanetSprite | null>();
+const loading = new Map<string, Promise<PlanetSprite | null>>();
 
-// The strip for a planet drawn pixels across, or null without WebGL2. A
-// still planet has one frame.
-export function getPlanetSprite(
+const keyOf = (planet: GeneratedPlanet, pixels: number) =>
+  JSON.stringify({ ...planet, pixels });
+
+// The strip for a planet drawn pixels across if it has been drawn: null
+// where it cannot be drawn, undefined while it has not been.
+export function peekPlanetSprite(
   planet: GeneratedPlanet,
   pixels: number,
-): PlanetSprite | null {
+): PlanetSprite | null | undefined {
+  const key = keyOf(planet, pixels);
+  if (!cache.has(key)) return undefined;
+  const hit = cache.get(key) ?? null;
+  cache.delete(key);
+  cache.set(key, hit);
+  return hit;
+}
+
+// Draws the strip for a planet drawn pixels across, or gives null without
+// WebGL2. Asking again for a planet already being drawn waits on that draw.
+export function loadPlanetSprite(
+  planet: GeneratedPlanet,
+  pixels: number,
+): Promise<PlanetSprite | null> {
+  const key = keyOf(planet, pixels);
+  const hit = peekPlanetSprite(planet, pixels);
+  if (hit !== undefined) return Promise.resolve(hit);
+  const pending = loading.get(key);
+  if (pending) return pending;
   const state = { ...planet, pixels };
-  const key = JSON.stringify(state);
-  if (cache.has(key)) {
-    const hit = cache.get(key) ?? null;
-    cache.delete(key);
-    cache.set(key, hit);
-    return hit;
-  }
-  const [width, height] = planetSize(state);
-  const frames = planet.animate ? FRAMES : 1;
+  const promise = drawInWorker(state)
+    .then((bitmap) => (bitmap ? toSprite(state, bitmap) : drawHere(state)))
+    .then((sprite) => {
+      loading.delete(key);
+      cache.set(key, sprite);
+      while (cache.size > CACHE_LIMIT) {
+        cache.delete(cache.keys().next().value as string);
+      }
+      return sprite;
+    });
+  loading.set(key, promise);
+  return promise;
+}
+
+function toSprite(state: PlanetDrawState, image: CanvasImageSource) {
+  return { image, ...planetStripSize(state) };
+}
+
+async function drawHere(state: PlanetDrawState): Promise<PlanetSprite | null> {
+  if (typeof document === "undefined") return null;
+  const { width, height, frames } = planetStripSize(state);
   const canvas = document.createElement("canvas");
   canvas.width = width * frames;
   canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  let sprite: PlanetSprite | null = null;
-  if (ctx) {
-    sprite = { canvas, width, height, frames };
-    for (let i = 0; i < frames; i++) {
-      if (!drawPlanet(state, i / frames, ctx, i * width, 0)) {
-        sprite = null;
-        break;
-      }
-    }
+  const drawn = await drawPlanetStrip(
+    state,
+    canvas,
+    () => new Promise((resolve) => setTimeout(resolve, 0)),
+  );
+  return drawn ? toSprite(state, canvas) : null;
+}
+
+// The worker, made on first use. Null where the browser has no workers or
+// no OffscreenCanvas, and once the worker has failed or could not draw.
+let worker: Worker | null | undefined;
+let nextId = 0;
+const waiting = new Map<number, (bitmap: ImageBitmap | null) => void>();
+
+function getWorker(): Worker | null {
+  if (worker !== undefined) return worker;
+  if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") {
+    worker = null;
+    return worker;
   }
-  cache.set(key, sprite);
-  while (cache.size > CACHE_LIMIT) {
-    cache.delete(cache.keys().next().value as string);
+  try {
+    worker = new Worker(new URL("./planetSprite.worker.ts", import.meta.url), {
+      type: "module",
+    });
+  } catch {
+    worker = null;
+    return worker;
   }
-  return sprite;
+  worker.onmessage = (event: MessageEvent<PlanetSpriteResponse>) => {
+    const { id, bitmap } = event.data;
+    // A worker that cannot draw one planet cannot draw any.
+    if (!bitmap) stopWorker();
+    waiting.get(id)?.(bitmap);
+    waiting.delete(id);
+  };
+  worker.onerror = () => stopWorker();
+  return worker;
+}
+
+function stopWorker() {
+  worker?.terminate();
+  worker = null;
+  for (const answer of waiting.values()) answer(null);
+  waiting.clear();
+}
+
+// The strip drawn in the worker, or null where it could not be.
+function drawInWorker(state: PlanetDrawState): Promise<ImageBitmap | null> {
+  const target = getWorker();
+  if (!target) return Promise.resolve(null);
+  const id = nextId++;
+  return new Promise((resolve) => {
+    waiting.set(id, resolve);
+    const request: PlanetSpriteRequest = { id, state };
+    target.postMessage(request);
+  });
 }
 
 // Copies the frame for time now (in ms) into ctx at its top left.
@@ -63,7 +144,7 @@ export function drawSpriteFrame(
   const frame = Math.floor(((now % LOOP_MS) / LOOP_MS) * sprite.frames);
   ctx.clearRect(0, 0, sprite.width, sprite.height);
   ctx.drawImage(
-    sprite.canvas,
+    sprite.image,
     frame * sprite.width,
     0,
     sprite.width,
