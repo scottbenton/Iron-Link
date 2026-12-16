@@ -7,7 +7,8 @@
 
 // One shared WebGL2 canvas that every generated picture is drawn on, a layer
 // at a time, then copied out. Browsers cap the number of live WebGL
-// contexts, so nothing else in the app makes its own.
+// contexts, so nothing else in the app makes its own. In a worker the canvas
+// is an OffscreenCanvas.
 
 export const ENGINE_SIZE = 384;
 
@@ -24,7 +25,7 @@ interface Program {
 }
 
 export interface PixelEngine {
-  canvas: HTMLCanvasElement;
+  canvas: HTMLCanvasElement | OffscreenCanvas;
   // Draws one shader into a rect of the shared canvas, measured from its top
   // left, blending over what is there.
   drawLayer: (
@@ -58,10 +59,13 @@ export function getPixelEngine(): PixelEngine | null {
 }
 
 function createEngine(): PixelEngine | null {
-  const canvas = document.createElement("canvas");
+  const canvas =
+    typeof document === "undefined"
+      ? new OffscreenCanvas(ENGINE_SIZE, ENGINE_SIZE)
+      : document.createElement("canvas");
   canvas.width = ENGINE_SIZE;
   canvas.height = ENGINE_SIZE;
-  const gl = canvas.getContext("webgl2", {
+  const gl = (canvas as HTMLCanvasElement).getContext("webgl2", {
     premultipliedAlpha: true,
     preserveDrawingBuffer: true,
     antialias: false,

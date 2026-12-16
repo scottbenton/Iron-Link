@@ -307,7 +307,7 @@ function applyLoop(
 export function drawPlanet(
   st: PlanetDrawState,
   t: number,
-  ctx: CanvasRenderingContext2D,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   dx = 0,
   dy = 0,
 ): boolean {
