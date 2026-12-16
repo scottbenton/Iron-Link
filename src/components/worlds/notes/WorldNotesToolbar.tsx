@@ -23,8 +23,8 @@ export interface WorldNotesToolbarProps {
 // The Notes tab's toolbar for a world's or an entry's Notes, built from the
 // same controls as a note's. Readers see no toolbar, except a Guide's secret
 // controls. On larger screens it pins to the top of the scroller while the
-// Notes are on screen; on a phone it rides above the keyboard, as in Notes,
-// but only while the Notes are being edited, since the page has more on it.
+// Notes are on screen; on a phone it shows only while the Notes are being
+// edited, stuck to the top of the Notes, as in a note.
 export function WorldNotesToolbar(props: WorldNotesToolbarProps) {
   const { editor, upload, secrets } = props;
   const { t } = useTranslation();

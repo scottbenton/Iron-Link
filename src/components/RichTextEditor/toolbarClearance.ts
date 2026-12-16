@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect } from "react";
 
 // Given by the editor to its toolbar: tells the editor how many pixels at the
-// bottom of the window a phone toolbar covers (the bar and the keyboard under
-// it), so the editor keeps its caret and its last line clear of them.
+// top of whatever scrolls the text a phone toolbar covers, so the editor
+// keeps its caret clear of it.
 export const ToolbarClearanceContext = createContext<
   (clearance: number) => void
 >(() => {});

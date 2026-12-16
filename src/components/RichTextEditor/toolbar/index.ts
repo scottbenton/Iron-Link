@@ -4,7 +4,6 @@ export * from "./FormattingControls";
 export * from "./InsertControls";
 export * from "./MentionButton";
 export * from "./MobileEditorControls";
-export * from "./MobileKeyboardToolbar";
 export * from "./MobileNotesToolbar";
 export * from "./MoreFormattingMenu";
 export * from "./TextTypeMenu";

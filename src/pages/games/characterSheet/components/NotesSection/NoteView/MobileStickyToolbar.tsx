@@ -18,7 +18,7 @@ export interface MobileStickyNoteToolbarProps {
   secrets?: SecretsToolbarState;
 }
 
-// A note's toolbar on a phone, riding on the keyboard while the note is being
+// A note's toolbar on a phone, stuck to the top of the note while it is being
 // edited. The note's breadcrumbs and its own actions are at the top of the
 // note, as on larger screens.
 export function MobileStickyNoteToolbar(props: MobileStickyNoteToolbarProps) {

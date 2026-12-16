@@ -4,13 +4,9 @@ import { Editor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EditingSheetContext } from "components/RichTextEditor/editingSheet/editingSheetContext";
 import { EDITOR_TEXT_ATTRIBUTE } from "components/RichTextEditor/editorText";
 import { ToolbarClearanceContext } from "components/RichTextEditor/toolbarClearance";
-
-import {
-  KEYBOARD_INSET_PROBE_CLASS,
-  KEYBOARD_INSET_SETTLE_MS,
-} from "hooks/useKeyboardInset";
 
 import { MobileNotesToolbar } from "../MobileNotesToolbar";
 
@@ -22,34 +18,17 @@ Range.prototype.getClientRects = () => noRects;
 Range.prototype.getBoundingClientRect = () => new DOMRect();
 Element.prototype.getClientRects = () => noRects;
 
-// The bar, a child of the body, measures this tall,
-// and the probe the keyboard inset is read from fills an 844px window.
+// The bar measures this tall.
 const BAR_HEIGHT = 41;
-const WINDOW_HEIGHT = 844;
+const BAR_LABEL = "Formatting";
 const originalRect = HTMLElement.prototype.getBoundingClientRect;
-
-class FakeVisualViewport extends EventTarget {
-  height = WINDOW_HEIGHT;
-  offsetTop = 0;
-  offsetLeft = 0;
-  scale = 1;
-}
-let viewport: FakeVisualViewport;
 
 let editor: Editor | undefined;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  viewport = new FakeVisualViewport();
-  Object.defineProperty(window, "visualViewport", {
-    configurable: true,
-    value: viewport,
-  });
   HTMLElement.prototype.getBoundingClientRect = function boundingRect() {
-    if (this.classList.contains(KEYBOARD_INSET_PROBE_CLASS)) {
-      return { width: 0, height: WINDOW_HEIGHT } as DOMRect;
-    }
-    if (this.parentElement === document.body) {
+    if (this.querySelector(`[aria-label="${BAR_LABEL}"]`)) {
       return { width: 390, height: BAR_HEIGHT } as DOMRect;
     }
     return originalRect.call(this);
@@ -61,37 +40,53 @@ afterEach(() => {
   editor = undefined;
   vi.useRealTimers();
   HTMLElement.prototype.getBoundingClientRect = originalRect;
-  Object.defineProperty(window, "visualViewport", {
-    configurable: true,
-    value: undefined,
-  });
 });
+
+interface PageProps {
+  editor: Editor;
+  setClearance: (clearance: number) => void;
+  setEditing: (editing: boolean) => void;
+  settled: number;
+}
+
+function Page(props: PageProps) {
+  const { editor, setClearance, setEditing, settled } = props;
+  return (
+    <ToolbarClearanceContext.Provider value={setClearance}>
+      <EditingSheetContext.Provider value={{ setEditing, settled }}>
+        <button type="button">Elsewhere</button>
+        {/* A menu the bar opened, portalled out of it. */}
+        <div role="menu">
+          <button type="button">Menu item</button>
+        </div>
+        <MobileNotesToolbar editor={editor} label={BAR_LABEL}>
+          <button
+            type="button"
+            onClick={() => editor.chain().focus().toggleBold().run()}
+          >
+            Bold
+          </button>
+        </MobileNotesToolbar>
+        <div {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }} tabIndex={-1}>
+          <EditorContent editor={editor} />
+        </div>
+      </EditingSheetContext.Provider>
+    </ToolbarClearanceContext.Provider>
+  );
+}
 
 function renderToolbar() {
   editor = new Editor({ extensions: [StarterKit], content: "<p>Notes</p>" });
-  const current = editor;
-  const setClearance = vi.fn();
-  const view = render(
-    <ToolbarClearanceContext.Provider value={setClearance}>
-      <button type="button">Elsewhere</button>
-      {/* A menu the bar opened, portalled out of it. */}
-      <div role="menu">
-        <button type="button">Menu item</button>
-      </div>
-      <MobileNotesToolbar editor={current} label="Formatting">
-        <button
-          type="button"
-          onClick={() => current.chain().focus().toggleBold().run()}
-        >
-          Bold
-        </button>
-      </MobileNotesToolbar>
-      <div {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }} tabIndex={-1}>
-        <EditorContent editor={current} />
-      </div>
-    </ToolbarClearanceContext.Provider>,
-  );
-  return { ...view, editor: current, setClearance };
+  const props = {
+    editor,
+    setClearance: vi.fn(),
+    setEditing: vi.fn(),
+    settled: 0,
+  };
+  const view = render(<Page {...props} />);
+  const settle = (settled: number) =>
+    view.rerender(<Page {...props} settled={settled} />);
+  return { ...view, ...props, settle };
 }
 
 function textBox() {
@@ -102,10 +97,9 @@ function textBox() {
 
 function bar() {
   // By its text: hidden, the button has no accessible name.
-  const button = screen.getByText("Bold");
-  const element = [...document.body.children].find(
-    (child) => child.contains(button) && !child.contains(editor!.view.dom),
-  );
+  const element = screen
+    .getByText("Bold")
+    .closest(`[aria-label="${BAR_LABEL}"]`)?.parentElement;
   if (!(element instanceof HTMLElement)) throw new Error("no bar");
   return element;
 }
@@ -116,18 +110,7 @@ function nextFrame() {
   });
 }
 
-function openKeyboard(height: number) {
-  viewport.height = WINDOW_HEIGHT - height;
-  viewport.dispatchEvent(new Event("resize"));
-  nextFrame();
-}
-
 describe("MobileNotesToolbar", () => {
-  it("sits on the body, outside the page", () => {
-    const { container } = renderToolbar();
-    expect(container).not.toContainElement(bar());
-  });
-
   it("shows while the editor has focus and hides a frame after it leaves", () => {
     const { editor } = renderToolbar();
     expect(bar()).not.toBeVisible();
@@ -178,13 +161,6 @@ describe("MobileNotesToolbar", () => {
     expect(bar()).toBeVisible();
   });
 
-  it("marks itself while it shows, so the bottom nav steps aside", () => {
-    const { editor } = renderToolbar();
-    expect(bar()).not.toHaveAttribute("data-keyboard-toolbar-shown");
-    act(() => editor.view.dom.focus());
-    expect(bar()).toHaveAttribute("data-keyboard-toolbar-shown");
-  });
-
   it("stays up while a menu it opened has focus", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
@@ -218,42 +194,33 @@ describe("MobileNotesToolbar", () => {
     expect(setClearance).toHaveBeenLastCalledWith(0);
   });
 
-  it("follows the keyboard at once and adds it to its clearance once it settles", () => {
-    const { editor, setClearance } = renderToolbar();
+  it("opens the sheet around it while it shows", () => {
+    const { editor, setEditing, unmount } = renderToolbar();
+    expect(setEditing).toHaveBeenLastCalledWith(false);
+
     act(() => editor.view.dom.focus());
-    expect(bar()).not.toHaveAttribute("data-keyboard-open");
+    expect(setEditing).toHaveBeenLastCalledWith(true);
 
-    openKeyboard(200);
-    expect(bar().style.transform).toBe("translateY(-200px)");
-    openKeyboard(336);
-    expect(bar().style.transform).toBe("translateY(-336px)");
-    expect(bar()).toHaveAttribute("data-keyboard-open");
-    expect(setClearance).toHaveBeenLastCalledWith(BAR_HEIGHT);
+    act(() => screen.getByRole("button", { name: "Done" }).click());
+    expect(setEditing).toHaveBeenLastCalledWith(false);
 
-    act(() => {
-      vi.advanceTimersByTime(KEYBOARD_INSET_SETTLE_MS);
-    });
-    expect(setClearance).toHaveBeenLastCalledWith(BAR_HEIGHT + 336);
-    const reported = setClearance.mock.calls.map(([value]) => value);
-    expect(reported).not.toContain(BAR_HEIGHT + 200);
-
-    openKeyboard(0);
-    expect(bar().style.transform).toBe("");
-    expect(bar()).not.toHaveAttribute("data-keyboard-open");
+    act(() => editor.view.dom.focus());
+    unmount();
+    expect(setEditing).toHaveBeenLastCalledWith(false);
   });
-  it("stays at its own size on the bottom of a pinch zoomed view", () => {
-    const { editor } = renderToolbar();
-    act(() => editor.view.dom.focus());
 
-    viewport.scale = 2;
-    viewport.offsetLeft = 100;
-    viewport.offsetTop = 300;
-    viewport.height = WINDOW_HEIGHT / 2;
-    viewport.dispatchEvent(new Event("resize"));
-    nextFrame();
-    const inset = WINDOW_HEIGHT - (WINDOW_HEIGHT / 2 + 300);
-    expect(bar().style.transform).toBe(
-      `translate(100px, ${-inset}px) scale(0.5)`,
-    );
+  it("brings the caret into view each time the sheet settles", () => {
+    const { editor, settle } = renderToolbar();
+    const scrolls = vi.fn();
+    editor.on("transaction", ({ transaction }) => {
+      if (transaction.scrolledIntoView) scrolls();
+    });
+    act(() => editor.view.dom.focus());
+    scrolls.mockClear();
+
+    settle(1);
+    expect(scrolls).toHaveBeenCalledTimes(1);
+    settle(2);
+    expect(scrolls).toHaveBeenCalledTimes(2);
   });
 });

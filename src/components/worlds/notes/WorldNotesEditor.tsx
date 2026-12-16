@@ -4,6 +4,7 @@ import {
   RichTextToolbarProps,
   RtcRichTextEditor,
 } from "components/RichTextEditor";
+import { NotesEditingSheet } from "components/RichTextEditor/editingSheet/NotesEditingSheet";
 import type { SecretsConfig } from "components/RichTextEditor/secrets/useSecretsCompanion";
 
 import { Alert } from "ui/components/Alert";
@@ -127,21 +128,26 @@ export function WorldNotesEditor(props: WorldNotesEditorProps) {
         </Alert>
       ) : content ? (
         // Laid out like a note in the Notes tab: the toolbar strip above
-        // plain text.
+        // plain text, and on a phone the whole visible window while being
+        // edited.
         <Flex direction="column" flex="1 0 auto">
-          <RtcRichTextEditor
-            id={id}
-            roomPrefix={roomPrefix}
-            roomKeySource={roomKeySource}
-            initialValue={content}
-            contentStore={canEdit ? contentStore : undefined}
-            onSaveError={onError}
-            secrets={secrets}
-            Toolbar={Toolbar}
-            uploadImage={canEdit ? uploadImage : undefined}
-            fill
-            minHeight={120}
-          />
+          <NotesEditingSheet>
+            <Flex direction="column" flex="1 0 auto">
+              <RtcRichTextEditor
+                id={id}
+                roomPrefix={roomPrefix}
+                roomKeySource={roomKeySource}
+                initialValue={content}
+                contentStore={canEdit ? contentStore : undefined}
+                onSaveError={onError}
+                secrets={secrets}
+                Toolbar={Toolbar}
+                uploadImage={canEdit ? uploadImage : undefined}
+                fill
+                minHeight={120}
+              />
+            </Flex>
+          </NotesEditingSheet>
         </Flex>
       ) : (
         <Box aria-busy="true">
