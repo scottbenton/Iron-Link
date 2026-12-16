@@ -5,14 +5,11 @@ import { EditingToolbar } from "ui/layout/EditingToolbar";
 
 import {
   subscribeVisibleArea,
+  useKeyboardOpen,
   useSettledKeyboardInset,
 } from "hooks/useKeyboardInset";
 
-import {
-  VisibleArea,
-  getPinnedToolbarShift,
-  isKeyboardOpen,
-} from "lib/keyboardInset";
+import { VisibleArea, getPinnedToolbarShift } from "lib/keyboardInset";
 
 import { useReportToolbarClearance } from "../toolbarClearance";
 import { DoneEditingButton } from "./DoneEditingButton";
@@ -42,6 +39,7 @@ export function MobileNotesToolbar(props: MobileNotesToolbarProps) {
   const { editing, endEditing } = useEditingToolbarState(editor, bar);
 
   const settledInset = useSettledKeyboardInset();
+  const keyboardOpen = useKeyboardOpen();
   const [barHeight, setBarHeight] = useState(0);
   useReportToolbarClearance(
     editing ? barHeight : 0,
@@ -112,7 +110,7 @@ export function MobileNotesToolbar(props: MobileNotesToolbarProps) {
       ref={bar}
       aria-label={label}
       pinned={editing}
-      keyboardOpen={isKeyboardOpen(settledInset)}
+      keyboardOpen={keyboardOpen}
       // Pressing a button keeps the editor, and the keyboard, focused.
       onMouseDown={(event) => event.preventDefault()}
       end={editing && <DoneEditingButton onDone={endEditing} />}

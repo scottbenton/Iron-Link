@@ -5,58 +5,67 @@ import {
   computeKeyboardInset,
   getPinnedToolbarShift,
   isKeyboardOpen,
+  trackFullHeight,
 } from "../keyboardInset";
 
 describe("computeKeyboardInset", () => {
   it("is 0 with no keyboard", () => {
     expect(
-      computeKeyboardInset({
-        layoutHeight: 844,
-        visualHeight: 844,
-        visualOffsetTop: 0,
-      }),
+      computeKeyboardInset({ fullHeight: 844, visualHeight: 844, scale: 1 }),
     ).toBe(0);
   });
 
-  it("is the height the keyboard covers", () => {
+  it("is how much shorter the visible area is than the full height", () => {
     expect(
-      computeKeyboardInset({
-        layoutHeight: 844,
-        visualHeight: 508,
-        visualOffsetTop: 0,
-      }),
+      computeKeyboardInset({ fullHeight: 844, visualHeight: 508, scale: 1 }),
     ).toBe(336);
-  });
-
-  it("counts the visible area scrolled down the layout viewport", () => {
-    // iOS scrolls the layout viewport to keep a focused field in view.
-    expect(
-      computeKeyboardInset({
-        layoutHeight: 844,
-        visualHeight: 508,
-        visualOffsetTop: 120,
-      }),
-    ).toBe(216);
   });
 
   it("rounds to whole pixels", () => {
     expect(
-      computeKeyboardInset({
-        layoutHeight: 844,
-        visualHeight: 507.6,
-        visualOffsetTop: 0,
-      }),
+      computeKeyboardInset({ fullHeight: 844, visualHeight: 507.6, scale: 1 }),
     ).toBe(336);
   });
 
-  it("is never negative, as while pinch zoom moves the visible area", () => {
+  it("measures a pinch zoomed visible area at its unzoomed size", () => {
     expect(
-      computeKeyboardInset({
-        layoutHeight: 844,
-        visualHeight: 400,
-        visualOffsetTop: 500,
-      }),
+      computeKeyboardInset({ fullHeight: 844, visualHeight: 422, scale: 2 }),
     ).toBe(0);
+    expect(
+      computeKeyboardInset({ fullHeight: 844, visualHeight: 254, scale: 2 }),
+    ).toBe(336);
+  });
+
+  it("is never negative", () => {
+    expect(
+      computeKeyboardInset({ fullHeight: 788, visualHeight: 844, scale: 1 }),
+    ).toBe(0);
+  });
+});
+
+describe("trackFullHeight", () => {
+  it("starts from the first measurement", () => {
+    expect(trackFullHeight(null, 390, 844)).toEqual({
+      width: 390,
+      height: 844,
+    });
+  });
+
+  it("keeps the tallest height at one width", () => {
+    // The page resized to end at the keyboard, then back.
+    const full = trackFullHeight({ width: 390, height: 844 }, 390, 508);
+    expect(full).toEqual({ width: 390, height: 844 });
+    expect(trackFullHeight(full, 390, 860)).toEqual({
+      width: 390,
+      height: 860,
+    });
+  });
+
+  it("starts over at a new width", () => {
+    expect(trackFullHeight({ width: 390, height: 844 }, 844, 390)).toEqual({
+      width: 844,
+      height: 390,
+    });
   });
 });
 

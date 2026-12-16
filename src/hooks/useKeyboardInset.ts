@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 
 import {
+  FullHeight,
   VisibleArea,
   computeKeyboardInset,
+  isKeyboardOpen,
   isSameVisibleArea,
+  trackFullHeight,
 } from "lib/keyboardInset";
 
 // How long the inset must hold still before `useSettledKeyboardInset`
@@ -22,29 +25,35 @@ const listeners = new Set<AreaListener>();
 let area = NO_KEYBOARD;
 let probe: HTMLElement | null = null;
 let frame: number | null = null;
+// Kept while nothing subscribes, so a toolbar mounted while the keyboard is
+// up, as on switching notes, still measures it against the page's full
+// height.
+let fullHeight: FullHeight | null = null;
 
 // A fixed box filling the viewport fixed elements are laid out against. Its
-// height is the layout height the keyboard inset is measured from, which
-// `innerHeight` is not everywhere: Firefox on Android reports the window
-// without its dynamic toolbar while fixed elements still sit above it, which
-// would miscount the keyboard by the toolbar's height.
+// size is the layout viewport's, which `innerHeight` is not everywhere:
+// Firefox on Android reports the window without its dynamic toolbar while
+// fixed elements still sit above it, which would miscount the keyboard by the
+// toolbar's height.
 function createProbe(): HTMLElement {
   const element = document.createElement("div");
   element.className = KEYBOARD_INSET_PROBE_CLASS;
   element.setAttribute("aria-hidden", "true");
   element.style.cssText =
-    "position:fixed;top:0;left:0;width:0;height:100%;visibility:hidden;pointer-events:none;";
+    "position:fixed;top:0;left:0;width:100%;height:100%;visibility:hidden;pointer-events:none;";
   return element;
 }
 
 function readArea(): VisibleArea {
   const viewport = window.visualViewport;
   if (!viewport || !probe) return NO_KEYBOARD;
+  const layout = probe.getBoundingClientRect();
+  fullHeight = trackFullHeight(fullHeight, layout.width, layout.height);
   return {
     inset: computeKeyboardInset({
-      layoutHeight: probe.getBoundingClientRect().height,
+      fullHeight: fullHeight.height,
       visualHeight: viewport.height,
-      visualOffsetTop: viewport.offsetTop,
+      scale: viewport.scale,
     }),
     offsetTop: viewport.offsetTop,
     scale: viewport.scale,
@@ -145,4 +154,21 @@ export function useSettledKeyboardInset(): number {
     };
   }, []);
   return settled;
+}
+
+// Whether an on-screen keyboard is up (see `isKeyboardOpen`), from the moment
+// its height crosses the threshold rather than once it settles. Where the
+// page is resized for the keyboard, something hidden while it is up would
+// otherwise show just above it until the inset settled. Renders once per open
+// or close.
+export function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(
+    () =>
+      subscribeVisibleArea(({ inset }) => {
+        setOpen(isKeyboardOpen(inset));
+      }),
+    [],
+  );
+  return open;
 }

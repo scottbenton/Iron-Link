@@ -5,6 +5,7 @@ import {
   KEYBOARD_INSET_PROBE_CLASS,
   KEYBOARD_INSET_SETTLE_MS,
   subscribeVisibleArea,
+  useKeyboardOpen,
   useSettledKeyboardInset,
 } from "../useKeyboardInset";
 
@@ -18,6 +19,7 @@ let viewport: FakeVisualViewport;
 // What the fixed probe measures: the box fixed elements are laid out
 // against, which need not equal `innerHeight`.
 let layoutHeight = 844;
+let layoutWidth = 390;
 const originalRect = HTMLElement.prototype.getBoundingClientRect;
 const originalInnerHeight = window.innerHeight;
 
@@ -44,13 +46,14 @@ beforeEach(() => {
   vi.useFakeTimers();
   viewport = new FakeVisualViewport();
   layoutHeight = 844;
+  layoutWidth = 390;
   Object.defineProperty(window, "visualViewport", {
     configurable: true,
     value: viewport,
   });
   HTMLElement.prototype.getBoundingClientRect = function boundingRect() {
     if (this.classList.contains(KEYBOARD_INSET_PROBE_CLASS)) {
-      return { width: 0, height: layoutHeight } as DOMRect;
+      return { width: layoutWidth, height: layoutHeight } as DOMRect;
     }
     return originalRect.call(this);
   };
@@ -82,11 +85,57 @@ describe("subscribeVisibleArea", () => {
     nextFrame();
     expect(listener).toHaveBeenLastCalledWith(area(336));
 
-    // iOS scrolling the layout viewport moves the visible area down.
-    setViewport(508, 120);
+    // Scrolled to the end of the page, the visible area sits at the bottom
+    // of the layout viewport.
+    setViewport(508, 336);
     viewport.dispatchEvent(new Event("scroll"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(216, 120));
+    expect(listener).toHaveBeenLastCalledWith(area(336, 336));
+    unsubscribe();
+  });
+
+  it("measures the keyboard where the page is resized for it", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeVisibleArea(listener);
+
+    // The layout viewport shrinks with the visible area.
+    layoutHeight = 508;
+    setViewport(508);
+    viewport.dispatchEvent(new Event("resize"));
+    nextFrame();
+    expect(listener).toHaveBeenLastCalledWith(area(336));
+
+    layoutHeight = 844;
+    setViewport(844);
+    viewport.dispatchEvent(new Event("resize"));
+    nextFrame();
+    expect(listener).toHaveBeenLastCalledWith(area(0));
+    unsubscribe();
+  });
+
+  it("keeps the full height for a later subscriber", () => {
+    const unsubscribeFirst = subscribeVisibleArea(vi.fn());
+    unsubscribeFirst();
+
+    // The keyboard is up, and the page resized for it, before the next.
+    layoutHeight = 508;
+    setViewport(508);
+    const listener = vi.fn();
+    const unsubscribe = subscribeVisibleArea(listener);
+    expect(listener).toHaveBeenLastCalledWith(area(336));
+    unsubscribe();
+  });
+
+  it("starts over at a new width, as on rotating the phone", () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeVisibleArea(listener);
+
+    layoutWidth = 844;
+    layoutHeight = 390;
+    setViewport(390);
+    viewport.dispatchEvent(new Event("resize"));
+    nextFrame();
+    expect(listener).toHaveBeenLastCalledWith(area(0));
     unsubscribe();
   });
 
@@ -132,7 +181,7 @@ describe("subscribeVisibleArea", () => {
     setViewport(508, 40);
     window.dispatchEvent(new Event("touchmove"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(296, 40));
+    expect(listener).toHaveBeenLastCalledWith(area(336, 40));
     unsubscribe();
   });
 
@@ -183,12 +232,12 @@ describe("subscribeVisibleArea", () => {
     setViewport(422, 300);
     viewport.dispatchEvent(new Event("resize"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(122, 300, 2));
+    expect(listener).toHaveBeenLastCalledWith(area(0, 300, 2));
 
-    setViewport(422, 200);
+    setViewport(254, 200);
     viewport.dispatchEvent(new Event("scroll"));
     nextFrame();
-    expect(listener).toHaveBeenLastCalledWith(area(222, 200, 2));
+    expect(listener).toHaveBeenLastCalledWith(area(336, 200, 2));
     unsubscribe();
   });
 
@@ -270,8 +319,7 @@ describe("useSettledKeyboardInset", () => {
     expect(result.current).toBe(336);
     const rendersSettled = renders;
 
-    // Scrolled down by as much as it shrank, its bottom edge stays put.
-    setViewport(468, 40);
+    setViewport(508, 40);
     viewport.dispatchEvent(new Event("scroll"));
     nextFrame();
     act(() => {
@@ -286,5 +334,28 @@ describe("useSettledKeyboardInset", () => {
     expect(probes()).toHaveLength(1);
     unmount();
     expect(probes()).toHaveLength(0);
+  });
+});
+
+describe("useKeyboardOpen", () => {
+  it("turns as the keyboard crosses the threshold, without waiting", () => {
+    const { result } = renderHook(() => useKeyboardOpen());
+    expect(result.current).toBe(false);
+
+    // An address bar collapsing is not a keyboard.
+    setViewport(784);
+    viewport.dispatchEvent(new Event("resize"));
+    nextFrame();
+    expect(result.current).toBe(false);
+
+    setViewport(508);
+    viewport.dispatchEvent(new Event("resize"));
+    nextFrame();
+    expect(result.current).toBe(true);
+
+    setViewport(844);
+    viewport.dispatchEvent(new Event("resize"));
+    nextFrame();
+    expect(result.current).toBe(false);
   });
 });

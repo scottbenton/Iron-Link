@@ -1,37 +1,52 @@
-// What the keyboard inset is computed from: the layout viewport's height and
-// the visual viewport's box within it.
+// What the keyboard inset is computed from.
 export interface KeyboardInsetInput {
-  // The height of the box `position: fixed` elements are laid out against,
-  // read from a fixed probe filling it. An on-screen keyboard does not shrink
-  // it in mobile Safari or current Chrome. Not `innerHeight`, which Firefox on
-  // Android reports without its dynamic toolbar.
-  layoutHeight: number;
-  // `visualViewport.height`: what is left visible above the keyboard.
+  // The layout viewport's height with no keyboard: the tallest it has been at
+  // its current width (see `trackFullHeight`).
+  fullHeight: number;
+  // `visualViewport.height`: what is left visible above the keyboard, in the
+  // pinch zoom's CSS pixels.
   visualHeight: number;
-  // `visualViewport.offsetTop`: how far the visual viewport sits below the
-  // layout viewport's top. iOS scrolls the layout viewport up to keep a
-  // focused field in view, which moves the visible area without changing its
-  // height.
-  visualOffsetTop: number;
+  // `visualViewport.scale`: the pinch zoom, 1 with none.
+  scale: number;
 }
 
-// How far the bottom of the visible area sits above the bottom of the fixed
-// layout box, in whole CSS pixels: the height of an on-screen keyboard, or 0
-// with none. Something fixed to that box's bottom sits on the keyboard once it
-// is raised by this much.
+// The height of an on-screen keyboard in whole CSS pixels, 0 with none: how
+// much shorter the visible area is than the full layout viewport.
 //
-// Counting the offset keeps a bar on the keyboard while iOS scrolls the layout
-// viewport: the visible area's bottom edge is its offset plus its height,
-// wherever the scroll put it.
+// Where the visible area sits does not count. With the keyboard up, browsers
+// scroll the visible area within a layout viewport that keeps its full
+// height, down to its very bottom at the end of a page, so the gap below it
+// says nothing about the keyboard. Its height does.
 export function computeKeyboardInset(input: KeyboardInsetInput): number {
-  const { layoutHeight, visualHeight, visualOffsetTop } = input;
-  return Math.max(
-    0,
-    Math.round(layoutHeight - (visualHeight + visualOffsetTop)),
-  );
+  const { fullHeight, visualHeight, scale } = input;
+  return Math.max(0, Math.round(fullHeight - visualHeight * scale));
 }
 
-// The least inset that counts as an on-screen keyboard. Smaller gaps come
+// The layout viewport's full height and the width it was measured at.
+export interface FullHeight {
+  width: number;
+  height: number;
+}
+
+// The full height once the layout viewport measures `width` by `height`: the
+// tallest it has been at this width. Where the page asks to be resized for
+// the keyboard (`interactive-widget=resizes-content`, Android browsers) the
+// layout viewport itself shrinks, so its current height would hide the
+// keyboard. A new width, as on rotating the phone, starts over.
+//
+// Browser chrome that hides as the page scrolls, such as Firefox's address
+// bar, can leave the full height a little taller than the window it shows,
+// which reads as an inset smaller than `KEYBOARD_OPEN_MIN_INSET`.
+export function trackFullHeight(
+  previous: FullHeight | null,
+  width: number,
+  height: number,
+): FullHeight {
+  if (!previous || previous.width !== width) return { width, height };
+  return { width, height: Math.max(previous.height, height) };
+}
+
+// The least inset that counts as an on-screen keyboard. Smaller ones come
 // from browser chrome: an address bar collapsing or Safari's form bar. An
 // iPad's floating keyboard and a hardware keyboard leave no inset, so they
 // count as no keyboard.
@@ -44,8 +59,7 @@ export function isKeyboardOpen(inset: number): boolean {
 
 // Where the visible area sits within the layout viewport.
 export interface VisibleArea {
-  // See `computeKeyboardInset`. While pinch zoomed it also counts the part of
-  // the layout box below the zoomed view.
+  // The keyboard's height (see `computeKeyboardInset`).
   inset: number;
   // `visualViewport.offsetTop`: how far the visible area sits below the
   // layout viewport's top, as when iOS scrolls the page up to keep a focused

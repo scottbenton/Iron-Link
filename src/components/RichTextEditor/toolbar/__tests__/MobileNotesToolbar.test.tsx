@@ -201,6 +201,20 @@ describe("MobileNotesToolbar", () => {
     expect(marksKeyboard()).toBe(false);
   });
 
+  it("marks the keyboard as it opens, with the page scrolled to its end", () => {
+    const { editor } = renderToolbar();
+    act(() => editor.view.dom.focus());
+    expect(marksKeyboard()).toBe(false);
+
+    setViewport(WINDOW_HEIGHT - 336);
+    expect(marksKeyboard()).toBe(true);
+
+    // The visible area scrolled down to the bottom of the page.
+    setViewport(WINDOW_HEIGHT - 336, 336);
+    settle();
+    expect(marksKeyboard()).toBe(true);
+  });
+
   it("lets go of the top and the keyboard on Done, leaving focus on the note", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
@@ -309,20 +323,20 @@ describe("MobileNotesToolbar", () => {
     const { editor } = renderToolbar();
     barTop = 56;
     // The page scrolled up for the keyboard while the note is only read.
-    setViewport(WINDOW_HEIGHT - 336 - 300, 300);
+    setViewport(WINDOW_HEIGHT - 336, 300);
     expect(bar().style.transform).toBe("");
 
     act(() => editor.view.dom.focus());
     expect(bar().style.transform).toBe("translateY(244px)");
 
     // The page scrolls back down part of the way.
-    setViewport(WINDOW_HEIGHT - 336 - 100, 100);
+    setViewport(WINDOW_HEIGHT - 336, 100);
     expect(bar().style.transform).toBe("translateY(44px)");
 
     setViewport(WINDOW_HEIGHT - 336);
     expect(bar().style.transform).toBe("");
 
-    setViewport(WINDOW_HEIGHT - 336 - 300, 300);
+    setViewport(WINDOW_HEIGHT - 336, 300);
     act(() => screen.getByRole("button", { name: "Done" }).click());
     expect(bar().style.transform).toBe("");
   });
@@ -330,7 +344,7 @@ describe("MobileNotesToolbar", () => {
   it("follows the bar as its scroller moves it", () => {
     const { editor } = renderToolbar();
     act(() => editor.view.dom.focus());
-    setViewport(WINDOW_HEIGHT - 336 - 300, 300);
+    setViewport(WINDOW_HEIGHT - 336, 300);
     expect(bar().style.transform).toBe("translateY(300px)");
 
     barTop = 120;
