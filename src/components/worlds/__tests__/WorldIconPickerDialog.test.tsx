@@ -135,4 +135,38 @@ describe("WorldIconPickerDialog", () => {
     expect(close).not.toHaveBeenCalled();
     expect(upload).toHaveBeenCalledWith(file);
   });
+
+  it("opens a generated planet on the Generate tab and saves it with no icon key", async () => {
+    const user = userEvent.setup();
+    const planet = {
+      kind: "planet",
+      version: 1,
+      type: "terran-wet",
+      seed: 40,
+      palette: 0,
+      clouds: true,
+      ring: false,
+      animate: true,
+    } as const;
+    const save = renderDialog({
+      value: { key: null, color: null, generated: planet },
+      allowGenerated: true,
+    });
+    expect(screen.getByRole("tab", { name: "Generate" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Variation 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(screen.getByRole("button", { name: "Variation 3" }));
+    await user.click(screen.getByRole("checkbox", { name: "Clouds" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith({
+      key: null,
+      color: null,
+      generated: { ...planet, seed: 42, clouds: false },
+    });
+  });
 });

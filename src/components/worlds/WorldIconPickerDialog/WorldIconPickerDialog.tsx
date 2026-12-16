@@ -14,15 +14,32 @@ import { Grid } from "ui/primitives";
 import { IconColors, IconDefinition } from "types/Icon.type";
 
 import {
+  GeneratedPlanet,
+  MAX_SEED,
+  defaultPlanet,
+  parseGeneratedPlanet,
+  randomSeed,
+} from "lib/pixelArt/pixelArtSettings";
+
+import {
   getCategoryIconPaths,
   isMaterialCategoryIconKey,
 } from "../categories/categoryIcons";
 import type { IconPickerCategory } from "../categories/iconPickerOrder";
+import {
+  VARIANT_COUNT,
+  WorldIconGeneratePanel,
+} from "./WorldIconGeneratePanel";
 import { WorldIconPanel } from "./WorldIconPanel";
 import { WorldIconUploadPanel } from "./WorldIconUploadPanel";
 import { useCategoryIconSet } from "./useCategoryIconSet";
 
-type PickerTab = "icon" | "image";
+type PickerTab = "icon" | "image" | "generate";
+
+// The first seed of a set of variations, leaving room for the whole set.
+function firstSeedOfSet(seed: number): number {
+  return Math.min(seed, MAX_SEED - VARIANT_COUNT + 1);
+}
 
 export interface WorldIconPickerDialogProps {
   value: IconDefinition | null;
@@ -39,13 +56,18 @@ export interface WorldIconPickerDialogProps {
   // cancelled or refused file leaves it open.
   onUploadImage?: (file?: File) => void;
   uploadDisabled?: boolean;
+  // Adds a Generate tab for a pixel-art planet, saved on the icon as
+  // `generated` with no key.
+  allowGenerated?: boolean;
 }
 
 // Chooses an icon and its color for a world category or entry. It opens on
 // the icon shown today (an entry's own, else the one it inherits) so either
 // the icon or the color can be changed alone. An entry's picker passes
 // onUploadImage, which adds Icon and Image tabs so an upload is as easy to
-// find as an icon; categories have no images and get no tabs. The grid is
+// find as an icon, and allowGenerated, which adds a Generate tab for a
+// pixel-art planet; categories have neither and get no tabs. An entry with a
+// generated planet opens on the Generate tab. The grid is
 // in sections (iconPickerOrder.ts): a shortlist led by the group that fits
 // the category, then icons already in the world, then all the rest.
 // Nothing is saved until Save.
@@ -59,6 +81,7 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
     onClose,
     onUploadImage,
     uploadDisabled = false,
+    allowGenerated = false,
   } = props;
   const { t } = useTranslation();
   const initial = value?.key ? value : inherited?.key ? inherited : null;
@@ -75,10 +98,29 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
       getCategoryIconPaths(icons, initial.key))
       ? initial.key
       : null;
-  const [tab, setTab] = useState<PickerTab>("icon");
+  const savedPlanet = allowGenerated
+    ? parseGeneratedPlanet(value?.generated)
+    : null;
+  const [planet, setPlanet] = useState<GeneratedPlanet>(
+    () =>
+      savedPlanet ?? defaultPlanet("terran-wet", firstSeedOfSet(randomSeed())),
+  );
+  const [firstSeed, setFirstSeed] = useState(() => firstSeedOfSet(planet.seed));
+  const [tab, setTab] = useState<PickerTab>(savedPlanet ? "generate" : "icon");
   const searchRef = useRef<HTMLInputElement>(null);
 
+  const newSet = () => {
+    const seed = firstSeedOfSet(randomSeed());
+    setFirstSeed(seed);
+    setPlanet((current) => ({ ...current, seed }));
+  };
+
   const save = () => {
+    if (tab === "generate") {
+      onSave({ key: null, color: null, generated: planet });
+      onClose();
+      return;
+    }
     const keepsInherited =
       !value?.key &&
       draft.key === inherited?.key &&
@@ -100,7 +142,16 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
   );
 
   let body: ReactNode = iconPanel;
-  if (onUploadImage) {
+  const panelCss = {
+    gridArea: "1 / 1",
+    minWidth: 0,
+    "&[hidden]": {
+      display: { base: "none", sm: "block" },
+      visibility: "hidden",
+    },
+  } as const;
+
+  if (onUploadImage || allowGenerated) {
     body = (
       <Tabs value={tab} onValueChange={(next) => setTab(next as PickerTab)}>
         <SectionTabList
@@ -110,59 +161,63 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
           <SectionTab value="icon">
             {t("worlds.entries.icon-tab", "Icon")}
           </SectionTab>
-          <SectionTab value="image">
-            {t("worlds.entries.image-tab", "Image")}
-          </SectionTab>
+          {onUploadImage && (
+            <SectionTab value="image">
+              {t("worlds.entries.image-tab", "Image")}
+            </SectionTab>
+          )}
+          {allowGenerated && (
+            <SectionTab value="generate">
+              {t("worlds.entries.generate-tab", "Generate")}
+            </SectionTab>
+          )}
         </SectionTabList>
-        {/* Both panels share one grid cell. Phones show one at a time; wider
-            screens keep the hidden one in the cell, invisible, so the dialog
-            keeps the Icon panel's size when switching. */}
+        {/* The panels share one grid cell. Phones show one at a time; wider
+            screens keep the Icon and Image panels in the cell, invisible, so
+            the dialog keeps the Icon panel's size when switching. The
+            Generate panel mounts only while shown, so its planets draw only
+            then. */}
         <Grid paddingBlockStart="3">
-          <TabPanel
-            value="icon"
-            keepMounted
-            css={{
-              gridArea: "1 / 1",
-              minWidth: 0,
-              "&[hidden]": {
-                display: { base: "none", sm: "block" },
-                visibility: "hidden",
-              },
-            }}
-          >
+          <TabPanel value="icon" keepMounted css={panelCss}>
             {iconPanel}
           </TabPanel>
-          <TabPanel
-            value="image"
-            keepMounted
-            css={{
-              gridArea: "1 / 1",
-              minWidth: 0,
-              "&[hidden]": {
-                display: { base: "none", sm: "block" },
-                visibility: "hidden",
-              },
-            }}
-          >
-            <WorldIconUploadPanel
-              onUploadImage={onUploadImage}
-              disabled={uploadDisabled}
-            />
-          </TabPanel>
+          {onUploadImage && (
+            <TabPanel value="image" keepMounted css={panelCss}>
+              <WorldIconUploadPanel
+                onUploadImage={onUploadImage}
+                disabled={uploadDisabled}
+              />
+            </TabPanel>
+          )}
+          {allowGenerated && (
+            <TabPanel value="generate" css={panelCss}>
+              <WorldIconGeneratePanel
+                planet={planet}
+                onPlanetChange={setPlanet}
+                firstSeed={firstSeed}
+                onNewSet={newSet}
+              />
+            </TabPanel>
+          )}
         </Grid>
       </Tabs>
     );
   }
 
   return (
-    <Dialog open size="md" onClose={onClose} initialFocus={searchRef}>
+    <Dialog
+      open
+      size="md"
+      onClose={onClose}
+      initialFocus={savedPlanet ? undefined : searchRef}
+    >
       <DialogHeader title={title} />
       <DialogBody>{body}</DialogBody>
       <DialogActions>
         <Button variant="ghost" onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
-        {tab === "icon" && (
+        {tab !== "image" && (
           <Button variant="primary" onClick={save}>
             {t("common.save", "Save")}
           </Button>

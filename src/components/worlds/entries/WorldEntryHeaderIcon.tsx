@@ -102,6 +102,7 @@ export function WorldEntryHeaderIcon({
             updateEntry(entry.id, { icon }).catch(onError);
           }}
           onClose={() => setOpen(false)}
+          allowGenerated
           onUploadImage={(file) => {
             const close = () => setOpen(false);
             if (!file) image.choose(close);

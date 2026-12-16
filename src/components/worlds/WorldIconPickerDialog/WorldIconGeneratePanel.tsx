@@ -1,0 +1,162 @@
+import { useTranslation } from "react-i18next";
+
+import { Button } from "ui/components/Button";
+import { Checkbox } from "ui/components/Checkbox";
+import { Select } from "ui/components/Select";
+import { Swatch, SwatchGroup } from "ui/components/SwatchGroup";
+import { Text } from "ui/components/Text";
+import { DiceFiveIcon } from "ui/icons";
+import { Grid, Stack } from "ui/primitives";
+
+import {
+  CLOUD_TYPES,
+  GeneratedPlanet,
+  PLANET_TYPES,
+  PlanetType,
+  RING_TYPES,
+  SINGLE_LOOK_TYPES,
+  defaultPlanet,
+} from "lib/pixelArt/pixelArtSettings";
+import { swatchColors } from "lib/pixelArt/pixelPalettes";
+
+import { GeneratedPlanetIcon } from "../pixelArt/GeneratedPlanetIcon";
+import {
+  getPaletteLabels,
+  getPlanetTypeLabel,
+} from "../pixelArt/pixelArtLabels";
+import { WorldIconVariantButton } from "./WorldIconVariantButton";
+
+export const VARIANT_COUNT = 9;
+
+export interface WorldIconGeneratePanelProps {
+  planet: GeneratedPlanet;
+  onPlanetChange: (planet: GeneratedPlanet) => void;
+  // The seed of the first variation shown; the rest follow it.
+  firstSeed: number;
+  onNewSet: () => void;
+}
+
+// A generated pixel-art planet: a type, one of nine variations, its colours
+// and a few switches, beside a live preview.
+export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
+  const { planet, onPlanetChange, firstSeed, onNewSet } = props;
+  const { t } = useTranslation();
+  const paletteLabels = getPaletteLabels(t, planet.type);
+  const hasVariants = !SINGLE_LOOK_TYPES.has(planet.type);
+
+  const setType = (type: PlanetType) => {
+    const next = defaultPlanet(type, firstSeed);
+    const count = getPaletteLabels(t, type).length;
+    onPlanetChange({
+      ...next,
+      palette: Math.min(planet.palette, count - 1),
+      animate: planet.animate,
+    });
+  };
+
+  return (
+    <Stack gap="4" flexDirection={{ base: "column-reverse", sm: "row" }}>
+      <Stack gap="4" flexGrow={1} minWidth={0}>
+        <Select<PlanetType>
+          size="sm"
+          label={t("worlds.pixel-art.type", "Type")}
+          options={PLANET_TYPES.map((type) => ({
+            value: type,
+            label: getPlanetTypeLabel(t, type),
+          }))}
+          value={planet.type}
+          onValueChange={(type) => type && setType(type)}
+        />
+        {hasVariants && (
+          <Stack gap="2">
+            <Grid
+              role="group"
+              aria-label={t("worlds.pixel-art.variations", "Variations")}
+              gap="1"
+              gridTemplateColumns="repeat(auto-fill, minmax(56px, 1fr))"
+            >
+              {Array.from({ length: VARIANT_COUNT }, (_, index) => {
+                const seed = firstSeed + index;
+                return (
+                  <WorldIconVariantButton
+                    key={seed}
+                    planet={{ ...planet, seed }}
+                    label={t(
+                      "worlds.pixel-art.variation",
+                      "Variation {{number}}",
+                      {
+                        number: index + 1,
+                      },
+                    )}
+                    selected={planet.seed === seed}
+                    onSelect={() => onPlanetChange({ ...planet, seed })}
+                  />
+                );
+              })}
+            </Grid>
+            <div>
+              <Button
+                variant="outline"
+                size="sm"
+                startIcon={<DiceFiveIcon />}
+                onClick={onNewSet}
+              >
+                {t("worlds.pixel-art.new-set", "New set")}
+              </Button>
+            </div>
+          </Stack>
+        )}
+        <Stack gap="2">
+          <Text as="div" variant="label" color="muted">
+            {t("worlds.pixel-art.colours", "Colours")}
+          </Text>
+          <SwatchGroup<number>
+            aria-label={t("worlds.pixel-art.colours", "Colours")}
+            value={planet.palette}
+            onValueChange={(palette) => onPlanetChange({ ...planet, palette })}
+          >
+            {paletteLabels.map((label, palette) => (
+              <Swatch<number>
+                key={palette}
+                value={palette}
+                label={label}
+                color={`linear-gradient(135deg, ${swatchColors(planet.type, palette).join(", ")})`}
+              />
+            ))}
+          </SwatchGroup>
+        </Stack>
+        <Stack direction="row" flexWrap="wrap" columnGap="4" rowGap="2">
+          {CLOUD_TYPES.has(planet.type) && (
+            <Checkbox
+              label={t("worlds.pixel-art.clouds", "Clouds")}
+              checked={planet.clouds}
+              onCheckedChange={(clouds) =>
+                onPlanetChange({ ...planet, clouds })
+              }
+            />
+          )}
+          {RING_TYPES.has(planet.type) && (
+            <Checkbox
+              label={t("worlds.pixel-art.ring", "Ring")}
+              checked={planet.ring}
+              onCheckedChange={(ring) => onPlanetChange({ ...planet, ring })}
+            />
+          )}
+          <Checkbox
+            label={t("worlds.pixel-art.animate", "Animate")}
+            checked={planet.animate}
+            onCheckedChange={(animate) =>
+              onPlanetChange({ ...planet, animate })
+            }
+          />
+        </Stack>
+      </Stack>
+      <Stack gap="2" alignItems="center" flexShrink={0}>
+        <Text as="div" variant="label" color="muted">
+          {t("worlds.categories.icon-preview", "Preview")}
+        </Text>
+        <GeneratedPlanetIcon planet={planet} size={96} fallback={null} />
+      </Stack>
+    </Stack>
+  );
+}
