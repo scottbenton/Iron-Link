@@ -21,6 +21,9 @@ uniform bool should_tile;
 uniform bool reduce_background;
 uniform vec2 uv_correct;
 uniform vec2 world_offset;
+// Fixed share of the plane the nebulae cover; 0 keeps the original's
+// cutoff, which grows with distance from the centre of one tile.
+uniform float cover;
 
 float rand(vec2 coord, float tilesize) {
 	if (false) {
@@ -119,8 +122,9 @@ void main() {
 	}
 
 	// slightly offset alpha values to create thin bands around the nebulae
-	float a = step(n2, 0.1 + d);
-	float a2 = step(n2, 0.115 + d);
+	float cut = cover > 0.0 ? cover : 0.1 + d;
+	float a = step(n2, cut);
+	float a2 = step(n2, cut + 0.015);
 	if (should_tile) {
 		a = step(n2, 0.3);
 		a2 = step(n2, 0.315);
