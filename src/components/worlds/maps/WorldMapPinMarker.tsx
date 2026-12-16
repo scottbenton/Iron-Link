@@ -210,7 +210,9 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
       >
         {!dot &&
           (list[0].entry ? (
-            <WorldMapPinIcon entry={list[0].entry} />
+            // A generated planet is drawn as large as a picture would be,
+            // its ring or flares reaching past the pin.
+            <WorldMapPinIcon entry={list[0].entry} spill />
           ) : (
             list[0].icon && (
               <WorldCategoryIcon icon={list[0].icon.icon} size="small" />
