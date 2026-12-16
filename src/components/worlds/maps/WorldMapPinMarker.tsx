@@ -62,6 +62,10 @@ const discFill = {
     background: "transparent",
   },
   "& svg": { width: "100%", height: "100%" },
+  "& [data-generated-planet]": {
+    width: "100% !important",
+    height: "100% !important",
+  },
   "& .world-entry-image": { borderRadius: "full" },
 } as const;
 
