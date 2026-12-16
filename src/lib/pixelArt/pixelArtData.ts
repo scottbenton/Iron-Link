@@ -658,7 +658,7 @@ export const PIXEL_ART_DATA = {
   },
   space: {
     starStuff: { size: 10, OCTAVES: 8 },
-    nebulae: { size: 5, OCTAVES: 3 },
+    nebulae: { size: 5, OCTAVES: 3, cover: 0 },
   },
   spacePalettes: [
     [
