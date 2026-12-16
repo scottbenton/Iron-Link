@@ -9,7 +9,15 @@ import { mulberry32 } from "./random";
 
 // The side of one chunk, in space pixels.
 export const SPACE_CHUNK = 256;
-const BACKDROP_SHADE = 0.45;
+// Share of the plane the nebulae cover.
+const NEBULA_COVER = 0.36;
+// Limits on the dust and nebula colours, in OKLab, so space stays dark and
+// muted behind what is drawn over it whatever the palette.
+const BACKDROP_MAX_LIGHTNESS = 0.42;
+const BACKDROP_CHROMA = 0.6;
+const BACKGROUND_LIGHTNESS = 0.55;
+// Small stars sit in the backdrop; big ones keep their full brightness.
+const SMALL_STAR_ALPHA = 0.6;
 const CHUNK_CACHE_LIMIT = 96;
 const STAR_CACHE_LIMIT = 400;
 
@@ -69,6 +77,54 @@ const SHAPES: [number, number][][] = [
 export function spacePalette(palette: number): Rgb[] {
   const palettes = PIXEL_ART_DATA.spacePalettes;
   return palettes[palette] ?? palettes[0];
+}
+
+const toLinear = (v: number) =>
+  v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const fromLinear = (v: number) =>
+  Math.min(
+    1,
+    Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055),
+  );
+
+function toOklab([r, g, b]: Rgb): Rgb {
+  const [lr, lg, lb] = [r, g, b].map(toLinear);
+  const l = Math.cbrt(
+    0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb,
+  );
+  const m = Math.cbrt(
+    0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb,
+  );
+  const s = Math.cbrt(
+    0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb,
+  );
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function fromOklab([L, a, b]: Rgb): Rgb {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186168 * m + 1.707614701 * s,
+  ].map(fromLinear) as Rgb;
+}
+
+// The palette the dust and nebulae are drawn in: the background darkened,
+// the gradient held under a lightness cap and desaturated.
+export function spaceBackdropPalette(palette: Rgb[]): Rgb[] {
+  return palette.map((colour, i) => {
+    const [L, a, b] = toOklab(colour);
+    const lightness =
+      i === 0 ? L * BACKGROUND_LIGHTNESS : Math.min(L, BACKDROP_MAX_LIGHTNESS);
+    return fromOklab([lightness, a * BACKDROP_CHROMA, b * BACKDROP_CHROMA]);
+  });
 }
 
 const rgba = (c: number[], alpha = 1) =>
@@ -131,13 +187,15 @@ function drawStars(
   top: number,
   t: number | null,
   big: boolean,
+  alpha = 1,
 ) {
   for (const star of stars) {
     if (star.shape >= 2 !== big) continue;
     const twinkle =
-      t === null
+      alpha *
+      (t === null
         ? 1
-        : 0.55 + 0.45 * Math.abs(Math.sin((t + star.phase) * Math.PI * 2));
+        : 0.55 + 0.45 * Math.abs(Math.sin((t + star.phase) * Math.PI * 2)));
     const colour = palette[Math.min(8, star.colour)];
     const centre = colour.map((v) => 0.6 + v * 0.4);
     for (const [ox, oy] of SHAPES[star.shape]) {
@@ -172,6 +230,7 @@ function shaderParams(
       ...base,
       seed: 1 + rng() * 9,
       background_color: [...palette[0], 1],
+      cover: NEBULA_COVER,
     },
   };
 }
@@ -193,9 +252,10 @@ function spaceChunk(st: SpaceBackground, cx: number, cy: number) {
   const ctx = canvas.getContext("2d");
   if (!engine || !ctx) return null;
   const palette = spacePalette(st.palette);
-  const { dust, nebula } = shaderParams(st, palette, cx, cy);
-  engine.setGradient(palette.slice(1));
-  ctx.fillStyle = rgba(palette[0]);
+  const backdrop = spaceBackdropPalette(palette);
+  const { dust, nebula } = shaderParams(st, backdrop, cx, cy);
+  engine.setGradient(backdrop.slice(1));
+  ctx.fillStyle = rgba(backdrop[0]);
   ctx.fillRect(0, 0, T, T);
   engine.clear(T, T);
   engine.drawLayer(SHADERS.starStuff, dust, 0, 0, T, T);
@@ -204,7 +264,16 @@ function spaceChunk(st: SpaceBackground, cx: number, cy: number) {
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
       const stars = chunkStars(st, cx + dx, cy + dy);
-      drawStars(ctx, palette, stars, dx * T, dy * T, null, false);
+      drawStars(
+        ctx,
+        palette,
+        stars,
+        dx * T,
+        dy * T,
+        null,
+        false,
+        SMALL_STAR_ALPHA,
+      );
     }
   }
   engine.clear(T, T);
@@ -241,10 +310,6 @@ export function paintSpace(
       ctx.drawImage(chunk, cx * T - x, cy * T - y);
     }
   }
-  // Nebulae and dust sit well back, so whatever is drawn over space stands
-  // out against it; stars keep their full brightness.
-  ctx.fillStyle = `rgba(0, 0, 0, ${BACKDROP_SHADE})`;
-  ctx.fillRect(0, 0, width, height);
   const palette = spacePalette(st.palette);
   const twinkle = st.animate ? t : null;
   for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) {
