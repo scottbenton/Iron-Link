@@ -12,7 +12,9 @@ import type {
 import { drawPlanetStrip, planetStripSize } from "./planetStrip";
 
 export const LOOP_MS = 10_000;
-const CACHE_LIMIT = 200;
+// Drawn strips kept for reuse, counted in pixels (four bytes each) so a few
+// large ringed strips weigh as much as many small ones: about 160 MB.
+const CACHE_PIXEL_LIMIT = 40_000_000;
 
 export interface PlanetSprite {
   image: CanvasImageSource;
@@ -22,6 +24,10 @@ export interface PlanetSprite {
 }
 
 const cache = new Map<string, PlanetSprite | null>();
+let cachedPixels = 0;
+
+const pixelsOf = (sprite: PlanetSprite | null | undefined) =>
+  sprite ? sprite.width * sprite.height * sprite.frames : 0;
 const loading = new Map<string, Promise<PlanetSprite | null>>();
 
 const keyOf = (planet: GeneratedPlanet, pixels: number) =>
@@ -58,8 +64,12 @@ export function loadPlanetSprite(
     .then((sprite) => {
       loading.delete(key);
       cache.set(key, sprite);
-      while (cache.size > CACHE_LIMIT) {
-        cache.delete(cache.keys().next().value as string);
+      cachedPixels += pixelsOf(sprite);
+      // The newest strip always stays, however large.
+      while (cachedPixels > CACHE_PIXEL_LIMIT && cache.size > 1) {
+        const oldest = cache.keys().next().value as string;
+        cachedPixels -= pixelsOf(cache.get(oldest));
+        cache.delete(oldest);
       }
       return sprite;
     });
