@@ -35,6 +35,8 @@ import { WorldMapChunk, chunkKey } from "lib/worldMap/chunks";
 import { contentBounds, snapToGrid } from "lib/worldMap/content";
 import { Cell, Point, WorldMapGrid, cellAt } from "lib/worldMap/grid";
 
+import { OnScreenPlanetsContext } from "../pixelArt/OnScreenPlanetsContext";
+import { createOnScreenPlanets } from "../pixelArt/onScreenPlanets";
 import { WorldMapMinimap } from "./WorldMapMinimap";
 import { WorldMapSpaceLayer } from "./WorldMapSpaceLayer";
 import {
@@ -209,6 +211,8 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
   );
 
   // The minimap wakes while the view moves and fades a moment after.
+  // Generated planets on the map are drawn only while in view.
+  const [onScreenPlanets] = useState(createOnScreenPlanets);
   const [minimapKept, setMinimapKept] = useState(readMinimapKept);
   const [minimapAwake, setMinimapAwake] = useState(false);
   const minimapTimer = useRef<number | undefined>(undefined);
@@ -746,24 +750,26 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
           style={{ display: "block", width: "100%", height: "100%" }}
         />
       </Box>
-      {view.width > 0 &&
-        pins.map((placement) => {
-          const dragged =
-            draggedPin?.placementId === placement.id ? draggedPin : undefined;
-          return renderPin({
-            ...placement,
-            screen: mapToScreen(camera, view, placement.point),
-            scale: camera.scale,
-            dragging: dragged
-              ? {
-                  id: dragged.id,
-                  screen: mapToScreen(camera, view, dragged.point),
-                }
-              : null,
-            startDrag: (event, id = placement.id) =>
-              startPinDrag(id, placement.id, placement.point, event),
-          });
-        })}
+      <OnScreenPlanetsContext.Provider value={onScreenPlanets}>
+        {view.width > 0 &&
+          pins.map((placement) => {
+            const dragged =
+              draggedPin?.placementId === placement.id ? draggedPin : undefined;
+            return renderPin({
+              ...placement,
+              screen: mapToScreen(camera, view, placement.point),
+              scale: camera.scale,
+              dragging: dragged
+                ? {
+                    id: dragged.id,
+                    screen: mapToScreen(camera, view, dragged.point),
+                  }
+                : null,
+              startDrag: (event, id = placement.id) =>
+                startPinDrag(id, placement.id, placement.point, event),
+            });
+          })}
+      </OnScreenPlanetsContext.Provider>
       <Box
         position="absolute"
         top="2"
