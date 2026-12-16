@@ -16,7 +16,7 @@ export interface WorldIconVariantButtonProps {
   onSelect: () => void;
 }
 
-// One planet in the Generate tab's grid of variations.
+// One planet in the Planet tab's grid of variations.
 export function WorldIconVariantButton(props: WorldIconVariantButtonProps) {
   const { planet, label, selected, loading, onSelect } = props;
   return (
