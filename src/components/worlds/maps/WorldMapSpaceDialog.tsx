@@ -21,6 +21,8 @@ const WorldMapSpaceDialogContent = lazy(
 
 export interface WorldMapSpaceDialogProps {
   map: IWorldMap;
+  // The space the map shows without one of its own, to start from.
+  inherited?: SpaceBackground | null;
   open: boolean;
   onClose: () => void;
   onError: (cause: unknown) => void;
@@ -29,7 +31,7 @@ export interface WorldMapSpaceDialogProps {
 // Sets a map's generated space background. It replaces a background image,
 // which the menu item says, so saving needs no second question.
 export function WorldMapSpaceDialog(props: WorldMapSpaceDialogProps) {
-  const { map, open, onClose, onError } = props;
+  const { map, inherited = null, open, onClose, onError } = props;
   const { t } = useTranslation();
   const setSpaceBackground = useWorldMapsStore(
     (store) => store.setSpaceBackground,
@@ -56,7 +58,9 @@ export function WorldMapSpaceDialog(props: WorldMapSpaceDialogProps) {
           }
         >
           <WorldMapSpaceDialogContent
-            initial={map.space ?? defaultSpaceBackground(randomSeed())}
+            initial={
+              map.space ?? inherited ?? defaultSpaceBackground(randomSeed())
+            }
             saving={saving}
             onSave={save}
             onCancel={onClose}

@@ -169,4 +169,29 @@ describe("WorldIconPickerDialog", () => {
       generated: { ...planet, seed: 42, clouds: false },
     });
   });
+
+  it("opens on the planet it inherits and keeps inheriting it when saved unchanged", async () => {
+    const user = userEvent.setup();
+    const planet = {
+      kind: "planet",
+      version: 1,
+      type: "ice-world",
+      seed: 7,
+      palette: 1,
+      clouds: true,
+      ring: false,
+      animate: true,
+    } as const;
+    const save = renderDialog({
+      value: null,
+      inherited: { key: "GiWorld", color: null, generated: planet },
+      allowGenerated: true,
+    });
+    expect(screen.getByRole("tab", { name: "Generate" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith(null);
+  });
 });

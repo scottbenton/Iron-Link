@@ -19,6 +19,7 @@ import { WorldMapsService } from "services/worldMaps.service";
 import { WorldMapIconMarker } from "./WorldMapIconMarker";
 import { WorldMapPinMarker } from "./WorldMapPinMarker";
 import { WorldMapViewport } from "./WorldMapViewport";
+import { useWorldMapSpace } from "./useWorldMapSpace";
 import { groupWorldMapSpots } from "./worldMapSpots";
 
 // An entry's map for the whole table, on the second screen: the painted
@@ -41,6 +42,7 @@ export function WorldMapScreen(props: WorldMapScreenProps) {
   const entries = useWorldEntriesStore((store) => store.entryState.entries);
   const map = state.map;
   const grid = map?.grid ?? "none";
+  const space = useWorldMapSpace(entry, map);
   const chunks = useMemo(
     () => getDisplayedChunks(state),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,7 +92,7 @@ export function WorldMapScreen(props: WorldMapScreenProps) {
           chunks={chunks}
           hexFlowers={map.hexFlowers}
           background={background}
-          space={map.space}
+          space={space}
           pins={pins}
           ready={!state.loading}
           autoFit

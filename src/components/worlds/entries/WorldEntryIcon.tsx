@@ -31,9 +31,10 @@ const PORTRAIT_SIZE: Record<WorldCategoryIconSize, number> = {
 };
 
 // An entry's portrait if it has one, else its generated planet or its icon,
-// else one for its Location Type, else its category's icon. A generated
-// planet that cannot be drawn shows the icon it would otherwise inherit.
-// Decorative: the entry's name always sits beside it.
+// else what it inherits: a Starforged look from its fields, one for its
+// Location Type, or its category's icon. A generated planet that cannot be
+// drawn shows the icon it would otherwise inherit. Decorative: the entry's name
+// always sits beside it.
 export function WorldEntryIcon({
   entry,
   size = "small",
@@ -70,7 +71,12 @@ export function WorldEntryIcon({
       />
     </IconTile>
   );
-  const planet = parseGeneratedPlanet(entry.icon?.generated);
+  // A generated planet of the entry's own, else a Starforged look from its
+  // fields; an icon the person picked shows instead of either.
+  const planet = entry.icon?.key
+    ? null
+    : (parseGeneratedPlanet(entry.icon?.generated) ??
+      parseGeneratedPlanet(inheritedIcon?.generated));
   return planet ? (
     <GeneratedPlanetIcon
       planet={planet}
