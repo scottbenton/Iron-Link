@@ -35,16 +35,19 @@ const PORTRAIT_SIZE: Record<WorldCategoryIconSize, number> = {
 // else what it inherits: a Starforged look from its fields, one for its
 // Location Type, or its category's icon. A generated planet that cannot be
 // drawn shows the icon it would otherwise inherit. Decorative: the entry's name
-// always sits beside it.
+// always sits beside it. Round draws a generated sector as a disc, as on a
+// map.
 export function WorldEntryIcon({
   entry,
   size = "small",
+  round,
 }: {
   entry: Pick<
     IWorldEntry,
     "id" | "worldId" | "categoryId" | "icon" | "imageFilename" | "imageCrop"
   >;
   size?: WorldCategoryIconSize;
+  round?: boolean;
 }) {
   const inheritedIcon = useWorldEntryInheritedIcon(entry);
   if (entry.imageFilename) {
@@ -82,6 +85,7 @@ export function WorldEntryIcon({
     <GeneratedPlanetIcon
       planet={planet}
       size={PORTRAIT_SIZE[size]}
+      round={round}
       fallback={iconNode}
     />
   ) : (

@@ -11,11 +11,14 @@ export interface WorldMapIconGlyphProps {
   size: number;
 }
 
-// A map icon's look: its generated planet, else its glyph in its colour.
+// A map icon's look: its generated planet, a sector as a disc, else its
+// glyph in its colour.
 export function WorldMapIconGlyph(props: WorldMapIconGlyphProps) {
   const { icon, size } = props;
   const glyph = <WorldCategoryIcon icon={icon} size="small" />;
   const planet = parseGeneratedPlanet(icon.generated);
   if (!planet) return glyph;
-  return <GeneratedPlanetIcon planet={planet} size={size} fallback={glyph} />;
+  return (
+    <GeneratedPlanetIcon planet={planet} size={size} round fallback={glyph} />
+  );
 }

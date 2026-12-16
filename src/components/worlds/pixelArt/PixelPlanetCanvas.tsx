@@ -26,6 +26,9 @@ import { getPlanetBodyShare } from "./planetBodyShare";
 export interface PixelPlanetCanvasProps {
   planet: GeneratedPlanet;
   size: number;
+  // Draws a sector's patch of space as a disc, as on a map; elsewhere it
+  // fills its square.
+  round?: boolean;
   // Shown where the planet cannot be drawn, such as a browser without
   // WebGL2.
   fallback: ReactNode;
@@ -37,7 +40,7 @@ export interface PixelPlanetCanvasProps {
 // as on a map, it is drawn only while in view and lets go of its strip when
 // it leaves, and shows a still frame while the view is crowded.
 export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
-  const { size, fallback } = props;
+  const { size, round = false, fallback } = props;
   const reduceMotion = useReducedMotion();
   const onScreen = useContext(OnScreenPlanetsContext);
   const tracked = !!onScreen && typeof IntersectionObserver !== "undefined";
@@ -49,11 +52,11 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
     () => onScreen?.crowded() ?? false,
   );
   const planet = crowded ? { ...props.planet, animate: false } : props.planet;
-  const key = JSON.stringify(planet);
+  const key = JSON.stringify({ ...planet, round });
   // A planet drawn before shows at once; a new one shows its empty square
   // while it is drawn off the main thread. One that cannot be drawn shows
   // its fallback wherever it is.
-  const peeked = peekPlanetSprite(planet, PLANET_ART_PIXELS);
+  const peeked = peekPlanetSprite(planet, PLANET_ART_PIXELS, round);
   const drawn = peeked === null || inView ? peeked : undefined;
   const [loaded, setLoaded] = useState<{
     key: string;
@@ -89,15 +92,16 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
       setLoaded(undefined);
       return;
     }
-    if (peekPlanetSprite(planet, PLANET_ART_PIXELS) !== undefined) return;
+    if (peekPlanetSprite(planet, PLANET_ART_PIXELS, round) !== undefined)
+      return;
     let live = true;
-    loadPlanetSprite(planet, PLANET_ART_PIXELS).then((next) => {
+    loadPlanetSprite(planet, PLANET_ART_PIXELS, round).then((next) => {
       if (live) setLoaded({ key, sprite: next });
     });
     return () => {
       live = false;
     };
-    // The key alone decides the planet.
+    // The key alone decides the planet and its shape.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, inView]);
   const ref = useRef<HTMLCanvasElement>(null);
@@ -133,7 +137,7 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
   // square, so it shrinks with the square; its height follows from its own
   // shape.
   const scale = Math.min(
-    (size * getPlanetBodyShare(planet)) / PLANET_ART_PIXELS,
+    (size * getPlanetBodyShare(planet, round)) / PLANET_ART_PIXELS,
     size / sprite.width,
     size / sprite.height,
   );
