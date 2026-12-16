@@ -1,10 +1,7 @@
-import { useTranslation } from "react-i18next";
-
 import { ImpactGroup } from "ui/game/ImpactsChecklist";
 import { ImpactsSummary } from "ui/game/ImpactsSummary";
 import { capitalize } from "ui/game/shared";
-import { SectionHeading, SectionHeadingProps } from "ui/layout";
-import { Stack } from "ui/primitives";
+import { SectionHeadingProps } from "ui/layout";
 
 import { useImpactRules } from "stores/dataswornTree.store";
 import {
@@ -17,16 +14,12 @@ import { useCharacterId } from "../../hooks/useCharacterId";
 import { useImpactsWording } from "../../hooks/useImpactsWording";
 
 export interface ImpactsSectionProps {
-  /**
-   * `plain`: one plain heading with Edit at its end, and no card around the
-   * marked impacts.
-   */
+  /** `plain` for the character column; Sheet First's tab keeps the band. */
   headingVariant?: SectionHeadingProps["variant"];
 }
 
 export function ImpactsSection(props: ImpactsSectionProps) {
-  const { headingVariant = "band" } = props;
-  const { t } = useTranslation();
+  const { headingVariant } = props;
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
   const wording = useImpactsWording();
@@ -49,22 +42,12 @@ export function ImpactsSection(props: ImpactsSectionProps) {
   );
 
   return (
-    <Stack gap="2" as="section">
-      {headingVariant === "band" && (
-        <SectionHeading
-          title={
-            wording === "ironsworn"
-              ? t("character.character-sidebar.debilities", "Debilities")
-              : t("character.character-sidebar.impacts", "Impacts")
-          }
-          as="h3"
-        />
-      )}
+    <section>
       <ImpactsSummary
         groups={groups}
         value={impacts}
         wording={wording}
-        variant={headingVariant === "plain" ? "plain" : "card"}
+        headingVariant={headingVariant}
         headingAs="h3"
         onImpactChange={
           canEditCharacter && characterId
@@ -72,6 +55,6 @@ export function ImpactsSection(props: ImpactsSectionProps) {
             : undefined
         }
       />
-    </Stack>
+    </section>
   );
 }

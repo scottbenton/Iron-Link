@@ -486,11 +486,14 @@ describe("impacts", () => {
 
     setCharacter({ debilities: { wounded: true, cursed: true } });
     renderSection(<ImpactsSection />);
+    // Sheet First's tab keeps the band heading, with nothing between it and
+    // what is marked.
     expect(
-      screen.getByRole("heading", { level: 3, name: "Impacts" }),
-    ).toBeInTheDocument();
-    // Sheet First's tab keeps the card's own label under the heading.
-    expect(screen.getByText("Active Impacts")).toBeInTheDocument();
+      screen
+        .getByRole("heading", { level: 3, name: "Impacts" })
+        .closest("[data-variant]"),
+    ).toHaveAttribute("data-variant", "band");
+    expect(screen.queryByText("Active Impacts")).not.toBeInTheDocument();
     expect(screen.getByText(/wounded/i)).toBeInTheDocument();
     expect(screen.getByText(/cursed/i)).toBeInTheDocument();
   });

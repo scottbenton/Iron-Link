@@ -74,29 +74,44 @@ describe("ImpactsSummary", () => {
     expect(screen.getByRole("checkbox", { name: "Wounded" })).not.toBeChecked();
   });
 
-  it("can be a plain heading with Edit, in place of its card", async () => {
+  it("heads what is marked with Impacts, in a band or plain", async () => {
     const user = userEvent.setup();
-    render(
+    const { unmount } = render(
       <ImpactsSummary
         groups={groups}
         value={{ wounded: true }}
-        variant="plain"
-        headingAs="h4"
         onImpactChange={() => {}}
       />,
     );
-    expect(
-      screen.getByRole("heading", { level: 4, name: "Impacts" }),
-    ).toBeInTheDocument();
+    const heading = screen.getByRole("heading", { level: 3, name: "Impacts" });
+    expect(heading.closest("[data-variant]")).toHaveAttribute(
+      "data-variant",
+      "band",
+    );
+    // The list's name is for screen readers; nothing else labels it.
     expect(screen.queryByText("Active Impacts")).toBeNull();
     expect(
       screen.getByRole("list", { name: "Active Impacts" }),
     ).toHaveTextContent("Wounded");
-
     await user.click(screen.getByRole("button", { name: "Edit Impacts" }));
     expect(
       screen.getByRole("dialog", { name: "Edit Impacts" }),
     ).toBeInTheDocument();
+    unmount();
+
+    render(
+      <ImpactsSummary
+        groups={groups}
+        value={{ wounded: true }}
+        headingVariant="plain"
+        headingAs="h4"
+      />,
+    );
+    expect(
+      screen
+        .getByRole("heading", { level: 4, name: "Impacts" })
+        .closest("[data-variant]"),
+    ).toHaveAttribute("data-variant", "plain");
   });
 
   it("says Debilities for Ironsworn", () => {
@@ -108,7 +123,9 @@ describe("ImpactsSummary", () => {
         onImpactChange={() => {}}
       />,
     );
-    expect(screen.getByText("Active Debilities")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Debilities" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Edit Debilities" }),
     ).toBeInTheDocument();

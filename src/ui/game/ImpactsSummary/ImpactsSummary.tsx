@@ -8,7 +8,6 @@ import { css, cx } from "styled-system/css";
 
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
 import {
   Dialog,
@@ -18,34 +17,21 @@ import {
 } from "../../components/Dialog";
 import type { HeadingComponent } from "../../components/HeadingOffset";
 import { IconButton } from "../../components/IconButton";
-import { SectionHeading } from "../../layout/SectionHeading";
+import {
+  SectionHeading,
+  SectionHeadingProps,
+} from "../../layout/SectionHeading";
 import { ImpactGroup, ImpactsChecklist } from "../ImpactsChecklist";
 import {
   ImpactsSummaryStrings,
   getImpactsSummaryWording,
 } from "./impactsSummaryStrings";
 
-const headStyles = css({
+const rootStyles = css({
   display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
+  flexDirection: "column",
   gap: "2",
-  minHeight: "control.md",
-  paddingInlineStart: "4",
-  paddingInlineEnd: "1",
-  paddingBlockStart: "1",
-});
-
-const labelStyles = css({
-  fontSize: "sm",
-  color: "fg.muted",
-});
-
-const bodyStyles = css({
-  paddingInline: "4",
-  paddingBlockEnd: "4",
-  // Without an Edit button the head is shorter, so the body still clears it.
-  "[data-read-only] > &": { paddingBlockStart: "1" },
+  minWidth: 0,
 });
 
 const listStyles = css({
@@ -61,13 +47,6 @@ const noneStyles = css({
   margin: 0,
   fontSize: "md",
   color: "fg.muted",
-});
-
-const plainStyles = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: "2",
-  minWidth: 0,
 });
 
 const sentenceCase = (text: string) =>
@@ -88,13 +67,9 @@ export interface ImpactsSummaryProps extends CssProp {
   /** Picks the wording; `strings` overrides it. */
   wording?: "ironsworn" | "starforged";
   strings?: Partial<ImpactsSummaryStrings>;
-  /**
-   * `card`, a card with its own label and Edit button. `plain`, no card:
-   * one heading (Impacts or Debilities) with Edit at its end, over the
-   * marked impacts, as `SectionHeading`'s `plain` variant draws it.
-   */
-  variant?: "card" | "plain";
-  /** The plain variant's heading element. */
+  /** The heading's look, as `SectionHeading` draws it: a band, or plain. */
+  headingVariant?: SectionHeadingProps["variant"];
+  /** The heading's element. */
   headingAs?: HeadingComponent;
   /**
    * Under the checklist in the dialog, from the marks it shows, such as
@@ -106,9 +81,9 @@ export interface ImpactsSummaryProps extends CssProp {
 
 /**
  * A character's marked impacts (debilities in Ironsworn), as the live sheet
- * shows them: what is marked, or None, in a card or under a plain heading,
- * and an Edit button that opens the full checklist in a dialog. Each box
- * saves as it is ticked; Done (or Close, or Escape) only closes the dialog.
+ * shows them: a heading, what is marked or None, and an Edit button that
+ * opens the full checklist in a dialog. Each box saves as it is ticked;
+ * Done (or Close, or Escape) only closes the dialog.
  */
 export function ImpactsSummary(props: ImpactsSummaryProps) {
   const {
@@ -117,7 +92,7 @@ export function ImpactsSummary(props: ImpactsSummaryProps) {
     onImpactChange,
     wording = "starforged",
     strings: stringsProp,
-    variant = "card",
+    headingVariant,
     headingAs = "h3",
     dialogFooter,
     className,
@@ -191,28 +166,15 @@ export function ImpactsSummary(props: ImpactsSummaryProps) {
 
   return (
     <>
-      {variant === "plain" ? (
-        <div className={cx(plainStyles, className)}>
-          <SectionHeading
-            variant="plain"
-            as={headingAs}
-            title={strings.title}
-            actions={editButton}
-          />
-          {list}
-        </div>
-      ) : (
-        <Card padding="none" className={className}>
-          {/* One child, so the card's own gap does not open between the two. */}
-          <div data-read-only={onImpactChange ? undefined : ""}>
-            <div className={headStyles}>
-              <span className={labelStyles}>{strings.activeLabel}</span>
-              {editButton}
-            </div>
-            <div className={bodyStyles}>{list}</div>
-          </div>
-        </Card>
-      )}
+      <div className={cx(rootStyles, className)}>
+        <SectionHeading
+          variant={headingVariant}
+          as={headingAs}
+          title={strings.title}
+          actions={editButton}
+        />
+        {list}
+      </div>
 
       {onImpactChange && (
         <Dialog open={open} onClose={() => setOpen(false)} size="md">

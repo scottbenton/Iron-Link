@@ -1,9 +1,9 @@
 import type { TFunction } from "i18next";
 
 export interface ImpactsSummaryStrings {
-  /** The plain variant's heading. */
+  /** The heading. */
   title: string;
-  /** The card's label over the marked impacts, and the list's name. */
+  /** The marked impacts' list's name, for screen readers. */
   activeLabel: string;
   /** Shown when nothing is marked. */
   none: string;
