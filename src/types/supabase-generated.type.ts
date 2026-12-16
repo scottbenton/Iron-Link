@@ -1261,6 +1261,7 @@ export type Database = {
       world_maps: {
         Row: {
           background_filename: string | null;
+          background_space: Json | null;
           background_width: number | null;
           background_x: number;
           background_y: number;
@@ -1273,6 +1274,7 @@ export type Database = {
         };
         Insert: {
           background_filename?: string | null;
+          background_space?: Json | null;
           background_width?: number | null;
           background_x?: number;
           background_y?: number;
@@ -1285,6 +1287,7 @@ export type Database = {
         };
         Update: {
           background_filename?: string | null;
+          background_space?: Json | null;
           background_width?: number | null;
           background_x?: number;
           background_y?: number;
