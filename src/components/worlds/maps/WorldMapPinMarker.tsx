@@ -65,8 +65,11 @@ const discFill = {
   "& [data-generated-planet]": {
     width: "100% !important",
     height: "100% !important",
+    borderRadius: "full",
   },
   "& .world-entry-image": { borderRadius: "full" },
+  // A planet fills the disc as a picture does.
+  "&:has([data-generated-planet])": { padding: "0 !important" },
 } as const;
 
 export interface WorldMapPinMarkerProps {
