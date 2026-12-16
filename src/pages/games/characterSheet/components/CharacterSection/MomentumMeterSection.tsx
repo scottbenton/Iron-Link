@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import { MomentumMeter, MomentumMeterProps } from "ui/game/ConditionMeter";
+import { MomentumMeter } from "ui/game/ConditionMeter";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
 
@@ -19,14 +19,9 @@ import { useCanEditCharacter } from "../../hooks/useCanEditCharacter.ts";
 import { useCharacterId } from "../../hooks/useCharacterId.ts";
 import { useMomentumParameters } from "../../hooks/useMomentumResetValue.ts";
 
-export interface MomentumMeterSectionProps {
-  labelPlacement?: MomentumMeterProps["labelPlacement"];
-}
-
 // Momentum (Focus in Elegy). Its value opens a menu with Reset; burning
 // momentum happens from a roll.
-export function MomentumMeterSection(props: MomentumMeterSectionProps) {
-  const { labelPlacement } = props;
+export function MomentumMeterSection() {
   const { t } = useTranslation();
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
@@ -67,7 +62,6 @@ export function MomentumMeterSection(props: MomentumMeterSectionProps) {
       min={momentumTrack.min}
       max={max}
       resetValue={resetValue}
-      labelPlacement={labelPlacement}
       onChange={canEditCharacter ? setValue : undefined}
     />
   );

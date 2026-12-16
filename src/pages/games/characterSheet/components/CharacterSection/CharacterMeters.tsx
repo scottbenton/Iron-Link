@@ -1,7 +1,5 @@
 import { useCallback } from "react";
 
-import { ConditionMeterProps } from "ui/game/ConditionMeter";
-
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId.ts";
 
 import { useConditionMeterRules } from "stores/dataswornTree.store.ts";
@@ -17,14 +15,9 @@ import { useCharacterId } from "../../hooks/useCharacterId.ts";
 import { MomentumMeterSection } from "./MomentumMeterSection.tsx";
 import { SingleConditionMeter } from "./SingleConditionMeter.tsx";
 
-export interface CharacterMetersProps {
-  labelPlacement?: ConditionMeterProps["labelPlacement"];
-}
-
 // The character's condition meters, then momentum, with no wrapper: the
 // caller lays them out.
-export function CharacterMeters(props: CharacterMetersProps) {
-  const { labelPlacement } = props;
+export function CharacterMeters() {
   const gameId = useGameId();
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
@@ -82,10 +75,9 @@ export function CharacterMeters(props: CharacterMetersProps) {
           onChange={canEditCharacter ? handleConditionMeterChange : undefined}
           momentum={momentum}
           adds={adds}
-          labelPlacement={labelPlacement}
         />
       ))}
-      <MomentumMeterSection labelPlacement={labelPlacement} />
+      <MomentumMeterSection />
     </>
   );
 }

@@ -33,7 +33,7 @@ export function ConditionMeters() {
             : "repeat(auto-fill, minmax(112px, 1fr))"
         }
       >
-        <CharacterMeters labelPlacement="border" />
+        <CharacterMeters />
       </Grid>
     </Stack>
   );

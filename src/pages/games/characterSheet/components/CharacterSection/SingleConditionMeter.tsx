@@ -1,7 +1,7 @@
 import { Datasworn } from "@datasworn-community/core";
 import { useCallback } from "react";
 
-import { ConditionMeter, ConditionMeterProps } from "ui/game/ConditionMeter";
+import { ConditionMeter } from "ui/game/ConditionMeter";
 import { capitalize } from "ui/game/shared";
 
 import { useRollStatAndAddToLog } from "pages/games/hooks/useRollStatAndAddToLog";
@@ -16,21 +16,12 @@ interface SingleConditionMeterProps {
   onChange?: (key: string, value: number, isShared: boolean) => void;
   momentum: number;
   adds: number;
-  labelPlacement?: ConditionMeterProps["labelPlacement"];
 }
 
 // A condition meter whose steps are saved after a pause, so clicking down
 // several steps is one save.
 export function SingleConditionMeter(props: SingleConditionMeterProps) {
-  const {
-    conditionMeterKey,
-    rule,
-    value,
-    onChange,
-    momentum,
-    adds,
-    labelPlacement,
-  } = props;
+  const { conditionMeterKey, rule, value, onChange, momentum, adds } = props;
 
   const isShared = rule.shared;
 
@@ -64,7 +55,6 @@ export function SingleConditionMeter(props: SingleConditionMeterProps) {
       min={rule.min}
       max={rule.max}
       warnAtMin
-      labelPlacement={labelPlacement}
       adds={adds}
       onChange={onChange ? setLocalValue : undefined}
       onRoll={onChange ? handleRoll : undefined}

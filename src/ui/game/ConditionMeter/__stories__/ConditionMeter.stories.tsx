@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
 
-import { Box, HStack, Stack } from "ui/primitives";
+import { HStack, Stack } from "ui/primitives";
 
 import { sampleCharacters } from "../../../docs/fixtures/characters";
 import { capitalize } from "../../shared/format";
@@ -265,84 +265,6 @@ export const WithAdds: Story = {
         adds={1}
         onRoll={fn()}
       />
-    </HStack>
-  ),
-};
-
-/**
- * `labelPlacement="border"`: each name set in its box's top-left border, as
- * the character column shows them. Health's adds badge clears the border.
- */
-export const NamesInBorder: Story = {
-  render: () => (
-    <HStack gap="2" alignItems="stretch" flexWrap="wrap">
-      <ConditionMeter
-        label="Health"
-        value={4}
-        max={5}
-        adds={1}
-        labelPlacement="border"
-        onChange={fn()}
-        onRoll={fn()}
-      />
-      <ConditionMeter
-        label="Supply"
-        value={0}
-        max={5}
-        warnAtMin
-        labelPlacement="border"
-        onChange={fn()}
-        onRoll={fn()}
-      />
-      <MomentumMeter
-        value={6}
-        labelPlacement="border"
-        onChange={fn()}
-        onBurn={fn()}
-      />
-    </HStack>
-  ),
-};
-
-/** A name longer than its box ends in an ellipsis, as the inside label does. */
-export const NamesInBorderLong: Story = {
-  render: () => (
-    <Box display="grid" gridTemplateColumns="repeat(2, 144px)" gap="2">
-      <ConditionMeter
-        label="Ship's Integrity And Hull Plating"
-        value={3}
-        max={5}
-        labelPlacement="border"
-        onChange={fn()}
-      />
-      <ConditionMeter
-        label="Spirit"
-        value={4}
-        max={5}
-        labelPlacement="border"
-        onChange={fn()}
-      />
-    </Box>
-  ),
-};
-
-/** Names in the border, for a viewer: the number alone in each box. */
-export const NamesInBorderReadOnly: Story = {
-  render: () => (
-    <HStack gap="2" alignItems="stretch" flexWrap="wrap">
-      <ConditionMeter
-        label="Health"
-        value={4}
-        max={5}
-        labelPlacement="border"
-      />
-      <ConditionMeter
-        label="Spirit"
-        value={3}
-        max={5}
-        labelPlacement="border"
-      />
-      <MomentumMeter value={6} labelPlacement="border" />
     </HStack>
   ),
 };
