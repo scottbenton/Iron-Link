@@ -21,7 +21,7 @@ import { OnScreenPlanetsContext } from "./OnScreenPlanetsContext";
 import { PlanetFrame } from "./PlanetFrame";
 import { onPixelFrame } from "./pixelFrameTicker";
 import { PLANET_ART_PIXELS } from "./planetArtPixels";
-import { getPlanetBodyShare } from "./planetBodyShare";
+import { PLANET_SHARE, getPlanetBodyShare } from "./planetBodyShare";
 
 export interface PixelPlanetCanvasProps {
   planet: GeneratedPlanet;
@@ -32,6 +32,9 @@ export interface PixelPlanetCanvasProps {
   // Shown where the planet cannot be drawn, such as a browser without
   // WebGL2.
   fallback: ReactNode;
+  // Whether the art is drawn larger than its square, a plain planet's body
+  // filling it and a ring or flares reaching past it, as on a map.
+  spill?: boolean;
 }
 
 // A generated planet on a size by size dark square, or a smaller one where
@@ -40,7 +43,7 @@ export interface PixelPlanetCanvasProps {
 // as on a map, it is drawn only while in view and lets go of its strip when
 // it leaves, and shows a still frame while the view is crowded.
 export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
-  const { size, round = false, fallback } = props;
+  const { size, round = false, fallback, spill = false } = props;
   const reduceMotion = useReducedMotion();
   const onScreen = useContext(OnScreenPlanetsContext);
   const tracked = !!onScreen && typeof IntersectionObserver !== "undefined";
@@ -133,14 +136,15 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
   if (sprite === undefined) return <PlanetFrame ref={frameRef} size={size} />;
   if (!sprite) return <>{fallback}</>;
   // The body is sized by its kind, and whatever surrounds it (a ring,
-  // flares) still fits the square. The canvas's width is a share of its
-  // square, so it shrinks with the square; its height follows from its own
-  // shape.
-  const scale = Math.min(
-    (size * getPlanetBodyShare(planet, round)) / PLANET_ART_PIXELS,
-    size / sprite.width,
-    size / sprite.height,
-  );
+  // flares) still fits the square, unless the art spills past it: then
+  // every kind is drawn larger by the same amount, a plain planet's body
+  // filling the square. The canvas's width is a share of its square, so it
+  // shrinks with the square; its height follows from its own shape.
+  const bodyScale =
+    (size * getPlanetBodyShare(planet, round)) / PLANET_ART_PIXELS;
+  const scale = spill
+    ? bodyScale / PLANET_SHARE
+    : Math.min(bodyScale, size / sprite.width, size / sprite.height);
   return (
     <PlanetFrame ref={frameRef} size={size}>
       <canvas
@@ -151,6 +155,7 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
         style={{
           width: `${(sprite.width * scale * 100) / size}%`,
           height: "auto",
+          flexShrink: 0,
           imageRendering: scale >= 1 ? "pixelated" : "auto",
         }}
       />
