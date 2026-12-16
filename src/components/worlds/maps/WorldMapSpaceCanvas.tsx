@@ -10,10 +10,16 @@ import { Camera, ViewSize } from "lib/worldMap/camera";
 
 import { onPixelFrame } from "../pixelArt/pixelFrameTicker";
 
-// CSS pixels per space pixel.
+// CSS pixels per space pixel at the map's default zoom.
 export const SPACE_PIXEL_SIZE = 3;
 // How far space moves for each pixel the map pans: it sits far behind it.
 const PARALLAX = 0.5;
+// How strongly space follows the map's zoom: as the square root of it, so it
+// grows and shrinks with the map but less, as a far layer would.
+const ZOOM_DEPTH = 0.5;
+// Space pixels never shrink below this, which keeps a zoomed out map from
+// drawing a screenful of tiny, costly space.
+const MIN_PIXEL_SIZE = 1.5;
 
 export interface WorldMapSpaceCanvasProps {
   space: SpaceBackground;
@@ -21,47 +27,40 @@ export interface WorldMapSpaceCanvasProps {
   view: ViewSize;
 }
 
-// Endless space behind a map, drawn at a fixed pixel size whatever the zoom.
-// Panning moves it at half the map's pace; zooming leaves it where it is, so
-// stars never stream past while zooming. Draws nothing without WebGL2, which
-// leaves the map's plain ground.
+function spacePixelSize(scale: number) {
+  return Math.max(MIN_PIXEL_SIZE, SPACE_PIXEL_SIZE * scale ** ZOOM_DEPTH);
+}
+
+// Endless space behind a map, as a far layer: panning moves it at half the
+// map's pace, and zooming grows or shrinks it less than the map, about the
+// same point the map zooms about. Draws nothing without WebGL2, which leaves
+// the map's plain ground.
 export default function WorldMapSpaceCanvas(props: WorldMapSpaceCanvasProps) {
   const { space, camera, view } = props;
   const reduceMotion = useReducedMotion();
   const ref = useRef<HTMLCanvasElement>(null);
-  // Where space is, in screen pixels, and the camera it was moved for.
-  const offset = useRef<{ x: number; y: number } | null>(null);
+  // The space pixel at the centre of the view, and the camera it is for.
+  const centre = useRef<{ x: number; y: number } | null>(null);
   const lastCamera = useRef<Camera | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const width = Math.ceil(view.width / SPACE_PIXEL_SIZE) + 1;
-  const height = Math.ceil(view.height / SPACE_PIXEL_SIZE) + 1;
+  const pixelSize = spacePixelSize(camera.scale);
+  const width = Math.ceil(view.width / pixelSize) + 1;
+  const height = Math.ceil(view.height / pixelSize) + 1;
 
   useLayoutEffect(() => {
-    const last = lastCamera.current;
-    if (!offset.current) {
-      offset.current = {
-        x: camera.x * camera.scale * PARALLAX,
-        y: camera.y * camera.scale * PARALLAX,
-      };
-    } else if (last && last.scale === camera.scale) {
-      offset.current = {
-        x: offset.current.x + (camera.x - last.x) * camera.scale * PARALLAX,
-        y: offset.current.y + (camera.y - last.y) * camera.scale * PARALLAX,
-      };
-    }
+    centre.current = nextCentre(centre.current, lastCamera.current, camera);
     lastCamera.current = camera;
-
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (failed || !canvas || !ctx || !width || !height) return;
-    const x = offset.current.x / SPACE_PIXEL_SIZE;
-    const y = offset.current.y / SPACE_PIXEL_SIZE;
+    const x = centre.current.x - view.width / 2 / pixelSize;
+    const y = centre.current.y - view.height / 2 / pixelSize;
     const left = Math.floor(x);
     const top = Math.floor(y);
     // The fraction left over moves the canvas, so panning stays smooth.
-    canvas.style.transform = `translate(${-(x - left) * SPACE_PIXEL_SIZE}px, ${
-      -(y - top) * SPACE_PIXEL_SIZE
+    canvas.style.transform = `translate(${-(x - left) * pixelSize}px, ${
+      -(y - top) * pixelSize
     }px)`;
     const draw = (now: number | null) => {
       if (
@@ -81,7 +80,7 @@ export default function WorldMapSpaceCanvas(props: WorldMapSpaceCanvasProps) {
     draw(animate ? performance.now() : null);
     if (!animate) return;
     return onPixelFrame(draw);
-  }, [space, camera, width, height, reduceMotion, failed]);
+  }, [space, camera, view, pixelSize, width, height, reduceMotion, failed]);
 
   if (failed) return null;
   return (
@@ -93,11 +92,45 @@ export default function WorldMapSpaceCanvas(props: WorldMapSpaceCanvasProps) {
         height={height}
         style={{
           display: "block",
-          width: width * SPACE_PIXEL_SIZE,
-          height: height * SPACE_PIXEL_SIZE,
+          width: width * pixelSize,
+          height: height * pixelSize,
           imageRendering: "pixelated",
         }}
       />
     </Box>
   );
+}
+
+// Where the centre of the view falls in space after the camera moves. A pan
+// moves space by half as much as the map. A zoom keeps space still under the
+// one screen point the map keeps still, so the two zoom about the same place.
+function nextCentre(
+  centre: { x: number; y: number } | null,
+  last: Camera | null,
+  camera: Camera,
+) {
+  const size = spacePixelSize(camera.scale);
+  if (!centre || !last) {
+    const perMapUnit = (camera.scale * PARALLAX) / size;
+    return { x: camera.x * perMapUnit, y: camera.y * perMapUnit };
+  }
+  if (last.scale === camera.scale) {
+    const perMapUnit = (camera.scale * PARALLAX) / size;
+    return {
+      x: centre.x + (camera.x - last.x) * perMapUnit,
+      y: centre.y + (camera.y - last.y) * perMapUnit,
+    };
+  }
+  // The map point that stays put on screen, and where it is from the centre.
+  const pivot = (from: number, to: number) =>
+    (to * camera.scale - from * last.scale) / (camera.scale - last.scale);
+  const fromCentre = {
+    x: (pivot(last.x, camera.x) - last.x) * last.scale,
+    y: (pivot(last.y, camera.y) - last.y) * last.scale,
+  };
+  const lastSize = spacePixelSize(last.scale);
+  return {
+    x: centre.x + fromCentre.x * (1 / lastSize - 1 / size),
+    y: centre.y + fromCentre.y * (1 / lastSize - 1 / size),
+  };
 }

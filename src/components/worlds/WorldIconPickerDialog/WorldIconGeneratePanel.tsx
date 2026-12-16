@@ -24,6 +24,7 @@ import {
   getPaletteLabels,
   getPlanetTypeLabel,
 } from "../pixelArt/pixelArtLabels";
+import { usePlanetsDrawn } from "../pixelArt/usePlanetsDrawn";
 import { WorldIconVariantButton } from "./WorldIconVariantButton";
 
 export const VARIANT_COUNT = 9;
@@ -43,6 +44,14 @@ export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
   const { t } = useTranslation();
   const paletteLabels = getPaletteLabels(t, planet.type);
   const hasVariants = !SINGLE_LOOK_TYPES.has(planet.type);
+  const variants = hasVariants
+    ? Array.from({ length: VARIANT_COUNT }, (_, index) => ({
+        ...planet,
+        seed: firstSeed + index,
+      }))
+    : [];
+  // A new set appears all at once, once every planet in it is drawn.
+  const variantsDrawn = usePlanetsDrawn(variants);
 
   const setType = (type: PlanetType) => {
     const next = defaultPlanet(type, firstSeed);
@@ -72,27 +81,24 @@ export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
             <Grid
               role="group"
               aria-label={t("worlds.pixel-art.variations", "Variations")}
+              aria-busy={!variantsDrawn}
               gap="1"
               gridTemplateColumns="repeat(auto-fill, minmax(56px, 1fr))"
             >
-              {Array.from({ length: VARIANT_COUNT }, (_, index) => {
-                const seed = firstSeed + index;
-                return (
-                  <WorldIconVariantButton
-                    key={seed}
-                    planet={{ ...planet, seed }}
-                    label={t(
-                      "worlds.pixel-art.variation",
-                      "Variation {{number}}",
-                      {
-                        number: index + 1,
-                      },
-                    )}
-                    selected={planet.seed === seed}
-                    onSelect={() => onPlanetChange({ ...planet, seed })}
-                  />
-                );
-              })}
+              {variants.map((variant, index) => (
+                <WorldIconVariantButton
+                  key={variant.seed}
+                  planet={variant}
+                  label={t(
+                    "worlds.pixel-art.variation",
+                    "Variation {{number}}",
+                    { number: index + 1 },
+                  )}
+                  selected={planet.seed === variant.seed}
+                  loading={!variantsDrawn}
+                  onSelect={() => onPlanetChange(variant)}
+                />
+              ))}
             </Grid>
             <div>
               <Button

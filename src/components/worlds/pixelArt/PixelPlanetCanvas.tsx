@@ -12,9 +12,7 @@ import {
 import { PlanetFrame } from "./PlanetFrame";
 import { onPixelFrame } from "./pixelFrameTicker";
 import { PLANET_ART_PIXELS } from "./planetArtPixels";
-
-// The share of its square a planet takes, leaving dark space around it.
-const PLANET_SHARE = 0.8;
+import { getPlanetBodyShare } from "./planetBodyShare";
 
 export interface PixelPlanetCanvasProps {
   planet: GeneratedPlanet;
@@ -84,14 +82,14 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
 
   if (sprite === undefined) return <PlanetFrame size={size} />;
   if (!sprite) return <>{fallback}</>;
-  // A ring makes the sprite wider than the planet, so it shrinks to fit. The
-  // canvas's width is a share of its square, so it shrinks with the square;
-  // its height follows from its own shape.
-  const planetSize = size * PLANET_SHARE;
+  // The body is sized by its kind, and whatever surrounds it (a ring,
+  // flares) still fits the square. The canvas's width is a share of its
+  // square, so it shrinks with the square; its height follows from its own
+  // shape.
   const scale = Math.min(
-    planetSize / PLANET_ART_PIXELS,
-    planetSize / sprite.width,
-    planetSize / sprite.height,
+    (size * getPlanetBodyShare(planet)) / PLANET_ART_PIXELS,
+    size / sprite.width,
+    size / sprite.height,
   );
   return (
     <PlanetFrame size={size}>
