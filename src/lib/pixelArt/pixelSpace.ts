@@ -9,6 +9,10 @@ import { mulberry32 } from "./random";
 
 // The side of one chunk, in space pixels.
 export const SPACE_CHUNK = 256;
+// Canvas pixels per space pixel. The dust and nebulae are drawn this many
+// times finer than the space grid, keeping their shapes; stars stay one
+// space pixel per dot, so they still read as pixel art.
+export const SPACE_DETAIL = 2;
 // Share of the plane the nebulae cover.
 const NEBULA_COVER = 0.36;
 // Limits on the dust and nebula colours, in OKLab, so space stays dark and
@@ -18,7 +22,11 @@ const BACKDROP_CHROMA = 0.6;
 const BACKGROUND_LIGHTNESS = 0.55;
 // Small stars sit in the backdrop; big ones keep their full brightness.
 const SMALL_STAR_ALPHA = 0.6;
-const CHUNK_CACHE_LIMIT = 96;
+// Chunks kept for reuse, unless the view needs more than this: never fewer
+// than twice what the last paint used, so a large zoomed out view never
+// redraws its own chunks.
+const CHUNK_CACHE_LIMIT = 48;
+let chunksInView = 0;
 const STAR_CACHE_LIMIT = 400;
 
 type Rgb = [number, number, number];
@@ -178,7 +186,8 @@ function chunkStars(st: SpaceBackground, cx: number, cy: number): Star[] {
 }
 
 // Draws the small or the big stars of a list with their chunk's top left at
-// (left, top). With t set, each star's brightness follows its own twinkle.
+// (left, top), in canvas pixels, each dot SPACE_DETAIL canvas pixels wide.
+// With t set, each star's brightness follows its own twinkle.
 function drawStars(
   ctx: CanvasRenderingContext2D,
   palette: Rgb[],
@@ -204,7 +213,8 @@ function drawStars(
         edge === 0
           ? rgba(centre, twinkle)
           : rgba(colour, twinkle * (edge > 1 ? 0.55 : 0.9));
-      ctx.fillRect(left + star.x + ox, top + star.y + oy, 1, 1);
+      const D = SPACE_DETAIL;
+      ctx.fillRect(left + (star.x + ox) * D, top + (star.y + oy) * D, D, D);
     }
   }
 }
@@ -217,7 +227,7 @@ function shaderParams(
 ) {
   const rng = mulberry32(st.seed);
   const base = {
-    pixels: SPACE_CHUNK,
+    pixels: SPACE_CHUNK * SPACE_DETAIL,
     should_tile: false,
     reduce_background: false,
     uv_correct: [1, 1],
@@ -245,7 +255,8 @@ function spaceChunk(st: SpaceBackground, cx: number, cy: number) {
     return hit;
   }
   const engine = getPixelEngine();
-  const T = SPACE_CHUNK;
+  // The chunk's side in canvas pixels.
+  const T = SPACE_CHUNK * SPACE_DETAIL;
   const canvas = document.createElement("canvas");
   canvas.width = T;
   canvas.height = T;
@@ -280,15 +291,16 @@ function spaceChunk(st: SpaceBackground, cx: number, cy: number) {
   engine.drawLayer(SHADERS.nebulae, nebula, 0, 0, T, T);
   ctx.drawImage(engine.canvas, 0, 0, T, T, 0, 0, T, T);
   chunkCache.set(key, canvas);
-  while (chunkCache.size > CHUNK_CACHE_LIMIT) {
+  while (chunkCache.size > Math.max(CHUNK_CACHE_LIMIT, chunksInView * 2)) {
     chunkCache.delete(chunkCache.keys().next().value as string);
   }
   return canvas;
 }
 
-// Paints the window of space whose top left is (x, y), in space pixels, into
-// ctx at its origin, width by height. t (0 to 1) sets the big stars'
-// twinkle, and null leaves them steady. Returns false without WebGL2.
+// Paints the window of space whose top left is (x, y), width by height, in
+// space pixels, into ctx at its origin, SPACE_DETAIL canvas pixels per space
+// pixel. t (0 to 1) sets the big stars' twinkle, and null leaves them
+// steady. Returns false without WebGL2.
 export function paintSpace(
   ctx: CanvasRenderingContext2D,
   st: SpaceBackground,
@@ -299,15 +311,17 @@ export function paintSpace(
   t: number | null,
 ): boolean {
   const T = SPACE_CHUNK;
+  const D = SPACE_DETAIL;
   const cx0 = Math.floor(x / T);
   const cy0 = Math.floor(y / T);
   const cx1 = Math.floor((x + width) / T);
   const cy1 = Math.floor((y + height) / T);
+  chunksInView = (cx1 - cx0 + 1) * (cy1 - cy0 + 1);
   for (let cy = cy0; cy <= cy1; cy++) {
     for (let cx = cx0; cx <= cx1; cx++) {
       const chunk = spaceChunk(st, cx, cy);
       if (!chunk) return false;
-      ctx.drawImage(chunk, cx * T - x, cy * T - y);
+      ctx.drawImage(chunk, (cx * T - x) * D, (cy * T - y) * D);
     }
   }
   const palette = spacePalette(st.palette);
@@ -315,7 +329,15 @@ export function paintSpace(
   for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) {
     for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) {
       const stars = chunkStars(st, cx, cy);
-      drawStars(ctx, palette, stars, cx * T - x, cy * T - y, twinkle, true);
+      drawStars(
+        ctx,
+        palette,
+        stars,
+        (cx * T - x) * D,
+        (cy * T - y) * D,
+        twinkle,
+        true,
+      );
     }
   }
   return true;
