@@ -12,6 +12,10 @@ const tileStyles = cva({
     boxSizing: "border-box",
     appearance: "none",
     display: "inline-grid",
+    // One cell the size of the inside, so an icon tile as wide as the
+    // button is centred and clipped evenly by the border.
+    gridTemplateColumns: "100%",
+    gridTemplateRows: "100%",
     placeItems: "center",
     flex: "none",
     margin: 0,

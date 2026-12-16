@@ -23,6 +23,14 @@ const TILE_SIZE = {
   xlarge: "lg",
 } as const satisfies Record<WorldCategoryIconSize, string>;
 
+// A planet sits on the same tile as an icon, with a little room around it.
+const PLANET_SIZE: Record<WorldCategoryIconSize, number> = {
+  small: 22,
+  medium: 26,
+  large: 40,
+  xlarge: 60,
+};
+
 const PORTRAIT_SIZE: Record<WorldCategoryIconSize, number> = {
   small: 24,
   medium: 30,
@@ -80,7 +88,8 @@ export function WorldEntryIcon({
   return planet ? (
     <GeneratedPlanetIcon
       planet={planet}
-      size={PORTRAIT_SIZE[size]}
+      size={PLANET_SIZE[size]}
+      tile={TILE_SIZE[size]}
       fallback={iconNode}
     />
   ) : (

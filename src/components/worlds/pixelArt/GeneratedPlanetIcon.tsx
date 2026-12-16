@@ -1,14 +1,19 @@
 import { ReactNode, Suspense, lazy } from "react";
 
-import { Box } from "ui/primitives";
+import type { IconTileSize } from "ui/game/IconTile";
 
 import type { GeneratedPlanet } from "lib/pixelArt/pixelArtSettings";
+
+import { PlanetFrame } from "./PlanetFrame";
 
 const PixelPlanetCanvas = lazy(() => import("./PixelPlanetCanvas"));
 
 export interface GeneratedPlanetIconProps {
   planet: GeneratedPlanet;
   size: number;
+  // The icon tile the planet sits on, as an icon would; without one the
+  // planet stands alone.
+  tile?: IconTileSize;
   // Shown where the planet cannot be drawn, such as a browser without
   // WebGL2.
   fallback: ReactNode;
@@ -18,12 +23,15 @@ export interface GeneratedPlanetIconProps {
 // use; until then an empty square holds the space. Decorative: the entry's
 // name always sits beside it.
 export function GeneratedPlanetIcon(props: GeneratedPlanetIconProps) {
-  const { planet, size, fallback } = props;
+  const { planet, size, tile, fallback } = props;
   return (
-    <Suspense
-      fallback={<Box flexShrink={0} style={{ width: size, height: size }} />}
-    >
-      <PixelPlanetCanvas planet={planet} size={size} fallback={fallback} />
+    <Suspense fallback={<PlanetFrame size={size} tile={tile} />}>
+      <PixelPlanetCanvas
+        planet={planet}
+        size={size}
+        tile={tile}
+        fallback={fallback}
+      />
     </Suspense>
   );
 }
