@@ -66,6 +66,7 @@ const discFill = {
     width: "100% !important",
     height: "100% !important",
     background: "transparent !important",
+    overflow: "visible !important",
     filter: "drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6))",
   },
   "& .world-entry-image": { borderRadius: "full" },
