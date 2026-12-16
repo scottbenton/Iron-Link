@@ -16,9 +16,12 @@ import { SPACE_PALETTES } from "./spacePalettes";
 
 type Rect = [number, number, number, number];
 
-// The settings plus how many canvas pixels the planet spans.
+// The settings plus how many canvas pixels the planet spans, and whether a
+// sector's patch of space is a disc, as on a map, rather than filling its
+// square.
 export interface PlanetDrawState extends GeneratedPlanet {
   pixels: number;
+  round?: boolean;
 }
 
 interface Layer {
@@ -335,9 +338,9 @@ export function drawPlanet(
   return true;
 }
 
-// A round patch of space, from the same dust and nebula shaders and colour
-// schemes as a map's space background, with a few stars over it, drawn as
-// one still frame.
+// A square patch of space, or a disc of it where st.round, from the same
+// dust and nebula shaders and colour schemes as a map's space background,
+// with a few stars over it, drawn as one still frame.
 function drawNebula(
   st: PlanetDrawState,
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
@@ -360,15 +363,19 @@ function drawNebula(
     `rgb(${c.map((v) => Math.round(v * 255)).join(" ")} / ${alpha})`;
 
   ctx.save();
-  // A pixel-stepped circle, so its edge stays as crisp as a planet's.
-  ctx.beginPath();
-  const radius = size / 2;
-  for (let y = 0; y < size; y++) {
-    const offset = y + 0.5 - radius;
-    const half = Math.round(Math.sqrt(Math.max(0, radius ** 2 - offset ** 2)));
-    if (half > 0) ctx.rect(dx + radius - half, dy + y, half * 2, 1);
+  if (st.round) {
+    // A pixel-stepped circle, so its edge stays as crisp as a planet's.
+    ctx.beginPath();
+    const radius = size / 2;
+    for (let y = 0; y < size; y++) {
+      const offset = y + 0.5 - radius;
+      const half = Math.round(
+        Math.sqrt(Math.max(0, radius ** 2 - offset ** 2)),
+      );
+      if (half > 0) ctx.rect(dx + radius - half, dy + y, half * 2, 1);
+    }
+    ctx.clip();
   }
-  ctx.clip();
   ctx.fillStyle = css(palette[0]);
   ctx.fillRect(dx, dy, size, size);
   engine.setGradient(palette.slice(1));
