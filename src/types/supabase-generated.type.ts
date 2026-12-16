@@ -1180,6 +1180,7 @@ export type Database = {
           created_at: string;
           entry_id: string;
           icon_color: string;
+          icon_generated: Json | null;
           icon_key: string;
           id: string;
           label: string | null;
@@ -1191,6 +1192,7 @@ export type Database = {
           created_at?: string;
           entry_id: string;
           icon_color: string;
+          icon_generated?: Json | null;
           icon_key: string;
           id?: string;
           label?: string | null;
@@ -1202,6 +1204,7 @@ export type Database = {
           created_at?: string;
           entry_id?: string;
           icon_color?: string;
+          icon_generated?: Json | null;
           icon_key?: string;
           id?: string;
           label?: string | null;
