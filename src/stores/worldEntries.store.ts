@@ -477,12 +477,10 @@ export const useWorldEntriesStore = createWithEqualityFn<
             ? existing.saved
             : store.fieldValueState.valuesByEntry[entryId]?.[fieldDefinitionId],
         );
-        if (deepEqual(next, saved?.value ?? null)) {
-          if (existing) {
-            clearValueDraft(store, entryId, fieldDefinitionId, existing.value);
-          }
-          return;
-        }
+        // A field changed back to its stored value keeps a draft while it has
+        // one, since that draft's save may still be on its way and would
+        // otherwise show when it arrives.
+        if (!existing && deepEqual(next, saved?.value ?? null)) return;
         const draft: ValueDraft = { value: next, saved, worldId };
         (store.drafts.values[entryId] ??= {})[fieldDefinitionId] = draft;
         showFieldValue(
