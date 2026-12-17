@@ -6,6 +6,7 @@ import {
   TEXT_EDITING_HEIGHT_PROPERTY,
 } from "ui/layout";
 
+import { letKeyboardResizePage } from "lib/keyboardResizesPage.lib";
 import { getVerticalScroller, scrollBackInPlace } from "lib/scrollInPlace.lib";
 
 import { getEditorTextBox } from "../editorText";
@@ -78,6 +79,7 @@ export function useTextEditingLayout(
       if (followCaret) current.commands.scrollIntoView();
     };
 
+    const restoreKeyboard = letKeyboardResizePage();
     root.setAttribute(TEXT_EDITING_ATTRIBUTE, "");
     fit();
     holdText();
@@ -86,6 +88,7 @@ export function useTextEditingLayout(
     return () => {
       viewport?.removeEventListener("resize", onResize);
       viewport?.removeEventListener("scroll", undoPan);
+      restoreKeyboard();
       root.removeAttribute(TEXT_EDITING_ATTRIBUTE);
       root.style.removeProperty(TEXT_EDITING_HEIGHT_PROPERTY);
     };

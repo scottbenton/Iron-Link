@@ -314,6 +314,22 @@ describe("MobileNotesToolbar", () => {
       expect(container.scrollTop).toBe(500);
     });
 
+    it("has the keyboard resize the page only while editing", () => {
+      const meta = document.createElement("meta");
+      meta.name = "viewport";
+      meta.content = "width=device-width, initial-scale=1.0";
+      document.head.append(meta);
+      const { editor } = renderToolbar();
+
+      act(() => editor.view.dom.focus());
+      expect(meta.content).toBe(
+        "width=device-width, initial-scale=1.0, interactive-widget=resizes-content",
+      );
+      press("Done");
+      expect(meta.content).toBe("width=device-width, initial-scale=1.0");
+      meta.remove();
+    });
+
     it("goes back when the note closes mid-edit", () => {
       const { editor, unmount } = renderToolbar();
       act(() => editor.view.dom.focus());
