@@ -13,8 +13,11 @@ import type {
 } from "./richTextToolbar";
 import { ToolbarClearanceContext } from "./toolbarClearance";
 
-// ProseMirror's default scroll margin, kept on the other three sides.
+// ProseMirror's default scroll margin.
 const DEFAULT_SCROLL_MARGIN = 5;
+// Room kept under the caret on a phone, so the line being written isn't
+// tight against the keyboard.
+const PHONE_CARET_ROOM = 32;
 
 export interface EditorProps {
   outlined?: boolean;
@@ -76,8 +79,7 @@ const savingStyles = {
 } as const;
 
 // The text and everything in it. The editor's own options decide these
-// attributes: data-outlined, data-editable, data-fill, data-inset and
-// data-clearance (a phone toolbar covering the bottom of the window).
+// attributes: data-outlined, data-editable, data-fill and data-inset.
 const textStyles = {
   ...flowContentStyles,
   flexGrow: 1,
@@ -113,10 +115,6 @@ const textStyles = {
     flexGrow: 1,
     paddingBlock: "var(--editor-block-pad)",
     paddingRight: { base: "0", md: "4" },
-    // The text is the last thing in whatever scrolls it (this box, the
-    // Notes tab or the window), so room under it lets its end scroll clear
-    // of a phone toolbar. Without one, phones keep the extra room they
-    // have always had.
     paddingBottom: { base: "12", md: "var(--editor-block-pad)" },
     _focus: { outline: "none" },
     "& > .is-empty::before": {
@@ -134,9 +132,6 @@ const textStyles = {
     "& > p:last-child": { marginBottom: 0 },
   },
   "&[data-inset] .ProseMirror": { paddingInline: { base: "2", sm: "4" } },
-  "&[data-clearance] .ProseMirror": {
-    paddingBottom: "calc(var(--editor-block-pad) + var(--toolbar-clearance))",
-  },
   "&:not([data-outlined]) .ProseMirror": { marginInline: "auto" },
   // Flex items shrink to their content around auto margins.
   "&[data-fill] .ProseMirror": { width: "100%", minHeight: "0" },
@@ -215,34 +210,29 @@ export function Editor(props: EditorProps) {
     <Toolbar editor={toolbarEditor ?? editor} secrets={secrets} />
   );
 
-  // What a phone toolbar covers at the bottom of the window while it shows.
-  // It reports a settled value, once per keyboard open or close.
+  // What a phone toolbar covers at the top of what scrolls the text, while
+  // the toolbar shows.
   const [clearance, setClearance] = useState(0);
-  // Scrolling the caret into view keeps it above the toolbar, in the note and
+  // Scrolling the caret into view keeps it below the toolbar, in the note and
   // in a secret block holding the caret. Always set, even at 0: ProseMirror
   // merges new props over old ones, so a prop left out would keep the last
   // clearance.
   useEffect(() => {
+    const bottom = clearance > 0 ? PHONE_CARET_ROOM : 0;
     for (const target of [editor, toolbarEditor]) {
       if (!target || target.isDestroyed) continue;
       target.setOptions({
         editorProps: {
           ...target.options.editorProps,
-          scrollThreshold: { top: 0, right: 0, left: 0, bottom: clearance },
+          scrollThreshold: { top: clearance, right: 0, left: 0, bottom },
           scrollMargin: {
-            top: DEFAULT_SCROLL_MARGIN,
+            top: clearance + DEFAULT_SCROLL_MARGIN,
             right: DEFAULT_SCROLL_MARGIN,
             left: DEFAULT_SCROLL_MARGIN,
-            bottom: clearance + DEFAULT_SCROLL_MARGIN,
+            bottom: bottom + DEFAULT_SCROLL_MARGIN,
           },
         },
       });
-    }
-    // New margins only apply to the next scroll, and the browser lifts the
-    // caret above the keyboard but not above the toolbar, so scroll now.
-    const caretEditor = toolbarEditor ?? editor;
-    if (clearance > 0 && caretEditor?.isFocused && !caretEditor.isDestroyed) {
-      caretEditor.commands.scrollIntoView();
     }
   }, [editor, toolbarEditor, clearance]);
 
@@ -293,16 +283,10 @@ export function Editor(props: EditorProps) {
           data-editable={flag(editable)}
           data-fill={flag(fill)}
           data-inset={flag(inset)}
-          data-clearance={flag(clearance > 0)}
           {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }}
           tabIndex={editable ? -1 : undefined}
           css={textStyles}
-          style={
-            {
-              "--editor-min-height": `${minHeight}px`,
-              "--toolbar-clearance": `${clearance}px`,
-            } as CSSProperties
-          }
+          style={{ "--editor-min-height": `${minHeight}px` } as CSSProperties}
         >
           <EditorContent editor={editor} />
         </Box>

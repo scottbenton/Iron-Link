@@ -26,9 +26,9 @@ const barStyles = css({
   paddingInline:
     "env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px)",
   fontFamily: "body",
-  // Steps aside while a KeyboardToolbar shows (it marks itself with this
-  // attribute), since the bar takes the same edge.
-  "body:has(> [data-keyboard-toolbar-shown]) &": { display: "none" },
+  // In the flow, at the end of the page, so it never sits between the
+  // keyboard and the text being typed.
+  _textEditing: { position: "static" },
 });
 
 const listStyles = css({
@@ -162,10 +162,10 @@ export interface MobileNavProps extends CssProp {
  * links, or buttons that switch the page's section (the game page's Sheet,
  * Notes, Moves, Oracles and Log), and can carry a count badge.
  *
- * Leave it out while the on-screen keyboard is up, so it never sits between
- * the keyboard and the text being typed. While mounted, its height is on the
- * root as `--bottom-nav-height` (`BOTTOM_NAV_HEIGHT_PROPERTY`), 0px while it
- * steps aside.
+ * While a phone edits long text it is at the end of the page instead, so it
+ * never sits between the keyboard and the text being typed. While mounted,
+ * its height is on the root as `--bottom-nav-height`
+ * (`BOTTOM_NAV_HEIGHT_PROPERTY`).
  */
 export function MobileNav(props: MobileNavProps) {
   const { t } = useTranslation();

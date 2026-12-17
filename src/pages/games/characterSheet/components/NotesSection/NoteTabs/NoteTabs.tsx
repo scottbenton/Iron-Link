@@ -4,6 +4,7 @@ import { ErrorBoundary } from "components/ErrorBoundary";
 
 import { NoteTabPanel, NoteTabs as NoteTabStrip } from "ui/components/Tabs";
 import { EmptyState } from "ui/layout/EmptyState";
+import { flowsWhileTextEditing } from "ui/styles/textEditing";
 
 import { usePinnedBlocks } from "pages/games/gamePageLayout/blocks/pinnedBlocks";
 import { notesDestinationKey } from "pages/games/gamePageLayout/hooks/notesDestination";
@@ -150,7 +151,7 @@ export function NoteTabs() {
       closeLabel={(label) =>
         t("notes.tabs.close", "Close {{label}}", { label })
       }
-      css={{ height: "100%" }}
+      css={{ height: "100%", flexGrow: 1, ...flowsWhileTextEditing }}
     >
       {/* Pinned panels stay mounted while hidden, as a column's do, so
           each keeps its place. */}

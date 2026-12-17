@@ -9,8 +9,8 @@ export interface DoneEditingButtonProps {
 }
 
 /**
- * Ends editing on a phone: the keyboard goes away and the keyboard bar that
- * holds this button hides with it.
+ * Ends editing on a phone: the keyboard goes away, and the bar that holds
+ * this button with it.
  */
 export function DoneEditingButton(props: DoneEditingButtonProps) {
   const { onDone } = props;

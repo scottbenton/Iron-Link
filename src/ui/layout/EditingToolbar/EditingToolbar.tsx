@@ -1,4 +1,10 @@
-import { MouseEventHandler, ReactNode, forwardRef, useRef } from "react";
+import {
+  MouseEventHandler,
+  ReactNode,
+  forwardRef,
+  useContext,
+  useRef,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { Toolbar } from "ui/components/Toolbar";
@@ -6,34 +12,36 @@ import { useScrollFade } from "ui/hooks/useScrollFade";
 
 import { css } from "styled-system/css";
 
+import { EditingToolbarSlotContext } from "../AppShell/editingToolbarSlotContext";
+
 const barStyles = css({
-  position: "fixed",
-  insetInline: 0,
-  bottom: 0,
-  // Above the page's own sticky chrome. A MobileNav steps aside while the
-  // bar shows, rather than sitting under it.
+  position: "sticky",
+  top: 0,
   zIndex: "sticky",
-  // Scaled for pinch zoom from the corner it is fixed by.
-  transformOrigin: "left bottom",
+  flex: "none",
   background: "bg.surface",
-  borderTop: "1px solid token(colors.border.subtle)",
+  borderBottom: "1px solid token(colors.border.default)",
   // The strip scrolls; whatever is at its end stays put.
   display: "flex",
   alignItems: "center",
   gap: "2",
   paddingInline: "2",
-  paddingBlockStart: "1.5",
-  // With the keyboard closed the bar sits on the home indicator's edge, so
-  // it keeps clear of it; on the keyboard there is no such edge.
-  "&:not([data-keyboard-open])": {
-    paddingBlockEnd:
-      "max(token(spacing.1.5), env(safe-area-inset-bottom, 0px))",
-  },
-  "&[data-keyboard-open]": { paddingBlockEnd: "1.5" },
+  paddingBlock: "1.5",
+  // Only its strip drags, sideways: a swipe up or down on a bar already at
+  // the top would pan the window behind the keyboard.
+  touchAction: "pan-x",
+  "&[hidden]": { display: "none" },
 });
 
+// 44px targets whatever the pointer: the bar is only ever on a phone.
 const endStyles = css({
   flex: "none",
+  marginInlineStart: "auto",
+  "& button": { minHeight: "touch" },
+});
+const replacementStyles = css({
+  flex: "1 1 auto",
+  minWidth: 0,
   "& button": { minHeight: "touch" },
 });
 
@@ -43,6 +51,7 @@ const stripStyles = css({
   overflowX: "auto",
   scrollbarWidth: "none",
   "&::-webkit-scrollbar": { display: "none" },
+  "&[hidden]": { display: "none" },
   // Faded at an edge while more of the row lies past it. The mask is on the
   // scroller, so it never takes a tap.
   "&[data-overflow-start]": {
@@ -51,7 +60,6 @@ const stripStyles = css({
   "&[data-overflow-end]": {
     maskImage: "linear-gradient(to right, #000 calc(100% - 24px), transparent)",
   },
-  // 44px targets whatever the pointer: the bar is only ever on a phone.
   "& button": { minWidth: "touch", minHeight: "touch" },
   "&[data-overflow-start][data-overflow-end]": {
     maskImage:
@@ -59,16 +67,20 @@ const stripStyles = css({
   },
 });
 
-export interface KeyboardToolbarProps {
+export interface EditingToolbarProps {
   /** Names the toolbar, such as "Formatting". */
   "aria-label": string;
-  /**
-   * Hidden, the bar keeps its layout but leaves the tab order and the
-   * accessibility tree, so it can come back without a jump.
-   */
   hidden?: boolean;
-  /** Toolbar controls, which are 44px on a touch screen. */
+  /**
+   * Keeps the bar at the top of the screen wherever the page is scrolled,
+   * by drawing it at the top of the AppShell. Otherwise it sits where it is
+   * placed and sticks once its container reaches the top.
+   */
+  pinned?: boolean;
+  /** Toolbar controls. */
   children?: ReactNode;
+  /** Shown in place of the controls, such as a way back to the text. */
+  replacement?: ReactNode;
   /**
    * Shown after the toolbar, outside its scrolling strip, so it is always
    * in reach, such as a "Done" button.
@@ -82,28 +94,35 @@ export interface KeyboardToolbarProps {
 }
 
 /**
- * A toolbar fixed to the bottom of the window, for a phone editor. Controls
- * that don't fit scroll sideways with a fade at the clipped edge.
+ * A phone editor's toolbar, at the top of the screen while the text is
+ * edited: the bottom edge is the keyboard's, and Safari floats controls of
+ * its own over it. Controls that don't fit scroll sideways with a fade at
+ * the clipped edge.
  *
- * The bar only draws. Riding on the keyboard is the caller's: it writes a
- * `transform` to the forwarded element as the visible area changes, and sets
- * `data-keyboard-open` there to drop the safe-area padding. Portalled to the
- * body, so nothing on the page becomes its containing block. A MobileNav
- * hides while the bar shows, so the two never share the bottom edge.
+ * It only sticks. Fitting the page above the keyboard is the AppShell's,
+ * while the root has `TEXT_EDITING_ATTRIBUTE`.
  */
-export const KeyboardToolbar = forwardRef<HTMLDivElement, KeyboardToolbarProps>(
-  function KeyboardToolbar(props, ref) {
-    const { "aria-label": label, hidden, onMouseDown, children, end } = props;
+export const EditingToolbar = forwardRef<HTMLDivElement, EditingToolbarProps>(
+  function EditingToolbar(props, ref) {
+    const {
+      "aria-label": label,
+      hidden,
+      pinned,
+      onMouseDown,
+      children,
+      replacement,
+      end,
+    } = props;
     const strip = useRef<HTMLDivElement>(null);
     useScrollFade(strip);
+    const slot = useContext(EditingToolbarSlotContext);
 
-    return createPortal(
+    const bar = (
       <div
         ref={ref}
         className={barStyles}
         onMouseDown={onMouseDown}
-        style={hidden ? { visibility: "hidden" } : undefined}
-        data-keyboard-toolbar-shown={hidden ? undefined : ""}
+        hidden={hidden}
       >
         <Toolbar
           ref={strip}
@@ -111,12 +130,14 @@ export const KeyboardToolbar = forwardRef<HTMLDivElement, KeyboardToolbarProps>(
           wrap={false}
           aria-label={label}
           className={stripStyles}
+          hidden={!!replacement}
         >
           {children}
         </Toolbar>
+        {replacement && <div className={replacementStyles}>{replacement}</div>}
         {end && <div className={endStyles}>{end}</div>}
-      </div>,
-      document.body,
+      </div>
     );
+    return pinned && slot ? createPortal(bar, slot) : bar;
   },
 );
