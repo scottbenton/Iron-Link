@@ -95,6 +95,17 @@ describe("EditingSheet", () => {
     expect(onSettle).toHaveBeenCalledTimes(1);
     act(() => vi.advanceTimersByTime(VISIBLE_AREA_SETTLE_MS));
     expect(onSettle).toHaveBeenCalledTimes(2);
+
+    // The browser pans over the page: the box follows, and the caret is left
+    // where it is.
+    viewport.offsetTop = 200;
+    act(() => {
+      viewport.dispatchEvent(new Event("scroll"));
+      vi.advanceTimersToNextFrame();
+      vi.advanceTimersByTime(VISIBLE_AREA_SETTLE_MS);
+    });
+    expect(box().style.top).toBe("200px");
+    expect(onSettle).toHaveBeenCalledTimes(2);
   });
 
   it("stops the page scrolling while open", () => {
@@ -103,5 +114,39 @@ describe("EditingSheet", () => {
     expect(document.documentElement.style.overflow).toBe("hidden");
     setOpen(false);
     expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("lets a drag through only where a box under it can scroll", () => {
+    const { box, setOpen } = renderSheet();
+    setOpen(true);
+    const text = screen.getByRole("textbox");
+    // jsdom loads no stylesheets, so the open sheet's own overflow is set
+    // here, with the size of its text.
+    box().style.overflowY = "auto";
+    Object.defineProperties(box(), {
+      scrollHeight: { configurable: true, value: 1000 },
+      clientHeight: { configurable: true, value: 500 },
+    });
+
+    function drag(dy: number) {
+      const at = (y: number) => [{ clientX: 0, clientY: y }];
+      const start = new Event("touchstart", { bubbles: true });
+      Object.defineProperty(start, "touches", { value: at(300) });
+      text.dispatchEvent(start);
+      const move = new Event("touchmove", { bubbles: true, cancelable: true });
+      Object.defineProperty(move, "touches", { value: at(300 + dy) });
+      text.dispatchEvent(move);
+      return move.defaultPrevented;
+    }
+
+    // At the top, the text scrolls on down, and nothing goes further up.
+    expect(drag(-40)).toBe(false);
+    expect(drag(40)).toBe(true);
+    box().scrollTop = 500;
+    expect(drag(-40)).toBe(true);
+    expect(drag(40)).toBe(false);
+
+    setOpen(false);
+    expect(drag(40)).toBe(false);
   });
 });

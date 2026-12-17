@@ -20,7 +20,9 @@ function writeBox(element: HTMLElement) {
 // that can be seen: above an on-screen keyboard, and on the part of the page
 // a browser has panned to. Written to the element outside React, once a
 // frame at most. `onSettle` is called once the box first fits and again each
-// time the visible area stops changing, such as once the keyboard is open.
+// time the visible area stops resizing, such as once the keyboard is open.
+// A pan alone moves the box without it, so reading never pulls the text
+// back to the caret.
 export function useVisibleAreaBox(
   element: RefObject<HTMLElement | null>,
   active: boolean,
@@ -43,23 +45,26 @@ export function useVisibleAreaBox(
         VISIBLE_AREA_SETTLE_MS,
       );
     }
-    function onChange() {
+    function onMove() {
       if (frame === 0) {
         frame = requestAnimationFrame(() => {
           frame = 0;
           writeBox(box!);
         });
       }
+    }
+    function onResize() {
+      onMove();
       scheduleSettle();
     }
 
     const area = window.visualViewport;
-    area?.addEventListener("resize", onChange);
-    area?.addEventListener("scroll", onChange);
+    area?.addEventListener("resize", onResize);
+    area?.addEventListener("scroll", onMove);
     scheduleSettle();
     return () => {
-      area?.removeEventListener("resize", onChange);
-      area?.removeEventListener("scroll", onChange);
+      area?.removeEventListener("resize", onResize);
+      area?.removeEventListener("scroll", onMove);
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);
       for (const property of BOX_PROPERTIES) box.style.removeProperty(property);

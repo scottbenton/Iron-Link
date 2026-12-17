@@ -50,7 +50,7 @@ export interface EditingSheetProps extends PropsWithChildren, CssProp {
   scrolls?: boolean;
   /**
    * Called once the open sheet fits the visible area, and again whenever
-   * that area stops changing, such as once an on-screen keyboard is up: the
+   * that area stops resizing, such as once an on-screen keyboard is up: the
    * moment to bring a caret into view.
    */
   onSettle?: () => void;
