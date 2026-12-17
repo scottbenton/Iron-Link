@@ -131,6 +131,11 @@ export interface AppShellProps {
   fill?: boolean;
   /** The id of `<main>`, the skip link's target. */
   mainId?: string;
+  /**
+   * Moves focus when the skip link is used, such as to the page's heading
+   * past a bar inside `<main>`. Without it, focus goes to `<main>`.
+   */
+  onSkip?: (main: HTMLElement) => void;
   skipLinkLabel?: string;
   className?: string;
 }
@@ -156,6 +161,7 @@ export function AppShell(props: AppShellProps) {
     fill = false,
     mainId = MAIN_CONTENT_ID,
     skipLinkLabel,
+    onSkip,
     className,
   } = props;
   const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
@@ -170,7 +176,16 @@ export function AppShell(props: AppShellProps) {
         className,
       )}
     >
-      <SkipLink targetId={mainId} label={skipLinkLabel} />
+      <SkipLink
+        targetId={mainId}
+        label={skipLinkLabel}
+        onClick={(event) => {
+          const main = onSkip && document.getElementById(mainId);
+          if (!main) return;
+          event.preventDefault();
+          onSkip(main);
+        }}
+      />
       <div ref={setToolbarSlot} className={toolbarSlotStyles} />
       <div
         className={cx(frameStyles, rail ? frameWithRailStyles : undefined)}

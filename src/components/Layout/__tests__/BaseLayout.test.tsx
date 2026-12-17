@@ -191,6 +191,18 @@ describe("app shell", () => {
     ).toHaveAttribute("href", "#main-content");
   });
 
+  it("skips past the signed out bar to the page's heading", async () => {
+    auth.status = 1;
+    auth.uid = undefined;
+    renderShell("/reference");
+    await userEvent.click(
+      screen.getByRole("link", { name: "Skip to Content" }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Reference" }),
+    ).toHaveFocus();
+  });
+
   it("sends signed out people on private pages to sign in", () => {
     auth.status = 1;
     auth.uid = undefined;

@@ -146,7 +146,17 @@ export function NoteTabs() {
             }
           : undefined
       }
-      aria-label={t("notes.tabs.label", "Open notes")}
+      aria-label={
+        pinned?.blocks.length
+          ? t(
+              "notes.tabs.label-with-blocks",
+              "{{blocks, list}} and open notes",
+              {
+                blocks: pinned.blocks.map((block) => block.label),
+              },
+            )
+          : t("notes.tabs.label", "Open notes")
+      }
       addLabel={t("notes.tabs.new-tab", "Open new tab")}
       closeLabel={(label) =>
         t("notes.tabs.close", "Close {{label}}", { label })
