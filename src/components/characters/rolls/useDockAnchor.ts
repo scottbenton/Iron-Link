@@ -1,5 +1,7 @@
 import { CSSProperties, RefObject, useLayoutEffect, useState } from "react";
 
+import { TEXT_EDITING_ATTRIBUTE } from "ui/layout";
+
 /** The gap between the dock and the box it sits above, and to each side. */
 const GAP = 12;
 const INSET = 16;
@@ -18,8 +20,10 @@ export function useDockAnchor(
     const box = anchor.current?.parentElement;
     if (!box) return;
     const measure = () => {
-      const rect = box.getBoundingClientRect();
       const viewport = document.documentElement;
+      // The box is out of its place, in the page's flow, until editing ends.
+      if (viewport.hasAttribute(TEXT_EDITING_ATTRIBUTE)) return;
+      const rect = box.getBoundingClientRect();
       setPosition({
         "--dock-left": `${rect.left + INSET}px`,
         "--dock-right": `${viewport.clientWidth - rect.right + INSET}px`,

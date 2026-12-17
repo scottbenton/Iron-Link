@@ -6,6 +6,7 @@
 export {
   AnchorIcon,
   ArrowCounterClockwiseIcon,
+  ArrowDownIcon,
   ArrowLeftIcon,
   ArrowsDownUpIcon,
   ArrowsLeftRightIcon,

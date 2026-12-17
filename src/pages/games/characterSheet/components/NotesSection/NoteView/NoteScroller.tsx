@@ -1,6 +1,7 @@
 import { PropsWithChildren } from "react";
 
 import { Flex } from "ui/primitives";
+import { flowsWhileTextEditing } from "ui/styles/textEditing";
 
 export interface NoteScrollerProps extends PropsWithChildren {
   // The breadcrumbs and the actions strip scroll away with the text, rather
@@ -21,6 +22,7 @@ export function NoteScroller(props: NoteScrollerProps) {
       flex="1 1 auto"
       minHeight="0"
       overflowY={scrollsToolbar ? "auto" : undefined}
+      css={flowsWhileTextEditing}
     >
       {/* While scrolling, it grows past the box and never shrinks, so
           the editor below the toolbar keeps its whole height. */}

@@ -117,6 +117,8 @@ const SuggestionList = forwardRef<SuggestionListRef, SuggestionListProps>(
           borderColor: "border.control",
           boxShadow: "popover",
           maxHeight: "320px",
+          // Leaves the line being written, and the bar over it, in view.
+          _textEditing: { maxHeight: "calc(var(--text-editing-height) * 0.4)" },
           overflowY: "auto",
           // In case there are contiguous stretches of long text that can't wrap:
           overflowX: "hidden",

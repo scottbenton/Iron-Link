@@ -2,6 +2,7 @@ import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import { ComponentProps, forwardRef } from "react";
 
 import { focusRing } from "ui/styles/focus";
+import { flowsWhileTextEditing } from "ui/styles/textEditing";
 
 import { css, cx } from "styled-system/css";
 
@@ -11,6 +12,7 @@ const panelStyles = css({
   overflow: "auto",
   outline: "none",
   _focusVisible: focusRing.inset,
+  ...flowsWhileTextEditing,
 });
 
 export interface NoteTabPanelProps

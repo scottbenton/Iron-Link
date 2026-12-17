@@ -1,9 +1,10 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 
 import { css, cx } from "styled-system/css";
 
 import { SkipLink } from "../SkipLink";
 import { MAIN_CONTENT_ID } from "../shared/shell";
+import { EditingToolbarSlotContext } from "./editingToolbarSlotContext";
 
 const shellStyles = css({
   boxSizing: "border-box",
@@ -50,6 +51,37 @@ const fillStyles = css({
   },
 });
 
+/**
+ * While a phone edits long text the shell is the one thing that scrolls, as
+ * tall as the space above the keyboard, with both bars in the flow. The page
+ * is always taller than that, so a swipe scrolls the shell and never pans
+ * the window behind the keyboard; the extra room lets the text hold its
+ * place as the toolbar arrives above it.
+ */
+const textEditingStyles = css({
+  _textEditing: {
+    display: "block",
+    position: "fixed",
+    insetInline: 0,
+    top: 0,
+    height: "var(--text-editing-height, 100dvh)",
+    minHeight: 0,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    // Whatever is scrolled into view stops below the toolbar.
+    scrollPaddingTop: "16",
+    "& [data-part=frame]": {
+      height: "auto",
+      minHeight: "calc(var(--app-shell-height, 100dvh) + token(spacing.16))",
+    },
+    "& [data-part=column]": { height: "auto", minHeight: "inherit" },
+    "& [data-part=main]": { minHeight: "auto", overflow: "visible" },
+  },
+});
+
+/** Takes no box, so a toolbar in it sticks for the whole of the shell. */
+const toolbarSlotStyles = css({ display: "contents" });
+
 const railSlotStyles = css({
   display: "none",
   "@container shell (min-width: 600px)": { display: "block" },
@@ -76,6 +108,7 @@ const bottomSlotStyles = css({
   bottom: 0,
   zIndex: "sticky",
   flex: "none",
+  _textEditing: { position: "static" },
   "@container shell (min-width: 600px)": { display: "none" },
 });
 
@@ -108,6 +141,9 @@ export interface AppShellProps {
  * container named `shell` whose width drives every layout component inside
  * it, so the switch at 600px needs no script.
  *
+ * While a phone edits long text (`TEXT_EDITING_ATTRIBUTE`) the shell shrinks
+ * to fit above the keyboard and scrolls as one column, bars included.
+ *
  * Its height is `--app-shell-height` (100dvh by default); set the variable
  * to fit it in a frame.
  */
@@ -122,10 +158,20 @@ export function AppShell(props: AppShellProps) {
     skipLinkLabel,
     className,
   } = props;
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
 
   return (
-    <div className={cx("ui-root", shellStyles, fill && fillStyles, className)}>
+    <div
+      className={cx(
+        "ui-root",
+        shellStyles,
+        fill && fillStyles,
+        textEditingStyles,
+        className,
+      )}
+    >
       <SkipLink targetId={mainId} label={skipLinkLabel} />
+      <div ref={setToolbarSlot} className={toolbarSlotStyles} />
       <div
         className={cx(frameStyles, rail ? frameWithRailStyles : undefined)}
         data-part="frame"
@@ -139,8 +185,10 @@ export function AppShell(props: AppShellProps) {
             className={mainStyles}
             data-part="main"
           >
-            {topBar}
-            {children}
+            <EditingToolbarSlotContext.Provider value={toolbarSlot}>
+              {topBar}
+              {children}
+            </EditingToolbarSlotContext.Provider>
           </main>
           {bottomNav && <div className={bottomSlotStyles}>{bottomNav}</div>}
         </div>
