@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "ui/components/Button";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { CrosshairSimpleIcon, FrameCornersIcon, Icon } from "ui/icons";
-import { Box } from "ui/primitives";
+import { Box, HStack } from "ui/primitives";
 import { mergeRefs } from "ui/utils/mergeRefs";
 
 import { useSetAnnouncement } from "stores/appState.store";
@@ -52,6 +52,7 @@ import {
 
 import { WorldMapMinimap } from "./WorldMapMinimap";
 import { WorldMapViewControls } from "./WorldMapViewControls";
+import { WorldMapZoomControls } from "./WorldMapZoomControls";
 import {
   ChunkCache,
   WorldMapBackgroundImage,
@@ -132,7 +133,8 @@ export interface WorldMapViewportProps<T> {
   // shrinks, zoomed in as far as it fits, for a screen nobody steers (the
   // second screen).
   autoFit?: boolean;
-  // Back to the map and the minimap; off where the map is only shown.
+  // The zoom buttons, Back to the map and the minimap; off where the map is
+  // only shown.
   controls?: boolean;
   height?: number | string;
   // The focusable map element.
@@ -178,7 +180,8 @@ function getViewSize(element: HTMLElement | null): ViewSize {
 }
 
 // The map canvas: infinite in every direction, drawn a chunk at a time for
-// what is on screen. Wheel, pinch, keyboard and the minimap move the view.
+// what is on screen. Wheel, pinch, keyboard, the zoom buttons and the minimap
+// move the view.
 // The minimap shows while the view moves, or stays when kept open; Back to the
 // map appears once nothing of the map is on screen and fits everything again.
 export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
@@ -950,25 +953,30 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
         css={{ "& > *": { pointerEvents: "auto" } }}
       >
         {overlay}
-        {controls && offScreen && (
-          <Button
-            size="sm"
-            variant="outline"
-            startIcon={<Icon icon={FrameCornersIcon} />}
-            onClick={fit}
-            css={{ marginInlineStart: "auto" }}
-          >
-            {t("worlds.maps.back-to-map", "Back to the map")}
-          </Button>
+        {controls && (
+          <HStack alignItems="flex-start" gap="2" marginInlineStart="auto">
+            {offScreen && (
+              <Button
+                size="sm"
+                variant="outline"
+                startIcon={<Icon icon={FrameCornersIcon} />}
+                onClick={fit}
+              >
+                {t("worlds.maps.back-to-map", "Back to the map")}
+              </Button>
+            )}
+            <WorldMapZoomControls
+              onZoomIn={() => zoomBy(ZOOM_STEP)}
+              onZoomOut={() => zoomBy(1 / ZOOM_STEP)}
+              onFit={fit}
+              canZoomIn={camera.scale < MAX_SCALE}
+              canZoomOut={camera.scale > MIN_SCALE}
+            />
+          </HStack>
         )}
       </Box>
       {controls && (
         <WorldMapViewControls
-          onZoomIn={() => zoomBy(ZOOM_STEP)}
-          onZoomOut={() => zoomBy(1 / ZOOM_STEP)}
-          onFit={fit}
-          canZoomIn={camera.scale < MAX_SCALE}
-          canZoomOut={camera.scale > MIN_SCALE}
           minimapShown={!!bounds && minimapShown}
           minimapKept={minimapKept}
           onMinimapKeptChange={(kept) => {
