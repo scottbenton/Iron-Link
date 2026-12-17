@@ -6,19 +6,39 @@ export const VISIBLE_AREA_SETTLE_MS = 150;
 
 const BOX_PROPERTIES = ["top", "left", "width", "height"] as const;
 
-function writeBox(element: HTMLElement) {
+// Below this share of the visible area, the part of the bounds that can be
+// seen is too small to edit in, and the box takes the whole visible area.
+const MIN_BOUNDED_SHARE = 1 / 3;
+
+function writeBox(element: HTMLElement, bounds: HTMLElement | null) {
   const area = window.visualViewport;
   // Without a visual viewport the sheet's own styles fill the window.
   if (!area) return;
-  element.style.top = `${area.offsetTop}px`;
-  element.style.left = `${area.offsetLeft}px`;
-  element.style.width = `${area.width}px`;
-  element.style.height = `${area.height}px`;
+  let top = area.offsetTop;
+  let left = area.offsetLeft;
+  let bottom = top + area.height;
+  let right = left + area.width;
+  if (bounds) {
+    const rect = bounds.getBoundingClientRect();
+    const boundedTop = Math.max(top, rect.top);
+    const boundedBottom = Math.min(bottom, rect.bottom);
+    if (boundedBottom - boundedTop >= area.height * MIN_BOUNDED_SHARE) {
+      top = boundedTop;
+      bottom = boundedBottom;
+      left = Math.max(left, rect.left);
+      right = Math.min(right, rect.right);
+    }
+  }
+  element.style.top = `${top}px`;
+  element.style.left = `${left}px`;
+  element.style.width = `${right - left}px`;
+  element.style.height = `${bottom - top}px`;
 }
 
 // While `active`, keeps a fixed element over exactly the part of the page
 // that can be seen: above an on-screen keyboard, and on the part of the page
-// a browser has panned to. Written to the element outside React, once a
+// a browser has panned to. With `bounds`, only over the part of that
+// element that can be seen, unless too little of it can. Written to the element outside React, once a
 // frame at most. `onSettle` is called once the box first fits and again each
 // time the visible area stops resizing, such as once the keyboard is open.
 // A pan alone moves the box without it, so reading never pulls the text
@@ -27,6 +47,7 @@ export function useVisibleAreaBox(
   element: RefObject<HTMLElement | null>,
   active: boolean,
   onSettle?: () => void,
+  bounds?: RefObject<HTMLElement | null>,
 ) {
   const settle = useRef(onSettle);
   settle.current = onSettle;
@@ -34,7 +55,8 @@ export function useVisibleAreaBox(
   useLayoutEffect(() => {
     const box = element.current;
     if (!active || !box) return;
-    writeBox(box);
+    const boundsElement = bounds?.current ?? null;
+    writeBox(box, boundsElement);
 
     let frame = 0;
     let timer = 0;
@@ -49,7 +71,7 @@ export function useVisibleAreaBox(
       if (frame === 0) {
         frame = requestAnimationFrame(() => {
           frame = 0;
-          writeBox(box!);
+          writeBox(box!, boundsElement);
         });
       }
     }
@@ -69,5 +91,5 @@ export function useVisibleAreaBox(
       window.clearTimeout(timer);
       for (const property of BOX_PROPERTIES) box.style.removeProperty(property);
     };
-  }, [element, active]);
+  }, [element, active, bounds]);
 }

@@ -31,6 +31,8 @@ const sheetStyles = css({
     overflowY: "auto",
     // A scroll that reaches the sheet's end never moves the page behind.
     overscrollBehavior: "contain",
+  },
+  "&[data-open]:not([data-in-place])": {
     paddingInline:
       "env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px)",
   },
@@ -49,6 +51,13 @@ export interface EditingSheetProps extends PropsWithChildren, CssProp {
    */
   scrolls?: boolean;
   /**
+   * Open, cover only the part of its own place that can be seen, rather than
+   * the whole visible window, so what is around the place on the page (tabs
+   * above it, a bottom nav below) stays in reach. Where little of the place
+   * can be seen, it still takes the whole visible window.
+   */
+  inPlace?: boolean;
+  /**
    * Called once the open sheet fits the visible area, and again whenever
    * that area stops resizing, such as once an on-screen keyboard is up: the
    * moment to bring a caret into view.
@@ -63,13 +72,14 @@ export interface EditingSheetProps extends PropsWithChildren, CssProp {
  * its caret and the on-screen keyboard as the sheet opens.
  *
  * Open, it sizes itself to the visible area (above the keyboard, on
- * whichever part of the page the browser has panned to) and locks the page
- * behind it. Its place in the page keeps the size it had, so nothing behind
+ * whichever part of the page the browser has panned to), or to the part of
+ * its place within it (`inPlace`), and locks the page behind it. Its place in the page keeps the size it had, so nothing behind
  * moves, and the content comes back to that place as it closes. A toolbar
  * inside can stick to its top, where the keyboard never reaches.
  */
 export function EditingSheet(props: EditingSheetProps) {
-  const { open, scrolls, onSettle, className, children } = withCssProp(props);
+  const { open, scrolls, inPlace, onSettle, className, children } =
+    withCssProp(props);
 
   const place = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -87,7 +97,7 @@ export function EditingSheet(props: EditingSheetProps) {
       placeElement.style.removeProperty("min-height");
     };
   }, [open]);
-  useVisibleAreaBox(sheet, open, onSettle);
+  useVisibleAreaBox(sheet, open, onSettle, inPlace ? place : undefined);
   usePageScrollLock(open);
 
   return (
@@ -96,6 +106,7 @@ export function EditingSheet(props: EditingSheetProps) {
         ref={sheet}
         className={sheetStyles}
         data-scrolls={scrolls ? "" : undefined}
+        data-in-place={inPlace ? "" : undefined}
       >
         {children}
       </div>

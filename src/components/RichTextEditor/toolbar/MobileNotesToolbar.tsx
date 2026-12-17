@@ -22,9 +22,9 @@ export interface MobileNotesToolbarProps extends PropsWithChildren {
 
 // The phone toolbar for Notes, a note's or a world's or entry's, shown only
 // while focus is in the editor, the bar, or a menu the bar opened. While it
-// shows, the NotesEditingSheet around it holds the Notes over the whole
-// visible window, with the bar stuck to its top, and the editor keeps its
-// caret below the bar. Done, at the bar's end, puts the keyboard, the bar
+// shows, the NotesEditingSheet around it holds the Notes over the visible
+// window, or the visible part of their place, with the bar stuck to its top,
+// and the editor keeps its caret below the bar. Done, at the bar's end, puts the keyboard, the bar
 // and the sheet away.
 export function MobileNotesToolbar(props: MobileNotesToolbarProps) {
   const { editor, label, children } = props;

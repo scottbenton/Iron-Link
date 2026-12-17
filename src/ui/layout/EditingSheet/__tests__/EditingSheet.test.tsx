@@ -41,9 +41,9 @@ afterEach(() => {
   Object.defineProperty(HTMLElement.prototype, "offsetHeight", offsetHeight);
 });
 
-function renderSheet(onSettle = vi.fn()) {
+function renderSheet(onSettle = vi.fn(), inPlace = false) {
   const sheet = (open: boolean) => (
-    <EditingSheet open={open} onSettle={onSettle}>
+    <EditingSheet open={open} onSettle={onSettle} inPlace={inPlace}>
       <input aria-label="Text" />
     </EditingSheet>
   );
@@ -106,6 +106,34 @@ describe("EditingSheet", () => {
     });
     expect(box().style.top).toBe("200px");
     expect(onSettle).toHaveBeenCalledTimes(2);
+  });
+
+  it("covers only the visible part of its place, when in place", () => {
+    const { box, place, rerender } = renderSheet(vi.fn(), true);
+    // The visible area runs from 120px to 620px.
+    function openOver(top: number, bottom: number) {
+      place().getBoundingClientRect = () =>
+        DOMRect.fromRect({ x: 0, y: top, width: 390, height: bottom - top });
+      rerender(
+        <EditingSheet open inPlace>
+          <input aria-label="Text" />
+        </EditingSheet>,
+      );
+    }
+
+    openOver(200, 900);
+    expect(box().style.top).toBe("200px");
+    expect(box().style.height).toBe("420px");
+
+    // Too little of the place can be seen: the whole visible area instead.
+    rerender(
+      <EditingSheet open={false} inPlace>
+        <input aria-label="Text" />
+      </EditingSheet>,
+    );
+    openOver(560, 900);
+    expect(box().style.top).toBe("120px");
+    expect(box().style.height).toBe("500px");
   });
 
   it("stops the page scrolling while open", () => {
