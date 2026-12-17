@@ -8,6 +8,7 @@ import { OracleRollButton } from "ui/game/OracleTextField";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
 
+import { useSetAnnouncement } from "stores/appState.store";
 import {
   useSavedWorldEntryName,
   useWorldEntriesStore,
@@ -22,6 +23,7 @@ import { IWorldEntry } from "services/worldEntries.service";
 
 import { useResolvedWorldEntryFields } from "./useResolvedWorldEntryFields";
 import { useWorldOracleRoller } from "./useWorldOracleRoller";
+import { getWorldEntryRollAnnouncement } from "./worldEntryRollAnnouncement";
 
 // The entry's heading. Editors rename it in place; the name saves after a
 // pause, like the world name, and a blank name is never saved. The new name
@@ -34,6 +36,7 @@ export function WorldEntryNameField(props: {
   const { entry, canEdit } = props;
   const { id: entryId, name } = entry;
   const { t } = useTranslation();
+  const announce = useSetAnnouncement();
   const { lookup } = useWorldOracleRoller(entry.worldId);
   const { fields, values } = useResolvedWorldEntryFields(entry);
   const nameGenerator = canEdit
@@ -112,7 +115,16 @@ export function WorldEntryNameField(props: {
             label={rollLabel}
             onRoll={() => {
               const rolled = rollWorldEntryName(nameGenerator, lookup);
-              if (rolled) setValue(rolled);
+              if (!rolled) return;
+              setValue(rolled);
+              announce(
+                getWorldEntryRollAnnouncement(t, [
+                  {
+                    field: t("worlds.entries.name", "Name"),
+                    value: rolled,
+                  },
+                ]),
+              );
             }}
           />
         )

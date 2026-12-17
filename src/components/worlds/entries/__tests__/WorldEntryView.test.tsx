@@ -12,6 +12,7 @@ import { ConfirmProvider } from "ui/components/ConfirmDialog";
 
 import { IconColors } from "types/Icon.type";
 
+import { useAppState } from "stores/appState.store";
 import { useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
@@ -576,8 +577,8 @@ describe("entry header icon", () => {
       name: "Choose entry icon",
     });
     expect(
-      await within(dialog).findByRole("button", { name: "World" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      await within(dialog).findByRole("radio", { name: "World" }),
+    ).toBeChecked();
     expect(
       within(dialog).getByRole("button", { name: "Green" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -1037,6 +1038,13 @@ describe("rolling an entry", () => {
       ),
     );
     expect(setValue).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(useAppState.getState().announcement).toBe("Role: Navigator"),
+    );
+    // With nothing left to roll, the button stays under focus, disabled.
+    expect(
+      screen.getByRole("button", { name: "Roll empty fields" }),
+    ).toHaveFocus();
   });
 
   it("moves Visible to and Roll empty fields into More in a narrow header", async () => {

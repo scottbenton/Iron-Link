@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { translate } from "components/worlds/categories/__tests__/fixtures";
 
+import { useAppState } from "stores/appState.store";
 import { GamePermission } from "stores/game.store";
 import { useNotesStore } from "stores/notes.store";
 
@@ -101,6 +102,13 @@ describe("ShareDialog", () => {
     expect(
       within(group("Who can edit?")).getByRole("radio", { name: "Only You" }),
     ).toBeChecked();
+    // The narrowing is said out loud, and the group says why options are off.
+    expect(useAppState.getState().announcement).toBe(
+      "Who can edit changed to Only You",
+    );
+    expect(group("Who can edit?")).toHaveAccessibleDescription(
+      /let someone edit what they cannot view/,
+    );
 
     await user.click(
       within(group("Who can view?")).getByRole("radio", { name: "Only You" }),
