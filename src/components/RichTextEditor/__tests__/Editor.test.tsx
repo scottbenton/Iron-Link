@@ -94,22 +94,30 @@ describe("Editor", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("says how saving went in a status that is always there", () => {
+  it("shows each save and announces only a failed save and its recovery", () => {
     const { rerender } = setup();
     const visible = (text: string) =>
       screen.queryByText(text, { ignore: "[role=status]" });
+    const status = screen.getByRole("status");
     expect(visible("Saving")).toBeNull();
 
     rerender({ saving: true });
-    const status = screen.getByText("Saving", { selector: "[role=status]" });
     expect(visible("Saving")).toBeVisible();
+    expect(status).toBeEmptyDOMElement();
 
     rerender({ saving: false });
-    expect(status).toHaveTextContent("Saved");
+    expect(status).toBeEmptyDOMElement();
 
     rerender({ saving: true });
     rerender({ saving: false, saveFailed: true });
     expect(status).toHaveTextContent("Not saved yet");
     expect(visible("Not saved yet")).toBeVisible();
+
+    rerender({ saving: true, saveFailed: true });
+    expect(status).toHaveTextContent("Not saved yet");
+
+    rerender({ saving: false, saveFailed: false });
+    expect(status).toHaveTextContent("Saved");
+    expect(visible("Saved")).toBeNull();
   });
 });

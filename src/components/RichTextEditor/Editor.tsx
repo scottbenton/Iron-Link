@@ -211,16 +211,22 @@ export function Editor(props: EditorProps) {
 
   const { t } = useTranslation();
 
-  // Says how saving went, once there has been a save: Saving, then Saved,
-  // or Not saved yet until the next save works.
-  const [hasSaved, setHasSaved] = useState(false);
-  if (saving && !hasSaved) setHasSaved(true);
+  // Saving is automatic, so screen readers hear only about trouble: a failed
+  // save, then that it saved once a later save works. A routine save is
+  // shown but not announced.
+  const [announced, setAnnounced] = useState<"failed" | "saved" | null>(null);
+  if (saveFailed && !saving && announced !== "failed") setAnnounced("failed");
+  else if (!saveFailed && !saving && announced === "failed")
+    setAnnounced("saved");
+  const notSavedYet = t("notes.not-saved-yet", "Not saved yet");
+  let announcement = "";
+  if (announced === "failed") announcement = notSavedYet;
+  else if (announced === "saved") announcement = t("notes.saved", "Saved");
+  // Drawn only while saving, or while a failed save stands.
   let saveStatus = "";
   if (saving) saveStatus = t("common.saving", "Saving");
-  else if (saveFailed) saveStatus = t("notes.not-saved-yet", "Not saved yet");
-  else if (hasSaved) saveStatus = t("notes.saved", "Saved");
-  // Drawn only while saving, or while a failed save stands.
-  const showSaveStatus = !!saving || !!saveFailed;
+  else if (saveFailed) saveStatus = notSavedYet;
+  const showSaveStatus = saveStatus !== "";
 
   const toolbar = editor && (
     <Toolbar editor={toolbarEditor ?? editor} secrets={secrets} />
@@ -286,7 +292,7 @@ export function Editor(props: EditorProps) {
         {outlined && toolbar}
         <Box position="relative">
           {editable && (
-            <VisuallyHidden role="status">{saveStatus}</VisuallyHidden>
+            <VisuallyHidden role="status">{announcement}</VisuallyHidden>
           )}
           <Box
             aria-hidden
