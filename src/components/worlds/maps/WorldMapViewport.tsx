@@ -1,6 +1,7 @@
 import {
   KeyboardEvent,
   ReactNode,
+  Ref,
   useCallback,
   useEffect,
   useId,
@@ -13,8 +14,9 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
-import { FrameCornersIcon, Icon } from "ui/icons";
+import { CrosshairSimpleIcon, FrameCornersIcon, Icon } from "ui/icons";
 import { Box } from "ui/primitives";
+import { mergeRefs } from "ui/utils/mergeRefs";
 
 import { useSetAnnouncement } from "stores/appState.store";
 import { useEffectiveColorScheme } from "stores/appTheme.store";
@@ -110,7 +112,9 @@ export interface WorldMapViewportProps<T> {
   toolCursor?: string;
   // The tool also works from the keyboard: arrows move a highlighted cell,
   // Space or Enter uses the tool on it, and Shift with an arrow uses it on
-  // each cell it moves to. Needs a grid.
+  // each cell it moves to. On a map without a grid, a "tap" tool is used in
+  // the middle of the view instead, marked while the map has focus, and the
+  // arrows pan.
   keyboardTool?: boolean;
   // What a cell holds, read out as the keyboard moves to it or uses the
   // tool on it.
@@ -133,6 +137,8 @@ export interface WorldMapViewportProps<T> {
   // Back to the map and the minimap; off where the map is only shown.
   controls?: boolean;
   height?: number | string;
+  // The focusable map element.
+  ref?: Ref<HTMLDivElement>;
 }
 
 const ZOOM_STEP = 1.25;
@@ -202,6 +208,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     autoFit = false,
     controls = true,
     height = "min(70vh, 640px)",
+    ref,
   } = props;
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -707,6 +714,9 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
   // whether Shift is holding a stroke open across arrow presses.
   const announce = useSetAnnouncement();
   const cursorGrid = keyboardTool && grid !== "none" ? grid : undefined;
+  const centerTool =
+    keyboardTool && grid === "none" && toolMode === "tap" && !!onToolPointer;
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
   const [cursor, setCursor] = useState<Point>();
   const keyStroke = useRef(false);
   useEffect(() => {
@@ -744,6 +754,17 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
   // Arrows move the highlighted cell; the first press only shows it, in the
   // middle of the view. Returns whether the key was the tool's.
   const onToolKey = (event: KeyboardEvent<HTMLDivElement>): boolean => {
+    if (centerTool && (event.key === " " || event.key === "Enter")) {
+      event.preventDefault();
+      if (event.repeat) return true;
+      const point = screenToMap(camera, view, {
+        x: view.width / 2,
+        y: view.height / 2,
+      });
+      onToolPointer?.({ phase: "start", point, pointerType: "keyboard" });
+      onToolPointer?.({ phase: "end", point, pointerType: "keyboard" });
+      return true;
+    }
     if (!cursorGrid || !onToolPointer) return false;
     const current =
       cursor ??
@@ -807,15 +828,20 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
   // The keys, read as the map's description with what it shows.
   const keysId = useId();
   const descriptionId = useId();
-  const keys = cursorGrid
+  const keys = centerTool
     ? t(
-        "worlds.maps.keys-tool",
-        "Arrow keys move the highlighted cell, Space or Enter uses the tool on it, and Shift with an arrow key uses it on each cell along the way. Plus and minus zoom, 0 fits the map in view.",
+        "worlds.maps.keys-center-tool",
+        "Arrow keys pan, Space or Enter uses the tool in the middle of the view, plus and minus zoom, 0 fits the map in view.",
       )
-    : t(
-        "worlds.maps.keys",
-        "Arrow keys pan, plus and minus zoom, 0 fits the map in view.",
-      );
+    : cursorGrid
+      ? t(
+          "worlds.maps.keys-tool",
+          "Arrow keys move the highlighted cell, Space or Enter uses the tool on it, and Shift with an arrow key uses it on each cell along the way. Plus and minus zoom, 0 fits the map in view.",
+        )
+      : t(
+          "worlds.maps.keys",
+          "Arrow keys pan, plus and minus zoom, 0 fits the map in view.",
+        );
 
   const offScreen =
     !!bounds &&
@@ -825,7 +851,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
 
   return (
     <Box
-      ref={containerRef}
+      ref={mergeRefs(ref, containerRef)}
       role="application"
       aria-label={label}
       aria-roledescription={t("worlds.maps.roledescription", "map")}
@@ -837,8 +863,13 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       onKeyUp={(event) => {
         if (event.key === "Shift") endKeyStroke();
       }}
+      onFocus={(event) => {
+        if (event.target !== event.currentTarget) return;
+        setKeyboardFocus(event.currentTarget.matches(":focus-visible"));
+      }}
       onBlur={(event) => {
         if (event.target !== event.currentTarget) return;
+        setKeyboardFocus(false);
         endKeyStroke();
         if (cursor) setHighlight(undefined);
       }}
@@ -882,6 +913,21 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
           style={{ display: "block", width: "100%", height: "100%" }}
         />
       </Box>
+      {centerTool && keyboardFocus && (
+        // Where Space or Enter uses the tool.
+        <Box
+          aria-hidden="true"
+          position="absolute"
+          top="50%"
+          left="50%"
+          transform="translate(-50%, -50%)"
+          color="white"
+          pointerEvents="none"
+          filter="drop-shadow(0 0 1px rgba(0, 0, 0, 0.9))"
+        >
+          <Icon icon={CrosshairSimpleIcon} size="lg" />
+        </Box>
+      )}
       {view.width > 0 &&
         pins.map((placement) => {
           const dragged =

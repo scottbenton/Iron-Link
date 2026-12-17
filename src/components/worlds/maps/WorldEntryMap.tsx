@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { createInfoSnackbar } from "providers/SnackbarProvider";
@@ -35,6 +35,7 @@ import { WorldMapBackgroundSize } from "./WorldMapBackgroundSize";
 import { WorldMapClearDialog } from "./WorldMapClearDialog";
 import { WorldMapCreate } from "./WorldMapCreate";
 import { WorldMapIconMarker } from "./WorldMapIconMarker";
+import { WorldMapIconMoveStatus } from "./WorldMapIconMoveStatus";
 import { WorldMapOptions } from "./WorldMapOptions";
 import { WorldMapPaintPicker } from "./WorldMapPaintPicker";
 import { WorldMapPinIcon } from "./WorldMapPinIcon";
@@ -49,6 +50,7 @@ import { useWorldMapIcons } from "./useWorldMapIcons";
 import { useWorldMapPainting } from "./useWorldMapPainting";
 import { useWorldMapPins } from "./useWorldMapPins";
 import {
+  getIconMarkerId,
   getWorldMapSpotLabel,
   groupWorldMapSpots,
   parseIconMarkerId,
@@ -124,7 +126,27 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
   const pinTool = useWorldMapPins(entry, grid, state.pins, onError, () =>
     setTool("pan"),
   );
-  const iconTool = useWorldMapIcons(entry.id, grid, state.icons, onError);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  // The edit dialog's Move hands over the icon tool, which needs the editor
+  // (on a phone, paint mode) to be open.
+  const iconTool = useWorldMapIcons(
+    entry.id,
+    grid,
+    state.icons,
+    onError,
+    canEdit && (!phone || paintMode)
+      ? {
+          startMove: () => setTool("icon"),
+          moveFocus: () => viewportRef.current,
+          onMove: (icon, point) =>
+            void moveMarker(getIconMarkerId(icon.id), point),
+        }
+      : undefined,
+  );
+  const chooseTool = (next: WorldMapTool) => {
+    if (next !== "icon") iconTool.cancelMove();
+    setTool(next);
+  };
   const chunks = useMemo(
     () => getDisplayedChunks(state),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,7 +290,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
     <WorldMapToolbar
       bar={bar}
       tool={tool}
-      onToolChange={setTool}
+      onToolChange={chooseTool}
       settings={settings}
       canPaint={grid !== "none"}
       canPin={canPin}
@@ -313,6 +335,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
 
   const renderViewport = (height?: string) => (
     <WorldMapViewport
+      ref={viewportRef}
       grid={grid}
       chunks={chunks}
       hexFlowers={map.hexFlowers}
@@ -323,7 +346,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       toolActive={tool !== "pan"}
       toolMode={tool === "pin" || tool === "icon" ? "tap" : "stroke"}
       toolCursor={tool === "background" ? "move" : "crosshair"}
-      keyboardTool={isPaintTool(tool)}
+      keyboardTool={isPaintTool(tool) || tool === "pin" || tool === "icon"}
       describeCell={(cell) =>
         describeWorldMapCell(
           t,
@@ -378,6 +401,14 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
             onRemove={pinTool.remove}
             busy={pinTool.busy}
           />
+        ) : tool === "icon" && iconTool.moving ? (
+          <WorldMapIconMoveStatus
+            icon={iconTool.moving}
+            onCancel={() => {
+              iconTool.cancelMove();
+              viewportRef.current?.focus();
+            }}
+          />
         ) : tool === "background" &&
           backgroundEditor.width &&
           backgroundEditor.naturalSize ? (
@@ -401,6 +432,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
             dragging={dragging}
             // Icons step aside for every tool but their own and the hand.
             passThrough={tool !== "pan" && tool !== "icon"}
+            focusable
           />
         ) : (
           <WorldMapPinMarker
