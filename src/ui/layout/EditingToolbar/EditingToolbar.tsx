@@ -1,4 +1,5 @@
 import {
+  FocusEvent,
   MouseEventHandler,
   ReactNode,
   forwardRef,
@@ -13,6 +14,11 @@ import { useScrollFade } from "ui/hooks/useScrollFade";
 import { css } from "styled-system/css";
 
 import { EditingToolbarSlotContext } from "../AppShell/editingToolbarSlotContext";
+import {
+  FOCUS_GUARD_ATTRIBUTE,
+  focusBeside,
+  focusWithin,
+} from "./focusInTabOrder";
 
 const barStyles = css({
   position: "sticky",
@@ -67,6 +73,19 @@ const stripStyles = css({
   },
 });
 
+const guardStyles = css({ srOnly: true });
+
+// Whether focus came to `guard` from after it in the document, as by
+// Shift+Tab.
+function cameFromAfter(guard: Element, event: FocusEvent) {
+  const from = event.relatedTarget;
+  return (
+    from instanceof Node &&
+    (guard.compareDocumentPosition(from) & Node.DOCUMENT_POSITION_FOLLOWING) !==
+      0
+  );
+}
+
 export interface EditingToolbarProps {
   /** Names the toolbar, such as "Formatting". */
   "aria-label": string;
@@ -101,6 +120,10 @@ export interface EditingToolbarProps {
  *
  * It only sticks. Fitting the page above the keyboard is the AppShell's,
  * while the root has `TEXT_EDITING_ATTRIBUTE`.
+ *
+ * Pinned, it is drawn at the top of the AppShell but keeps its place in the
+ * tab order: Shift+Tab from what follows it reaches its controls, and Tab
+ * from its last control goes on to what follows it.
  */
 export const EditingToolbar = forwardRef<HTMLDivElement, EditingToolbarProps>(
   function EditingToolbar(props, ref) {
@@ -116,14 +139,49 @@ export const EditingToolbar = forwardRef<HTMLDivElement, EditingToolbarProps>(
     const strip = useRef<HTMLDivElement>(null);
     useScrollFade(strip);
     const slot = useContext(EditingToolbarSlotContext);
+    const portal = pinned ? slot : null;
+    // Where the bar would be, had it not moved to the top of the shell.
+    const place = useRef<HTMLSpanElement>(null);
+    const barElement = useRef<HTMLDivElement | null>(null);
+
+    const setBar = (element: HTMLDivElement | null) => {
+      barElement.current = element;
+      if (typeof ref === "function") ref(element);
+      else if (ref) ref.current = element;
+    };
+
+    // Guards are tab stops that pass focus on, so Tab moves through the
+    // portalled bar as if it were still in its place.
+    const guard = (onFocus: (event: FocusEvent<HTMLSpanElement>) => void) => (
+      <span
+        tabIndex={0}
+        aria-hidden
+        {...{ [FOCUS_GUARD_ATTRIBUTE]: "" }}
+        className={guardStyles}
+        onFocus={onFocus}
+      />
+    );
+    // Leaving the bar backwards: on to what precedes its place.
+    const startGuard =
+      portal &&
+      guard(() => {
+        if (place.current) focusBeside(place.current, "previous");
+      });
+    // Leaving the bar forwards: on to what follows its place.
+    const endGuard =
+      portal &&
+      guard(() => {
+        if (place.current) focusBeside(place.current, "next");
+      });
 
     const bar = (
       <div
-        ref={ref}
+        ref={setBar}
         className={barStyles}
         onMouseDown={onMouseDown}
         hidden={hidden}
       >
+        {startGuard}
         <Toolbar
           ref={strip}
           variant="plain"
@@ -136,8 +194,30 @@ export const EditingToolbar = forwardRef<HTMLDivElement, EditingToolbarProps>(
         </Toolbar>
         {replacement && <div className={replacementStyles}>{replacement}</div>}
         {end && <div className={endStyles}>{end}</div>}
+        {endGuard}
       </div>
     );
-    return pinned && slot ? createPortal(bar, slot) : bar;
+    if (!portal) return bar;
+
+    return (
+      <>
+        {/* A stop only while the bar shows, for Shift+Tab into it. */}
+        <span
+          ref={place}
+          tabIndex={hidden ? -1 : 0}
+          aria-hidden
+          {...{ [FOCUS_GUARD_ATTRIBUTE]: "" }}
+          className={guardStyles}
+          onFocus={(event) => {
+            const backwards = cameFromAfter(event.currentTarget, event);
+            const into = barElement.current;
+            if (backwards && into && !into.hidden && focusWithin(into, "last"))
+              return;
+            focusBeside(event.currentTarget, backwards ? "previous" : "next");
+          }}
+        />
+        {createPortal(bar, portal)}
+      </>
+    );
   },
 );

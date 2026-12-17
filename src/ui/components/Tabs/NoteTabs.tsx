@@ -111,7 +111,8 @@ const tabStyles = css({
   cursor: "pointer",
   paddingBlock: "7px 8px",
   paddingInlineStart: "3",
-  paddingInlineEnd: "32px",
+  // The close button sits beside the tab, not over it.
+  paddingInlineEnd: "1",
   borderRadius: "inherit",
   color: "fg.muted",
   fontFamily: "body",
@@ -128,7 +129,7 @@ const tabStyles = css({
   _hover: { color: "fg.default" },
   "&[aria-selected=true]": { color: "fg.default" },
   _focusVisible: focusRing.inset,
-  _touch: { paddingBlock: "12px", paddingInline: "14px 44px" },
+  _touch: { paddingBlock: "12px", paddingInline: "14px 4px" },
   // A pinned tab has no close button to make room for.
   "[data-pinned] > &": {
     paddingInlineEnd: "3",
@@ -137,38 +138,28 @@ const tabStyles = css({
 });
 
 const closeStyles = css({
-  position: "absolute",
-  right: "5px",
-  top: "50%",
-  translate: "0 -50%",
+  flex: "none",
   display: "grid",
   placeItems: "center",
   boxSizing: "border-box",
-  width: "22px",
-  height: "22px",
+  width: "24px",
+  height: "24px",
   padding: 0,
   margin: 0,
+  marginInlineEnd: "1",
   border: 0,
   borderRadius: "xs",
   background: "transparent",
   color: "fg.subtle",
   cursor: "pointer",
-  opacity: 0,
   transition:
-    "opacity token(durations.fast) linear, background-color token(durations.fast) linear",
+    "color token(durations.fast) linear, background-color token(durations.fast) linear",
   outline: "none",
   "& svg": { width: "icon.sm", height: "icon.sm" },
-  _hover: { background: "overlay.hover", color: "fg.default", opacity: 1 },
+  _hover: { background: "overlay.hover", color: "fg.default" },
   _pressed: { background: "overlay.pressed" },
-  _focusVisible: {
-    opacity: 1,
-    ...focusRing.inset,
-  },
-  "[data-note-chip]:hover > &, [data-note-chip][data-selected] > &": {
-    opacity: 1,
-  },
-  "@media (hover: none)": { opacity: 1 },
-  _touch: { width: "36px", height: "36px", right: "4px" },
+  "[data-note-chip][data-selected] > &": { color: "fg.muted" },
+  _touch: { width: "36px", height: "36px", marginInlineEnd: "1" },
 });
 
 const addStyles = css({
@@ -229,10 +220,11 @@ export interface NoteTabsProps extends CssProp {
 
 /**
  * The open notes as chips: the open note is a raised card on the canvas
- * strip. Each close button is a sibling of its tab, never inside it, so
- * screen readers reach both (CLAUDE.md, Notes). Arrow keys, Home and End
- * move between notes and open them; Delete closes the focused one; a
- * middle click closes too. The strip scrolls sideways with faded edges and
+ * strip. Each close button sits beside its tab, for a pointer only: it is
+ * kept out of the Tab order and the tablist's accessibility tree, since a
+ * tablist holds only tabs. Arrow keys, Home and End move between notes and
+ * open them; Delete closes the focused one, which each tab announces as its
+ * shortcut; a middle click closes too. The strip scrolls sideways with faded edges and
  * keeps the open note in view. A pinned tab, such as the game log, stays
  * first and in view, and cannot be closed.
  */
@@ -333,6 +325,7 @@ export function NoteTabs(props: NoteTabsProps) {
           aria-label={
             unread > 0 ? `${tab.label}, ${unreadLabel(unread)}` : undefined
           }
+          aria-keyshortcuts={tab.pinned ? undefined : "Delete"}
           onKeyDown={(event) => onTabKeyDown(event, tab.id)}
           onMouseDown={(event) => {
             // Stops the middle button's autoscroll.
@@ -356,8 +349,10 @@ export function NoteTabs(props: NoteTabsProps) {
             type="button"
             className={closeStyles}
             aria-label={closeLabel(tab.label)}
-            // One Tab stop per strip: the open note and its close.
-            tabIndex={selected ? 0 : -1}
+            aria-hidden
+            tabIndex={-1}
+            // Leaves focus where it was, never on a hidden button.
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => close(tab.id)}
           >
             <X weight="bold" aria-hidden />

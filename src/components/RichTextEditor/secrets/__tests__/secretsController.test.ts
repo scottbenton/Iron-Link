@@ -53,6 +53,7 @@ async function setup(
   options: {
     readOnly?: boolean;
     images?: SecretsControllerOptions["images"];
+    announce?: SecretsControllerOptions["announce"];
     // Claims pasted secret images and resolves the srcs of public copies.
     publish?: (srcs: string[]) => Promise<string[]>;
   } = {},
@@ -74,6 +75,8 @@ async function setup(
     createId: () => `block-${++nextId}`,
     readOnly: options.readOnly,
     images: options.images,
+    label: "Secret text",
+    announce: options.announce,
   });
   const onGuideImagesPasted = vi.fn((event: Event) => {
     const { srcs, place } = (event as CustomEvent<GuideImagesPastedDetail>)
@@ -513,6 +516,9 @@ describe("SecretsController", () => {
     const block = controller.getBlock("kept")!;
     expect(block.editor.isEditable).toBe(false);
     expect(block.editor.getText()).toBe("the duke is a spy");
+    // Read, not typed in.
+    expect(block.editor.view.dom).toHaveAttribute("role", "document");
+    expect(block.editor.view.dom).toHaveAttribute("aria-label", "Secret text");
 
     const writes = vi.fn();
     companion.on("update", writes);
@@ -530,6 +536,24 @@ describe("SecretsController", () => {
     await flush();
     expect(writes).not.toHaveBeenCalled();
     expect(readingOrder(shared)).toEqual(["One", "[kept]", "Three"]);
+  });
+
+  it("names each block, and says when the caret enters one or Backspace deletes it", async () => {
+    const announce = vi.fn();
+    const { controller, shared } = await setup({ announce });
+    caretAtEndOf(shared, 0);
+    const id = controller.insertSecret()!;
+    await flush();
+    const { editor } = controller.getBlock(id)!;
+    expect(editor.view.dom).toHaveAttribute("aria-label", "Secret text");
+    expect(editor.view.dom).not.toHaveAttribute("role", "document");
+    expect(announce).toHaveBeenLastCalledWith("entered");
+
+    editor.view.someProp("handleKeyDown", (f) =>
+      f(editor.view, new KeyboardEvent("keydown", { key: "Backspace" })),
+    );
+    expect(announce).toHaveBeenLastCalledWith("deleted");
+    expect(announce).not.toHaveBeenCalledWith("left");
   });
 
   it("leaves a secret's images out of the note when nobody copies them", async () => {

@@ -3,6 +3,7 @@ import { CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
+import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { Box } from "ui/primitives";
 import { flowContentStyles } from "ui/styles/flowContent";
 
@@ -29,6 +30,8 @@ export interface EditorProps {
   secrets?: SecretsToolbarState;
   Toolbar: React.FC<RichTextToolbarProps>;
   saving?: boolean;
+  // The last save failed, and nothing has saved since.
+  saveFailed?: boolean;
   minHeight?: number;
   // Pad the text on both sides by the notes pane's gutter. Without it the
   // text only keeps room on the right, on wider screens.
@@ -36,10 +39,10 @@ export interface EditorProps {
   // Grow the text to fill the rest of a flex column, so the whole space below
   // the toolbar takes a click. minHeight is then the text's smallest height.
   fill?: boolean;
-  // The text's name ("Note text"). With it, an editable editor gets a link
-  // before the toolbar that skips straight to the text, so keyboard and screen
-  // reader users need not step through every formatting button first. The
-  // accessible name itself is set where the editor is created.
+  // Names the text in a link before the toolbar ("Skip to note text"), which
+  // an editable editor gets so keyboard and screen reader users need not
+  // step through every formatting button first. The editor's accessible
+  // name is set where the editor is created.
   label?: string;
 }
 
@@ -75,7 +78,8 @@ const savingStyles = {
   opacity: 0,
   transition:
     "opacity token(durations.normal) linear, visibility token(durations.normal) linear",
-  "&[data-saving]": { opacity: 1 },
+  "&[data-shown]": { opacity: 1 },
+  "&[data-failed]": { color: "danger.fg" },
 } as const;
 
 // The text and everything in it. The editor's own options decide these
@@ -198,6 +202,7 @@ export function Editor(props: EditorProps) {
     secrets,
     Toolbar,
     saving,
+    saveFailed,
     minHeight = 300,
     inset,
     fill,
@@ -205,6 +210,23 @@ export function Editor(props: EditorProps) {
   } = props;
 
   const { t } = useTranslation();
+
+  // Saving is automatic, so screen readers hear only about trouble: a failed
+  // save, then that it saved once a later save works. A routine save is
+  // shown but not announced.
+  const [announced, setAnnounced] = useState<"failed" | "saved" | null>(null);
+  if (saveFailed && !saving && announced !== "failed") setAnnounced("failed");
+  else if (!saveFailed && !saving && announced === "failed")
+    setAnnounced("saved");
+  const notSavedYet = t("notes.not-saved-yet", "Not saved yet");
+  let announcement = "";
+  if (announced === "failed") announcement = notSavedYet;
+  else if (announced === "saved") announcement = t("notes.saved", "Saved");
+  // Drawn only while saving, or while a failed save stands.
+  let saveStatus = "";
+  if (saving) saveStatus = t("common.saving", "Saving");
+  else if (saveFailed) saveStatus = notSavedYet;
+  const showSaveStatus = saveStatus !== "";
 
   const toolbar = editor && (
     <Toolbar editor={toolbarEditor ?? editor} secrets={secrets} />
@@ -269,13 +291,17 @@ export function Editor(props: EditorProps) {
         {outlined && skipToText}
         {outlined && toolbar}
         <Box position="relative">
+          {editable && (
+            <VisuallyHidden role="status">{announcement}</VisuallyHidden>
+          )}
           <Box
-            data-saving={flag(saving)}
+            aria-hidden
+            data-shown={flag(showSaveStatus)}
+            data-failed={flag(!saving && saveFailed)}
             css={savingStyles}
-            // Inline, so it is hidden from screen readers while idle.
-            style={{ visibility: saving ? "visible" : "hidden" }}
+            style={{ visibility: showSaveStatus ? "visible" : "hidden" }}
           >
-            {t("common.saving", "Saving")}
+            {saveStatus}
           </Box>
         </Box>
         <Box

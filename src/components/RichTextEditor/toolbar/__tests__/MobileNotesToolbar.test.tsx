@@ -382,6 +382,33 @@ describe("MobileNotesToolbar", () => {
       expect(bold()).toBeVisible();
     });
 
+    it("keeps its place in the tab order", async () => {
+      // userEvent waits between steps on real timers.
+      vi.useRealTimers();
+      const user = userEvent.setup();
+      const { editor } = renderToolbar({ pinned: true });
+      act(() => editor.view.dom.focus());
+
+      await user.tab({ shift: true });
+      expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(bold()).toHaveFocus();
+      await user.tab({ shift: true });
+      expect(screen.getByRole("button", { name: "Menu item" })).toHaveFocus();
+      await act(() => new Promise(requestAnimationFrame));
+      expect(bold()).not.toBeVisible();
+
+      // Hidden, the bar is skipped on the way back.
+      await user.tab();
+      expect(editor.view.dom).toHaveFocus();
+      await user.tab({ shift: true });
+      await user.tab({ shift: true });
+      expect(bold()).toHaveFocus();
+      await user.tab();
+      await user.tab();
+      expect(editor.view.dom).toHaveFocus();
+    });
+
     it("offers no way back once editing has ended", () => {
       const { editor } = renderToolbar({ pinned: true });
       act(() => editor.view.dom.focus());
