@@ -59,7 +59,6 @@ function entry(id: string, name: string, categoryId: string): IWorldEntry {
     name,
     imageFilename: null,
     imageCrop: null,
-    imageDescription: null,
     icon: null,
     readPermissions: ReadPermissions.AllPlayers,
     editPermissions: EditPermissions.OnlyAuthor,

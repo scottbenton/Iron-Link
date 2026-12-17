@@ -83,7 +83,7 @@ export function WorldEntryHeaderIcon({
                   entry.id,
                   entry.imageFilename,
                 )}
-                alt={entry.imageDescription || entry.name}
+                alt={entry.name}
               />
             </Box>
           </DialogBody>

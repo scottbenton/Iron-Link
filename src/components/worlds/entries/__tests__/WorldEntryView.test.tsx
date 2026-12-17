@@ -402,12 +402,6 @@ describe("entry images", () => {
     const dialog = await screen.findByRole("dialog", { name: "Crop image" });
     expect(upload).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Zoom in" }));
-    await user.type(
-      within(dialog).getByRole("textbox", {
-        name: "Image description (optional)",
-      }),
-      "A lighthouse in fog",
-    );
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(removeImage).toHaveBeenCalledWith(
@@ -420,7 +414,6 @@ describe("entry images", () => {
     expect(update).toHaveBeenCalledWith("entry-1", {
       imageFilename: "new.png",
       imageCrop: { position: { x: 0.5, y: 0.5 }, scale: 1.1 },
-      imageDescription: "A lighthouse in fog",
     });
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -449,7 +442,6 @@ describe("entry images", () => {
     await waitFor(() =>
       expect(update).toHaveBeenCalledWith("entry-1", {
         imageCrop: { ...crop, scale: 1.4 },
-        imageDescription: null,
       }),
     );
     expect(upload).not.toHaveBeenCalled();
@@ -531,7 +523,6 @@ describe("entry images", () => {
     expect(update).toHaveBeenCalledWith("entry-1", {
       imageFilename: null,
       imageCrop: null,
-      imageDescription: null,
     });
   });
 });
@@ -652,7 +643,6 @@ describe("entry header icon", () => {
       expect(update).toHaveBeenCalledWith("entry-1", {
         imageFilename: "new.png",
         imageCrop: { position: { x: 0.5, y: 0.5 }, scale: 1 },
-        imageDescription: null,
       }),
     );
     expect(upload).toHaveBeenCalledWith(category.worldId, "entry-1", file);

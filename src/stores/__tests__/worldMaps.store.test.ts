@@ -39,7 +39,6 @@ beforeEach(() => {
         grid: "hex_pointy",
         hexFlowers: false,
         background: null,
-        description: null,
       });
       return () => {};
     },
@@ -162,7 +161,6 @@ describe("world map backgrounds", () => {
     grid: "none",
     hexFlowers: false,
     background: { filename: "old.png", x: -40, y: 12, width: 900 },
-    description: null,
   };
 
   it("keeps a replaced image's place and removes the old file after", async () => {

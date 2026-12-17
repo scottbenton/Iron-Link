@@ -98,8 +98,6 @@ export interface WorldMapViewportProps<T> {
   // all of them.
   ready: boolean;
   label: string;
-  // What the map shows, in words, read with its name.
-  description?: string | null;
   // With a tool, one pointer (one finger) uses it and two pan and zoom;
   // without one, dragging pans. A "tap" tool leaves dragging to pan and
   // hears only taps, as a single "end".
@@ -192,7 +190,6 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     pins,
     ready,
     label,
-    description,
     toolActive = false,
     toolMode = "stroke",
     onToolPointer,
@@ -825,9 +822,8 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     if (event.key !== "0") wakeMinimap();
   };
 
-  // The keys, read as the map's description with what it shows.
+  // The keys, read as the map's description.
   const keysId = useId();
-  const descriptionId = useId();
   const keys = centerTool
     ? t(
         "worlds.maps.keys-center-tool",
@@ -855,9 +851,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       role="application"
       aria-label={label}
       aria-roledescription={t("worlds.maps.roledescription", "map")}
-      aria-describedby={
-        description?.trim() ? `${descriptionId} ${keysId}` : keysId
-      }
+      aria-describedby={keysId}
       tabIndex={0}
       onKeyDown={onKeyDown}
       onKeyUp={(event) => {
@@ -902,9 +896,6 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       style={{ height, cursor: toolActive ? toolCursor : "grab" }}
     >
       <VisuallyHidden id={keysId}>{keys}</VisuallyHidden>
-      {description?.trim() && (
-        <VisuallyHidden id={descriptionId}>{description}</VisuallyHidden>
-      )}
       {/* Its colour is the accent, which the selection is drawn in. */}
       <Box color="accent.solid" width="100%" height="100%">
         <canvas

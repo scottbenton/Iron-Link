@@ -850,7 +850,6 @@ export type Database = {
           edit_permissions: Database["public"]["Enums"]["note_edit_permissions"];
           icon: Json | null;
           id: string;
-          image_description: string | null;
           image_filename: string | null;
           image_position_x: number | null;
           image_position_y: number | null;
@@ -869,7 +868,6 @@ export type Database = {
           edit_permissions?: Database["public"]["Enums"]["note_edit_permissions"];
           icon?: Json | null;
           id?: string;
-          image_description?: string | null;
           image_filename?: string | null;
           image_position_x?: number | null;
           image_position_y?: number | null;
@@ -888,7 +886,6 @@ export type Database = {
           edit_permissions?: Database["public"]["Enums"]["note_edit_permissions"];
           icon?: Json | null;
           id?: string;
-          image_description?: string | null;
           image_filename?: string | null;
           image_position_x?: number | null;
           image_position_y?: number | null;
@@ -1268,7 +1265,6 @@ export type Database = {
           background_x: number;
           background_y: number;
           created_at: string;
-          description: string | null;
           entry_id: string;
           grid: string;
           hex_flowers: boolean;
@@ -1281,7 +1277,6 @@ export type Database = {
           background_x?: number;
           background_y?: number;
           created_at?: string;
-          description?: string | null;
           entry_id: string;
           grid: string;
           hex_flowers?: boolean;
@@ -1294,7 +1289,6 @@ export type Database = {
           background_x?: number;
           background_y?: number;
           created_at?: string;
-          description?: string | null;
           entry_id?: string;
           grid?: string;
           hex_flowers?: boolean;

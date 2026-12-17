@@ -384,7 +384,6 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
           : undefined
       }
       label={t("worlds.maps.label", "Map of {{name}}", { name: entry.name })}
-      description={map.description}
       overlay={
         canEdit &&
         (!phone || paintMode) &&
