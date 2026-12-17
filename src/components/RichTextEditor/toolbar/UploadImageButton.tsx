@@ -14,8 +14,6 @@ import {
   MAX_FILE_SIZE_LABEL,
 } from "repositories/storage.repository";
 
-import { insertImageToDescribe } from "../ExtendedImageNode/imageToDescribe";
-
 /** The image types Notes take. */
 export const NOTES_IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp";
 
@@ -27,8 +25,9 @@ export interface UploadImageButtonProps {
 }
 
 /**
- * Picks an image file, stores it and puts it at the caret, then asks for
- * its alt text. A failed upload is reported here.
+ * Picks an image file, stores it and puts it at the caret. The image starts
+ * decorative; alt text is added from its own controls. A failed upload is
+ * reported here.
  */
 export function UploadImageButton(props: UploadImageButtonProps) {
   const { editor, upload, accept = NOTES_IMAGE_TYPES } = props;
@@ -54,7 +53,9 @@ export function UploadImageButton(props: UploadImageButtonProps) {
     }
     announce(t("note.editor-toolbar.uploading-image", "Uploading image"));
     upload(file)
-      .then((src) => insertImageToDescribe(editor, src))
+      .then((src) => {
+        editor.chain().focus().setImage({ src }).run();
+      })
       .catch((cause) => {
         console.error(cause);
         error(

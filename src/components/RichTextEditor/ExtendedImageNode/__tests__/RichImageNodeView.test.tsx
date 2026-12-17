@@ -9,7 +9,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestWrapper } from "tests/TestWrapper";
 
 import { ExtendedImageExtension } from "../extension";
-import { insertImageToDescribe } from "../imageToDescribe";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
@@ -165,26 +164,24 @@ describe("RichImageNodeView", () => {
     await waitFor(() => expect(imageAttrs().altText).toBe("A river map"));
   });
 
-  it("asks for alt text after an upload, and can mark the image decorative", async () => {
-    const user = userEvent.setup();
+  it("puts a new image in as decorative, without asking for alt text", async () => {
     const current = await setup();
-    act(() => insertImageToDescribe(current, "https://example.com/b.png"));
-
-    const dialog = await screen.findByRole("dialog", { name: "Alt Text" });
-    await user.click(
-      within(dialog).getByRole("checkbox", { name: "Decorative image" }),
-    );
-    expect(
-      within(dialog).getByRole("textbox", { name: "Alt Text" }),
-    ).toBeDisabled();
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-
-    let altText: unknown;
-    current.state.doc.descendants((node) => {
-      if (node.attrs.src === "https://example.com/b.png") {
-        altText = node.attrs.altText;
-      }
+    act(() => {
+      current
+        .chain()
+        .focus()
+        .setImage({ src: "https://example.com/b.png" })
+        .run();
     });
-    expect(altText).toBe("");
+
+    const image = await waitFor(() => {
+      const found = document.querySelector(
+        'img[src="https://example.com/b.png"]',
+      );
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(image).toHaveAttribute("alt", "");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
