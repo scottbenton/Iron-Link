@@ -73,7 +73,6 @@ export function HowToPlaySection() {
                 referenceLink: (
                   <Link
                     render={<LinkComponent href={pathConfig.reference} />}
-                    underline="hover"
                   />
                 ),
               }}
