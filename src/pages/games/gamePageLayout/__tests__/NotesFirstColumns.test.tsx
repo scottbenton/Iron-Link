@@ -471,7 +471,10 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
       restoreWidth = mockWindowWidth(width);
       renderGamePage(`/games/${GAME_ID}/c/c-ash`);
 
-      expect(tabNames("Open notes")).toEqual(["Game Log", "Journal"]);
+      expect(tabNames("Game Log and open notes")).toEqual([
+        "Game Log",
+        "Journal",
+      ]);
       expect(screen.queryByRole("tablist", { name: "Notes" })).toBe(null);
       // The main slot keeps its heading.
       expect(
@@ -549,7 +552,7 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     });
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
 
-    expect(tabNames("Open notes")).toEqual(["Assets", "Journal"]);
+    expect(tabNames("Assets and open notes")).toEqual(["Assets", "Journal"]);
     await userEvent.click(screen.getByRole("tab", { name: "Assets" }));
     expect(screen.getByText("Assets content")).toBeVisible();
     expect(screen.getByText("Notes content")).not.toBeVisible();
@@ -565,9 +568,9 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     });
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
 
-    expect(tabNames("Notes")).toEqual(["Game Log", "Assets"]);
+    expect(tabNames("Notes Column Sections")).toEqual(["Game Log", "Assets"]);
     // Notes in a side slot are one of its tabs, and pin nothing.
-    expect(tabNames("Reference Sections")).toEqual([
+    expect(tabNames("Reference Column Sections")).toEqual([
       "Moves",
       "Oracles",
       "Notes",
@@ -598,7 +601,7 @@ describe("a layout with Game Log in main and Assets in the end slot", () => {
     restoreWidth = mockWindowWidth(1280);
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
 
-    expect(tabNames("Reference Sections")).toEqual([
+    expect(tabNames("Reference Column Sections")).toEqual([
       "Assets",
       "Moves",
       "Oracles",
@@ -801,7 +804,7 @@ describe("a block that crashes", () => {
     });
     renderGamePage(`/games/${GAME_ID}/c/c-ash`);
 
-    expect(tabNames("Open notes")).toEqual(["Assets", "Journal"]);
+    expect(tabNames("Assets and open notes")).toEqual(["Assets", "Journal"]);
     expect(screen.getByText("Notes content")).toBeVisible();
 
     await userEvent.click(screen.getByRole("tab", { name: "Assets" }));
