@@ -42,6 +42,8 @@ export function DockedRecentRolls(props: DockedRecentRollsProps) {
         width: "auto",
         maxWidth: "calc(40rem - 2 * token(spacing.4))",
         marginInline: "auto",
+        // The nav it sits on is in the page's flow then.
+        _textEditing: { display: "none" },
       }}
       items={cards.map((card) => ({
         id: card.id,

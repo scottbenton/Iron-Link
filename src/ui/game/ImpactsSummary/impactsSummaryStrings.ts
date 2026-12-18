@@ -1,7 +1,11 @@
 import type { TFunction } from "i18next";
 
+import { getImpactsChecklistWording } from "../ImpactsChecklist";
+
 export interface ImpactsSummaryStrings {
-  /** The card's label over the marked impacts. */
+  /** The heading, in the checklist's own words. */
+  title: string;
+  /** The marked impacts' list's name, for screen readers. */
   activeLabel: string;
   /** Shown when nothing is marked. */
   none: string;
@@ -21,6 +25,7 @@ export function getImpactsSummaryWording(
   wording: "ironsworn" | "starforged",
 ): ImpactsSummaryStrings {
   const shared = {
+    title: getImpactsChecklistWording(t, wording).title,
     none: t("ui.impacts-summary.none", "None"),
     done: t("ui.impacts-summary.done", "Done"),
     saveError: (impact: string) =>

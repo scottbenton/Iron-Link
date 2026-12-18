@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useSnackbar } from "providers/SnackbarProvider";
+
 import {
   RichTextToolbarProps,
   RtcRichTextEditor,
@@ -8,6 +10,7 @@ import {
 
 import { useIsMobile } from "ui/hooks/useIsMobile";
 import { EmptyState } from "ui/layout/EmptyState";
+import { Box } from "ui/primitives";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
@@ -28,6 +31,18 @@ export function NoteView(props: NoteViewProps) {
   const { t } = useTranslation();
 
   const gameId = useGameId();
+  const { error: showError } = useSnackbar();
+  const title = useNotesStore(
+    (store) => store.noteState.notes[openNoteId]?.title,
+  );
+  const saveErrorMessage = t(
+    "notes.save-error",
+    "This note couldn't be saved. Your changes are kept here, and saving will be tried again shortly.",
+  );
+  const onSaveError = useCallback(
+    () => showError(saveErrorMessage),
+    [showError, saveErrorMessage],
+  );
   const getNoteContentStore = useNotesStore(
     (store) => store.getNoteContentStore,
   );
@@ -121,12 +136,17 @@ export function NoteView(props: NoteViewProps) {
   }
 
   // On a larger screen the text scrolls under its toolbar, which holds the
-  // editing controls; on a phone those ride on the keyboard, so the toolbar
+  // editing controls; on a phone those have a bar of their own, so the toolbar
   // scrolls away with the text.
   return (
     <NoteScroller scrollsToolbar={isMobile}>
+      {/* The breadcrumb shows the title; this makes it the tab's heading. */}
+      <Box as="h3" srOnly>
+        {title}
+      </Box>
       <RtcRichTextEditor
         id={openNoteId}
+        label={title}
         roomPrefix={`notes-${gameId}-`}
         roomKeySource={{ noteId: openNoteId }}
         secrets={secrets}
@@ -135,6 +155,7 @@ export function NoteView(props: NoteViewProps) {
         inset
         fill={isMobile}
         uploadImage={uploadImage}
+        onSaveError={onSaveError}
         contentStore={
           loading || !notePermissions.canEdit ? undefined : contentStore
         }

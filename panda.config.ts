@@ -41,6 +41,8 @@ export default defineConfig({
       hoverable: "@media (hover: hover)",
       reducedMotion: "@media (prefers-reduced-motion: reduce)",
       touch: "@media (pointer: coarse)",
+      // A phone's page while a note is edited (layout/shared/textEditing).
+      textEditing: "[data-text-editing] &",
       // Disabled controls never answer a hover or a press, whatever order
       // the atomic rules land in.
       hover:

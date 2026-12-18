@@ -106,6 +106,9 @@ the file under 150 lines; to add one past that, cut a weaker one.
   (44px targets) and gestures: `useIsTouchDevice`.
 - Rules wording follows the game: Ironsworn says Debilities, the others
   Impacts; tracks are Legacy Tracks when every track is a legacy.
+- While a phone edits Notes the AppShell is the only scroller. Give any
+  scrolling or height-limited box between it and an editor
+  `flowsWhileTextEditing` (`ui/styles`), or the text is cut off.
 - World entry field editors save through `useWorldFieldDraft`.
 - Edits are optimistic: a control shows the new value at once, never
   waiting on the save. A one-off choice saves at once through

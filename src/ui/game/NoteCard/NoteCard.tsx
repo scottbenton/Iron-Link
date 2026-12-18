@@ -1,4 +1,4 @@
-import { ReactNode, forwardRef } from "react";
+import { ReactNode, forwardRef, useId } from "react";
 
 import { css, cx } from "styled-system/css";
 
@@ -65,7 +65,10 @@ export interface NoteCardProps extends Omit<CardProps, "title" | "children"> {
   icon: ReactNode;
   /** The item's name; it is the link's whole name. */
   title: ReactNode;
-  /** A line under the title, such as an entry count. */
+  /**
+   * A line under the title, such as an entry count or the item's kind. It
+   * is read as the link's description.
+   */
   subtitle?: ReactNode;
   /**
    * The link that opens the item, laid over the whole card: an `href` and
@@ -89,6 +92,11 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
   function NoteCard(props, ref) {
     const { icon, title, subtitle, link, start, action, className, ...rest } =
       props;
+    const subtitleId = useId();
+    const describedBy =
+      [link["aria-describedby"], subtitle ? subtitleId : undefined]
+        .filter(Boolean)
+        .join(" ") || undefined;
     return (
       <Card
         ref={ref}
@@ -104,11 +112,16 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
           <span className={textStyles}>
             <CardLinkOverlay
               {...link}
+              aria-describedby={describedBy}
               className={cx(titleStyles, link.className)}
             >
               {title}
             </CardLinkOverlay>
-            {subtitle && <span className={subtitleStyles}>{subtitle}</span>}
+            {subtitle && (
+              <span id={subtitleId} className={subtitleStyles}>
+                {subtitle}
+              </span>
+            )}
           </span>
           {action}
         </div>

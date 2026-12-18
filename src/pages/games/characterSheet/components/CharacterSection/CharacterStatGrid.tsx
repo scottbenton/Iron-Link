@@ -1,4 +1,4 @@
-import { StatGrid } from "ui/game/StatCard";
+import { StatGrid, StatGridProps } from "ui/game/StatCard";
 import { capitalize } from "ui/game/shared";
 
 import { useRollStatAndAddToLog } from "pages/games/hooks/useRollStatAndAddToLog.ts";
@@ -12,12 +12,13 @@ import { useCanEditCharacter } from "../../hooks/useCanEditCharacter.ts";
 export interface CharacterStatGridProps {
   /** Names the list for screen readers. */
   label: string;
+  variant?: StatGridProps["variant"];
 }
 
 // The character's stats as cards, each rolling into the game log for
 // someone who can edit the character.
 export function CharacterStatGrid(props: CharacterStatGridProps) {
-  const { label } = props;
+  const { label, variant } = props;
   const canEditCharacter = useCanEditCharacter();
 
   const stats = useGameCharacter((character) => character?.stats ?? {});
@@ -32,6 +33,7 @@ export function CharacterStatGrid(props: CharacterStatGridProps) {
   return (
     <StatGrid
       label={label}
+      variant={variant}
       stats={Object.entries(statRules).map(([key, rule]) => ({
         key,
         name: capitalize(rule.label),

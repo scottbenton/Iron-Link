@@ -81,7 +81,7 @@ export function SampleHexMap() {
       role="img"
       aria-label={t(
         "home.map.description",
-        "A hex map of the Ironlands: the town of Hollowmere beside a lake, a road east to Greywatch under the mountains, the Thornwood to the north and Saltmarsh Landing on the coast.",
+        "A hex map of the Ironlands: the town of Hollowmere beside a lake, a road east past Caravan's Last Camp to Greywatch under the mountains, the Iron Pillar to the south-east, the Thornwood to the north and Saltmarsh Landing on the coast.",
       )}
       style={{ background: SAMPLE_MAP_BACKGROUND }}
       css={{

@@ -36,7 +36,7 @@ export function AltTextDialog(props: AltTextDialogProps) {
       open={open}
       onClose={onClose}
       onSubmit={() => {
-        onSave(draft);
+        onSave(draft.trim());
         onClose();
       }}
     >
@@ -46,11 +46,15 @@ export function AltTextDialog(props: AltTextDialogProps) {
           <DialogDescription>
             {t(
               "notes.image-node.alt-text-description",
-              'Alt text is used for screen readers and search engines to better understand the content of your image. For example, "A burly woman with a longsword and tattoos", or "An androgynous scoundrel with a laser pistol"',
+              'Alt text is used for screen readers to better understand the content of your image. For example, "A burly woman with a longsword and tattoos", or "An androgynous scoundrel with a laser pistol"',
             )}
           </DialogDescription>
           <TextField
             label={t("notes.image-node.alt-text", "Alt Text")}
+            description={t(
+              "notes.image-node.alt-text-empty",
+              "Leave it empty for a decorative image, which screen readers skip.",
+            )}
             value={draft}
             onValueChange={setDraft}
           />

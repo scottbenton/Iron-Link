@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 
 import { TabPanel } from "ui/components/Tabs";
+import { focusRing } from "ui/styles/focus";
 
 export interface ColumnTabPanelProps {
   value: string;
@@ -34,6 +35,8 @@ export function ColumnTabPanel(props: ColumnTabPanelProps) {
         overflowY: fill ? "auto" : undefined,
         position: fill ? "relative" : undefined,
         "&[hidden]": { display: "none" },
+        // Inside the edge, as a scrolling column clips anything outside it.
+        _focusVisible: focusRing.inset,
       }}
     >
       {children}

@@ -12,6 +12,7 @@ import { ConfirmProvider } from "ui/components/ConfirmDialog";
 
 import { IconColors } from "types/Icon.type";
 
+import { useAppState } from "stores/appState.store";
 import { useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
@@ -19,6 +20,7 @@ import { useWorldEntryLayoutStore } from "stores/worldEntryLayout.store";
 import { useWorldOraclesStore } from "stores/worldOracles.store";
 
 import { catalogOf, oracle } from "lib/__tests__/worldOracleFixtures";
+import { createWorldFieldConfiguration } from "lib/worldFieldConfiguration";
 
 import { RichTextContentRepository } from "repositories/richTextContent.repository";
 import { EditPermissions, ReadPermissions } from "repositories/shared.types";
@@ -576,8 +578,8 @@ describe("entry header icon", () => {
       name: "Choose entry icon",
     });
     expect(
-      await within(dialog).findByRole("button", { name: "World" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      await within(dialog).findByRole("radio", { name: "World" }),
+    ).toBeChecked();
     expect(
       within(dialog).getByRole("button", { name: "Green" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -1037,6 +1039,86 @@ describe("rolling an entry", () => {
       ),
     );
     expect(setValue).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(useAppState.getState().announcement).toBe("Role: Navigator"),
+    );
+    // With nothing left to roll, the button stays under focus, disabled.
+    expect(
+      screen.getByRole("button", { name: "Roll empty fields" }),
+    ).toHaveFocus();
+  });
+
+  it("fills a field once a rolled value gives it an oracle", async () => {
+    const user = userEvent.setup();
+    const setValue = vi
+      .spyOn(WorldEntryFieldValuesService, "setWorldEntryFieldValue")
+      .mockResolvedValue();
+    const locations = oracle("starforged/derelict/location", ["Planetside"]);
+    const planetside = oracle("starforged/derelict/type/planetside", ["Mine"]);
+    useWorldOraclesStore.setState({
+      catalog: catalogOf(locations, planetside),
+    });
+    useWorldCategoriesStore.setState({
+      fieldDefinitions: {
+        location: field({
+          id: "location",
+          key: "location",
+          label: "Location",
+          binding: bound(locations._id),
+        }),
+        type: field({
+          id: "type",
+          key: "type",
+          label: "Type",
+          sortOrder: 1,
+          configuration: createWorldFieldConfiguration({
+            rules: [
+              {
+                conditions: [
+                  {
+                    source: "entry",
+                    fieldId: "location",
+                    operator: "equals",
+                    value: "Planetside",
+                  },
+                ],
+                binding: bound(planetside._id),
+              },
+            ],
+          }),
+        }),
+      },
+    });
+    loadEntries([worldEntry()]);
+    render(
+      <ConfirmProvider>
+        <WorldEntryActions
+          entry={useWorldEntriesStore.getState().entryState.entries["entry-1"]}
+          categoryName="Derelicts"
+          canShare={false}
+          canEdit
+          canDelete={false}
+          onDeleted={vi.fn()}
+          onError={vi.fn()}
+        />
+      </ConfirmProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Roll empty fields" }));
+    await waitFor(() =>
+      expect(setValue).toHaveBeenCalledWith(
+        "entry-1",
+        category.worldId,
+        "type",
+        "Mine",
+      ),
+    );
+    expect(setValue).toHaveBeenCalledWith(
+      "entry-1",
+      category.worldId,
+      "location",
+      "Planetside",
+    );
+    expect(setValue).toHaveBeenCalledTimes(2);
   });
 
   it("moves Visible to and Roll empty fields into More in a narrow header", async () => {

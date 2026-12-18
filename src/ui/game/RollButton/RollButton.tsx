@@ -53,8 +53,8 @@ export interface RollButtonProps
 }
 
 /**
- * The button that rolls: the gradient button (a turning ring on its own
- * gradient ledge) with a die before the label, exactly as Button's gradient
+ * The button that rolls: the gradient button (a ring on its own gradient
+ * ledge, turning on hover, focus and press) with a die before the label, exactly as Button's gradient
  * variant looks, plus a large size. Use it for stat
  * and progress rolls, Ask the Oracle and oracle table rolls. Hover thickens
  * the ring and lifts the button; a press sinks it onto the ledge. Adds for

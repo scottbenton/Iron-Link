@@ -93,7 +93,9 @@ describe("WorldCategoryDetails", () => {
     await user.click(
       screen.getByRole("combobox", { name: "Entry subtitle field" }),
     );
-    await user.click(screen.getByRole("option", { name: "Type (Text, 2)" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Type (Text, 2)" }),
+    );
     expect(actions.updateCategory).toHaveBeenCalledWith(category.id, {
       subtitleFieldDefinitionId: second.id,
     });

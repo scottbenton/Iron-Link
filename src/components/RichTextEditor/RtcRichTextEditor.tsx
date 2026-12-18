@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 
 import { useSnackbar } from "providers/SnackbarProvider";
 
+import { useSetAnnouncement } from "stores/appState.store";
 import { useUID } from "stores/auth.store";
 
 import type { RichTextContentStore } from "services/richTextContent.service";
@@ -34,7 +35,10 @@ import {
   guideImageNeedsCopy,
   toGuideImageSrc,
 } from "./secrets/guideImages";
-import { SecretsController } from "./secrets/secretsController";
+import {
+  SecretsAnnouncement,
+  SecretsController,
+} from "./secrets/secretsController";
 import {
   SecretsConfig,
   useSecretsCompanion,
@@ -56,6 +60,9 @@ export interface RtcRichTextEditorProps {
   // Guide-only secret blocks, for a Guide of this surface. Players' editors
   // get none, and nothing about secrets reaches them.
   secrets?: SecretsConfig | null;
+  // The text's accessible name, such as the note's title. "Note text" by
+  // default.
+  label?: string;
   // Bordered, with the toolbar inside, for an editor among other inputs.
   outlined?: boolean;
   minHeight?: number;
@@ -87,7 +94,9 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
 
   const { t } = useTranslation();
   const noteTextLabel = t("notes.note-text", "Note text");
+  const label = props.label || noteTextLabel;
   const { error } = useSnackbar();
+  const setAnnouncement = useSetAnnouncement();
   const uid = useUID();
 
   const readOnly = !contentStore;
@@ -121,6 +130,17 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
   );
   const copyFailedMessageRef = useRef(copyFailedMessage);
   copyFailedMessageRef.current = copyFailedMessage;
+  const secretLabel = t("notes.secrets.text-label", "Secret text");
+  const secretAnnouncements: Record<SecretsAnnouncement, string> = {
+    entered: t("notes.secrets.entered", "Secret"),
+    left: t("notes.secrets.left", "Back in note"),
+    deleted: t("notes.secrets.deleted", "Secret deleted"),
+  };
+  const announceSecretRef = useRef<(event: SecretsAnnouncement) => void>(
+    () => {},
+  );
+  announceSecretRef.current = (event) =>
+    setAnnouncement(secretAnnouncements[event]);
 
   const controller = useMemo(
     () =>
@@ -130,6 +150,8 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
             userId: uid,
             blockExtensions: secretBlockExtensions,
             readOnly,
+            label: secretLabel,
+            announce: (event) => announceSecretRef.current(event),
             // A note image or another surface's secret image that lands in
             // a block is copied into this surface's private storage.
             images: {
@@ -166,7 +188,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     [hasSecrets],
   );
 
-  const { editor, saving } = useAutoSaveRtcEditor({
+  const { editor, saving, saveFailed } = useAutoSaveRtcEditor({
     documentId: id,
     roomName: `${roomPrefix}-${id}`,
     roomKey,
@@ -174,7 +196,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     contentStore,
     onSaveError,
     extensions,
-    label: noteTextLabel,
+    label,
   });
 
   // An image from a secret pasted into the text gets a public copy, since
@@ -278,6 +300,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
         toolbarEditor={activeBlockEditor}
         secrets={secretsToolbar}
         saving={saving || companion.saving}
+        saveFailed={saveFailed || companion.saveFailed}
         Toolbar={Toolbar}
         outlined={outlined}
         minHeight={minHeight}

@@ -28,12 +28,13 @@ describe("pinned note tabs", () => {
     const [first, second] = screen.getAllByRole("tab");
     expect(first).toHaveAccessibleName("Game Log, 2 new");
     expect(second).toHaveAccessibleName("Session 4");
-    expect(
-      screen.queryByRole("button", { name: "Close Game Log" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Close Session 4" }),
-    ).toBeInTheDocument();
+    // Close buttons are for a pointer; Delete is the keyboard's way.
+    expect(screen.queryByLabelText("Close Game Log")).not.toBeInTheDocument();
+    const close = screen.getByLabelText("Close Session 4");
+    expect(close).toHaveAttribute("aria-hidden", "true");
+    expect(close).toHaveAttribute("tabindex", "-1");
+    expect(second).toHaveAttribute("aria-keyshortcuts", "Delete");
+    expect(first).not.toHaveAttribute("aria-keyshortcuts");
 
     fireEvent.keyDown(first, { key: "Delete" });
     expect(onClose).not.toHaveBeenCalled();

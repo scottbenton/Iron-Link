@@ -163,4 +163,25 @@ describe("RichImageNodeView", () => {
     await user.type(again, "A river map{Enter}");
     await waitFor(() => expect(imageAttrs().altText).toBe("A river map"));
   });
+
+  it("puts a new image in as decorative, without asking for alt text", async () => {
+    const current = await setup();
+    act(() => {
+      current
+        .chain()
+        .focus()
+        .setImage({ src: "https://example.com/b.png" })
+        .run();
+    });
+
+    const image = await waitFor(() => {
+      const found = document.querySelector(
+        'img[src="https://example.com/b.png"]',
+      );
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(image).toHaveAttribute("alt", "");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Alert } from "ui/components/Alert";
 import { Stack } from "ui/primitives";
 
+import { useSetAnnouncement } from "stores/appState.store";
 import {
   isEmptyWorldFieldValue,
   useWorldEntriesStore,
@@ -31,6 +32,7 @@ import { WorldEntryOptionListField } from "./WorldEntryOptionListField";
 import { WorldEntryTextField } from "./WorldEntryTextField";
 import { useWorldFieldDraft } from "./useWorldFieldDraft";
 import { useWorldOracleRoller } from "./useWorldOracleRoller";
+import { getWorldEntryRollAnnouncement } from "./worldEntryRollAnnouncement";
 
 // One field of an entry, with the input its kind needs. An emptied field
 // deletes its value rather than storing a blank one.
@@ -43,6 +45,7 @@ export function WorldEntryField(props: {
 }) {
   const { entry, field, value, canEdit, navigation } = props;
   const { t } = useTranslation();
+  const announce = useSetAnnouncement();
   const setFieldValue = useWorldEntriesStore((store) => store.setFieldValue);
   const deleteFieldValue = useWorldEntriesStore(
     (store) => store.deleteFieldValue,
@@ -91,7 +94,17 @@ export function WorldEntryField(props: {
 
   const { catalog, lookup } = useWorldOracleRoller(entry.worldId);
   const rollable = canEdit && !!getWorldFieldRollTarget(field, catalog);
-  const roll = () => rollWorldFieldValue(field, shown, catalog, lookup);
+  // Rolls the field's oracle and reads out what it gave.
+  const roll = () => {
+    const rolled = rollWorldFieldValue(field, shown, catalog, lookup);
+    if (rolled)
+      announce(
+        getWorldEntryRollAnnouncement(t, [
+          { field: field.label, value: rolled },
+        ]),
+      );
+    return rolled;
+  };
 
   let input;
   switch (getWorldFieldKind(field)) {

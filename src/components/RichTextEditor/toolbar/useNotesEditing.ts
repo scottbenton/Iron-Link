@@ -1,11 +1,21 @@
 import { Editor } from "@tiptap/react";
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
-import { focusEditorText } from "../editorText";
+import { focusEditorText, getEditorTextBox } from "../editorText";
 
 // A button in the bar whose menu or popup is open. Menus portal out of the
 // bar, so focus inside one is found through the button that opened it.
 const OPEN_POPUP_TRIGGER_SELECTOR = '[aria-expanded="true"]';
+
+// The bars that lead away from the note: the page's navigation and the open
+// notes. Their buttons don't take focus on iOS, so a tap on one would leave
+// the editor focused behind whatever it opens.
+const LEAVES_NOTE_SELECTOR = 'nav, [role="tab"]';
+
+function hasOpenPopup(bar: HTMLElement): boolean {
+  return bar.querySelector(OPEN_POPUP_TRIGGER_SELECTOR) !== null;
+}
 
 function editorHasFocus(editor: Editor, active: Element | null): boolean {
   if (editor.isDestroyed) return false;
@@ -22,16 +32,21 @@ function isEditing(editor: Editor, bar: HTMLElement | null): boolean {
   if (editorHasFocus(editor, active)) return true;
   if (!bar) return false;
   if (active && bar.contains(active)) return true;
-  return bar.querySelector(OPEN_POPUP_TRIGGER_SELECTOR) !== null;
+  return hasOpenPopup(bar);
 }
 
-export interface KeyboardToolbarVisibility {
-  /** Whether the bar shows. */
+export interface NotesEditing {
+  /** Whether the note is being edited, and so whether the bar shows. */
   editing: boolean;
   /**
-   * Ends editing: focus moves to the box around the note's text and the
-   * bar hides, staying hidden until the editor itself has focus again (a
-   * menu the bar opened hands focus back to its button as it closes).
+   * Where the text's top was in the window just before `editing` last
+   * changed, for a layout that changes with it to hold the text in place.
+   */
+  textTop: RefObject<number | null>;
+  /**
+   * Ends editing: focus moves to the box around the note's text, and editing
+   * starts again only once the editor itself has focus (a menu the bar
+   * opened hands focus back to its button as it closes).
    */
   endEditing: () => void;
 }
@@ -39,41 +54,50 @@ export interface KeyboardToolbarVisibility {
 // Moves focus held by the editor, the bar, or a menu the bar opened to the
 // box around the note's text, so a hidden bar keeps nothing and a screen
 // reader keeps its place, without the keyboard coming back. Focus anywhere
-// else is left alone.
+// else, such as in one of the page's own menus, is left alone.
 function parkFocus(editor: Editor, bar: HTMLElement | null) {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement)) return;
   const held =
     bar?.contains(active) ||
-    active.closest('[role="menu"]') !== null ||
+    (bar && hasOpenPopup(bar) && active.closest('[role="menu"]') !== null) ||
     (!editor.isDestroyed && editor.view.dom.contains(active));
   if (!held) return;
   if (!focusEditorText(editor)) active.blur();
 }
 
-// Whether a phone toolbar that shows only while editing shows: while focus is
-// in the editor, in the bar, or in a menu the bar opened, and never
-// otherwise, so it never covers a page that is only being read. `editor` is
+// Whether a phone's note is being edited: while focus is in the editor, in its
+// bar, or in a menu the bar opened, and never otherwise. `editor` is
 // the one the toolbar acts on, which changes as the caret moves into and out
 // of a secret block.
 //
-// Listens at the document because menus portal out of the bar. Showing is
-// immediate, on the focus that calls for it; hiding waits one frame and
+// Listens at the document because menus portal out of the bar. Starting is
+// immediate, on the focus that calls for it; stopping waits one frame and
 // checks again, because focus moving from the editor into the bar arrives as
-// a focusout with nothing focused yet, and hiding on that would flicker.
+// a focusout with nothing focused yet, and stopping on that would flicker.
 //
-// Once editing is ended, only focus in the editor brings the bar back.
-export function useKeyboardToolbarVisibility(
+// Once editing is ended, only focus in the editor starts it again.
+export function useNotesEditing(
   editor: Editor,
   bar: RefObject<HTMLElement | null>,
-): KeyboardToolbarVisibility {
+): NotesEditing {
   const [editing, setEditing] = useState(() => editor.isFocused);
+  const editingNow = useRef(editing);
+  const textTop = useRef<number | null>(null);
   const ended = useRef(false);
 
   // Read when checking, so a check started before the caret moved into or
   // out of a secret block asks the editor that has it now.
   const editorRef = useRef(editor);
   editorRef.current = editor;
+
+  const change = useCallback((next: boolean) => {
+    if (next === editingNow.current) return;
+    editingNow.current = next;
+    textTop.current =
+      getEditorTextBox(editorRef.current)?.getBoundingClientRect().top ?? null;
+    setEditing(next);
+  }, []);
 
   useEffect(() => {
     let frame = 0;
@@ -100,14 +124,14 @@ export function useKeyboardToolbarVisibility(
       cancel();
       frame = requestAnimationFrame(() => {
         frame = 0;
-        setEditing(check());
+        change(check());
       });
     }
 
     function onFocusIn() {
       if (check()) {
         cancel();
-        setEditing(true);
+        change(true);
         return;
       }
       checkNextFrame();
@@ -120,15 +144,40 @@ export function useKeyboardToolbarVisibility(
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", checkNextFrame);
     };
-  }, [bar]);
+  }, [bar, change]);
 
   const endEditing = useCallback(() => {
     ended.current = true;
-    setEditing(false);
+    change(false);
     parkFocus(editorRef.current, bar.current);
     // Clears the text's selection too, so nothing calls the keyboard back.
     editorRef.current.commands.blur();
-  }, [bar]);
+  }, [bar, change]);
 
-  return { editing, endEditing };
+  useEffect(() => {
+    if (!editing) return;
+    function onClick(event: MouseEvent) {
+      if (!(event.target instanceof Element)) return;
+      if (!event.target.closest(LEAVES_NOTE_SELECTOR)) return;
+      // Before the bar acts on the tap, so the note is back in its own
+      // scroller, at its place, when its section is hidden.
+      flushSync(endEditing);
+    }
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [editing, endEditing]);
+
+  useEffect(() => {
+    const box = getEditorTextBox(editorRef.current);
+    if (!editing || !box) return;
+    // The note's section can be hidden without a tap, as by the browser's
+    // Back, and not every browser then takes focus from the editor.
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === 0) endEditing();
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [editing, endEditing]);
+
+  return { editing, textTop, endEditing };
 }

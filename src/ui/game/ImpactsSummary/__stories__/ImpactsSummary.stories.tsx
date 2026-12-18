@@ -89,12 +89,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * As on the live sheet: what is marked, and Edit. Each box in the dialog
- * saves as it is ticked; Done only closes it.
+ * As in Sheet First's tab: a band heading over what is marked, then Edit.
+ * Each box in the dialog saves as it is ticked; Done only closes it.
  */
 export const Starforged: Story = {};
 
-/** Nothing marked: the card says None. */
+/** Nothing marked: None. */
 export const NoneMarked: Story = {
   args: { value: {} },
 };
@@ -129,6 +129,25 @@ export const ReadOnly: Story = {
   args: { onImpactChange: undefined, value: { shaken: true, doomed: true } },
 };
 
+/** A plain heading, as the character column shows it. */
+export const Plain: Story = {
+  args: { headingVariant: "plain" },
+};
+
+/** Plain, with nothing marked. */
+export const PlainNoneMarked: Story = {
+  args: { headingVariant: "plain", value: {} },
+};
+
+/** Plain, for someone else's character: no Edit button. */
+export const PlainReadOnly: Story = {
+  args: {
+    headingVariant: "plain",
+    onImpactChange: undefined,
+    value: { shaken: true, doomed: true },
+  },
+};
+
 /** Ironsworn says Debilities. */
 export const IronswornDebilities: Story = {
   args: {
@@ -148,7 +167,7 @@ export const DialogOpen: Story = {
 };
 
 /**
- * Slow saves: a tick shows at once (in the dialog and on the card behind
+ * Slow saves: a tick shows at once (in the dialog and in the list behind
  * it) while it saves, two seconds each.
  */
 export const SlowSaves: Story = {
