@@ -15,6 +15,7 @@ export function ConditionMeters() {
       <SectionHeading
         title={t("character.character-sidebar.meters", "Meters")}
         as="h3"
+        variant="plain"
       />
       {/* As many meters to a row as fit, each at least as wide as Momentum
           needs: two steppers either side of its value and menu caret (144px

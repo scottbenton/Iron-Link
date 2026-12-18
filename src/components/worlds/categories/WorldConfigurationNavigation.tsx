@@ -51,7 +51,7 @@ export function WorldConfigurationNavigation(
   return (
     <Box
       as="nav"
-      aria-label={t("worlds.settings.navigation", "World settings navigation")}
+      aria-label={t("worlds.settings.nav-label", "World settings")}
       width={narrow ? "100%" : "260px"}
       flexShrink="0"
       position={narrow ? "static" : "sticky"}

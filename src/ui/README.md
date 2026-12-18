@@ -110,7 +110,7 @@ rest of the app). Import as `ui/components/Button`.
   `border.control` border, accent border and focus ring on focus.
 - The gradient ring (`gradients.ring`) marks roll and oracle buttons and the
   current page tab; its spinning layer is `ringLayer` from `ui/styles/ring`. Stat cards show it only on hover, press and keyboard
-  focus (see `game/StatCard`).
+  focus (see `game/StatCard`), and gradient buttons turn it only then.
 - Motion: CSS transitions for hover and press; Base UI's
   `data-starting-style`/`data-ending-style` for enter and exit. Enter with
   `easings.out` over `durations.normal`, exit faster with `easings.in`.

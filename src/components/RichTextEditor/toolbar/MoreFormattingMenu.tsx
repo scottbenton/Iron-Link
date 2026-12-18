@@ -65,7 +65,7 @@ export function MoreFormattingMenu(props: MoreFormattingMenuProps) {
         label={t("note.editor-toolbar.more-formatting", "More formatting")}
         icon={<DotsThreeIcon weight="bold" />}
       />
-      <MenuContent side="top" finalFocus={finalFocus}>
+      <MenuContent side="bottom" finalFocus={finalFocus}>
         <MenuGroup label={t("notes.text-type.label", "Text type")}>
           <MenuRadioGroup
             value={getActiveTextType(editor)}

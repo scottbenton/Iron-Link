@@ -101,7 +101,21 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
   const mainSections = sectionsFor(mainBlocks);
   const endSections = sectionsFor(endBlocks);
 
+  const titles = useSlotTitles(onCharacter);
+
+  // A column holding a block that lives elsewhere by default, such as the
+  // Game Log moved beside the sheet, is named by its heading rather than by
+  // the kind of sections it usually holds.
   const slotLabel = (slot: SlotId) => {
+    const blocks =
+      slot === "start" ? startBlocks : slot === "main" ? mainBlocks : endBlocks;
+    if (
+      blocks.some((block) => !DEFAULT_BLOCK_LAYOUT[slot].includes(block.id))
+    ) {
+      return t("game.layout.column-sections", "{{column}} Column Sections", {
+        column: titles[slot],
+      });
+    }
     if (slot === "start") {
       return onCharacter
         ? t("character.character-sidebar.sections", "Character Sections")
@@ -138,7 +152,6 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
   };
 
   const pinnable = tier !== "compact";
-  const titles = useSlotTitles(onCharacter);
 
   const sidebar = (
     slot: "start" | "end",

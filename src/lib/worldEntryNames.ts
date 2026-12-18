@@ -95,6 +95,49 @@ export function getWorldEntryNameGenerator(
   );
 }
 
+/**
+ * Whether rolling an entry's empty fields always leaves a name to roll:
+ * either a name roller suits the entry already, or each field the rollers
+ * read is empty and every value it can roll (outcomesOf, keyed by field key,
+ * undefined when it cannot roll or its values cannot be listed) leads to one.
+ */
+export function canRollWorldEntryNameAfterFields(
+  fieldKeys: ReadonlySet<string>,
+  values: Readonly<Record<string, string>>,
+  outcomesOf: (
+    key: string,
+    values: Readonly<Record<string, string>>,
+  ) => readonly string[] | undefined,
+  lookup: WorldOracleLookup,
+): boolean {
+  const read: string[] = [];
+  const generator = getWorldEntryNameGenerator(
+    fieldKeys,
+    (key) => {
+      read.push(key);
+      return values[key];
+    },
+    lookup,
+  );
+  if (generator) return true;
+  const key = read.find(
+    (candidate) => fieldKeys.has(candidate) && values[candidate] === undefined,
+  );
+  if (!key) return false;
+  const outcomes = outcomesOf(key, values);
+  return (
+    !!outcomes?.length &&
+    outcomes.every((value) =>
+      canRollWorldEntryNameAfterFields(
+        fieldKeys,
+        { ...values, [key]: value },
+        outcomesOf,
+        lookup,
+      ),
+    )
+  );
+}
+
 export function rollWorldEntryName(
   nameGenerator: WorldEntryNameGenerator,
   lookup: WorldOracleLookup,

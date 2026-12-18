@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "ui/layout/EmptyState";
 import { Box } from "ui/primitives";
+import { flowsWhileTextEditing } from "ui/styles/textEditing";
 
 import type { IOpenNoteItem } from "stores/notes.store";
 
@@ -23,7 +24,12 @@ export function NoteTabContents(props: NoteTabContentsProps) {
   if (tabItem.type === "world") {
     // The world's own views keep their toolbars sticky inside this scroller.
     return (
-      <Box flex="1 1 auto" minHeight="0" overflowY="auto">
+      <Box
+        flex="1 1 auto"
+        minHeight="0"
+        overflowY="auto"
+        css={flowsWhileTextEditing}
+      >
         <GameWorldView worldId={tabItem.itemId} worldView={tabItem.worldView} />
       </Box>
     );

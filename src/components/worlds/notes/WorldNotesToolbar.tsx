@@ -8,10 +8,9 @@ import {
   MobileNotesToolbar,
 } from "components/RichTextEditor/toolbar";
 
+import { useIsMobile } from "ui/hooks/useIsMobile";
 import { ActionToolbar } from "ui/layout/ActionToolbar";
 import { Box } from "ui/primitives";
-
-import { useIsMobile } from "hooks/useIsMobile";
 
 export interface WorldNotesToolbarProps {
   editor: Editor;
@@ -23,8 +22,8 @@ export interface WorldNotesToolbarProps {
 // The Notes tab's toolbar for a world's or an entry's Notes, built from the
 // same controls as a note's. Readers see no toolbar, except a Guide's secret
 // controls. On larger screens it pins to the top of the scroller while the
-// Notes are on screen; on a phone it rides above the keyboard, as in Notes,
-// but only while the Notes are being edited, since the page has more on it.
+// Notes are on screen; on a phone it shows only while the Notes are being
+// edited, and stays in reach while the rest of the page is looked up.
 export function WorldNotesToolbar(props: WorldNotesToolbarProps) {
   const { editor, upload, secrets } = props;
   const { t } = useTranslation();
@@ -35,7 +34,7 @@ export function WorldNotesToolbar(props: WorldNotesToolbarProps) {
 
   if (isMobile) {
     return (
-      <MobileNotesToolbar editor={editor} label={label}>
+      <MobileNotesToolbar editor={editor} label={label} pinned>
         <MobileEditorControls
           editor={editor}
           upload={upload}

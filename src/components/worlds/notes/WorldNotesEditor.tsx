@@ -21,7 +21,7 @@ import { WorldNotesToolbar } from "./WorldNotesToolbar";
 export interface WorldNotesEditorProps {
   // The document's id; also names the heading.
   id: string;
-  // The section's heading and its loading label.
+  // The section's heading, which also names the text, and its loading label.
   heading: string;
   loadingLabel: string;
   // Separates live editing rooms: world Notes and entry Notes never share one.
@@ -131,6 +131,7 @@ export function WorldNotesEditor(props: WorldNotesEditorProps) {
         <Flex direction="column" flex="1 0 auto">
           <RtcRichTextEditor
             id={id}
+            label={heading}
             roomPrefix={roomPrefix}
             roomKeySource={roomKeySource}
             initialValue={content}

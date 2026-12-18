@@ -1,6 +1,7 @@
 import { PropsWithChildren, UIEvent, useState } from "react";
 
 import { Flex } from "ui/primitives";
+import { flowsWhileTextEditing } from "ui/styles/textEditing";
 
 import { NotesScrolledContext } from "../Layout";
 
@@ -28,6 +29,7 @@ export function NoteTabBody(props: PropsWithChildren) {
       <Flex
         flexDirection="column"
         height="100%"
+        css={flowsWhileTextEditing}
         onScrollCapture={onScrollCapture}
       >
         {children}
