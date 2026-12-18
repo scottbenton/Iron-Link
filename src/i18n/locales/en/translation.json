@@ -1677,6 +1677,8 @@
   "worlds.maps.pins.not-on-map-in": "In {{name}}, not on the map",
   "worlds.maps.pins.on-map": "On the map",
   "worlds.maps.pins.other": "Other place",
+  "worlds.maps.pins.randomize": "Randomize",
+  "worlds.maps.pins.randomize-failed": "No name came of the rolls. Try again or type one.",
   "worlds.maps.pins.remove": "Remove from map",
   "worlds.maps.pins.search": "Search places",
   "worlds.maps.pins.settings": "What to pin",
