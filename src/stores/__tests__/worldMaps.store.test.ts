@@ -204,7 +204,7 @@ describe("world map backgrounds", () => {
       kind: "space",
       version: 1,
       seed: 7,
-      palette: 2,
+      palette: "ice",
       stars: 0.5,
       animate: true,
     } as const;

@@ -22,7 +22,13 @@ export type UniformParams = Record<string, UniformValue | undefined>;
 
 interface Program {
   id: WebGLProgram;
-  uniforms: { name: string; location: WebGLUniformLocation; type: number }[];
+  uniforms: {
+    name: string;
+    location: WebGLUniformLocation;
+    type: number;
+    // Values to set when params leave the uniform out.
+    zero: number[];
+  }[];
 }
 
 export interface PixelEngine {
@@ -59,6 +65,13 @@ export function getPixelEngine(): PixelEngine | null {
   return engine;
 }
 
+// How many floats each vector uniform type (FLOAT_VEC2 to 4) takes.
+const COMPONENTS: Record<number, number> = {
+  0x8b50: 2,
+  0x8b51: 3,
+  0x8b52: 4,
+};
+
 function createEngine(): PixelEngine | null {
   const canvas =
     typeof document === "undefined"
@@ -74,13 +87,16 @@ function createEngine(): PixelEngine | null {
   });
   if (!gl) return null;
 
-  const quad = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  // Every layer is the same quad, so it is bound once and stays bound.
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(
     gl.ARRAY_BUFFER,
     new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
     gl.STATIC_DRAW,
   );
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(
     gl.SRC_ALPHA,
@@ -119,10 +135,12 @@ function createEngine(): PixelEngine | null {
       const info = gl.getActiveUniform(id, i);
       const location = info && gl.getUniformLocation(id, info.name);
       if (!info || !location) continue;
+      const components = COMPONENTS[info.type] ?? 1;
       uniforms.push({
         name: info.name.replace(/\[0\]$/, ""),
         location,
         type: info.type,
+        zero: new Array<number>(components * info.size).fill(0),
       });
     }
     const program = { id, uniforms };
@@ -131,17 +149,19 @@ function createEngine(): PixelEngine | null {
   };
 
   const setUniforms = (program: Program, params: UniformParams) => {
-    for (const { name, location, type } of program.uniforms) {
+    for (const { name, location, type, zero } of program.uniforms) {
       if (type === gl.SAMPLER_2D) {
         gl.uniform1i(location, 0);
         continue;
       }
-      const value = params[name];
-      if (value === undefined) continue;
+      // A uniform keeps its value between draws, so one a layer leaves out
+      // is reset rather than kept from the last layer drawn with it.
+      const value = params[name] ?? (zero.length === 1 ? 0 : zero);
       const list = Array.isArray(value) ? value : null;
       switch (type) {
         case gl.FLOAT:
-          gl.uniform1f(location, Number(value));
+          if (list) gl.uniform1fv(location, list);
+          else gl.uniform1f(location, Number(value));
           break;
         case gl.INT:
           gl.uniform1i(location, Math.round(Number(value)));
@@ -163,17 +183,16 @@ function createEngine(): PixelEngine | null {
   };
 
   const gradient = gl.createTexture();
+  let current: Program | null = null;
 
   return {
     canvas,
     drawLayer: (source, params, x, y, width, height) => {
       const program = getProgram(source);
-      gl.useProgram(program.id);
+      if (program !== current) gl.useProgram(program.id);
+      current = program;
       setUniforms(program, params);
       gl.viewport(x, ENGINE_SIZE - y - height, width, height);
-      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     },
     clear: (width, height) => {

@@ -11,12 +11,15 @@ import { Grid, Stack } from "ui/primitives";
 import {
   CLOUD_TYPES,
   GeneratedPlanet,
+  PALETTE_IDS,
   PLANET_TYPES,
+  PaletteId,
   PlanetType,
   RING_TYPES,
   SINGLE_LOOK_TYPES,
   STILL_TYPES,
   defaultPlanet,
+  isPaletteOf,
 } from "lib/pixelArt/pixelArtSettings";
 import { swatchColors } from "lib/pixelArt/pixelPalettes";
 
@@ -43,7 +46,8 @@ export interface WorldIconGeneratePanelProps {
 export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
   const { planet, onPlanetChange, firstSeed, onNewSet } = props;
   const { t } = useTranslation();
-  const paletteLabels = getPaletteLabels(t, planet.type);
+  const paletteLabels: Record<string, string> =
+    getPaletteLabels(t)[planet.type];
   const hasVariants = !SINGLE_LOOK_TYPES.has(planet.type);
   const variants = hasVariants
     ? Array.from({ length: VARIANT_COUNT }, (_, index) => ({
@@ -56,10 +60,11 @@ export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
 
   const setType = (type: PlanetType) => {
     const next = defaultPlanet(type, firstSeed);
-    const count = getPaletteLabels(t, type).length;
     onPlanetChange({
       ...next,
-      palette: Math.min(planet.palette, count - 1),
+      palette: isPaletteOf(type, planet.palette)
+        ? planet.palette
+        : next.palette,
       animate: planet.animate,
     });
   };
@@ -117,16 +122,16 @@ export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
           <Text as="div" variant="label" color="muted">
             {t("worlds.pixel-art.colours", "Colours")}
           </Text>
-          <SwatchGroup<number>
+          <SwatchGroup<PaletteId>
             aria-label={t("worlds.pixel-art.colours", "Colours")}
             value={planet.palette}
             onValueChange={(palette) => onPlanetChange({ ...planet, palette })}
           >
-            {paletteLabels.map((label, palette) => (
-              <Swatch<number>
+            {PALETTE_IDS[planet.type].map((palette: PaletteId) => (
+              <Swatch<PaletteId>
                 key={palette}
                 value={palette}
-                label={label}
+                label={paletteLabels[palette]}
                 color={`linear-gradient(135deg, ${swatchColors(planet.type, palette).join(", ")})`}
               />
             ))}

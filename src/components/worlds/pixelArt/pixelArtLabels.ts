@@ -1,6 +1,10 @@
 import type { TFunction } from "i18next";
 
-import { PALETTE_COUNTS, type PlanetType } from "lib/pixelArt/pixelArtSettings";
+import {
+  type PaletteId,
+  type PlanetType,
+  SPACE_PALETTE_IDS,
+} from "lib/pixelArt/pixelArtSettings";
 
 export function getPlanetTypeLabel(t: TFunction, type: PlanetType): string {
   switch (type) {
@@ -35,136 +39,150 @@ export function getPlanetTypeLabel(t: TFunction, type: PlanetType): string {
   }
 }
 
-// The names of a type's colour choices, in the order its palette index counts.
-export function getPaletteLabels(t: TFunction, type: PlanetType): string[] {
-  switch (type) {
-    case "terran-wet":
-      return [
-        t("worlds.pixel-art.palette-terran-wet-earth", "Earth"),
-        t("worlds.pixel-art.palette-terran-wet-autumn", "Autumn"),
-        t("worlds.pixel-art.palette-terran-wet-swamp", "Swamp"),
-        t("worlds.pixel-art.palette-terran-wet-steppe", "Steppe"),
-        t("worlds.pixel-art.palette-terran-wet-alien", "Alien"),
-        t("worlds.pixel-art.palette-terran-wet-teal", "Teal"),
-      ];
-    case "terran-dry":
-      return [
-        t("worlds.pixel-art.palette-terran-dry-rust", "Rust"),
-        t("worlds.pixel-art.palette-terran-dry-dune", "Dune"),
-        t("worlds.pixel-art.palette-terran-dry-ash", "Ash"),
-        t("worlds.pixel-art.palette-terran-dry-copper", "Copper"),
-        t("worlds.pixel-art.palette-terran-dry-frost", "Frost"),
-        t("worlds.pixel-art.palette-terran-dry-sulfur", "Sulfur"),
-        t("worlds.pixel-art.palette-terran-dry-painted", "Painted"),
-      ];
-    case "islands":
-      return [
-        t("worlds.pixel-art.palette-islands-tropical", "Tropical"),
-        t("worlds.pixel-art.palette-islands-coral", "Coral"),
-        t("worlds.pixel-art.palette-islands-volcanic", "Volcanic"),
-        t("worlds.pixel-art.palette-islands-dusk", "Dusk"),
-        t("worlds.pixel-art.palette-islands-arctic", "Arctic"),
-        t("worlds.pixel-art.palette-islands-toxic", "Toxic"),
-      ];
-    case "no-atmosphere":
-      return [
-        t("worlds.pixel-art.palette-no-atmosphere-grey-moon", "Grey moon"),
-        t("worlds.pixel-art.palette-no-atmosphere-dusty", "Dusty"),
-        t("worlds.pixel-art.palette-no-atmosphere-rust", "Rust"),
-        t("worlds.pixel-art.palette-no-atmosphere-pale", "Pale"),
-        t("worlds.pixel-art.palette-no-atmosphere-ochre", "Ochre"),
-        t("worlds.pixel-art.palette-no-atmosphere-basalt", "Basalt"),
-      ];
-    case "gas-giant":
-      return [
-        t("worlds.pixel-art.palette-gas-giant-saturn", "Saturn"),
-        t("worlds.pixel-art.palette-gas-giant-cream", "Cream"),
-        t("worlds.pixel-art.palette-gas-giant-neptune", "Neptune"),
-        t("worlds.pixel-art.palette-gas-giant-mint", "Mint"),
-        t("worlds.pixel-art.palette-gas-giant-amethyst", "Amethyst"),
-        t("worlds.pixel-art.palette-gas-giant-crimson", "Crimson"),
-      ];
-    case "ice-world":
-      return [
-        t("worlds.pixel-art.palette-ice-world-glacier", "Glacier"),
-        t("worlds.pixel-art.palette-ice-world-teal-ice", "Teal ice"),
-        t("worlds.pixel-art.palette-ice-world-rose-frost", "Rose frost"),
-        t("worlds.pixel-art.palette-ice-world-methane", "Methane"),
-        t("worlds.pixel-art.palette-ice-world-algae", "Algae"),
-        t("worlds.pixel-art.palette-ice-world-deep-blue", "Deep blue"),
-      ];
-    case "lava-world":
-      return [
-        t("worlds.pixel-art.palette-lava-world-molten", "Molten"),
-        t("worlds.pixel-art.palette-lava-world-basalt", "Basalt"),
-        t("worlds.pixel-art.palette-lava-world-sulfur", "Sulfur"),
-        t("worlds.pixel-art.palette-lava-world-blue-fire", "Blue fire"),
-        t("worlds.pixel-art.palette-lava-world-ash", "Ash"),
-        t("worlds.pixel-art.palette-lava-world-venom", "Venom"),
-      ];
-    case "asteroid":
-      return [
-        t("worlds.pixel-art.palette-asteroid-stone", "Stone"),
-        t("worlds.pixel-art.palette-asteroid-clay", "Clay"),
-        t("worlds.pixel-art.palette-asteroid-rust", "Rust"),
-        t("worlds.pixel-art.palette-asteroid-iron", "Iron"),
-        t("worlds.pixel-art.palette-asteroid-ice", "Ice"),
-        t("worlds.pixel-art.palette-asteroid-gold", "Gold"),
-      ];
-    case "black-hole":
-      return [
-        t("worlds.pixel-art.palette-black-hole-fire", "Fire"),
-        t("worlds.pixel-art.palette-black-hole-blue", "Blue"),
-        t("worlds.pixel-art.palette-black-hole-violet", "Violet"),
-        t("worlds.pixel-art.palette-black-hole-red", "Red"),
-        t("worlds.pixel-art.palette-black-hole-teal", "Teal"),
-        t("worlds.pixel-art.palette-black-hole-white-gold", "White gold"),
-      ];
-    case "galaxy":
-      return [
-        t("worlds.pixel-art.palette-galaxy-classic", "Classic"),
-        t("worlds.pixel-art.palette-galaxy-blue", "Blue"),
-        t("worlds.pixel-art.palette-galaxy-rose", "Rose"),
-        t("worlds.pixel-art.palette-galaxy-gold", "Gold"),
-        t("worlds.pixel-art.palette-galaxy-violet", "Violet"),
-        t("worlds.pixel-art.palette-galaxy-teal", "Teal"),
-      ];
-    case "star":
-      return [
-        t("worlds.pixel-art.palette-star-yellow", "Yellow"),
-        t("worlds.pixel-art.palette-star-blue", "Blue"),
-        t("worlds.pixel-art.palette-star-red", "Red"),
-        t("worlds.pixel-art.palette-star-white", "White"),
-        t("worlds.pixel-art.palette-star-orange", "Orange"),
-        t("worlds.pixel-art.palette-star-corrupted", "Corrupted"),
-      ];
-    case "binary-star":
-      return [
-        t(
-          "worlds.pixel-art.palette-binary-star-yellow-and-red",
-          "Yellow and red",
-        ),
-        t(
-          "worlds.pixel-art.palette-binary-star-blue-and-white",
-          "Blue and white",
-        ),
-        t(
-          "worlds.pixel-art.palette-binary-star-orange-and-red",
-          "Orange and red",
-        ),
-      ];
-    case "artificial-star":
-      return [
-        t("worlds.pixel-art.palette-artificial-star-blue-white", "Blue white"),
-        t("worlds.pixel-art.palette-artificial-star-white", "White"),
-        t("worlds.pixel-art.palette-artificial-star-ice-blue", "Ice blue"),
-      ];
-    case "nebula":
-      // The same schemes, numbered the same way, as space backgrounds.
-      return Array.from({ length: PALETTE_COUNTS.nebula }, (_, index) =>
+export type PaletteLabels = {
+  [T in PlanetType]: Record<PaletteId<T>, string>;
+};
+
+// The names of every type's colour choices, by palette id.
+export function getPaletteLabels(t: TFunction): PaletteLabels {
+  return {
+    "terran-wet": {
+      earth: t("worlds.pixel-art.palette-terran-wet-earth", "Earth"),
+      autumn: t("worlds.pixel-art.palette-terran-wet-autumn", "Autumn"),
+      swamp: t("worlds.pixel-art.palette-terran-wet-swamp", "Swamp"),
+      steppe: t("worlds.pixel-art.palette-terran-wet-steppe", "Steppe"),
+      alien: t("worlds.pixel-art.palette-terran-wet-alien", "Alien"),
+      teal: t("worlds.pixel-art.palette-terran-wet-teal", "Teal"),
+    },
+    "terran-dry": {
+      rust: t("worlds.pixel-art.palette-terran-dry-rust", "Rust"),
+      dune: t("worlds.pixel-art.palette-terran-dry-dune", "Dune"),
+      ash: t("worlds.pixel-art.palette-terran-dry-ash", "Ash"),
+      copper: t("worlds.pixel-art.palette-terran-dry-copper", "Copper"),
+      frost: t("worlds.pixel-art.palette-terran-dry-frost", "Frost"),
+      sulfur: t("worlds.pixel-art.palette-terran-dry-sulfur", "Sulfur"),
+      painted: t("worlds.pixel-art.palette-terran-dry-painted", "Painted"),
+    },
+    islands: {
+      tropical: t("worlds.pixel-art.palette-islands-tropical", "Tropical"),
+      coral: t("worlds.pixel-art.palette-islands-coral", "Coral"),
+      volcanic: t("worlds.pixel-art.palette-islands-volcanic", "Volcanic"),
+      dusk: t("worlds.pixel-art.palette-islands-dusk", "Dusk"),
+      arctic: t("worlds.pixel-art.palette-islands-arctic", "Arctic"),
+      toxic: t("worlds.pixel-art.palette-islands-toxic", "Toxic"),
+    },
+    "no-atmosphere": {
+      "grey-moon": t(
+        "worlds.pixel-art.palette-no-atmosphere-grey-moon",
+        "Grey moon",
+      ),
+      dusty: t("worlds.pixel-art.palette-no-atmosphere-dusty", "Dusty"),
+      rust: t("worlds.pixel-art.palette-no-atmosphere-rust", "Rust"),
+      pale: t("worlds.pixel-art.palette-no-atmosphere-pale", "Pale"),
+      ochre: t("worlds.pixel-art.palette-no-atmosphere-ochre", "Ochre"),
+      basalt: t("worlds.pixel-art.palette-no-atmosphere-basalt", "Basalt"),
+    },
+    "gas-giant": {
+      saturn: t("worlds.pixel-art.palette-gas-giant-saturn", "Saturn"),
+      cream: t("worlds.pixel-art.palette-gas-giant-cream", "Cream"),
+      neptune: t("worlds.pixel-art.palette-gas-giant-neptune", "Neptune"),
+      mint: t("worlds.pixel-art.palette-gas-giant-mint", "Mint"),
+      amethyst: t("worlds.pixel-art.palette-gas-giant-amethyst", "Amethyst"),
+      crimson: t("worlds.pixel-art.palette-gas-giant-crimson", "Crimson"),
+    },
+    "ice-world": {
+      glacier: t("worlds.pixel-art.palette-ice-world-glacier", "Glacier"),
+      "teal-ice": t("worlds.pixel-art.palette-ice-world-teal-ice", "Teal ice"),
+      "rose-frost": t(
+        "worlds.pixel-art.palette-ice-world-rose-frost",
+        "Rose frost",
+      ),
+      methane: t("worlds.pixel-art.palette-ice-world-methane", "Methane"),
+      algae: t("worlds.pixel-art.palette-ice-world-algae", "Algae"),
+      "deep-blue": t(
+        "worlds.pixel-art.palette-ice-world-deep-blue",
+        "Deep blue",
+      ),
+    },
+    "lava-world": {
+      molten: t("worlds.pixel-art.palette-lava-world-molten", "Molten"),
+      basalt: t("worlds.pixel-art.palette-lava-world-basalt", "Basalt"),
+      sulfur: t("worlds.pixel-art.palette-lava-world-sulfur", "Sulfur"),
+      "blue-fire": t(
+        "worlds.pixel-art.palette-lava-world-blue-fire",
+        "Blue fire",
+      ),
+      ash: t("worlds.pixel-art.palette-lava-world-ash", "Ash"),
+      venom: t("worlds.pixel-art.palette-lava-world-venom", "Venom"),
+    },
+    asteroid: {
+      stone: t("worlds.pixel-art.palette-asteroid-stone", "Stone"),
+      clay: t("worlds.pixel-art.palette-asteroid-clay", "Clay"),
+      rust: t("worlds.pixel-art.palette-asteroid-rust", "Rust"),
+      iron: t("worlds.pixel-art.palette-asteroid-iron", "Iron"),
+      ice: t("worlds.pixel-art.palette-asteroid-ice", "Ice"),
+      gold: t("worlds.pixel-art.palette-asteroid-gold", "Gold"),
+    },
+    "black-hole": {
+      fire: t("worlds.pixel-art.palette-black-hole-fire", "Fire"),
+      blue: t("worlds.pixel-art.palette-black-hole-blue", "Blue"),
+      violet: t("worlds.pixel-art.palette-black-hole-violet", "Violet"),
+      red: t("worlds.pixel-art.palette-black-hole-red", "Red"),
+      teal: t("worlds.pixel-art.palette-black-hole-teal", "Teal"),
+      "white-gold": t(
+        "worlds.pixel-art.palette-black-hole-white-gold",
+        "White gold",
+      ),
+    },
+    galaxy: {
+      classic: t("worlds.pixel-art.palette-galaxy-classic", "Classic"),
+      blue: t("worlds.pixel-art.palette-galaxy-blue", "Blue"),
+      rose: t("worlds.pixel-art.palette-galaxy-rose", "Rose"),
+      gold: t("worlds.pixel-art.palette-galaxy-gold", "Gold"),
+      violet: t("worlds.pixel-art.palette-galaxy-violet", "Violet"),
+      teal: t("worlds.pixel-art.palette-galaxy-teal", "Teal"),
+    },
+    star: {
+      yellow: t("worlds.pixel-art.palette-star-yellow", "Yellow"),
+      blue: t("worlds.pixel-art.palette-star-blue", "Blue"),
+      red: t("worlds.pixel-art.palette-star-red", "Red"),
+      white: t("worlds.pixel-art.palette-star-white", "White"),
+      orange: t("worlds.pixel-art.palette-star-orange", "Orange"),
+      corrupted: t("worlds.pixel-art.palette-star-corrupted", "Corrupted"),
+    },
+    "binary-star": {
+      "yellow-and-red": t(
+        "worlds.pixel-art.palette-binary-star-yellow-and-red",
+        "Yellow and red",
+      ),
+      "blue-and-white": t(
+        "worlds.pixel-art.palette-binary-star-blue-and-white",
+        "Blue and white",
+      ),
+      "orange-and-red": t(
+        "worlds.pixel-art.palette-binary-star-orange-and-red",
+        "Orange and red",
+      ),
+    },
+    "artificial-star": {
+      "blue-white": t(
+        "worlds.pixel-art.palette-artificial-star-blue-white",
+        "Blue white",
+      ),
+      white: t("worlds.pixel-art.palette-artificial-star-white", "White"),
+      "ice-blue": t(
+        "worlds.pixel-art.palette-artificial-star-ice-blue",
+        "Ice blue",
+      ),
+    },
+    // The same schemes, numbered the same way, as space backgrounds.
+    nebula: Object.fromEntries(
+      SPACE_PALETTE_IDS.map((palette, index) => [
+        palette,
         t("worlds.maps.space.colour-scheme", "Colour scheme {{number}}", {
           number: index + 1,
         }),
-      );
-  }
+      ]),
+    ) as Record<PaletteId<"nebula">, string>,
+  };
 }

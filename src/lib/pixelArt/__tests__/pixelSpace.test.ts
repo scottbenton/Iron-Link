@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { PIXEL_ART_DATA } from "../pixelArtData";
-import { spaceBackdropPalette } from "../pixelSpace";
+import { SPACE_PALETTE_IDS } from "../pixelArtSettings";
+import { spaceBackdropPalette, spacePalette } from "../pixelSpace";
 
 // Relative luminance, enough to compare lightness between colours.
 const luminance = ([r, g, b]: number[]) =>
@@ -11,8 +11,8 @@ const luminance = ([r, g, b]: number[]) =>
 
 describe("spaceBackdropPalette", () => {
   it("keeps every palette's dust and nebula colours dark", () => {
-    for (const palette of PIXEL_ART_DATA.spacePalettes) {
-      for (const colour of spaceBackdropPalette(palette)) {
+    for (const palette of SPACE_PALETTE_IDS) {
+      for (const colour of spaceBackdropPalette(spacePalette(palette))) {
         // OKLab lightness 0.42 is about 7.5% luminance.
         expect(luminance(colour)).toBeLessThan(0.08);
       }

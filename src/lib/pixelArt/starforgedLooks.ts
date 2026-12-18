@@ -5,8 +5,10 @@
 // and vaults keep their Location Type icons.
 import type {
   GeneratedPlanet,
+  PaletteId,
   PlanetType,
   SpaceBackground,
+  SpacePaletteId,
 } from "./pixelArtSettings";
 import { CLOUD_TYPES, RING_TYPES } from "./pixelArtSettings";
 import { mulberry32 } from "./random";
@@ -32,9 +34,8 @@ export interface StarforgedLook {
   space?: SpaceBackground;
 }
 
-// A look is a type and an index into that type's colour schemes
-// (pixelPalettes.ts). The comments name the scheme.
-type Look = [PlanetType, number];
+// A look is a type and one of that type's colour schemes.
+type Look = { [T in PlanetType]: [T, PaletteId<T>] }[PlanetType];
 
 interface PlanetClassLooks {
   looks: Look[];
@@ -47,107 +48,97 @@ interface PlanetClassLooks {
 
 const PLANET_CLASSES: Record<string, PlanetClassLooks> = {
   "desert world": {
-    // Dune, Rust, Sulfur
     looks: [
-      ["terran-dry", 1],
-      ["terran-dry", 0],
-      ["terran-dry", 5],
+      ["terran-dry", "dune"],
+      ["terran-dry", "rust"],
+      ["terran-dry", "sulfur"],
     ],
     clouds: false,
   },
   "furnace world": {
-    // Molten, Basalt, Ash, Sulfur
     looks: [
-      ["lava-world", 0],
-      ["lava-world", 1],
-      ["lava-world", 4],
-      ["lava-world", 2],
+      ["lava-world", "molten"],
+      ["lava-world", "basalt"],
+      ["lava-world", "ash"],
+      ["lava-world", "sulfur"],
     ],
     clouds: false,
   },
   "grave world": {
-    // Ash, Copper
     looks: [
-      ["terran-dry", 2],
-      ["terran-dry", 3],
+      ["terran-dry", "ash"],
+      ["terran-dry", "copper"],
     ],
     clouds: false,
-    // Basalt, Grey moon
     airless: [
-      ["no-atmosphere", 5],
-      ["no-atmosphere", 0],
+      ["no-atmosphere", "basalt"],
+      ["no-atmosphere", "grey-moon"],
     ],
   },
   "ice world": {
-    // Glacier, Teal ice, Deep blue, Methane
     looks: [
-      ["ice-world", 0],
-      ["ice-world", 1],
-      ["ice-world", 5],
-      ["ice-world", 3],
+      ["ice-world", "glacier"],
+      ["ice-world", "teal-ice"],
+      ["ice-world", "deep-blue"],
+      ["ice-world", "methane"],
     ],
     clouds: true,
   },
   "jovian world": {
-    // Saturn, Cream, Neptune, Crimson
     looks: [
-      ["gas-giant", 0],
-      ["gas-giant", 1],
-      ["gas-giant", 2],
-      ["gas-giant", 5],
+      ["gas-giant", "saturn"],
+      ["gas-giant", "cream"],
+      ["gas-giant", "neptune"],
+      ["gas-giant", "crimson"],
     ],
     ring: true,
   },
   "jungle world": {
-    // Swamp, Earth, Steppe
     looks: [
-      ["terran-wet", 2],
-      ["terran-wet", 0],
-      ["terran-wet", 3],
+      ["terran-wet", "swamp"],
+      ["terran-wet", "earth"],
+      ["terran-wet", "steppe"],
     ],
     clouds: true,
   },
   "ocean world": {
-    // Tropical, Coral
     looks: [
-      ["islands", 0],
-      ["islands", 1],
+      ["islands", "tropical"],
+      ["islands", "coral"],
     ],
     clouds: true,
   },
   "rocky world": {
-    // Grey moon, Dusty, Ochre, Pale
     looks: [
-      ["no-atmosphere", 0],
-      ["no-atmosphere", 1],
-      ["no-atmosphere", 4],
-      ["no-atmosphere", 3],
+      ["no-atmosphere", "grey-moon"],
+      ["no-atmosphere", "dusty"],
+      ["no-atmosphere", "ochre"],
+      ["no-atmosphere", "pale"],
     ],
     clouds: false,
   },
   "shattered world": {
-    // Stone, Iron, Clay
     looks: [
-      ["asteroid", 0],
-      ["asteroid", 3],
-      ["asteroid", 1],
+      ["asteroid", "stone"],
+      ["asteroid", "iron"],
+      ["asteroid", "clay"],
     ],
   },
   "tainted world": {
     // Islands Toxic, Terran Wet Alien
     looks: [
-      ["islands", 5],
-      ["terran-wet", 4],
+      ["islands", "toxic"],
+      ["terran-wet", "alien"],
     ],
     clouds: true,
   },
   "vital world": {
     // Earth, Autumn, Teal, Islands Tropical
     looks: [
-      ["terran-wet", 0],
-      ["terran-wet", 1],
-      ["terran-wet", 5],
-      ["islands", 0],
+      ["terran-wet", "earth"],
+      ["terran-wet", "autumn"],
+      ["terran-wet", "teal"],
+      ["islands", "tropical"],
     ],
     clouds: true,
   },
@@ -170,14 +161,14 @@ const OBSERVED: Record<string, ObservedLook> = {
   "thick, murky atmosphere": { clouds: true },
   "lightning-wracked ash clouds": { clouds: true },
   "global hurricanes": { clouds: true },
-  "unusual atmospheric colors": { look: ["gas-giant", 4] }, // Amethyst
-  "vibrant terrain colors": { look: ["terran-dry", 6] }, // Painted
-  "unusual vegetation color": { look: ["terran-wet", 4] }, // Alien
-  "unusual water color": { look: ["islands", 3] }, // Dusk
-  "semi-frozen oceans": { look: ["islands", 4] }, // Arctic
-  "emerging volcanoes": { look: ["islands", 2] }, // Volcanic
-  "vibrantly colored ice": { look: ["ice-world", 2] }, // Rose frost
-  "fiery planetary core": { look: ["asteroid", 2] }, // Rust
+  "unusual atmospheric colors": { look: ["gas-giant", "amethyst"] },
+  "vibrant terrain colors": { look: ["terran-dry", "painted"] },
+  "unusual vegetation color": { look: ["terran-wet", "alien"] },
+  "unusual water color": { look: ["islands", "dusk"] },
+  "semi-frozen oceans": { look: ["islands", "arctic"] },
+  "emerging volcanoes": { look: ["islands", "volcanic"] },
+  "vibrantly colored ice": { look: ["ice-world", "rose-frost"] },
+  "fiery planetary core": { look: ["asteroid", "rust"] },
 };
 
 interface StellarObject {
@@ -187,72 +178,71 @@ interface StellarObject {
   look: Look;
 }
 
-// The Stellar Object rows, in table order. Suns: Yellow 0, Blue 1, Red 2,
-// White 3, Orange 4, Corrupted 5.
+// The Stellar Object rows, in table order.
 const STELLAR_OBJECTS: StellarObject[] = [
-  { text: "smoldering red star", keys: ["red"], look: ["star", 2] },
-  { text: "glowing orange star", keys: ["orange"], look: ["star", 4] },
-  { text: "burning yellow star", keys: ["yellow"], look: ["star", 0] },
-  { text: "blazing blue star", keys: ["blue"], look: ["star", 1] },
+  { text: "smoldering red star", keys: ["red"], look: ["star", "red"] },
+  { text: "glowing orange star", keys: ["orange"], look: ["star", "orange"] },
+  { text: "burning yellow star", keys: ["yellow"], look: ["star", "yellow"] },
+  { text: "blazing blue star", keys: ["blue"], look: ["star", "blue"] },
   {
     text: "young star incubating in a molecular cloud",
     keys: ["young", "molecular"],
-    look: ["star", 0],
+    look: ["star", "yellow"],
   },
   {
     text: "white dwarf shining with spectral light",
     keys: ["white dwarf", "white"],
-    look: ["star", 3],
+    look: ["star", "white"],
   },
   {
     text: "corrupted star radiating with unnatural light",
     keys: ["corrupt", "unnatural"],
-    look: ["star", 5],
+    look: ["star", "corrupted"],
   },
   {
     text: "neutron star surrounded by intense magnetic fields",
     keys: ["neutron", "magnet"],
-    look: ["star", 1],
+    look: ["star", "blue"],
   },
   {
     text: "two stars in close orbit connected by fiery tendrils of energy",
     keys: ["two stars", "binary"],
-    look: ["binary-star", 0], // Yellow and red
+    look: ["binary-star", "yellow-and-red"],
   },
   {
     text: "black hole allows nothing to escape",
     keys: ["black hole"],
-    look: ["black-hole", 0], // Fire
+    look: ["black-hole", "fire"],
   },
   {
     text: "hypergiant star generating turbulent solar winds",
     keys: ["hypergiant", "giant"],
-    look: ["star", 2],
+    look: ["star", "red"],
   },
   {
     text: "artificial star constructed by a long-dead civilization",
     keys: ["artificial"],
-    look: ["artificial-star", 0], // Blue white
+    look: ["artificial-star", "blue-white"],
   },
   {
     text: "unstable star showing signs of impending supernova",
     keys: ["unstable", "supernova"],
-    look: ["star", 2],
+    look: ["star", "red"],
   },
 ];
 
 interface RegionLook {
   // A space colour scheme, shared by the sector's icon and its map.
-  space: number;
+  space: SpacePaletteId;
   stars: number;
 }
 
 // Busier, brighter space nearer settled worlds.
 const REGIONS: Record<string, RegionLook> = {
-  terminus: { space: 2, stars: 0.75 },
-  outlands: { space: 10, stars: 0.5 },
-  expanse: { space: 4, stars: 0.3 },
-  void: { space: 6, stars: 0.12 },
+  terminus: { space: "ice", stars: 0.75 },
+  outlands: { space: "sunset", stars: 0.5 },
+  expanse: { space: "orchid", stars: 0.3 },
+  void: { space: "gold", stars: 0.12 },
 };
 
 function normalize(value: string | undefined): string {
@@ -327,7 +317,7 @@ function starLook(
     STELLAR_OBJECTS.find((object) =>
       object.keys.some((key) => description.includes(key)),
     );
-  return { planet: planet(row?.look ?? ["star", 0], seed) };
+  return { planet: planet(row?.look ?? ["star", "yellow"], seed) };
 }
 
 function sectorLook(
