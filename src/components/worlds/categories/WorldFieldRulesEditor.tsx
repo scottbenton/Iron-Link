@@ -19,6 +19,8 @@ export interface WorldFieldRulesEditorProps {
   worldId: string;
   rules: WorldFieldRule[];
   fields: IWorldFieldDefinition[];
+  /** Whether conditions may read Guide-only fields; otherwise they are listed but disabled. */
+  allowGuideOnlySources: boolean;
   disabled: boolean;
   readOnly: boolean;
   allowOracleBinding: boolean;
@@ -33,6 +35,7 @@ export function WorldFieldRulesEditor(props: WorldFieldRulesEditorProps) {
     worldId,
     rules,
     fields,
+    allowGuideOnlySources,
     disabled,
     readOnly,
     allowOracleBinding,
@@ -122,6 +125,7 @@ export function WorldFieldRulesEditor(props: WorldFieldRulesEditorProps) {
                   worldId={worldId}
                   rule={rule}
                   fields={fields}
+                  allowGuideOnlySources={allowGuideOnlySources}
                   index={index}
                   disabled={disabled}
                   allowOracleBinding={allowOracleBinding}

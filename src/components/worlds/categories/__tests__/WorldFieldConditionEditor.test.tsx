@@ -46,6 +46,7 @@ function renderCondition(
     <WorldFieldConditionEditor
       condition={condition}
       fields={fields}
+      allowGuideOnlySources
       disabled={false}
       onChange={onChange}
       onRemove={vi.fn()}
@@ -89,6 +90,7 @@ describe("WorldFieldConditionEditor", () => {
       <WorldFieldConditionEditor
         condition={condition}
         fields={[first, second]}
+        allowGuideOnlySources
         disabled={false}
         onChange={onChange}
         onRemove={vi.fn()}

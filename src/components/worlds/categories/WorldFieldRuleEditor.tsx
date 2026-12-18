@@ -40,6 +40,8 @@ export interface WorldFieldRuleEditorProps {
   worldId: string;
   rule: WorldFieldRule;
   fields: IWorldFieldDefinition[];
+  /** Whether conditions may read Guide-only fields; otherwise they are listed but disabled. */
+  allowGuideOnlySources: boolean;
   index: number;
   disabled: boolean;
   allowOracleBinding: boolean;
@@ -55,6 +57,7 @@ export function WorldFieldRuleEditor(props: WorldFieldRuleEditorProps) {
     worldId,
     rule,
     fields,
+    allowGuideOnlySources,
     index,
     disabled,
     allowOracleBinding,
@@ -62,7 +65,11 @@ export function WorldFieldRuleEditor(props: WorldFieldRuleEditorProps) {
   } = props;
   const { t } = useTranslation();
   const partHeading = useHeadingComponent(5);
-  const source = fields.find(canWorldFieldBeConditionSource);
+  const source = fields.find(
+    (field) =>
+      canWorldFieldBeConditionSource(field) &&
+      (allowGuideOnlySources || !field.gmOnly),
+  );
   // Linked entries compare entry IDs; the summary shows their names.
   const linkedIds = rule.conditions.flatMap((condition) => {
     const linked = (fieldId: string | undefined, value: string | undefined) =>
@@ -140,6 +147,7 @@ export function WorldFieldRuleEditor(props: WorldFieldRuleEditorProps) {
                   <WorldFieldConditionEditor
                     condition={condition}
                     fields={fields}
+                    allowGuideOnlySources={allowGuideOnlySources}
                     disabled={disabled}
                     onChange={(next) =>
                       onChange({

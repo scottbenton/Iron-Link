@@ -98,21 +98,23 @@ function renderGuideOnlySources(gmOnly: boolean) {
 }
 
 describe("WorldFieldEditor", () => {
-  it("hides Guide-only sources and ancestor selectors from a public field", async () => {
+  it("lists Guide-only sources and ancestor selectors as disabled for a public field", async () => {
     const user = userEvent.setup();
     renderGuideOnlySources(false);
     await user.click(screen.getByRole("button", { name: /^Rule 1 / }));
     await user.click(screen.getByRole("combobox", { name: "Source field" }));
-    expect(
-      screen.queryByRole("option", { name: "Secret type" }),
-    ).not.toBeInTheDocument();
+    const source = await screen.findByRole("option", { name: /^Secret type/ });
+    expect(source).toHaveAttribute("aria-disabled", "true");
+    expect(source).toHaveTextContent(
+      "Guide-only field. Make this field Guide only to use it.",
+    );
     await user.keyboard("{Escape}");
     await user.click(
       screen.getByRole("combobox", { name: "Ancestor selector field" }),
     );
     expect(
-      screen.queryByRole("option", { name: "Secret type" }),
-    ).not.toBeInTheDocument();
+      await screen.findByRole("option", { name: /^Secret type/ }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 
   it("offers a Guide-only field compatible Guide-only sources and ancestor selectors", async () => {
