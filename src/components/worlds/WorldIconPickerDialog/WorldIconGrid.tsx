@@ -11,8 +11,8 @@ import { IconColors } from "types/Icon.type";
 import type { CategoryIconSet } from "../categories/categoryIcons";
 import type { IconPickerSection } from "../categories/iconPickerOrder";
 import { WorldIconGridButton } from "./WorldIconGridButton";
-import { getGridNeighbourIndex } from "./iconGridNavigation";
 import { getSectionLabel } from "./iconPickerLabels";
+import { moveInRadioGrid } from "./radioGridKeyDown";
 
 export interface WorldIconGridProps {
   icons: CategoryIconSet | undefined;
@@ -26,15 +26,6 @@ export interface WorldIconGridProps {
   // Called near the bottom of the scroller, to draw the next batch.
   onNearEnd: () => void;
 }
-
-const NAVIGATION_KEYS = new Set([
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowUp",
-  "ArrowDown",
-  "Home",
-  "End",
-]);
 
 // The scrolling grid of icons, in named sections: one radio group with one
 // Tab stop, the chosen icon or else the first, and arrow keys that choose.
@@ -56,23 +47,8 @@ export function WorldIconGrid(props: WorldIconGridProps) {
     selectedKey && shownKeys.includes(selectedKey) ? selectedKey : shownKeys[0];
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!NAVIGATION_KEYS.has(event.key)) return;
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const radios = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'),
-    );
-    const index = radios.indexOf(event.target as HTMLElement);
-    if (index < 0) return;
-    event.preventDefault();
-    const next = getGridNeighbourIndex(
-      radios.map((radio) => radio.getBoundingClientRect()),
-      index,
-      event.key,
-    );
-    const target = next === undefined ? undefined : radios[next];
-    if (!target?.dataset.value) return;
-    target.focus();
-    onSelect(target.dataset.value);
+    const key = moveInRadioGrid(event);
+    if (key) onSelect(key);
   };
   return (
     <Box
