@@ -3,6 +3,7 @@
 // each device. This module is small and loaded eagerly, so an icon can decide
 // to fall back before the renderer is fetched. Anything that fails to parse
 // reads as no generated art, and the caller shows its usual icon.
+import * as z from "zod/mini";
 
 export const PLANET_TYPES = [
   "terran-wet",
@@ -22,23 +23,52 @@ export const PLANET_TYPES = [
 
 export type PlanetType = (typeof PLANET_TYPES)[number];
 
-// How many colour schemes each type offers. A saved palette is an index into
-// that type's list in pixelPalettes.ts, so the lists only ever grow.
-export const PALETTE_COUNTS: Record<PlanetType, number> = {
-  "terran-wet": 6,
-  "terran-dry": 7,
-  islands: 6,
-  "no-atmosphere": 6,
-  "gas-giant": 6,
-  "ice-world": 6,
-  "lava-world": 6,
-  asteroid: 6,
-  "black-hole": 6,
-  galaxy: 6,
-  star: 6,
-  "binary-star": 3,
-  "artificial-star": 3,
-};
+// The colour schemes each type offers, in picker order, the first being the
+// default. A saved palette is one of these ids, so an id is never renamed or
+// reused. pixelPalettes.ts holds a scheme for each.
+export const PALETTE_IDS = {
+  "terran-wet": ["earth", "autumn", "swamp", "steppe", "alien", "teal"],
+  "terran-dry": ["rust", "dune", "ash", "copper", "frost", "sulfur", "painted"],
+  islands: ["tropical", "coral", "volcanic", "dusk", "arctic", "toxic"],
+  "no-atmosphere": ["grey-moon", "dusty", "rust", "pale", "ochre", "basalt"],
+  "gas-giant": ["saturn", "cream", "neptune", "mint", "amethyst", "crimson"],
+  "ice-world": [
+    "glacier",
+    "teal-ice",
+    "rose-frost",
+    "methane",
+    "algae",
+    "deep-blue",
+  ],
+  "lava-world": ["molten", "basalt", "sulfur", "blue-fire", "ash", "venom"],
+  asteroid: ["stone", "clay", "rust", "iron", "ice", "gold"],
+  "black-hole": ["fire", "blue", "violet", "red", "teal", "white-gold"],
+  galaxy: ["classic", "blue", "rose", "gold", "violet", "teal"],
+  star: ["yellow", "blue", "red", "white", "orange", "corrupted"],
+  "binary-star": ["yellow-and-red", "blue-and-white", "orange-and-red"],
+  "artificial-star": ["blue-white", "white", "ice-blue"],
+} as const satisfies Record<PlanetType, readonly string[]>;
+
+export type PaletteId<T extends PlanetType = PlanetType> =
+  (typeof PALETTE_IDS)[T][number];
+
+export const SPACE_PALETTE_IDS = [
+  "dusk",
+  "verdant",
+  "ice",
+  "ember",
+  "orchid",
+  "autumn",
+  "gold",
+  "synthwave",
+  "candy",
+  "amber",
+  "sunset",
+  "nova",
+  "twilight",
+] as const;
+
+export type SpacePaletteId = (typeof SPACE_PALETTE_IDS)[number];
 
 export const RING_TYPES: ReadonlySet<PlanetType> = new Set([
   "terran-wet",
@@ -66,96 +96,64 @@ export const SINGLE_LOOK_TYPES: ReadonlySet<PlanetType> = new Set([
   "artificial-star",
 ]);
 
-export const SPACE_PALETTE_COUNT = 13;
 export const MAX_SEED = 1_000_000;
 
-export interface GeneratedPlanet {
-  kind: "planet";
-  version: 1;
-  type: PlanetType;
-  seed: number;
-  palette: number;
-  clouds: boolean;
-  ring: boolean;
-  animate: boolean;
+export function isPaletteOf<T extends PlanetType>(
+  type: T,
+  palette: string,
+): palette is PaletteId<T> {
+  return (PALETTE_IDS[type] as readonly string[]).includes(palette);
 }
 
-export interface SpaceBackground {
-  kind: "space";
-  version: 1;
-  seed: number;
-  palette: number;
+const seedSchema = z.int().check(z.gte(1), z.lte(MAX_SEED));
+
+const planetSchema = z
+  .object({
+    kind: z.literal("planet"),
+    version: z.literal(1),
+    type: z.enum(PLANET_TYPES),
+    seed: seedSchema,
+    palette: z.enum([...new Set(Object.values(PALETTE_IDS).flat())] as [
+      PaletteId,
+    ]),
+    clouds: z.boolean(),
+    ring: z.boolean(),
+    animate: z.boolean(),
+  })
+  .check(z.refine((planet) => isPaletteOf(planet.type, planet.palette)));
+
+const spaceSchema = z.object({
+  kind: z.literal("space"),
+  version: z.literal(1),
+  seed: seedSchema,
+  palette: z.enum(SPACE_PALETTE_IDS),
   // Star density, 0 to 1.
-  stars: number;
-  animate: boolean;
-}
+  stars: z.number().check(z.gte(0), z.lte(1)),
+  animate: z.boolean(),
+});
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isIndex(value: unknown, count: number): value is number {
-  return (
-    Number.isInteger(value) &&
-    (value as number) >= 0 &&
-    (value as number) < count
-  );
-}
-
-function isSeed(value: unknown): value is number {
-  return (
-    Number.isInteger(value) &&
-    (value as number) >= 1 &&
-    (value as number) <= MAX_SEED
-  );
-}
+export type GeneratedPlanet = z.infer<typeof planetSchema>;
+export type SpaceBackground = z.infer<typeof spaceSchema>;
 
 export function isPlanetType(value: unknown): value is PlanetType {
   return PLANET_TYPES.includes(value as PlanetType);
 }
 
+// Clouds and a ring are kept only on types that can have them.
 export function parseGeneratedPlanet(value: unknown): GeneratedPlanet | null {
-  if (!isRecord(value) || value.kind !== "planet" || value.version !== 1) {
-    return null;
-  }
-  const { type, seed, palette, clouds, ring, animate } = value;
-  if (
-    !isPlanetType(type) ||
-    !isSeed(seed) ||
-    !isIndex(palette, PALETTE_COUNTS[type]) ||
-    typeof clouds !== "boolean" ||
-    typeof ring !== "boolean" ||
-    typeof animate !== "boolean"
-  ) {
-    return null;
-  }
+  const result = planetSchema.safeParse(value);
+  if (!result.success) return null;
+  const planet = result.data;
   return {
-    kind: "planet",
-    version: 1,
-    type,
-    seed,
-    palette,
-    clouds: clouds && CLOUD_TYPES.has(type),
-    ring: ring && RING_TYPES.has(type),
-    animate,
+    ...planet,
+    clouds: planet.clouds && CLOUD_TYPES.has(planet.type),
+    ring: planet.ring && RING_TYPES.has(planet.type),
   };
 }
 
 export function parseSpaceBackground(value: unknown): SpaceBackground | null {
-  if (!isRecord(value) || value.kind !== "space" || value.version !== 1) {
-    return null;
-  }
-  const { seed, palette, stars, animate } = value;
-  if (
-    !isSeed(seed) ||
-    !isIndex(palette, SPACE_PALETTE_COUNT) ||
-    typeof stars !== "number" ||
-    !(stars >= 0 && stars <= 1) ||
-    typeof animate !== "boolean"
-  ) {
-    return null;
-  }
-  return { kind: "space", version: 1, seed, palette, stars, animate };
+  const result = spaceSchema.safeParse(value);
+  return result.success ? result.data : null;
 }
 
 export function randomSeed(): number {
@@ -168,7 +166,7 @@ export function defaultPlanet(type: PlanetType, seed: number): GeneratedPlanet {
     version: 1,
     type,
     seed,
-    palette: 0,
+    palette: PALETTE_IDS[type][0],
     clouds: type === "terran-wet" || type === "islands" || type === "ice-world",
     ring: type === "gas-giant",
     animate: true,
@@ -180,7 +178,7 @@ export function defaultSpaceBackground(seed: number): SpaceBackground {
     kind: "space",
     version: 1,
     seed,
-    palette: 0,
+    palette: SPACE_PALETTE_IDS[0],
     stars: 0.5,
     animate: true,
   };

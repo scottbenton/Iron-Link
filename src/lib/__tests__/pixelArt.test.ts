@@ -1,16 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { PIXEL_ART_DATA } from "lib/pixelArt/pixelArtData";
 import {
-  PALETTE_COUNTS,
-  PLANET_TYPES,
-  SPACE_PALETTE_COUNT,
   defaultPlanet,
   parseGeneratedPlanet,
   parseSpaceBackground,
 } from "lib/pixelArt/pixelArtSettings";
-import { BINARY_PAIRS, SUNS, paletteNames } from "lib/pixelArt/pixelPalettes";
+import { BINARY_PAIRS, SUNS } from "lib/pixelArt/pixelPalettes";
 import { planetSize } from "lib/pixelArt/pixelPlanets";
 import { mulberry32 } from "lib/pixelArt/random";
 
@@ -27,7 +23,8 @@ describe("parseGeneratedPlanet", () => {
     expect(parseGeneratedPlanet({ ...planet, type: "moon" })).toBeNull();
     expect(parseGeneratedPlanet({ ...planet, version: 2 })).toBeNull();
     expect(parseGeneratedPlanet({ ...planet, seed: 0 })).toBeNull();
-    expect(parseGeneratedPlanet({ ...planet, palette: 99 })).toBeNull();
+    expect(parseGeneratedPlanet({ ...planet, palette: "plaid" })).toBeNull();
+    expect(parseGeneratedPlanet({ ...planet, palette: "saturn" })).toBeNull();
     expect(parseGeneratedPlanet("planet")).toBeNull();
   });
 
@@ -47,26 +44,20 @@ describe("parseSpaceBackground", () => {
       kind: "space",
       version: 1,
       seed: 5,
-      palette: 3,
+      palette: "ember",
       stars: 0.4,
       animate: false,
     };
     expect(parseSpaceBackground(space)).toEqual(space);
-    expect(
-      parseSpaceBackground({ ...space, palette: SPACE_PALETTE_COUNT }),
-    ).toBeNull();
+    expect(parseSpaceBackground({ ...space, palette: 3 })).toBeNull();
     expect(parseSpaceBackground({ ...space, stars: 2 })).toBeNull();
   });
 });
 
 describe("palettes", () => {
-  it("offers as many palettes as each type allows", () => {
-    for (const type of PLANET_TYPES) {
-      expect(paletteNames(type)).toHaveLength(PALETTE_COUNTS[type]);
-    }
-    expect(PIXEL_ART_DATA.spacePalettes).toHaveLength(SPACE_PALETTE_COUNT);
-    for (const pair of BINARY_PAIRS) {
-      for (const sun of pair.suns) expect(SUNS[sun]).toBeDefined();
+  it("pairs binary stars from defined suns", () => {
+    for (const pair of Object.values(BINARY_PAIRS)) {
+      for (const sun of pair) expect(SUNS[sun]).toBeDefined();
     }
   });
 });

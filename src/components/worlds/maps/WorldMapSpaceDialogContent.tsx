@@ -11,26 +11,20 @@ import { DiceFiveIcon, Icon } from "ui/icons";
 import { Box, Stack } from "ui/primitives";
 
 import {
-  SPACE_PALETTE_COUNT,
+  SPACE_PALETTE_IDS,
   SpaceBackground,
+  SpacePaletteId,
   randomSeed,
 } from "lib/pixelArt/pixelArtSettings";
-import { spacePalette } from "lib/pixelArt/pixelSpace";
+import { SPACE_PALETTES } from "lib/pixelArt/pixelPalettes";
 
 import WorldMapSpaceCanvas from "./WorldMapSpaceCanvas";
 
 const PREVIEW_VIEW = { width: 640, height: 180 };
 const PREVIEW_CAMERA = { x: 0, y: 0, scale: 1 };
 
-function swatchColor(palette: number): string {
-  const stops = spacePalette(palette).map(
-    (c) =>
-      `rgb(${c
-        .slice(0, 3)
-        .map((x) => Math.round(x * 255))
-        .join(" ")})`,
-  );
-  return `linear-gradient(135deg, ${stops.join(", ")})`;
+function swatchColor(palette: SpacePaletteId): string {
+  return `linear-gradient(135deg, ${SPACE_PALETTES[palette].join(", ")})`;
 }
 
 export interface WorldMapSpaceDialogContentProps {
@@ -80,19 +74,19 @@ export default function WorldMapSpaceDialogContent(
             <Text as="div" variant="label" color="muted">
               {t("worlds.maps.space.colours", "Colours")}
             </Text>
-            <SwatchGroup<number>
+            <SwatchGroup<SpacePaletteId>
               aria-label={t("worlds.maps.space.colours", "Colours")}
               value={space.palette}
               onValueChange={(palette) => setSpace({ ...space, palette })}
             >
-              {Array.from({ length: SPACE_PALETTE_COUNT }, (_, palette) => (
-                <Swatch<number>
+              {SPACE_PALETTE_IDS.map((palette, index) => (
+                <Swatch<SpacePaletteId>
                   key={palette}
                   value={palette}
                   label={t(
                     "worlds.maps.space.colour-scheme",
                     "Colour scheme {{number}}",
-                    { number: palette + 1 },
+                    { number: index + 1 },
                   )}
                   color={swatchColor(palette)}
                 />
