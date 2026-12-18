@@ -143,7 +143,7 @@ describe("WorldIconPickerDialog", () => {
       version: 1,
       type: "terran-wet",
       seed: 40,
-      palette: 0,
+      palette: "earth",
       clouds: true,
       ring: false,
       animate: true,
