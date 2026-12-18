@@ -10,7 +10,9 @@ import {
 } from "ui/components/Dialog";
 import { TextField } from "ui/components/TextField";
 import { OracleTextField } from "ui/game/OracleTextField";
+import { DiceFiveIcon } from "ui/icons";
 
+import { useSetAnnouncement } from "stores/appState.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 
 import {
@@ -18,23 +20,47 @@ import {
   rollWorldEntryName,
 } from "lib/worldEntryNames";
 
+import { useNewWorldEntryRandomizer } from "../entries/useNewWorldEntryRandomizer";
 import { useWorldOracleRoller } from "../entries/useWorldOracleRoller";
+
+export interface WorldMapNewPlaceValue {
+  fieldId: string;
+  value: string | string[];
+}
 
 export interface WorldMapNewPlaceDialogProps {
   worldId: string;
   categoryId: string;
   locationType: string | null;
-  /** Resolves once the place is made; rejects to keep the dialog open. */
-  onCreate: (name: string) => Promise<void>;
+  /** The Location Type field, which the place is made with. */
+  locationTypeFieldId: string | null;
+  /** The entry the place is made inside. */
+  parentEntryId: string;
+  /**
+   * Resolves once the place is made with the name and any rolled field
+   * values; rejects to keep the dialog open.
+   */
+  onCreate: (name: string, values: WorldMapNewPlaceValue[]) => Promise<void>;
   onClose: () => void;
 }
 
 // Names a new place before it is made and pinned where the map was tapped.
 // Where the world's rules have names for the chosen Location Type, dice roll
-// one, as on the entry's own page.
+// one, as on the entry's own page. Randomize makes the place at once with
+// every field it can roll rolled and a name rolled from them, kept if one
+// was typed; it is offered only where a name comes of every roll.
 export function WorldMapNewPlaceDialog(props: WorldMapNewPlaceDialogProps) {
-  const { worldId, categoryId, locationType, onCreate, onClose } = props;
+  const {
+    worldId,
+    categoryId,
+    locationType,
+    locationTypeFieldId,
+    parentEntryId,
+    onCreate,
+    onClose,
+  } = props;
   const { t } = useTranslation();
+  const announce = useSetAnnouncement();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -52,12 +78,54 @@ export function WorldMapNewPlaceDialog(props: WorldMapNewPlaceDialogProps) {
     lookup,
   );
 
+  const randomizer = useNewWorldEntryRandomizer({
+    worldId,
+    categoryId,
+    parentEntryId,
+    initialValues:
+      locationType && locationTypeFieldId
+        ? { [locationTypeFieldId]: locationType }
+        : {},
+  });
+
+  // Resolves whether the place was made.
+  const create = (newName: string, values: WorldMapNewPlaceValue[]) => {
+    setBusy(true);
+    return onCreate(newName, values).then(
+      () => {
+        onClose();
+        return true;
+      },
+      () => {
+        setBusy(false);
+        return false;
+      },
+    );
+  };
+
   const submit = () => {
     if (!trimmed || busy) return;
-    setBusy(true);
-    onCreate(trimmed)
-      .then(onClose)
-      .catch(() => setBusy(false));
+    void create(trimmed, []);
+  };
+
+  const randomize = () => {
+    if (busy) return;
+    const result = randomizer.randomize(trimmed);
+    if (!result) {
+      announce(
+        t(
+          "worlds.maps.pins.randomize-failed",
+          "No name came of the rolls. Try again or type one.",
+        ),
+      );
+      return;
+    }
+    create(
+      result.name,
+      result.rolls.map(({ field, value }) => ({ fieldId: field.id, value })),
+    ).then((created) => {
+      if (created) announce(result.announcement);
+    });
   };
 
   const nameLabel = t("worlds.maps.pins.name", "Name");
@@ -101,7 +169,20 @@ export function WorldMapNewPlaceDialog(props: WorldMapNewPlaceDialogProps) {
           />
         )}
       </DialogBody>
-      <DialogActions>
+      <DialogActions
+        start={
+          randomizer.available && (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              startIcon={<DiceFiveIcon />}
+              onClick={randomize}
+            >
+              {t("worlds.maps.pins.randomize", "Randomize")}
+            </Button>
+          )
+        }
+      >
         <Button variant="ghost" disabled={busy} onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
