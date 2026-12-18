@@ -18,6 +18,7 @@ import {
 } from "ui/icons";
 import { MobileNav, MobileNavItem } from "ui/layout";
 import { Box, Flex } from "ui/primitives";
+import { flowsWhileTextEditing } from "ui/styles/textEditing";
 
 import { GameLog } from "pages/games/characterSheet/components/GameLog";
 import { NotesSection } from "pages/games/characterSheet/components/NotesSection";
@@ -152,7 +153,12 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
   }));
 
   return (
-    <Flex direction="column" flex="1 1 auto" minHeight="0">
+    <Flex
+      direction="column"
+      flex="1 1 auto"
+      minHeight="0"
+      css={flowsWhileTextEditing}
+    >
       {banner}
       {sections.map((item) => (
         <Box
@@ -165,7 +171,7 @@ export function PhoneGamePage(props: PhoneGamePageProps) {
           minHeight="0"
           overflowY="auto"
           flexDirection="column"
-          css={{ "&[hidden]": { display: "none" } }}
+          css={{ ...flowsWhileTextEditing, "&[hidden]": { display: "none" } }}
         >
           <VisuallyHidden>
             <h2 id={`game-phone-${item.id}-heading`} tabIndex={-1}>

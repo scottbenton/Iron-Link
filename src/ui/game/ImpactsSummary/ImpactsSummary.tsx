@@ -4,11 +4,10 @@ import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
 
-import { css } from "styled-system/css";
+import { css, cx } from "styled-system/css";
 
 import { Alert } from "../../components/Alert";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
 import {
   Dialog,
@@ -16,34 +15,32 @@ import {
   DialogBody,
   DialogHeader,
 } from "../../components/Dialog";
+import type { HeadingComponent } from "../../components/HeadingOffset";
 import { IconButton } from "../../components/IconButton";
+import {
+  SectionHeading,
+  SectionHeadingProps,
+} from "../../layout/SectionHeading";
 import { ImpactGroup, ImpactsChecklist } from "../ImpactsChecklist";
 import {
   ImpactsSummaryStrings,
   getImpactsSummaryWording,
 } from "./impactsSummaryStrings";
 
-const headStyles = css({
+const rootStyles = css({
   display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
+  flexDirection: "column",
   gap: "2",
-  minHeight: "control.md",
-  paddingInlineStart: "4",
-  paddingInlineEnd: "1",
-  paddingBlockStart: "1",
+  minWidth: 0,
 });
 
-const labelStyles = css({
-  fontSize: "sm",
-  color: "fg.muted",
-});
-
-const bodyStyles = css({
-  paddingInline: "4",
-  paddingBlockEnd: "4",
-  // Without an Edit button the head is shorter, so the body still clears it.
-  "[data-read-only] > &": { paddingBlockStart: "1" },
+// Edit follows what is marked, so it reads as part of it. When the chips and
+// Edit do not fit on one line, Edit takes a line of its own under them.
+const rowStyles = css({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "1.5",
 });
 
 const listStyles = css({
@@ -79,6 +76,10 @@ export interface ImpactsSummaryProps extends CssProp {
   /** Picks the wording; `strings` overrides it. */
   wording?: "ironsworn" | "starforged";
   strings?: Partial<ImpactsSummaryStrings>;
+  /** The heading's look, as `SectionHeading` draws it: a band, or plain. */
+  headingVariant?: SectionHeadingProps["variant"];
+  /** The heading's element. */
+  headingAs?: HeadingComponent;
   /**
    * Under the checklist in the dialog, from the marks it shows, such as
    * "Max momentum +8, reset 0".
@@ -89,9 +90,9 @@ export interface ImpactsSummaryProps extends CssProp {
 
 /**
  * A character's marked impacts (debilities in Ironsworn), as the live sheet
- * shows them: a card listing what is marked, or None, and an Edit button
- * that opens the full checklist in a dialog. Each box saves as it is
- * ticked; Done (or Close, or Escape) only closes the dialog.
+ * shows them: a heading, then what is marked or None with an Edit button
+ * after it that opens the full checklist in a dialog. Each box saves as it
+ * is ticked; Done (or Close, or Escape) only closes the dialog.
  */
 export function ImpactsSummary(props: ImpactsSummaryProps) {
   const {
@@ -100,6 +101,8 @@ export function ImpactsSummary(props: ImpactsSummaryProps) {
     onImpactChange,
     wording = "starforged",
     strings: stringsProp,
+    headingVariant,
+    headingAs = "h3",
     dialogFooter,
     className,
   } = withCssProp(props);
@@ -143,43 +146,46 @@ export function ImpactsSummary(props: ImpactsSummaryProps) {
     }
   };
 
+  const editButton = onImpactChange && (
+    <IconButton
+      label={strings.edit}
+      size="sm"
+      onClick={() => {
+        setFailedKey(undefined);
+        setOpen(true);
+      }}
+    >
+      <PencilSimpleIcon />
+    </IconButton>
+  );
+  const list =
+    marked.length > 0 ? (
+      <ul className={listStyles} aria-label={strings.activeLabel}>
+        {marked.map((impact) => (
+          <li key={impact.key}>
+            <Chip variant="soft" tone="danger" size="sm">
+              {sentenceCase(impact.label)}
+            </Chip>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className={noneStyles}>{strings.none}</p>
+    );
+
   return (
     <>
-      <Card padding="none" className={className}>
-        {/* One child, so the card's own gap does not open between the two. */}
-        <div data-read-only={onImpactChange ? undefined : ""}>
-          <div className={headStyles}>
-            <span className={labelStyles}>{strings.activeLabel}</span>
-            {onImpactChange && (
-              <IconButton
-                label={strings.edit}
-                size="sm"
-                onClick={() => {
-                  setFailedKey(undefined);
-                  setOpen(true);
-                }}
-              >
-                <PencilSimpleIcon />
-              </IconButton>
-            )}
-          </div>
-          <div className={bodyStyles}>
-            {marked.length > 0 ? (
-              <ul className={listStyles} aria-label={strings.activeLabel}>
-                {marked.map((impact) => (
-                  <li key={impact.key}>
-                    <Chip variant="soft" tone="danger" size="sm">
-                      {sentenceCase(impact.label)}
-                    </Chip>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={noneStyles}>{strings.none}</p>
-            )}
-          </div>
+      <div className={cx(rootStyles, className)}>
+        <SectionHeading
+          variant={headingVariant}
+          as={headingAs}
+          title={strings.title}
+        />
+        <div className={rowStyles}>
+          {list}
+          {editButton}
         </div>
-      </Card>
+      </div>
 
       {onImpactChange && (
         <Dialog open={open} onClose={() => setOpen(false)} size="md">

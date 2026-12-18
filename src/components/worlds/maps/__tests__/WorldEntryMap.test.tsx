@@ -162,6 +162,21 @@ describe("WorldEntryMap", () => {
     ).toBeInTheDocument();
   });
 
+  it("paints the highlighted cell from the keyboard", async () => {
+    const actions = loadMap(town.id, { map: worldMap() });
+    renderEntryMap();
+    await userEvent.click(screen.getByRole("button", { name: "Paint Grass" }));
+    const map = screen.getByRole("application", { name: "Map of Hollowmere" });
+    expect(map).toHaveAccessibleDescription(/Space or Enter uses the tool/);
+    map.focus();
+    // The first arrow shows the cell in the middle; the next moves it.
+    await userEvent.keyboard("{ArrowRight}{ArrowRight} ");
+    expect(actions.paint).toHaveBeenCalledTimes(1);
+    expect(actions.paint).toHaveBeenCalledWith(town.id, {
+      "1,0": { c: "grass" },
+    });
+  });
+
   it("offers a map without a grid an image, and no paint tools", () => {
     loadMap(town.id, { map: worldMap({ grid: "none" }) });
     renderEntryMap();
@@ -301,6 +316,62 @@ describe("WorldEntryMap", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
     expect(actions.addIcon).toHaveBeenCalledWith(ford);
   });
+  it("moves an icon to a spot picked from the keyboard", async () => {
+    const actions = loadMap(town.id, {
+      map: worldMap({ grid: "square" }),
+      icons: [ford],
+    });
+    renderEntryMap();
+    const map = screen.getByRole("application", { name: "Map of Hollowmere" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit icon Ford" }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Move" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Moving Ford");
+    await waitFor(() => expect(map).toHaveFocus());
+    await userEvent.keyboard("{ArrowRight}{ArrowRight} ");
+    expect(actions.updateIcon).toHaveBeenCalledTimes(1);
+    expect(actions.updateIcon).toHaveBeenCalledWith(
+      expect.objectContaining({ id: ford.id, label: ford.label }),
+    );
+    expect(await screen.findByText("Moved Ford")).toBeInTheDocument();
+    expect(screen.queryByText("Moving Ford")).not.toBeInTheDocument();
+  });
+
+  it("uses the icon tool in the middle of a map without a grid", async () => {
+    loadMap(town.id, { map: worldMap({ grid: "none" }) });
+    renderEntryMap();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Add icons to the map" }),
+    );
+    const map = screen.getByRole("application", { name: "Map of Hollowmere" });
+    expect(map).toHaveAccessibleDescription(/in the middle of the view/);
+    map.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(
+      await screen.findByRole("dialog", { name: "Add icon" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets readers reach an icon, and lists one sharing a spot as unavailable", async () => {
+    loadMap(town.id, {
+      map: worldMap({ grid: "square" }),
+      pins: [{ entryId: inn.id, mapEntryId: town.id, x: 0, y: 0 }],
+      icons: [ford, { ...ford, id: "stones", label: "Stones", x: 0, y: 0 }],
+    });
+    renderEntryMap(false);
+    expect(screen.getByRole("img", { name: "Ford" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "1 place and 1 icon" }),
+    );
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu).getByRole("menuitem", { name: "Stones" }),
+    ).toHaveAttribute("aria-disabled", "true");
+  });
 });
 
 describe("WorldMapScreen", () => {
@@ -331,5 +402,19 @@ describe("WorldMapScreen", () => {
       screen.queryByRole("img", { name: "Old Mill" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("names everything sharing a spot", () => {
+    loadMap(town.id, {
+      map: worldMap({ grid: "square" }),
+      pins: [
+        { entryId: inn.id, mapEntryId: town.id, x: 0, y: 0 },
+        { entryId: well.id, mapEntryId: town.id, x: 0, y: 0 },
+      ],
+    });
+    renderMap(<WorldMapScreen entry={town} fallback={null} />);
+    expect(
+      screen.getByRole("img", { name: "2 places: The Hearth, Well" }),
+    ).toBeInTheDocument();
   });
 });

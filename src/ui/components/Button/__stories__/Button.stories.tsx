@@ -48,9 +48,10 @@ export const Variants: Story = {
 
 /**
  * The gradient call to action, as on the app's main flows (Start Playing,
- * Create Game): white text on a dark face inside a spinning ring of the
- * scheme's gradient. Hover, keyboard focus and press thicken the ring; a
- * press also sinks the button onto its ledge. It replaces the app's
+ * Create Game): white text on a dark face inside a ring of the scheme's
+ * gradient. Hover, keyboard focus and press turn and thicken the ring, which
+ * rests where it stopped otherwise; a press also sinks the button onto its
+ * ledge. It replaces the app's
  * `GradientButton` and is built on `GradientBox`. Disabled, the ring goes
  * flat grey and stops; under reduced motion it holds still. The first one is
  * a link (`render`).

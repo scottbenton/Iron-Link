@@ -59,8 +59,8 @@ export function ImageNodeToolbar(props: ImageNodeToolbarProps) {
       css={{
         position: "absolute",
         top: "calc(100% + 4px)",
-        // Clear of a phone's keyboard toolbar when scrolled into view.
-        scrollMarginBlockEnd: "calc(var(--toolbar-clearance, 0px) + 8px)",
+        // Off the edge of the screen when scrolled into view.
+        scrollMarginBlockEnd: "2",
         zIndex: 2,
         flexWrap: "nowrap",
         width: "max-content",

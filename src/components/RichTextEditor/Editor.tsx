@@ -3,6 +3,7 @@ import { CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "ui/components/Button";
+import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { Box } from "ui/primitives";
 import { flowContentStyles } from "ui/styles/flowContent";
 
@@ -13,8 +14,11 @@ import type {
 } from "./richTextToolbar";
 import { ToolbarClearanceContext } from "./toolbarClearance";
 
-// ProseMirror's default scroll margin, kept on the other three sides.
+// ProseMirror's default scroll margin.
 const DEFAULT_SCROLL_MARGIN = 5;
+// Room kept under the caret on a phone, so the line being written isn't
+// tight against the keyboard.
+const PHONE_CARET_ROOM = 32;
 
 export interface EditorProps {
   outlined?: boolean;
@@ -26,6 +30,8 @@ export interface EditorProps {
   secrets?: SecretsToolbarState;
   Toolbar: React.FC<RichTextToolbarProps>;
   saving?: boolean;
+  // The last save failed, and nothing has saved since.
+  saveFailed?: boolean;
   minHeight?: number;
   // Pad the text on both sides by the notes pane's gutter. Without it the
   // text only keeps room on the right, on wider screens.
@@ -33,10 +39,10 @@ export interface EditorProps {
   // Grow the text to fill the rest of a flex column, so the whole space below
   // the toolbar takes a click. minHeight is then the text's smallest height.
   fill?: boolean;
-  // The text's name ("Note text"). With it, an editable editor gets a link
-  // before the toolbar that skips straight to the text, so keyboard and screen
-  // reader users need not step through every formatting button first. The
-  // accessible name itself is set where the editor is created.
+  // Names the text in a link before the toolbar ("Skip to note text"), which
+  // an editable editor gets so keyboard and screen reader users need not
+  // step through every formatting button first. The editor's accessible
+  // name is set where the editor is created.
   label?: string;
 }
 
@@ -72,12 +78,12 @@ const savingStyles = {
   opacity: 0,
   transition:
     "opacity token(durations.normal) linear, visibility token(durations.normal) linear",
-  "&[data-saving]": { opacity: 1 },
+  "&[data-shown]": { opacity: 1 },
+  "&[data-failed]": { color: "danger.fg" },
 } as const;
 
 // The text and everything in it. The editor's own options decide these
-// attributes: data-outlined, data-editable, data-fill, data-inset and
-// data-clearance (a phone toolbar covering the bottom of the window).
+// attributes: data-outlined, data-editable, data-fill and data-inset.
 const textStyles = {
   ...flowContentStyles,
   flexGrow: 1,
@@ -113,10 +119,6 @@ const textStyles = {
     flexGrow: 1,
     paddingBlock: "var(--editor-block-pad)",
     paddingRight: { base: "0", md: "4" },
-    // The text is the last thing in whatever scrolls it (this box, the
-    // Notes tab or the window), so room under it lets its end scroll clear
-    // of a phone toolbar. Without one, phones keep the extra room they
-    // have always had.
     paddingBottom: { base: "12", md: "var(--editor-block-pad)" },
     _focus: { outline: "none" },
     "& > .is-empty::before": {
@@ -134,9 +136,6 @@ const textStyles = {
     "& > p:last-child": { marginBottom: 0 },
   },
   "&[data-inset] .ProseMirror": { paddingInline: { base: "2", sm: "4" } },
-  "&[data-clearance] .ProseMirror": {
-    paddingBottom: "calc(var(--editor-block-pad) + var(--toolbar-clearance))",
-  },
   "&:not([data-outlined]) .ProseMirror": { marginInline: "auto" },
   // Flex items shrink to their content around auto margins.
   "&[data-fill] .ProseMirror": { width: "100%", minHeight: "0" },
@@ -203,6 +202,7 @@ export function Editor(props: EditorProps) {
     secrets,
     Toolbar,
     saving,
+    saveFailed,
     minHeight = 300,
     inset,
     fill,
@@ -211,38 +211,50 @@ export function Editor(props: EditorProps) {
 
   const { t } = useTranslation();
 
+  // Saving is automatic, so screen readers hear only about trouble: a failed
+  // save, then that it saved once a later save works. A routine save is
+  // shown but not announced.
+  const [announced, setAnnounced] = useState<"failed" | "saved" | null>(null);
+  if (saveFailed && !saving && announced !== "failed") setAnnounced("failed");
+  else if (!saveFailed && !saving && announced === "failed")
+    setAnnounced("saved");
+  const notSavedYet = t("notes.not-saved-yet", "Not saved yet");
+  let announcement = "";
+  if (announced === "failed") announcement = notSavedYet;
+  else if (announced === "saved") announcement = t("notes.saved", "Saved");
+  // Drawn only while saving, or while a failed save stands.
+  let saveStatus = "";
+  if (saving) saveStatus = t("common.saving", "Saving");
+  else if (saveFailed) saveStatus = notSavedYet;
+  const showSaveStatus = saveStatus !== "";
+
   const toolbar = editor && (
     <Toolbar editor={toolbarEditor ?? editor} secrets={secrets} />
   );
 
-  // What a phone toolbar covers at the bottom of the window while it shows.
-  // It reports a settled value, once per keyboard open or close.
+  // What a phone toolbar covers at the top of what scrolls the text, while
+  // the toolbar shows.
   const [clearance, setClearance] = useState(0);
-  // Scrolling the caret into view keeps it above the toolbar, in the note and
+  // Scrolling the caret into view keeps it below the toolbar, in the note and
   // in a secret block holding the caret. Always set, even at 0: ProseMirror
   // merges new props over old ones, so a prop left out would keep the last
   // clearance.
   useEffect(() => {
+    const bottom = clearance > 0 ? PHONE_CARET_ROOM : 0;
     for (const target of [editor, toolbarEditor]) {
       if (!target || target.isDestroyed) continue;
       target.setOptions({
         editorProps: {
           ...target.options.editorProps,
-          scrollThreshold: { top: 0, right: 0, left: 0, bottom: clearance },
+          scrollThreshold: { top: clearance, right: 0, left: 0, bottom },
           scrollMargin: {
-            top: DEFAULT_SCROLL_MARGIN,
+            top: clearance + DEFAULT_SCROLL_MARGIN,
             right: DEFAULT_SCROLL_MARGIN,
             left: DEFAULT_SCROLL_MARGIN,
-            bottom: clearance + DEFAULT_SCROLL_MARGIN,
+            bottom: bottom + DEFAULT_SCROLL_MARGIN,
           },
         },
       });
-    }
-    // New margins only apply to the next scroll, and the browser lifts the
-    // caret above the keyboard but not above the toolbar, so scroll now.
-    const caretEditor = toolbarEditor ?? editor;
-    if (clearance > 0 && caretEditor?.isFocused && !caretEditor.isDestroyed) {
-      caretEditor.commands.scrollIntoView();
     }
   }, [editor, toolbarEditor, clearance]);
 
@@ -279,13 +291,17 @@ export function Editor(props: EditorProps) {
         {outlined && skipToText}
         {outlined && toolbar}
         <Box position="relative">
+          {editable && (
+            <VisuallyHidden role="status">{announcement}</VisuallyHidden>
+          )}
           <Box
-            data-saving={flag(saving)}
+            aria-hidden
+            data-shown={flag(showSaveStatus)}
+            data-failed={flag(!saving && saveFailed)}
             css={savingStyles}
-            // Inline, so it is hidden from screen readers while idle.
-            style={{ visibility: saving ? "visible" : "hidden" }}
+            style={{ visibility: showSaveStatus ? "visible" : "hidden" }}
           >
-            {t("common.saving", "Saving")}
+            {saveStatus}
           </Box>
         </Box>
         <Box
@@ -293,16 +309,10 @@ export function Editor(props: EditorProps) {
           data-editable={flag(editable)}
           data-fill={flag(fill)}
           data-inset={flag(inset)}
-          data-clearance={flag(clearance > 0)}
           {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }}
           tabIndex={editable ? -1 : undefined}
           css={textStyles}
-          style={
-            {
-              "--editor-min-height": `${minHeight}px`,
-              "--toolbar-clearance": `${clearance}px`,
-            } as CSSProperties
-          }
+          style={{ "--editor-min-height": `${minHeight}px` } as CSSProperties}
         >
           <EditorContent editor={editor} />
         </Box>

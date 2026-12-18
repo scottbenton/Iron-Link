@@ -6,4 +6,5 @@ export * from "./linkComponentContext";
 export * from "./navItem";
 export * from "./sectionTabs";
 export * from "./shell";
+export * from "./textEditing";
 export * from "./useLinkComponent";

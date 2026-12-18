@@ -460,6 +460,15 @@ describe("edits before they save", () => {
     expect(values().a.f1.value).toBe("three");
     expect(store().drafts.values).toEqual({});
 
+    // Changing back to the stored value keeps showing it while a save of
+    // the change before arrives.
+    store().draftFieldValue("a", "world", "f1", "four");
+    store().draftFieldValue("a", "world", "f1", "three");
+    send({ eventType: "UPDATE", new: row("a", "f1", "four"), old: {} });
+    expect(values().a.f1.value).toBe("three");
+    send({ eventType: "UPDATE", new: row("a", "f1", "three"), old: {} });
+    expect(store().drafts.values).toEqual({});
+
     // Emptying a field shows it deleted until the delete arrives.
     store().draftFieldValue("a", "world", "f1", "");
     expect(values().a).toBeUndefined();

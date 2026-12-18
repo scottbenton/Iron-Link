@@ -122,9 +122,10 @@ export const buttonStyles = cva({
       },
       /**
        * The brand call to action, as on the app's main flows (Start Playing,
-       * Create Game): white text on a dark face inside a spinning ring of the
-       * scheme's gradient, which thickens on hover, focus and press. Use it
-       * once on a page; `primary` is the main action everywhere else.
+       * Create Game): white text on a dark face inside a ring of the scheme's
+       * gradient, which turns and thickens on hover, focus and press and
+       * rests where it stopped otherwise. Use it once on a page; `primary` is
+       * the main action everywhere else.
        */
       gradient: {
         "--btn-fg": "{colors.white}",
@@ -206,6 +207,12 @@ export const buttonStyles = cva({
           transitionTimingFunction: "out",
           _reducedMotion: { transitionDuration: "0s" },
         },
+        // The ring and its ledge turn together, and only while the button
+        // is hovered, focused from the keyboard, pressed or busy.
+        [`& :is(.${gradientRingStyles}[data-gradient-ring], .${gradientLedgeStyles}[data-gradient-ledge])::before`]:
+          { animationPlayState: "paused" },
+        [`&:is(:hover, :focus-visible, :active, [data-busy]) :is(.${gradientRingStyles}[data-gradient-ring], .${gradientLedgeStyles}[data-gradient-ledge])::before`]:
+          { animationPlayState: "running" },
         // Disabled: the ring and ledge go flat grey and stop turning.
         [`&:is(:disabled, [data-disabled]):not([data-busy]) :is(.${gradientRingStyles}[data-gradient-ring], .${gradientLedgeStyles}[data-gradient-ledge])`]:
           {
@@ -241,8 +248,14 @@ export const buttonStyles = cva({
         "--btn-press": "{colors.overlay.pressed}",
         _hover: { transform: "none" },
         _pressed: { transform: "translateY(min(var(--spacing-sink), 1px))" },
-        // A ghost link to the page it is on, as in a top bar's nav.
-        "&[aria-current=page]": { "--btn-fg": "{colors.accent.fg}" },
+        // A ghost link to the page it is on, as in a top bar's nav: in the
+        // accent and underlined, so it shows without telling colours apart.
+        "&[aria-current=page]": {
+          "--btn-fg": "{colors.accent.fg}",
+          textDecorationLine: "underline",
+          textDecorationThickness: "2px",
+          textUnderlineOffset: "0.35em",
+        },
         [disabled]: {
           "--ledge-face": "transparent",
           "--ledge-border": "transparent",

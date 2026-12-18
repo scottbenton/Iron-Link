@@ -45,6 +45,11 @@ export interface SecretsControllerOptions {
   // blocks aren't editable, none are added or deleted, and anchors aren't
   // rewritten.
   readOnly?: boolean;
+  // The accessible name of each block's text, "Secret text".
+  label?: string;
+  // Tells a screen reader user the caret moved into a block or back into the
+  // note, or that a block was deleted.
+  announce?: (event: SecretsAnnouncement) => void;
   createId?: () => string;
   // Images that land in a block but live elsewhere (in the note's public
   // storage, or another surface's secrets) are copied into this surface's
@@ -57,6 +62,8 @@ export interface SecretsControllerOptions {
 }
 
 type Listener = () => void;
+
+export type SecretsAnnouncement = "entered" | "left" | "deleted";
 
 // Runs a Guide's secrets for one surface: places each block of the companion
 // document in the shared editor, owns one editor per block, keeps track of
@@ -198,8 +205,15 @@ export class SecretsController {
     const fragment = getSecretBlockFragment(this.companion, id);
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const controller = this;
+    const { readOnly, label } = this.options;
     const editor = new Editor({
-      editable: !this.options.readOnly,
+      editable: !readOnly,
+      editorProps: {
+        attributes: {
+          ...(readOnly ? { role: "document" } : { "aria-multiline": "true" }),
+          ...(label && { "aria-label": label }),
+        },
+      },
       extensions: [
         ...this.options.blockExtensions,
         Extension.create({
@@ -315,7 +329,7 @@ export class SecretsController {
     });
   }
 
-  public setActiveBlock(id: string | null) {
+  public setActiveBlock(id: string | null, announce = true) {
     if (this.activeBlockId === id) return;
     const previous = this.activeBlockId
       ? this.blocks.get(this.activeBlockId)?.editor
@@ -323,6 +337,7 @@ export class SecretsController {
     if (previous) releaseNodeSelection(previous);
     this.activeBlockId = id;
     if (id) this.dropEdgeParagraphIfLeft();
+    if (announce) this.options.announce?.(id ? "entered" : "left");
     this.emit();
   }
 
@@ -670,7 +685,8 @@ export class SecretsController {
     this.companionUndo.stopCapturing();
     deleteSecretBlock(this.companion, id);
     this.companionUndo.stopCapturing();
-    this.setActiveBlock(null);
+    this.setActiveBlock(null, false);
+    this.options.announce?.("deleted");
     if (shared && placed && shared.isEditable) {
       const doc = shared.state.doc;
       const pos = Math.max(0, topLevelIndexToPos(doc, placed.index) - 1);

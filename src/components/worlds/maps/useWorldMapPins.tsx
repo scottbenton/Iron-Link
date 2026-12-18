@@ -15,7 +15,10 @@ import { IWorldEntry } from "services/worldEntries.service";
 import { IWorldMapPin } from "services/worldMaps.service";
 
 import { getLinkedWorldEntryPermissions } from "../entries/worldEntryPermissions";
-import { WorldMapNewPlaceDialog } from "./WorldMapNewPlaceDialog";
+import {
+  WorldMapNewPlaceDialog,
+  WorldMapNewPlaceValue,
+} from "./WorldMapNewPlaceDialog";
 import { WorldMapPointerEvent } from "./WorldMapViewport";
 import { useWorldMapLocationTypes } from "./useWorldMapLocationTypes";
 import { WorldMapPinTarget } from "./worldMapTools";
@@ -136,7 +139,11 @@ export function useWorldMapPins(
     } else setNewPlaceAt(event.point);
   };
 
-  const createPlace = async (name: string, point: Point) => {
+  const createPlace = async (
+    name: string,
+    values: WorldMapNewPlaceValue[],
+    point: Point,
+  ) => {
     if (!uid || target.type !== "new") return;
     const { readPermissions, editPermissions } = getLinkedWorldEntryPermissions(
       entry,
@@ -165,6 +172,9 @@ export function useWorldMapPins(
               target.locationType,
             )
           : undefined,
+        ...values.map(({ fieldId: valueFieldId, value }) =>
+          setFieldValue(createdId, entry.worldId, valueFieldId, value),
+        ),
         setPin({
           entryId: createdId,
           mapEntryId: entry.id,
@@ -190,7 +200,9 @@ export function useWorldMapPins(
       worldId={entry.worldId}
       categoryId={entry.categoryId}
       locationType={target.locationType}
-      onCreate={(name) => createPlace(name, newPlaceAt)}
+      locationTypeFieldId={fieldId ?? null}
+      parentEntryId={entry.id}
+      onCreate={(name, values) => createPlace(name, values, newPlaceAt)}
       onClose={() => setNewPlaceAt(undefined)}
     />
   );

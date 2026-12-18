@@ -21,21 +21,21 @@ export function FolderItem(props: FolderItemProps) {
   const { folderId, folder } = props;
   const { t } = useTranslation();
   const getLink = useNotesItemLink();
+  const shared = folder.readPermissions !== ReadPermissions.OnlyAuthor;
 
   return (
     <NoteCard
-      icon={
-        folder.readPermissions !== ReadPermissions.OnlyAuthor ? (
-          <FolderUserIcon />
-        ) : (
-          <FolderIcon />
-        )
-      }
+      icon={shared ? <FolderUserIcon /> : <FolderIcon />}
       title={getItemName({
         name: folder.name,
         isRootPlayerFolder: folder.isRootPlayerFolder,
         t,
       })}
+      subtitle={
+        shared
+          ? t("notes.folder-view.shared-folder", "Shared folder")
+          : t("notes.folder-view.folder", "Folder")
+      }
       link={getLink({ type: "folder", itemId: folderId })}
       action={<NoteItemCardMenu item={{ type: "folder", id: folderId }} />}
     />

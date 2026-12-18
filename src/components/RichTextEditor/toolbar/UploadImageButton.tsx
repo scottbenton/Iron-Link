@@ -7,6 +7,8 @@ import { useSnackbar } from "providers/SnackbarProvider";
 import { ToolbarButton } from "ui/components/Toolbar";
 import { ImageSquareIcon } from "ui/icons";
 
+import { useSetAnnouncement } from "stores/appState.store";
+
 import {
   MAX_FILE_SIZE,
   MAX_FILE_SIZE_LABEL,
@@ -17,19 +19,21 @@ export const NOTES_IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp";
 
 export interface UploadImageButtonProps {
   editor: Editor;
-  /**
-   * Stores the image and resolves with its URL. Rejections are the
-   * caller's to report.
-   */
+  /** Stores the image and resolves with its URL. */
   upload: (file: File) => Promise<string>;
   accept?: string;
 }
 
-/** Picks an image file, stores it and puts it at the caret. */
+/**
+ * Picks an image file, stores it and puts it at the caret. The image starts
+ * decorative; alt text is added from its own controls. A failed upload is
+ * reported here.
+ */
 export function UploadImageButton(props: UploadImageButtonProps) {
   const { editor, upload, accept = NOTES_IMAGE_TYPES } = props;
   const { t } = useTranslation();
   const { error } = useSnackbar();
+  const announce = useSetAnnouncement();
   const input = useRef<HTMLInputElement>(null);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -47,11 +51,20 @@ export function UploadImageButton(props: UploadImageButtonProps) {
       );
       return;
     }
+    announce(t("note.editor-toolbar.uploading-image", "Uploading image"));
     upload(file)
       .then((src) => {
         editor.chain().focus().setImage({ src }).run();
       })
-      .catch(() => {});
+      .catch((cause) => {
+        console.error(cause);
+        error(
+          t(
+            "note.editor-toolbar.upload-image-failed",
+            "The image couldn't be uploaded. Please try again.",
+          ),
+        );
+      });
   };
 
   return (
