@@ -580,6 +580,45 @@ export const PALETTES: {
         ],
       },
     },
+    gold: {
+      layers: {
+        Blobs: ["#fde68a"],
+        Hull: [
+          "#fffbeb",
+          "#fcd34d",
+          "#8e92ad",
+          "#5f6480",
+          "#3c3f57",
+          "#212233",
+        ],
+      },
+    },
+    emerald: {
+      layers: {
+        Blobs: ["#a7f3d0"],
+        Hull: [
+          "#ecfdf5",
+          "#6ee7b7",
+          "#8e92ad",
+          "#5f6480",
+          "#3c3f57",
+          "#212233",
+        ],
+      },
+    },
+    violet: {
+      layers: {
+        Blobs: ["#ddd6fe"],
+        Hull: [
+          "#f5f3ff",
+          "#c4b5fd",
+          "#8e92ad",
+          "#5f6480",
+          "#3c3f57",
+          "#212233",
+        ],
+      },
+    },
   },
 };
 

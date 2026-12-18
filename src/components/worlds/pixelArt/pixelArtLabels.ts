@@ -174,6 +174,9 @@ export function getPaletteLabels(t: TFunction): PaletteLabels {
         "worlds.pixel-art.palette-artificial-star-ice-blue",
         "Ice blue",
       ),
+      gold: t("worlds.pixel-art.palette-artificial-star-gold", "Gold"),
+      emerald: t("worlds.pixel-art.palette-artificial-star-emerald", "Emerald"),
+      violet: t("worlds.pixel-art.palette-artificial-star-violet", "Violet"),
     },
     // The same schemes, numbered the same way, as space backgrounds.
     nebula: Object.fromEntries(
