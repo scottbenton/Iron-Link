@@ -107,7 +107,7 @@ Supports: hierarchy, map, bonds. Subtitle: Location Type.
   - when Location Type = "Sector" → show
 - **Sector Trouble** (`sectorTrouble`): Text; Guide-only; hidden unless a rule shows it; oracle `oracle_rollable:starforged/launching_your_campaign/starting_sector/trouble`
   - when Location Type = "Sector" → show
-- **Planet Class** (`planetClass`): Option list, single, allows other values; hidden unless a rule shows it
+- **Planet Class** (`planetClass`): Option list, single, allows other values; hidden unless a rule shows it; oracle `oracle_rollable:starforged/planet/class`
   - Options: "Desert World", "Furnace World", "Grave World", "Ice World", "Jovian World", "Jungle World", "Ocean World", "Rocky World", "Shattered World", "Tainted World", "Vital World"
   - when Location Type = "Planet" → show
 - **Description** (`description`): Text; hidden unless a rule shows it
