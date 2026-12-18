@@ -610,12 +610,38 @@ export const PALETTES: {
       layers: {
         Blobs: ["#ddd6fe"],
         Hull: [
-          "#f5f3ff",
-          "#c4b5fd",
-          "#8e92ad",
-          "#5f6480",
-          "#3c3f57",
-          "#212233",
+          "#a78bfa",
+          "#8b5cf6",
+          "#ffffff",
+          "#e2e8f0",
+          "#94a3b8",
+          "#475569",
+        ],
+      },
+    },
+    porcelain: {
+      layers: {
+        Blobs: ["#fde68a"],
+        Hull: [
+          "#fde047",
+          "#fbbf24",
+          "#ffffff",
+          "#e2e8f0",
+          "#94a3b8",
+          "#475569",
+        ],
+      },
+    },
+    cyan: {
+      layers: {
+        Blobs: ["#a5f3fc"],
+        Hull: [
+          "#ffffff",
+          "#22d3ee",
+          "#ecfeff",
+          "#cffafe",
+          "#a5f3fc",
+          "#67e8f9",
         ],
       },
     },

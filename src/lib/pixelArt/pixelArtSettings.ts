@@ -73,6 +73,8 @@ export const PALETTE_IDS = {
     "gold",
     "emerald",
     "violet",
+    "porcelain",
+    "cyan",
   ],
   nebula: SPACE_PALETTE_IDS,
 } as const satisfies Record<PlanetType, readonly string[]>;
