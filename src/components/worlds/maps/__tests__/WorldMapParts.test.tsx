@@ -237,6 +237,19 @@ describe("WorldMapNewPlaceDialog", () => {
         within(dialog).queryByRole("button", { name: "Randomize" }),
       ).not.toBeInTheDocument();
     });
+
+    it("is not offered to a player when the class is Guide-only", () => {
+      loadPlanets(["Desert World"], ["Desert"]);
+      const { class: planetClass, ...rest } =
+        useWorldCategoriesStore.getState().fieldDefinitions;
+      useWorldCategoriesStore.setState({
+        fieldDefinitions: { ...rest, class: { ...planetClass, gmOnly: true } },
+      });
+      const { dialog } = renderPlanet();
+      expect(
+        within(dialog).queryByRole("button", { name: "Randomize" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });
 
