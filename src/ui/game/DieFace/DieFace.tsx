@@ -67,6 +67,10 @@ const rootStyles = cva({
   base: {
     display: "inline-grid",
     flex: "none",
+    // A rolling die swaps its icon every few frames. A press that starts on
+    // one icon and ends after the swap has no element to click, so the
+    // browser drops it; the die lets presses through to its button instead.
+    pointerEvents: "none",
     "& svg": { display: "block" },
   },
   variants: {
