@@ -2,7 +2,7 @@
 // the sprite worker and the main thread, which draws only where the worker
 // cannot.
 import { GeneratedPlanet } from "./pixelArtSettings";
-import { PlanetDrawState, drawPlanet, planetSize } from "./pixelPlanets";
+import { PlanetDrawState, planetDrawer, planetSize } from "./pixelPlanets";
 
 const FRAMES = 48;
 
@@ -37,9 +37,10 @@ export async function drawPlanetStrip(
     | OffscreenCanvasRenderingContext2D
     | null;
   if (!ctx) return false;
+  const draw = planetDrawer(state);
   for (let i = 0; i < frames; i++) {
     if (i > 0 && pause) await pause();
-    if (!drawPlanet(state, i / frames, ctx, i * width, 0)) return false;
+    if (!draw(i / frames, ctx, i * width, 0)) return false;
   }
   return true;
 }
