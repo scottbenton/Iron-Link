@@ -2,17 +2,16 @@
 // drawn here. Their wrap-around is turned off and a world offset added, so
 // any chunk of the plane is made on demand and continues exactly where its
 // neighbours end. Nothing is stored but the settings.
-import { PIXEL_ART_DATA, SHADERS } from "./pixelArtData";
-import { SpaceBackground } from "./pixelArtSettings";
+import { SHADERS, SPACE_PARAMS } from "./pixelArtData";
+import { SpaceBackground, SpacePaletteId } from "./pixelArtSettings";
 import { getPixelEngine } from "./pixelEngine";
+import { Rgb, SPACE_PALETTES, hexToRgb } from "./pixelPalettes";
 import { mulberry32 } from "./random";
 
 // The side of one chunk, in space pixels.
 export const SPACE_CHUNK = 256;
 const CHUNK_CACHE_LIMIT = 96;
 const STAR_CACHE_LIMIT = 400;
-
-type Rgb = [number, number, number];
 
 interface Star {
   x: number;
@@ -65,9 +64,14 @@ const SHAPES: [number, number][][] = [
   ],
 ];
 
-export function spacePalette(palette: number): Rgb[] {
-  const palettes = PIXEL_ART_DATA.spacePalettes;
-  return palettes[palette] ?? palettes[0];
+const spacePalettes = new Map<SpacePaletteId, Rgb[]>();
+export function spacePalette(palette: SpacePaletteId): Rgb[] {
+  let colours = spacePalettes.get(palette);
+  if (!colours) {
+    colours = SPACE_PALETTES[palette].map(hexToRgb);
+    spacePalettes.set(palette, colours);
+  }
+  return colours;
 }
 
 const rgba = (c: number[], alpha = 1) =>
@@ -165,9 +169,9 @@ function shaderParams(
     world_offset: [cx, cy],
   };
   return {
-    dust: { ...PIXEL_ART_DATA.space.starStuff, ...base, seed: 1 + rng() * 9 },
+    dust: { ...SPACE_PARAMS.starStuff, ...base, seed: 1 + rng() * 9 },
     nebula: {
-      ...PIXEL_ART_DATA.space.nebulae,
+      ...SPACE_PARAMS.nebulae,
       ...base,
       seed: 1 + rng() * 9,
       background_color: [...palette[0], 1],
