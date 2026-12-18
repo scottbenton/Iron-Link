@@ -175,11 +175,8 @@ describe("WorldIconPickerDialog", () => {
       "aria-selected",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Variation 1" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await user.click(screen.getByRole("button", { name: "Variation 3" }));
+    expect(screen.getByRole("radio", { name: "Variation 1" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Variation 3" }));
     await user.click(screen.getByRole("checkbox", { name: "Clouds" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(save).toHaveBeenCalledWith({

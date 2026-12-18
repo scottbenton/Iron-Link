@@ -29,6 +29,7 @@ import {
 } from "../pixelArt/pixelArtLabels";
 import { usePlanetsDrawn } from "../pixelArt/usePlanetsDrawn";
 import { WorldIconVariantButton } from "./WorldIconVariantButton";
+import { moveInRadioGrid } from "./radioGridKeyDown";
 
 export const VARIANT_COUNT = 9;
 
@@ -56,6 +57,9 @@ export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
     : [];
   // A new set appears all at once, once every planet in it is drawn.
   const variantsDrawn = usePlanetsDrawn(variants);
+  const tabStopSeed = variants.some(({ seed }) => seed === planet.seed)
+    ? planet.seed
+    : firstSeed;
 
   const setType = (type: PlanetType) => {
     const next = defaultPlanet(type, firstSeed);
@@ -84,9 +88,14 @@ export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
         {hasVariants && (
           <Stack gap="2">
             <Grid
-              role="group"
+              role="radiogroup"
               aria-label={t("worlds.pixel-art.variations", "Variations")}
               aria-busy={!variantsDrawn}
+              onKeyDown={(event) => {
+                const seed = moveInRadioGrid(event);
+                const variant = variants.find((v) => String(v.seed) === seed);
+                if (variant) onPlanetChange(variant);
+              }}
               gap="1"
               gridTemplateColumns="repeat(auto-fill, minmax(56px, 1fr))"
             >
@@ -100,6 +109,7 @@ export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
                     { number: index + 1 },
                   )}
                   selected={planet.seed === variant.seed}
+                  tabStop={tabStopSeed === variant.seed}
                   loading={!variantsDrawn}
                   onSelect={() => onPlanetChange(variant)}
                 />
