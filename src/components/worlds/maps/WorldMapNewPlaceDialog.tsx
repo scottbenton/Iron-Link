@@ -133,7 +133,8 @@ export function WorldMapNewPlaceDialog(props: WorldMapNewPlaceDialogProps) {
   return (
     <Dialog
       open
-      size="xs"
+      // Wide enough for Randomize, Cancel and Add place to share one row.
+      size={randomizer.available ? "sm" : "xs"}
       onClose={() => !busy && onClose()}
       onSubmit={submit}
       initialFocus={nameRef}
