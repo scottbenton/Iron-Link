@@ -312,7 +312,7 @@ describe("WorldEntryMap", () => {
       "true",
     );
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Variation 3" }),
+      within(dialog).getByRole("radio", { name: "Variation 3" }),
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(actions.updateIcon).toHaveBeenCalledWith({
