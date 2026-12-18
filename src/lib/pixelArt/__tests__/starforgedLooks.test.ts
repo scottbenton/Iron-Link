@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 
-import { paletteNames } from "lib/pixelArt/pixelPalettes";
 import { getStarforgedLook, seedFromId } from "lib/pixelArt/starforgedLooks";
 
 const IDS = Array.from({ length: 40 }, (_, i) => `entry-${i}`);
@@ -12,7 +11,7 @@ function looksFor(values: Record<string, string>): string[] {
     const look = getStarforgedLook(id, values);
     if (look) {
       const { type, palette } = look.planet;
-      names.add(`${type} ${paletteNames(type)[palette]}`);
+      names.add(`${type} ${palette}`);
     }
   }
   return [...names].sort();
@@ -22,19 +21,19 @@ describe("getStarforgedLook", () => {
   it.each([
     [
       "Desert World",
-      ["terran-dry Dune", "terran-dry Rust", "terran-dry Sulfur"],
+      ["terran-dry dune", "terran-dry rust", "terran-dry sulfur"],
     ],
     [
       "Jovian World",
       [
-        "gas-giant Cream",
-        "gas-giant Crimson",
-        "gas-giant Neptune",
-        "gas-giant Saturn",
+        "gas-giant cream",
+        "gas-giant crimson",
+        "gas-giant neptune",
+        "gas-giant saturn",
       ],
     ],
-    ["Tainted World", ["islands Toxic", "terran-wet Alien"]],
-    ["Shattered World", ["asteroid Clay", "asteroid Iron", "asteroid Stone"]],
+    ["Tainted World", ["islands toxic", "terran-wet alien"]],
+    ["Shattered World", ["asteroid clay", "asteroid iron", "asteroid stone"]],
   ])("picks %s from its colour schemes", (planetClass, expected) => {
     expect(looksFor({ locationType: "Planet", planetClass })).toEqual(expected);
   });
@@ -56,7 +55,7 @@ describe("getStarforgedLook", () => {
         planetClass: "Grave World",
         planetAtmosphere: "None / thin",
       }),
-    ).toEqual(["no-atmosphere Basalt", "no-atmosphere Grey moon"]);
+    ).toEqual(["no-atmosphere basalt", "no-atmosphere grey-moon"]);
     const look = getStarforgedLook("a", {
       locationType: "Planet",
       planetClass: "Ice World",
@@ -78,36 +77,36 @@ describe("getStarforgedLook", () => {
         planetClass: "Ice World",
         planetObservedFromSpace: "Vibrantly colored ice",
       }),
-    ).toEqual(["ice-world Rose frost"]);
+    ).toEqual(["ice-world rose-frost"]);
   });
 
   it.each([
-    ["Smoldering red star", "star Red"],
-    ["Corrupted star radiating with unnatural light", "star Corrupted"],
+    ["Smoldering red star", "star red"],
+    ["Corrupted star radiating with unnatural light", "star corrupted"],
     [
       "Two stars in close orbit connected by fiery tendrils of energy",
-      "binary-star Yellow and red",
+      "binary-star yellow-and-red",
     ],
-    ["Black hole allows nothing to escape—not even light", "black-hole Fire"],
+    ["Black hole allows nothing to escape—not even light", "black-hole fire"],
     [
       "Artificial star constructed by a long-dead civilization",
-      "artificial-star Blue white",
+      "artificial-star blue-white",
     ],
-    ["A pale white dwarf", "star White"],
-    ["Something nobody rolled", "star Yellow"],
+    ["A pale white dwarf", "star white"],
+    ["Something nobody rolled", "star yellow"],
   ])("draws the star %s", (description, expected) => {
     expect(looksFor({ locationType: "Star", description })).toEqual([expected]);
   });
 
   it("gives a sector a nebula and a map in the region's space colours", () => {
     expect(looksFor({ locationType: "Sector", region: "Outlands" })).toEqual([
-      "nebula Space 11",
+      "nebula sunset",
     ]);
     const look = getStarforgedLook("a", {
       locationType: "Sector",
       region: "Void",
     });
-    expect(look?.space).toMatchObject({ palette: 6, stars: 0.12 });
+    expect(look?.space).toMatchObject({ palette: "gold", stars: 0.12 });
     expect(look?.space?.seed).toBe(seedFromId("a"));
   });
 });
