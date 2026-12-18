@@ -5,6 +5,7 @@ import { useHeadingComponent } from "ui/components/HeadingOffset";
 import { VisuallyHidden } from "ui/components/VisuallyHidden";
 import { ActionToolbar } from "ui/layout/ActionToolbar";
 import { Box, Flex, HStack } from "ui/primitives";
+import { flowsWhileTextEditing } from "ui/styles/textEditing";
 
 import { NOTES_PANE_INSET } from "pages/games/characterSheet/components/NotesSection/Layout/notesPaneInset";
 
@@ -41,7 +42,12 @@ export function WorldViewLayout(props: WorldViewLayoutProps) {
   const TitleComponent = useHeadingComponent(1);
 
   return (
-    <Flex direction="column" flexGrow="1" minHeight="0">
+    <Flex
+      direction="column"
+      flexGrow="1"
+      minHeight="0"
+      css={flowsWhileTextEditing}
+    >
       <Box
         flex="none"
         paddingInline={NOTES_PANE_INSET}
@@ -61,8 +67,17 @@ export function WorldViewLayout(props: WorldViewLayoutProps) {
       </Box>
       {/* One full width scroller, so the scrollbar sits at the column's
           edge. The breadcrumbs stay put; the actions scroll away with the
-          page, and an entry's Notes bar pins on its own. */}
-      <Flex direction="column" flexGrow="1" minHeight="0" overflow="auto">
+          page, and an entry's Notes bar pins on its own. Positioned, so the
+          page's visually hidden text scrolls with it rather than making the
+          document taller than the screen. */}
+      <Flex
+        position="relative"
+        direction="column"
+        flexGrow="1"
+        minHeight="0"
+        overflow="auto"
+        css={flowsWhileTextEditing}
+      >
         {hasActions && (
           <Box flex="none" paddingInline={NOTES_PANE_INSET} paddingBlockEnd="2">
             <Box

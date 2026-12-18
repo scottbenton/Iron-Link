@@ -16,17 +16,21 @@ export interface WorldIconGridButtonProps {
   icons: CategoryIconSet;
   color: IconColors;
   selected: boolean;
+  // Whether this icon is the grid's one Tab stop.
+  tabStop: boolean;
   onSelect: (key: string) => void;
 }
 
 // One icon in the picker's grid, drawn in the chosen colour.
 export function WorldIconGridButton(props: WorldIconGridButtonProps) {
-  const { iconKey, icons, color, selected, onSelect } = props;
+  const { iconKey, icons, color, selected, tabStop, onSelect } = props;
   return (
     <IconOption
       label={categoryIconName(iconKey)}
       color={color}
+      value={iconKey}
       selected={selected}
+      tabIndex={tabStop ? 0 : -1}
       onClick={() => onSelect(iconKey)}
     >
       {isMaterialCategoryIconKey(iconKey) ? (

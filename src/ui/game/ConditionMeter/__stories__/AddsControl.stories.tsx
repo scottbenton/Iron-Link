@@ -7,6 +7,7 @@ import { Box, HStack, Stack } from "ui/primitives";
 import { Text } from "../../../components/Text";
 import { sampleCharacters } from "../../../docs/fixtures/characters";
 import { sampleMoves } from "../../../docs/fixtures/datasworn";
+import { SectionHeading } from "../../../layout/SectionHeading";
 import { StatGrid } from "../../StatCard";
 import { capitalize, formatSigned } from "../../shared/format";
 import { AddsControl } from "../AddsControl";
@@ -120,7 +121,7 @@ const statKeys = ["edge", "heart", "iron", "shadow", "wits"] as const;
 const meterKeys = ["health", "spirit", "supply"] as const;
 
 /**
- * Where it sits: above the stats, since adds change whichever stat or meter
+ * Above the stats, since adds change whichever stat or meter
  * the next roll uses, in a 328px sidebar with its label lined up with the
  * section bands' text. Set adds and watch the badges come in on every stat
  * and meter roller; roll one with Face Danger and Adds goes back to 0, as
@@ -179,6 +180,50 @@ export const AboveTheStats: Story = {
             {lastRoll ?? "Set adds, then roll a stat or a meter."}
           </Text>
         </Box>
+      </Stack>
+    );
+  },
+};
+
+/**
+ * `size="sm"`: the slim pill, its help and steppers 24px with a mouse and
+ * 44px on touch, at 0, set, and read-only.
+ */
+export const Slim: Story = {
+  render: () => (
+    <Stack gap="3">
+      <AddsControl value={0} size="sm" onChange={fn()} />
+      <AddsControl value={1} size="sm" onChange={fn()} />
+      <AddsControl value={1} size="sm" />
+    </Stack>
+  ),
+};
+
+/**
+ * As the character column has it: slim, at the end of the Stats heading's
+ * line, over the compact stats. At +1 the cards' badges clear the pill.
+ */
+export const OnTheStatsLine: Story = {
+  render: function Render() {
+    const [adds, setAdds] = useState(1);
+    return (
+      <Stack gap="2" width="302px">
+        <SectionHeading
+          title="Stats"
+          as="h3"
+          variant="plain"
+          actions={<AddsControl value={adds} size="sm" onChange={setAdds} />}
+        />
+        <StatGrid
+          stats={statKeys.map((key) => ({
+            key,
+            name: capitalize(key),
+            value: kira.stats[key],
+          }))}
+          adds={adds}
+          variant="compact"
+          onRoll={fn()}
+        />
       </Stack>
     );
   },

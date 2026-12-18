@@ -1,10 +1,18 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { WorldFieldType } from "types/worldField.type";
+
+import { useAppState } from "stores/appState.store";
+import { useWorldCategoriesStore } from "stores/worldCategories.store";
+import { useWorldOraclesStore } from "stores/worldOracles.store";
+
+import { catalogOf, oracle } from "lib/__tests__/worldOracleFixtures";
+import { createWorldFieldConfiguration } from "lib/worldFieldRules";
 import { PaintSettings } from "lib/worldMap/paint";
 
-import { translate } from "../../categories/__tests__/fixtures";
+import { field, translate } from "../../categories/__tests__/fixtures";
 import { worldEntry } from "../../entries/__tests__/fixtures";
 import { WorldMapClearDialog } from "../WorldMapClearDialog";
 import { WorldMapNewPlaceDialog } from "../WorldMapNewPlaceDialog";
@@ -71,6 +79,8 @@ describe("WorldMapNewPlaceDialog", () => {
         worldId="world-1"
         categoryId="category-1"
         locationType="Village"
+        locationTypeFieldId="type"
+        parentEntryId="entry-1"
         onCreate={onCreate}
         onClose={onClose}
       />,
@@ -82,7 +92,7 @@ describe("WorldMapNewPlaceDialog", () => {
       within(dialog).getByRole("textbox", { name: "Name" }),
       "  Ashfall {Enter}",
     );
-    expect(onCreate).toHaveBeenCalledWith("Ashfall");
+    expect(onCreate).toHaveBeenCalledWith("Ashfall", []);
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
@@ -94,6 +104,8 @@ describe("WorldMapNewPlaceDialog", () => {
         worldId="world-1"
         categoryId="category-1"
         locationType={null}
+        locationTypeFieldId="type"
+        parentEntryId="entry-1"
         onCreate={onCreate}
         onClose={onClose}
       />,
@@ -112,6 +124,132 @@ describe("WorldMapNewPlaceDialog", () => {
       ).toBeEnabled(),
     );
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe("randomizing a planet", () => {
+    const bound = (id: string) => ({
+      packageId: "starforged",
+      oracleId: id,
+      resolvedOracleId: id,
+    });
+    const optionList = (suggestions: string[]) => ({
+      ...createWorldFieldConfiguration(),
+      suggestions,
+    });
+
+    function loadPlanets(classes: string[], names: string[]) {
+      const classOracle = oracle("starforged/planet/class", classes);
+      useWorldOraclesStore.setState({
+        worldId: "world-1",
+        loading: false,
+        catalog: catalogOf(
+          classOracle,
+          ...names.map((name) =>
+            oracle(`starforged/planet/${name.toLowerCase()}/name`, [
+              `${name}fall`,
+            ]),
+          ),
+        ),
+      });
+      useWorldCategoriesStore.setState({
+        fieldDefinitions: {
+          type: field({
+            id: "type",
+            key: "locationType",
+            label: "Location Type",
+            type: WorldFieldType.Select,
+            configuration: optionList(["Planet"]),
+          }),
+          class: field({
+            id: "class",
+            key: "planetClass",
+            label: "Planet Class",
+            type: WorldFieldType.Select,
+            sortOrder: 1,
+            configuration: optionList(classes),
+            binding: bound(classOracle._id),
+          }),
+        },
+      });
+    }
+
+    function renderPlanet(onCreate = vi.fn(() => Promise.resolve())) {
+      const onClose = vi.fn();
+      renderMap(
+        <WorldMapNewPlaceDialog
+          worldId="world-1"
+          categoryId="category-1"
+          locationType="Planet"
+          locationTypeFieldId="type"
+          parentEntryId="entry-1"
+          onCreate={onCreate}
+          onClose={onClose}
+        />,
+      );
+      return {
+        onCreate,
+        onClose,
+        dialog: screen.getByRole("dialog", { name: "New Planet" }),
+      };
+    }
+
+    afterEach(() => {
+      cleanup();
+      useWorldOraclesStore.setState({ catalog: null });
+      useWorldCategoriesStore.setState({ fieldDefinitions: {} });
+    });
+
+    it("makes the planet with a rolled class and a name from it", async () => {
+      loadPlanets(["Desert World"], ["Desert"]);
+      const { onCreate, onClose, dialog } = renderPlanet();
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Randomize" }),
+      );
+      expect(onCreate).toHaveBeenCalledWith("Desertfall", [
+        { fieldId: "class", value: "Desert World" },
+      ]);
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(useAppState.getState().announcement).toBe(
+        "Name: Desertfall; Planet Class: Desert World",
+      );
+    });
+
+    it("keeps a typed name", async () => {
+      loadPlanets(["Desert World"], ["Desert"]);
+      const { onCreate, onClose, dialog } = renderPlanet();
+      await userEvent.type(
+        within(dialog).getByRole("textbox", { name: "Name" }),
+        "Kepler",
+      );
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: "Randomize" }),
+      );
+      expect(onCreate).toHaveBeenCalledWith("Kepler", [
+        { fieldId: "class", value: "Desert World" },
+      ]);
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+    });
+
+    it("is not offered when a class it can roll has no names", () => {
+      loadPlanets(["Desert World", "Ice World"], ["Desert"]);
+      const { dialog } = renderPlanet();
+      expect(
+        within(dialog).queryByRole("button", { name: "Randomize" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("is not offered to a player when the class is Guide-only", () => {
+      loadPlanets(["Desert World"], ["Desert"]);
+      const { class: planetClass, ...rest } =
+        useWorldCategoriesStore.getState().fieldDefinitions;
+      useWorldCategoriesStore.setState({
+        fieldDefinitions: { ...rest, class: { ...planetClass, gmOnly: true } },
+      });
+      const { dialog } = renderPlanet();
+      expect(
+        within(dialog).queryByRole("button", { name: "Randomize" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });
 

@@ -8,6 +8,8 @@ import { createWorldFieldConfiguration } from "lib/worldFieldRules";
 import {
   createWorldOracleLookup,
   getWorldFieldRollTarget,
+  getWorldFieldValueOutcomes,
+  getWorldOracleOutcomes,
   rollWorldFieldValue,
   rollWorldOracleText,
 } from "lib/worldOracleRoll";
@@ -174,6 +176,88 @@ describe("rollWorldFieldValue", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.99);
     expect(
       rollWorldFieldValue(optionList("faction/type"), null, catalog, lookup),
+    ).toBeUndefined();
+  });
+});
+
+describe("getWorldOracleOutcomes", () => {
+  it("lists each result once, as plain text", () => {
+    const classes = oracle("starforged/planet/class", [
+      "**Desert** World",
+      "Ice World",
+      "Ice World",
+      { text: "Unrolled", roll: null },
+    ]);
+    expect(
+      getWorldOracleOutcomes(
+        classes._id,
+        createWorldOracleLookup(catalogOf(classes)),
+      ),
+    ).toEqual(["Desert World", "Ice World"]);
+  });
+
+  it("lists nothing for an oracle whose results roll others", () => {
+    const sub = oracle("sub", ["Ash"]);
+    const main = oracle("main", [
+      "Plain",
+      {
+        text: "Roll twice",
+        oracle_rolls: [
+          { oracle: sub._id, auto: true, number_of_rolls: 2 },
+        ] as Datasworn.OracleRollableRow["oracle_rolls"],
+      },
+    ]);
+    expect(
+      getWorldOracleOutcomes(
+        main._id,
+        createWorldOracleLookup(catalogOf(main, sub)),
+      ),
+    ).toBeUndefined();
+  });
+});
+
+describe("getWorldFieldValueOutcomes", () => {
+  const factions = oracle("starforged/faction/type", ["Dominion", "Cult"]);
+  const catalog = catalogOf(factions);
+  const lookup = createWorldOracleLookup(catalog);
+
+  it("lists a Text field's results", () => {
+    expect(
+      getWorldFieldValueOutcomes(
+        textField("starforged/faction/type"),
+        catalog,
+        lookup,
+      ),
+    ).toEqual(["Dominion", "Cult"]);
+  });
+
+  it("lists the options a strict list can land on", () => {
+    expect(
+      getWorldFieldValueOutcomes(
+        optionList("starforged/faction/type"),
+        catalog,
+        lookup,
+      ),
+    ).toEqual(["Dominion"]);
+    expect(
+      getWorldFieldValueOutcomes(
+        optionList("starforged/faction/type", { allowOther: true }),
+        catalog,
+        lookup,
+      ),
+    ).toEqual(["Dominion", "Cult"]);
+  });
+
+  it("lists nothing for a field that cannot roll or takes several values", () => {
+    expect(
+      getWorldFieldValueOutcomes(textField(null), catalog, lookup),
+    ).toBeUndefined();
+    expect(
+      getWorldFieldValueOutcomes(
+        optionList("starforged/faction/type", { multiple: true }),
+        catalog,
+        lookup,
+      ),
     ).toBeUndefined();
   });
 });

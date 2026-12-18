@@ -232,6 +232,49 @@ export const WrapByCount: Story = {
   ),
 };
 
+/**
+ * `variant="compact"`, as the character column uses it: cards from 58px. The
+ * default sidebar gives the grid 317px, where five share a row, or 302px with
+ * a mouse while the column shows a scrollbar, where they go 3 + 2, the short
+ * row centred.
+ */
+export const CompactGrid: Story = {
+  render: () => (
+    <Stack gap="6">
+      {[302, 317].map((width) => (
+        <Stack key={width} gap="2" width={`${width}px`}>
+          <Caption>{`${width}px, adds +1`}</Caption>
+          <StatGrid
+            stats={statsOf(kira)}
+            adds={1}
+            variant="compact"
+            onRoll={fn()}
+          />
+        </Stack>
+      ))}
+    </Stack>
+  ),
+};
+
+/** Compact at 250px: every short row centred, never one card alone. */
+export const CompactByCount: Story = {
+  render: () => (
+    <Stack gap="5" width="250px">
+      {[
+        fourStats,
+        statsOf(kira),
+        sixStats,
+        [...sixStats, { key: "luck", name: "Luck", value: 1 }],
+      ].map((stats) => (
+        <Stack key={stats.length} gap="1.5">
+          <Caption>{`${stats.length} stats`}</Caption>
+          <StatGrid stats={stats} variant="compact" onRoll={fn()} />
+        </Stack>
+      ))}
+    </Stack>
+  ),
+};
+
 export const ReadOnlyGrid: Story = {
   render: () => (
     <Box width="328px">

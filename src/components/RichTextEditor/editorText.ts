@@ -8,14 +8,21 @@ import type { Editor } from "@tiptap/react";
 export const EDITOR_TEXT_ATTRIBUTE = "data-editor-text";
 
 /**
+ * The box around `editor`'s text. A secret block's editor sits inside its
+ * note's, so this finds the note's box for either.
+ */
+export function getEditorTextBox(editor: Editor): HTMLElement | null {
+  if (editor.isDestroyed) return null;
+  return editor.view.dom.closest<HTMLElement>(`[${EDITOR_TEXT_ATTRIBUTE}]`);
+}
+
+/**
  * Moves focus to the box around `editor`'s text, keeping the scroll where it
- * is. A secret block's editor sits inside its note's, so this finds the
- * note's box for either. Returns false where there is no such box.
+ * is. Returns false where there is no such box.
  */
 export function focusEditorText(editor: Editor): boolean {
-  if (editor.isDestroyed) return false;
-  const box = editor.view.dom.closest(`[${EDITOR_TEXT_ATTRIBUTE}]`);
-  if (!(box instanceof HTMLElement)) return false;
+  const box = getEditorTextBox(editor);
+  if (!box) return false;
   box.focus({ preventScroll: true });
   return true;
 }

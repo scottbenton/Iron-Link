@@ -36,7 +36,10 @@ import { GameType } from "repositories/game.repository";
 
 import { ICharacter } from "services/character.service";
 
+import { CharacterAddsControl } from "../CharacterAddsControl";
 import { CharacterDetails } from "../CharacterDetails";
+import { CharacterSection } from "../CharacterSection";
+import { CharacterStatGrid } from "../CharacterStatGrid";
 import { ConditionMeters } from "../ConditionMeters";
 import { ExperienceSection } from "../ExperienceSection";
 import { ImpactsSection } from "../ImpactsSection";
@@ -174,6 +177,50 @@ function asViewer() {
   session.uid = "someone-else";
 }
 
+describe("the overview's headings", () => {
+  function headings() {
+    return screen
+      .getAllByRole("heading")
+      .map((heading) => `${heading.tagName} ${heading.textContent}`);
+  }
+
+  it("gives each section one h3, Impacts with its Edit button", () => {
+    renderSection(<CharacterSection />);
+
+    expect(headings()).toEqual([
+      "H3 Kira",
+      "H3 Stats",
+      "H3 Meters",
+      "H3 Impacts",
+      "H3 Legacy Tracks",
+      "H3 Experience",
+    ]);
+    expect(screen.queryByText("Active Impacts")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit Impacts" }),
+    ).toBeInTheDocument();
+  });
+
+  it("says Debilities and Special Tracks where the rules do", () => {
+    useDataswornTreeStore.setState((state) => {
+      state.activeRules = {
+        [ironswornRulesetConfig.id]: {} as Datasworn.RulesPackage,
+      };
+      state.specialTrackRules = {
+        quests_legacy: { label: "quests", optional: false },
+        notoriety: { label: "notoriety", optional: false },
+      } as unknown as Record<string, Datasworn.SpecialTrackRule>;
+    });
+    renderSection(<CharacterSection />);
+
+    expect(headings()).toContain("H3 Debilities");
+    expect(headings()).toContain("H3 Special Tracks");
+    expect(
+      screen.getByRole("button", { name: "Edit Debilities" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("the character's header", () => {
   it("names the character and changes initiative from its chip", async () => {
     const user = userEvent.setup();
@@ -249,6 +296,50 @@ describe("stats", () => {
       adds: 1,
       momentum: 3,
     });
+  });
+
+  // The compact grid's narrower cards and centred short row are CSS; the
+  // browser checks measure them.
+  it("lays the column's stats out compactly, and others as before", () => {
+    const { unmount } = renderSection(<Stats />);
+    expect(screen.getByRole("list", { name: "Stats" })).toHaveAttribute(
+      "data-variant",
+      "compact",
+    );
+    unmount();
+
+    renderSection(<CharacterStatGrid label="Stats" />);
+    expect(screen.getByRole("list", { name: "Stats" })).not.toHaveAttribute(
+      "data-variant",
+      "compact",
+    );
+  });
+
+  it("puts a slim Adds at the end of the Stats heading's line", () => {
+    renderSection(<Stats />);
+
+    const line = screen
+      .getByRole("heading", { name: "Stats" })
+      .closest("[data-variant=plain]") as HTMLElement;
+    const adds = within(line).getByRole("group", { name: "Adds 0" });
+    expect(adds).toHaveAttribute("data-size", "sm");
+    for (const name of [
+      "About Adds",
+      "Subtract 1 from Adds",
+      "Add 1 to Adds",
+    ]) {
+      expect(within(adds).getByRole("button", { name })).toBeInTheDocument();
+    }
+  });
+
+  // Sheet First's header renders Adds without asking for the slim pill.
+  it("keeps Adds' own size by default", () => {
+    renderSection(<CharacterAddsControl />);
+
+    expect(screen.getByRole("group", { name: "Adds 0" })).not.toHaveAttribute(
+      "data-size",
+      "sm",
+    );
   });
 
   it("saves adds from its steppers", async () => {
@@ -395,9 +486,14 @@ describe("impacts", () => {
 
     setCharacter({ debilities: { wounded: true, cursed: true } });
     renderSection(<ImpactsSection />);
+    // Sheet First's tab keeps the band heading, with nothing between it and
+    // what is marked.
     expect(
-      screen.getByRole("heading", { level: 3, name: "Impacts" }),
-    ).toBeInTheDocument();
+      screen
+        .getByRole("heading", { level: 3, name: "Impacts" })
+        .closest("[data-variant]"),
+    ).toHaveAttribute("data-variant", "band");
+    expect(screen.queryByText("Active Impacts")).not.toBeInTheDocument();
     expect(screen.getByText(/wounded/i)).toBeInTheDocument();
     expect(screen.getByText(/cursed/i)).toBeInTheDocument();
   });

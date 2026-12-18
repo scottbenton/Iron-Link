@@ -20,7 +20,8 @@ import { IWorldEntry } from "services/worldEntries.service";
 // An entry's fields in their configured order, each resolved by its rules
 // for this entry and its ancestors, with the values they hold. Guide-only
 // fields are left out for everyone but Guides, and so are fields a rule
-// hides. parentRequirements lists the shown fields that cannot roll until the
+// hides. definitions and snapshot are what the rules were resolved from.
+// parentRequirements lists the shown fields that cannot roll until the
 // entry sits under a parent with a certain value.
 export function useResolvedWorldEntryFields(
   entry: Pick<IWorldEntry, "id" | "parentEntryId" | "categoryId">,
@@ -50,5 +51,13 @@ export function useResolvedWorldEntryFields(
     const requirements = getWorldFieldParentRequirements(field, snapshot);
     return requirements.length ? [{ field, requirements }] : [];
   });
-  return { fields, values, entries, isGuide, parentRequirements };
+  return {
+    definitions,
+    snapshot,
+    fields,
+    values,
+    entries,
+    isGuide,
+    parentRequirements,
+  };
 }

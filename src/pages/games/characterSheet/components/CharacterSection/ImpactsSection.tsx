@@ -1,10 +1,7 @@
-import { useTranslation } from "react-i18next";
-
 import { ImpactGroup } from "ui/game/ImpactsChecklist";
 import { ImpactsSummary } from "ui/game/ImpactsSummary";
 import { capitalize } from "ui/game/shared";
-import { SectionHeading } from "ui/layout";
-import { Stack } from "ui/primitives";
+import { SectionHeadingProps } from "ui/layout";
 
 import { useImpactRules } from "stores/dataswornTree.store";
 import {
@@ -16,8 +13,13 @@ import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterId } from "../../hooks/useCharacterId";
 import { useImpactsWording } from "../../hooks/useImpactsWording";
 
-export function ImpactsSection() {
-  const { t } = useTranslation();
+export interface ImpactsSectionProps {
+  /** `plain` for the character column; Sheet First's tab keeps the band. */
+  headingVariant?: SectionHeadingProps["variant"];
+}
+
+export function ImpactsSection(props: ImpactsSectionProps) {
+  const { headingVariant } = props;
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
   const wording = useImpactsWording();
@@ -40,25 +42,19 @@ export function ImpactsSection() {
   );
 
   return (
-    <Stack gap="2" as="section">
-      <SectionHeading
-        title={
-          wording === "ironsworn"
-            ? t("character.character-sidebar.debilities", "Debilities")
-            : t("character.character-sidebar.impacts", "Impacts")
-        }
-        as="h3"
-      />
+    <section>
       <ImpactsSummary
         groups={groups}
         value={impacts}
         wording={wording}
+        headingVariant={headingVariant}
+        headingAs="h3"
         onImpactChange={
           canEditCharacter && characterId
             ? (key, marked) => updateImpactValue(characterId, key, marked)
             : undefined
         }
       />
-    </Stack>
+    </section>
   );
 }

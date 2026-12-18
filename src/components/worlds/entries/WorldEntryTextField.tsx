@@ -15,7 +15,8 @@ import { useEmptyFieldText, useRollFieldLabel } from "./worldEntryFieldStrings";
 const SAVE_DELAY_MS = 1000;
 
 // Text that wraps like the value it holds and saves after a pause in typing,
-// and when it loses focus. Enter leaves the field rather than adding a line.
+// and when it loses focus. Enter saves at once rather than adding a line, and
+// focus stays in the field.
 // While it has focus, changes from other people wait until it is left, so
 // they never replace what is being typed. Saved text is trimmed.
 export function WorldEntryTextField({
@@ -124,7 +125,7 @@ export function WorldEntryTextField({
       onKeyDown={(event) => {
         if (event.key === "Enter" && !event.nativeEvent.isComposing) {
           event.preventDefault();
-          event.currentTarget.blur();
+          flush();
         }
       }}
       onValueChange={(text) => {

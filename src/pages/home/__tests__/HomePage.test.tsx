@@ -194,10 +194,9 @@ describe("HomePage", () => {
       ["Sundered Isles", "/reference/sundered_isles/moves", "sundered-isles"],
     ];
     for (const [name, rulesHref, productPage] of cards) {
-      expect(within(games).getByRole("link", { name })).toHaveAttribute(
-        "href",
-        rulesHref,
-      );
+      const rules = within(games).getByRole("link", { name });
+      expect(rules).toHaveAttribute("href", rulesHref);
+      expect(rules).toHaveAccessibleDescription("Read the Rules");
       const product = within(games).getByRole("link", {
         // The game's name is there for screen readers alone.
         name: new RegExp(`^Get the Game ?, ${name} `),

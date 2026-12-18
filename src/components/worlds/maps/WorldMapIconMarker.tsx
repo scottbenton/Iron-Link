@@ -58,6 +58,8 @@ export interface WorldMapIconMarkerProps {
   dragging?: { screen: Point } | null;
   /** Pointers go through to the map, for the tools that work under it. */
   passThrough?: boolean;
+  /** Without `onEdit`, a Tab stop that reads the icon's name. */
+  focusable?: boolean;
 }
 
 // An icon placed straight on a map: a bare glyph in its colour, with its
@@ -73,6 +75,7 @@ export function WorldMapIconMarker(props: WorldMapIconMarkerProps) {
     onDragStart,
     dragging,
     passThrough,
+    focusable,
   } = props;
   const { t } = useTranslation();
   const name = icon.label ?? categoryIconName(icon.icon.key);
@@ -121,6 +124,7 @@ export function WorldMapIconMarker(props: WorldMapIconMarkerProps) {
         style={placeAt(screen, "rest")}
         role="img"
         aria-label={name}
+        tabIndex={focusable ? 0 : undefined}
       >
         {glyph}
       </Box>

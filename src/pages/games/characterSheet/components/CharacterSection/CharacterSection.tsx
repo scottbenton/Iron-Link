@@ -8,16 +8,16 @@ import { LegacyTracks } from "./LegacyTracks";
 import { Stats } from "./Stats";
 
 // The character column's overview: who the character is, then everything a
-// roll reads.
+// roll reads, each section under a plain heading so more of it fits.
 export function CharacterSection() {
   return (
     <Stack gap="6">
       <CharacterDetails />
       <Stats />
       <ConditionMeters />
-      <ImpactsSection />
-      <LegacyTracks />
-      <ExperienceSection />
+      <ImpactsSection headingVariant="plain" />
+      <LegacyTracks headingVariant="plain" />
+      <ExperienceSection headingVariant="plain" />
     </Stack>
   );
 }

@@ -277,7 +277,19 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
 
   if (!navigation)
     return (
-      <Box {...markerProps} style={style} role="img" aria-label={label}>
+      <Box
+        {...markerProps}
+        style={style}
+        role="img"
+        aria-label={
+          items.length > 1
+            ? t("worlds.maps.spot.named", "{{summary}}: {{names, list}}", {
+                summary: label,
+                names: items.map((item) => item.name),
+              })
+            : label
+        }
+      >
         {markerFor(items)}
       </Box>
     );
@@ -366,13 +378,15 @@ export function WorldMapPinMarker(props: WorldMapPinMarkerProps) {
                   } as CSSProperties,
                 }),
               };
-              // An icon opens to editors, and is only listed for anyone else.
+              // An icon opens to editors, and is listed, unavailable, for
+              // anyone else.
               if (!entry)
                 return (
                   <MenuItem
                     key={item.id}
                     {...itemProps}
                     aria-haspopup={onEditIcon ? "dialog" : undefined}
+                    disabled={!onEditIcon}
                     onClick={() => icon && onEditIcon?.(icon)}
                   >
                     {item.name}
