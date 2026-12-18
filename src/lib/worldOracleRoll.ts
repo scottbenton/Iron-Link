@@ -106,6 +106,54 @@ export function getWorldFieldRollTarget(
   return frozen.missing || !frozen.oracle ? undefined : frozen.oracleId;
 }
 
+/**
+ * Every result an oracle can give, as rollWorldOracleText would read it with
+ * links as their labels. Undefined when a result rolls other oracles, since
+ * its text depends on those rolls.
+ */
+export function getWorldOracleOutcomes(
+  oracleId: string,
+  lookup: WorldOracleLookup,
+): string[] | undefined {
+  const oracle = lookup(oracleId);
+  if (!oracle || !("rows" in oracle)) return undefined;
+  const outcomes: string[] = [];
+  for (const row of oracle.rows) {
+    if (!row.roll) continue;
+    if (row.oracle_rolls?.some((roll) => roll.auto)) return undefined;
+    const text = toPlainText(row.text);
+    if (!outcomes.includes(text)) outcomes.push(text);
+  }
+  return outcomes.length ? outcomes : undefined;
+}
+
+/**
+ * Every single value rolling a field can give it: an oracle result for Text,
+ * or the option a result matches for an option list (a strict list rerolls a
+ * result that is not one of its options). Undefined when the field cannot
+ * roll, its results cannot all be listed, or it takes several values.
+ */
+export function getWorldFieldValueOutcomes(
+  field: Pick<IWorldFieldDefinition, "type" | "configuration" | "binding">,
+  catalog: WorldOracleCatalog | null,
+  lookup: WorldOracleLookup,
+): string[] | undefined {
+  const oracleId = getWorldFieldRollTarget(field, catalog);
+  const outcomes = oracleId && getWorldOracleOutcomes(oracleId, lookup);
+  if (!outcomes) return undefined;
+  if (getWorldFieldKind(field) === "text") return outcomes;
+  const { suggestions, allowOther, multiple } = field.configuration;
+  if (multiple) return undefined;
+  const options = outcomes.flatMap((text) => {
+    const option =
+      suggestions.find(
+        (candidate) => candidate.toLowerCase() === text.toLowerCase(),
+      ) ?? (allowOther ? text : undefined);
+    return option ? [option] : [];
+  });
+  return options.length ? options : undefined;
+}
+
 const OPTION_ATTEMPTS = 10;
 
 /**
