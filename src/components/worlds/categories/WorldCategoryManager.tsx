@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LinkComponent, NavigationLinkProps } from "components/LinkComponent";
@@ -117,6 +117,11 @@ export function WorldCategoryManager(props: WorldCategoryManagerProps) {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // Stable, because the Notes' toolbar is made from it.
+  const onNotesError = useCallback(
+    (cause: unknown) => setError(getEditorErrorMessage(cause)),
+    [],
+  );
   const view = navigation.view;
   // The manager stays mounted across destinations so the settings sidebar and
   // its icons do not rebuild on every click. Search text and action errors
@@ -396,7 +401,7 @@ export function WorldCategoryManager(props: WorldCategoryManagerProps) {
             <WorldHomeNotes
               worldId={world.id}
               canEdit={canEdit}
-              onError={(cause) => setError(getEditorErrorMessage(cause))}
+              onError={onNotesError}
             />
           )}
         </Stack>

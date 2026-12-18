@@ -43,9 +43,13 @@ export function translate(
 ) {
   // Mirrors i18next's English plural fallback.
   const one = options?.count === 1 ? options.defaultValue_one : undefined;
+  // A `list` value is joined with commas.
   return (typeof one === "string" ? one : fallback).replace(
-    /{{(\w+)}}/g,
-    (_, key: string) => String(options?.[key] ?? ""),
+    /{{(\w+)(?:, list)?}}/g,
+    (_, key: string) => {
+      const value = options?.[key];
+      return Array.isArray(value) ? value.join(", ") : String(value ?? "");
+    },
   );
 }
 

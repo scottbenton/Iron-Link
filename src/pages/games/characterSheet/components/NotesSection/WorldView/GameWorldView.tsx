@@ -16,6 +16,7 @@ import { useConfirm } from "ui/components/ConfirmDialog";
 import { ArrowsLeftRightIcon, LinkBreakIcon } from "ui/icons";
 import { EmptyState } from "ui/layout/EmptyState";
 import { Flex, Stack } from "ui/primitives";
+import { flowsWhileTextEditing } from "ui/styles/textEditing";
 
 import { getNotesItemLinkProps } from "pages/games/gamePageLayout/hooks/notesDestination";
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
@@ -149,7 +150,12 @@ export function GameWorldView(props: GameWorldViewProps) {
   }
 
   return (
-    <Flex direction="column" flexGrow="1" minHeight="0">
+    <Flex
+      direction="column"
+      flexGrow="1"
+      minHeight="0"
+      css={flowsWhileTextEditing}
+    >
       <WorldPanel
         worldId={worldId}
         manageSubscription={false}

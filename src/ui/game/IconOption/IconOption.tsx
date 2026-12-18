@@ -26,9 +26,9 @@ const optionStyles = css({
   transitionDuration: "fast",
   "& svg": { width: "24px", height: "24px" },
   _hoverable: {
-    "&:hover:not([aria-pressed=true])": { background: "overlay.hover" },
+    "&:hover:not([aria-checked=true])": { background: "overlay.hover" },
   },
-  "&[aria-pressed=true]": {
+  "&[aria-checked=true]": {
     background: "overlay.selected",
     boxShadow: "inset 0 0 0 1px token(colors.border.control)",
   },
@@ -41,21 +41,29 @@ export interface IconOptionProps {
   /** The glyph, drawn in `color`. */
   children: ReactNode;
   color?: IconColor;
+  /** Identifies the option to its group, as `data-value`. */
+  value: string;
   selected: boolean;
+  /** 0 for the group's one Tab stop, -1 for the rest. */
+  tabIndex: number;
   onClick: () => void;
   className?: string;
 }
 
 /**
- * One icon in an icon picker's grid, a toggle button drawn in the chosen
- * colour. It fills its grid cell; lay a set out with an auto-fill grid.
+ * One icon in an icon picker's grid, a radio drawn in the chosen colour. It
+ * fills its grid cell; lay a set out with an auto-fill grid inside an
+ * element with `role="radiogroup"`, which owns the arrow keys and gives one
+ * option `tabIndex` 0.
  */
 export function IconOption(props: IconOptionProps) {
   const {
     label,
     children,
     color = "grey",
+    value,
     selected,
+    tabIndex,
     onClick,
     className,
   } = props;
@@ -63,8 +71,11 @@ export function IconOption(props: IconOptionProps) {
     <Tooltip title={label}>
       <button
         type="button"
+        role="radio"
         aria-label={label}
-        aria-pressed={selected}
+        aria-checked={selected}
+        tabIndex={tabIndex}
+        data-value={value}
         data-icon-color={color}
         onClick={onClick}
         className={cx(optionStyles, iconColorStyles({ color }), className)}

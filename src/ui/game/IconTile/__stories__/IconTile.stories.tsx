@@ -58,13 +58,20 @@ export const PickerPieces: Story = {
           </IconTile>
         </IconTileButton>
       </HStack>
-      <Grid gap="0" gridTemplateColumns="repeat(auto-fill, minmax(44px, 1fr))">
+      <Grid
+        role="radiogroup"
+        aria-label="Icon"
+        gap="0"
+        gridTemplateColumns="repeat(auto-fill, minmax(44px, 1fr))"
+      >
         {iconColors.map((color, index) => (
           <IconOption
             key={color}
             label={`Compass ${color}`}
             color={color}
+            value={color}
             selected={index === 2}
+            tabIndex={index === 2 ? 0 : -1}
             onClick={() => undefined}
           >
             <CompassIcon />

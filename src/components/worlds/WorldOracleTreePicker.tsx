@@ -6,6 +6,8 @@ import { Text } from "ui/components/Text";
 import { TreeView, TreeViewItem } from "ui/components/TreeView";
 import { Box, Stack } from "ui/primitives";
 
+import { useAnnounceSearchResults } from "hooks/useAnnounceSearchResults";
+
 import type {
   WorldOracleCatalog,
   WorldOracleChoice,
@@ -47,6 +49,17 @@ function getBranchIds(items: WorldOracleTreeItem[]) {
   return ids;
 }
 
+// The oracles a tree offers, which is what a search result count counts.
+function countOracles(items: WorldOracleTreeItem[]): number {
+  return items.reduce(
+    (total, item) =>
+      total +
+      (item.choice || !item.children ? 1 : 0) +
+      (item.children ? countOracles(item.children) : 0),
+    0,
+  );
+}
+
 /** A searchable tree of the oracles a world field can roll. */
 export function WorldOracleTreePicker(props: WorldOracleTreePickerProps) {
   const { catalog, allPackages, exact, selectedId, disabled, onSelect } = props;
@@ -65,6 +78,16 @@ export function WorldOracleTreePicker(props: WorldOracleTreePickerProps) {
   const treeItems = useMemo(() => toTreeItems(items), [items]);
   // While searching, every branch with a match is open.
   const searchExpanded = useMemo(() => getBranchIds(items), [items]);
+  const resultCount = useMemo(() => countOracles(items), [items]);
+  useAnnounceSearchResults(
+    query,
+    resultCount === 0
+      ? t("datasworn.filter-oracles-no-results", "No oracles found")
+      : t("datasworn.filter-oracles-results", "{{count}} oracles found", {
+          count: resultCount,
+          defaultValue_one: "1 oracle found",
+        }),
+  );
   return (
     <Stack gap="3">
       <SearchField

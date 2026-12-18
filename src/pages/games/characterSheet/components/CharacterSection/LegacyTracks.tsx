@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { TrackGrid } from "ui/game/ProgressTrack";
-import { SectionHeading } from "ui/layout";
+import { SectionHeading, SectionHeadingProps } from "ui/layout";
 import { Stack } from "ui/primitives";
 
 import { useSpecialTrackRules } from "stores/dataswornTree.store";
@@ -19,9 +19,14 @@ import {
 } from "../../hooks/useSpecialTrackKind";
 import { SpecialTrack } from "./SpecialTrack";
 
+export interface LegacyTracksProps {
+  headingVariant?: SectionHeadingProps["variant"];
+}
+
 // Starforged's legacy tracks, Ironsworn's bonds, Elegy's elegies: the
 // character's special tracks.
-export function LegacyTracks() {
+export function LegacyTracks(props: LegacyTracksProps) {
+  const { headingVariant } = props;
   const { t } = useTranslation();
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
@@ -56,6 +61,7 @@ export function LegacyTracks() {
             : t("character.character-sidebar.special-tracks", "Special Tracks")
         }
         as="h3"
+        variant={headingVariant}
       />
       <TrackGrid>
         {tracks.map(([key, rule]) => (

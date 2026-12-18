@@ -1,4 +1,4 @@
-import { CSSProperties } from "react";
+import { CSSProperties, useId } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { LinkComponent } from "components/LinkComponent";
@@ -35,6 +35,7 @@ export interface GameCardProps {
 export function GameCard(props: GameCardProps) {
   const { name, pitch, scheme, rulesHref, productHref } = props;
   const { t } = useTranslation();
+  const readRulesId = useId();
 
   if (!rulesHref) {
     return (
@@ -72,7 +73,14 @@ export function GameCard(props: GameCardProps) {
     >
       <Flex direction="column" gap="2" height="100%" padding="4">
         <Text variant="h3" as="h3">
-          <CardLinkOverlay render={<LinkComponent href={rulesHref} />}>
+          {/* Named by the game, which keeps the heading the game's name, and
+              described by the card's "Read the Rules", which says where it
+              goes. */}
+          <CardLinkOverlay
+            render={
+              <LinkComponent href={rulesHref} aria-describedby={readRulesId} />
+            }
+          >
             {name}
           </CardLinkOverlay>
         </Text>
@@ -90,7 +98,7 @@ export function GameCard(props: GameCardProps) {
           marginBlockStart="auto"
           paddingBlockStart="1"
         >
-          <Text variant="bodySm" color="accent" as="span">
+          <Text variant="bodySm" color="accent" as="span" id={readRulesId}>
             {t("home.games.read-rules", "Read the Rules")}
           </Text>
           {productHref && (

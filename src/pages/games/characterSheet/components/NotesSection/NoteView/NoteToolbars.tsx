@@ -21,7 +21,7 @@ export interface NoteToolbarsProps {
 
 // The note's breadcrumbs and toolbar. On a larger screen the strip holds the
 // editing controls and the note's actions; on a phone it holds only the
-// actions, and the editing controls ride on the keyboard while editing. The
+// actions, and the editing controls join them while editing. The
 // actions' dialogs sit outside both toolbars, so their fields keep their own
 // arrow keys.
 export function NoteToolbars(props: NoteToolbarsProps) {

@@ -91,9 +91,10 @@ const props = {
 };
 
 const settingsLink = (name: string) =>
-  within(
-    screen.getByRole("navigation", { name: "World settings navigation" }),
-  ).getByRole("link", { name });
+  within(screen.getByRole("navigation", { name: "World settings" })).getByRole(
+    "link",
+    { name },
+  );
 
 const categoryName = () =>
   screen.getByRole("textbox", { name: /Category name/ });
@@ -310,15 +311,15 @@ describe("WorldCategoryManager", () => {
     render(managerView(WorldPermission.Owner, { type: "settings" }, true));
     await openCategorySettings(user);
     const sidebar = screen.getByRole("navigation", {
-      name: "World settings navigation",
+      name: "World settings",
     });
 
     await openCategorySettings(user, "NPCs");
 
     expect(settingsLink("NPCs")).toHaveAttribute("aria-current", "page");
-    expect(
-      screen.getByRole("navigation", { name: "World settings navigation" }),
-    ).toBe(sidebar);
+    expect(screen.getByRole("navigation", { name: "World settings" })).toBe(
+      sidebar,
+    );
   });
 
   it("shows ordered categories, excludes other worlds, and atomically reorders without losing selection", async () => {
@@ -338,7 +339,7 @@ describe("WorldCategoryManager", () => {
     render(managerView());
     await openCategorySettings(user, "NPCs");
     const navigation = screen.getByRole("navigation", {
-      name: "World settings navigation",
+      name: "World settings",
     });
     expect(
       within(navigation)

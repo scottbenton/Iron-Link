@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { XPMeter } from "ui/game/ConditionMeter";
-import { SectionHeading } from "ui/layout";
+import { SectionHeading, SectionHeadingProps } from "ui/layout";
 import { Flex, Stack } from "ui/primitives";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
@@ -15,7 +15,12 @@ import {
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterId } from "../../hooks/useCharacterId";
 
-export function ExperienceSection() {
+export interface ExperienceSectionProps {
+  headingVariant?: SectionHeadingProps["variant"];
+}
+
+export function ExperienceSection(props: ExperienceSectionProps) {
+  const { headingVariant } = props;
   const { t } = useTranslation();
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
@@ -40,6 +45,7 @@ export function ExperienceSection() {
       <SectionHeading
         title={t("character.character-sidebar.experience", "Experience")}
         as="h3"
+        variant={headingVariant}
       />
       {/* At its own width, like the meters, not across the column. */}
       <Flex>

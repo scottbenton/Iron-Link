@@ -38,6 +38,23 @@ const containerStyles = css({
  *
  * (*) Below 192px five cards go 2 + 2 + 1; no column count avoids a lone
  * card there short of one column. No sidebar is that narrow.
+ *
+ * The compact variant's cards start at 58px (64n - 6 for a row of n), and
+ * its short row is centred. A grid cannot centre a part-filled row, so it
+ * lays the cards out in a wrapping flex row, each a full row's column wide.
+ * Its own table sets `--stat-compact-columns`, which the one above never
+ * touches, so neither overrides the other:
+ *
+ *   width      | 2 | 3 | 4 | 5     | 6     | 7, 8
+ *   < 122      | 1 | 1 | 1 | 1     | 1     | 1
+ *   122 to 185 | 2 | 1 | 2 | 2 (*) | 2     | 2 (**)
+ *   186 to 249 | 2 | 3 | 2 | 3     | 3     | 2 (**)
+ *   250 to 313 | 2 | 3 | 4 | 3     | 3     | 4
+ *   314 to 377 |   |   |   | 5     | 3     | 4
+ *   378 to 505 |   |   |   |       | 6     | 4 (7 is one row from 442)
+ *
+ * (**) Seven cards go 2 + 2 + 2 + 1 here, as they do below 258px in the
+ * table above: short of one column, no column count avoids a lone card.
  */
 const gridStyles = css({
   "--stat-gap": "6px",
@@ -81,6 +98,60 @@ const gridStyles = css({
   "@container stat-grid (min-width: 456px) and (max-width: 521.98px)": {
     "&[data-count='8']": { "--stat-columns": "4" },
   },
+  "&[data-variant=compact]": { "--stat-min-width": "58px" },
+  // Other counts keep the grid's auto-fit columns, at 58px.
+  "&[data-variant=compact]:is([data-count], [data-columns])": {
+    "--stat-compact-cols": "var(--stat-compact-columns, var(--stat-count))",
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    "& > li": {
+      flex: "0 0 calc((100% - (var(--stat-compact-cols) - 1) * var(--stat-gap)) / var(--stat-compact-cols))",
+    },
+  },
+  "@container stat-grid (max-width: 121.98px)": {
+    "&[data-variant=compact][data-count]": { "--stat-compact-columns": "1" },
+  },
+  "@container stat-grid (min-width: 122px) and (max-width: 185.98px)": {
+    "&[data-variant=compact][data-count='3']": {
+      "--stat-compact-columns": "1",
+    },
+    "&[data-variant=compact]:is([data-count='4'], [data-count='5'], [data-count='6'], [data-count='7'], [data-count='8'])":
+      { "--stat-compact-columns": "2" },
+  },
+  "@container stat-grid (min-width: 186px) and (max-width: 249.98px)": {
+    "&[data-variant=compact]:is([data-count='4'], [data-count='7'], [data-count='8'])":
+      { "--stat-compact-columns": "2" },
+    "&[data-variant=compact]:is([data-count='5'], [data-count='6'])": {
+      "--stat-compact-columns": "3",
+    },
+  },
+  "@container stat-grid (min-width: 250px) and (max-width: 313.98px)": {
+    "&[data-variant=compact]:is([data-count='5'], [data-count='6'])": {
+      "--stat-compact-columns": "3",
+    },
+    "&[data-variant=compact]:is([data-count='7'], [data-count='8'])": {
+      "--stat-compact-columns": "4",
+    },
+  },
+  "@container stat-grid (min-width: 314px) and (max-width: 377.98px)": {
+    "&[data-variant=compact][data-count='6']": {
+      "--stat-compact-columns": "3",
+    },
+    "&[data-variant=compact]:is([data-count='7'], [data-count='8'])": {
+      "--stat-compact-columns": "4",
+    },
+  },
+  "@container stat-grid (min-width: 378px) and (max-width: 441.98px)": {
+    "&[data-variant=compact]:is([data-count='7'], [data-count='8'])": {
+      "--stat-compact-columns": "4",
+    },
+  },
+  "@container stat-grid (min-width: 442px) and (max-width: 505.98px)": {
+    "&[data-variant=compact][data-count='8']": {
+      "--stat-compact-columns": "4",
+    },
+  },
   margin: 0,
   padding: 0,
   listStyle: "none",
@@ -114,6 +185,11 @@ export interface StatGridProps extends CssProp {
    * chosen from the grid's own width, never the window's.
    */
   columns?: number;
+  /**
+   * `compact`: cards from 58px, so five share a row from 314px, and a short
+   * row centred under the full one.
+   */
+  variant?: "default" | "compact";
   rollLabel?: string;
   className?: string;
 }
@@ -125,6 +201,9 @@ export interface StatGridProps extends CssProp {
  * six as 3 + 3. The grid measures its own width (a container query), so it
  * wraps the same in a sidebar, a dialog or a phone sheet. Adds show on every
  * card, since they apply to whichever stat is rolled next.
+ *
+ * `variant="compact"`: cards from 58px, so five share a row from 314px, and
+ * a short row centred under the full one.
  */
 export function StatGrid(props: StatGridProps) {
   const { t } = useTranslation();
@@ -135,6 +214,7 @@ export function StatGrid(props: StatGridProps) {
     disabled,
     label = t("ui.stat-grid.label", "Stats"),
     columns,
+    variant = "default",
     rollLabel,
     className,
   } = withCssProp(props);
@@ -151,6 +231,7 @@ export function StatGrid(props: StatGridProps) {
         className={gridStyles}
         data-count={!columns && count >= 2 && count <= 8 ? count : undefined}
         data-columns={columns ? "" : undefined}
+        data-variant={variant}
         style={
           columns ? ({ "--stat-columns": columns } as CSSProperties) : undefined
         }

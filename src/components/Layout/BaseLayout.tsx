@@ -16,7 +16,10 @@ import { AuthStatus, useAuthStatus } from "stores/auth.store";
 import { AppNavRail } from "./AppNavRail";
 import { LayoutPathListener } from "./LayoutPathListener";
 import { ShellFillContext } from "./shellFillContext";
-import { useFocusPageOnNavigate } from "./useFocusPageOnNavigate";
+import {
+  focusPageStart,
+  useFocusPageOnNavigate,
+} from "./useFocusPageOnNavigate";
 
 export function BaseLayout() {
   const authStatus = useAuthStatus();
@@ -49,6 +52,14 @@ export function BaseLayout() {
                 ) : undefined
               }
               fill={fillRequests > 0}
+              // The page's heading, as after navigation, so the skip link
+              // also passes a top bar drawn inside main.
+              onSkip={(main) => {
+                focusPageStart(main);
+                (
+                  document.activeElement as HTMLElement | null
+                )?.scrollIntoView?.({ block: "start" });
+              }}
             >
               <ErrorBoundary>
                 <Outlet />

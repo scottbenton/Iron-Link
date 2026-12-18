@@ -10,7 +10,7 @@ import {
 } from "ui/components/Dialog";
 import { SectionTab, SectionTabList, TabPanel, Tabs } from "ui/components/Tabs";
 import { TextField } from "ui/components/TextField";
-import { TrashIcon } from "ui/icons";
+import { ArrowsOutCardinalIcon, TrashIcon } from "ui/icons";
 import { Grid, Stack } from "ui/primitives";
 
 import {
@@ -59,6 +59,10 @@ export interface WorldMapIconDialogProps {
   existing: boolean;
   onSave: (icon: RequiredIconDefinition, label: string | null) => void;
   onRemove?: () => void;
+  /** Picks a new spot for an icon already on the map. */
+  onMove?: () => void;
+  /** Where focus goes when the dialog closes for a move. */
+  moveFocus?: () => HTMLElement | null;
   onClose: () => void;
 }
 
@@ -68,7 +72,16 @@ export interface WorldMapIconDialogProps {
 // shows wherever the planet cannot be drawn. Saving shows the change on the
 // map at once.
 export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
-  const { icon, label, existing, onSave, onRemove, onClose } = props;
+  const {
+    icon,
+    label,
+    existing,
+    onSave,
+    onRemove,
+    onMove,
+    moveFocus,
+    onClose,
+  } = props;
   const { t } = useTranslation();
   const [draft, setDraft] = useState<IconDefinition>({
     key: icon?.key ?? null,
@@ -82,6 +95,7 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
   const { icons, error } = useCategoryIconSet();
   const searchRef = useRef<HTMLInputElement>(null);
   const labelRef = useRef<HTMLInputElement>(null);
+  const movingRef = useRef(false);
   // The icon it opened on leads the grid, so it is in view and selected.
   const initialKey =
     icon?.key &&
@@ -111,6 +125,7 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
       // An icon already chosen is most often relabelled; a first one is
       // searched for.
       initialFocus={icon?.key || savedPlanet ? labelRef : searchRef}
+      finalFocus={() => (movingRef.current && moveFocus?.()) || true}
     >
       <DialogHeader
         title={
@@ -167,17 +182,34 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
       <DialogActions
         start={
           existing &&
-          onRemove && (
-            <Button
-              variant="ghost"
-              startIcon={<TrashIcon />}
-              onClick={() => {
-                onRemove();
-                onClose();
-              }}
-            >
-              {t("worlds.maps.icons.remove", "Remove from map")}
-            </Button>
+          (onRemove || onMove) && (
+            <>
+              {onRemove && (
+                <Button
+                  variant="ghost"
+                  startIcon={<TrashIcon />}
+                  onClick={() => {
+                    onRemove();
+                    onClose();
+                  }}
+                >
+                  {t("worlds.maps.icons.remove", "Remove from map")}
+                </Button>
+              )}
+              {onMove && (
+                <Button
+                  variant="ghost"
+                  startIcon={<ArrowsOutCardinalIcon />}
+                  onClick={() => {
+                    movingRef.current = true;
+                    onMove();
+                    onClose();
+                  }}
+                >
+                  {t("worlds.maps.icons.move", "Move")}
+                </Button>
+              )}
+            </>
           )
         }
       >

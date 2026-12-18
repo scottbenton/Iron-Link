@@ -32,6 +32,7 @@ const barStyles = css({
   color: "fg.default",
   fontFamily: "body",
   paddingTop: "env(safe-area-inset-top, 0px)",
+  _textEditing: { position: "static" },
   // On wide screens the bar is gone (the rail has the logo and the links),
   // and only its heading stays, for screen readers.
   "@container shell (min-width: 600px)": {

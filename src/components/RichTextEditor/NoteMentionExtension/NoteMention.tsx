@@ -1,5 +1,6 @@
 import { NodeViewProps, NodeViewWrapper } from "@tiptap/react";
 import { MouseEvent, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Chip } from "ui/components/Chip";
 import { AtIcon } from "ui/icons";
@@ -22,6 +23,7 @@ export function NoteMention(props: NodeViewProps) {
 
 function NoteMentionChip(props: NodeViewProps) {
   const { node } = props;
+  const { t } = useTranslation();
   const label = node.attrs.label;
   const id = node.attrs.id;
 
@@ -54,7 +56,9 @@ function NoteMentionChip(props: NodeViewProps) {
     return (
       <NodeViewWrapper as="span">
         <Chip size="sm" variant="soft" tone="danger" icon={<AtIcon />}>
-          {label}
+          {t("notes.mention.deleted-note", "{{label}} (deleted note)", {
+            label,
+          })}
         </Chip>
       </NodeViewWrapper>
     );

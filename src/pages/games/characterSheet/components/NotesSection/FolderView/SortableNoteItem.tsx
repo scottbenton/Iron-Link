@@ -42,6 +42,7 @@ export function SortableNoteItem(props: SortableNoteItemProps) {
       }}
       icon={<FileTextIcon />}
       title={note.title}
+      subtitle={t("notes.folder-view.note", "Note")}
       link={getLink({ type: "note", itemId: id })}
       start={
         <IconButton

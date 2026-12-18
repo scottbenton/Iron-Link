@@ -27,6 +27,8 @@ export const globalCss = {
     color: "fg.default",
     background: "bg.canvas",
   },
+  // Shows beside Safari's floating keyboard controls, below the page.
+  "[data-text-editing] body": { background: "bg.surface" },
   "@media print": { body: { background: "white" } },
   // The reset makes these blocks. Icons and images were built to sit in
   // a line of text, so they stay inline; set display where one should not.
