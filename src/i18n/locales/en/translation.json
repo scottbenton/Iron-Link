@@ -1477,6 +1477,7 @@
   "worlds.fields.gm-dependency": "This field uses a Guide-only source. Make this field Guide only or choose another source.",
   "worlds.fields.gm-only": "Guide only",
   "worlds.fields.gm-only-hint": "Only guides see this field and its values.",
+  "worlds.fields.guide-only-source": "Guide-only field. Make this field Guide only to use it.",
   "worlds.fields.help-override-help": "Leave empty to show no help text.",
   "worlds.fields.help-text": "Help text",
   "worlds.fields.help-text-description": "Guidance shown beneath this field on entries.",
