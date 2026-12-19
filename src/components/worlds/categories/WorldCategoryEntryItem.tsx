@@ -1,7 +1,6 @@
 import { LinkComponent } from "components/LinkComponent";
 
 import { NoteCard } from "ui/game/NoteCard";
-import { HStack } from "ui/primitives";
 
 import { IWorldCategory } from "services/worldCategories.service";
 import { IWorldEntry } from "services/worldEntries.service";
@@ -38,16 +37,8 @@ export function WorldCategoryEntryItem(props: WorldCategoryEntryItemProps) {
     <NoteCard
       render={<li />}
       icon={<WorldEntryIcon entry={entry} size="small" />}
-      title={
-        guidesOnly ? (
-          <HStack as="span" gap="1.5">
-            {entry.name}
-            <WorldEntryGuidesOnlyIcon />
-          </HStack>
-        ) : (
-          entry.name
-        )
-      }
+      title={entry.name}
+      marker={guidesOnly && <WorldEntryGuidesOnlyIcon />}
       subtitle={subtitle}
       link={{ ...handlers, render: <LinkComponent href={href} /> }}
       action={

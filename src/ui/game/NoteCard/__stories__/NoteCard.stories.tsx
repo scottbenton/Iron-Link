@@ -8,9 +8,11 @@ import {
   DotsThreeIcon,
   FileTextIcon,
   FolderIcon,
-  FolderUserIcon,
+  LockIcon,
+  UsersIcon,
 } from "../../../icons";
 import { NoteCard } from "../NoteCard";
+import { NoteCardMarker } from "../NoteCardMarker";
 
 const menu = (name: string) => (
   <IconButton label={`${name} actions`} size="sm">
@@ -41,8 +43,14 @@ export const FolderGrid: Story = {
       gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 200px), 1fr))"
     >
       <NoteCard
-        icon={<FolderUserIcon />}
+        icon={<FolderIcon />}
         title="Shared with the table"
+        marker={
+          <NoteCardMarker
+            icon={UsersIcon}
+            label="Shared with everyone in the game"
+          />
+        }
         link={{ href: "#shared" }}
         action={menu("Shared with the table")}
       />
@@ -83,5 +91,59 @@ export const SortableNotes: Story = {
         ),
       )}
     </Stack>
+  ),
+};
+
+/**
+ * Markers beside the menu: who a shared folder or note is shared with, and
+ * the lock on a world entry only Guides can see. A private item has none.
+ */
+export const Markers: Story = {
+  render: () => (
+    <Grid
+      gap="2"
+      gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 200px), 1fr))"
+    >
+      <NoteCard
+        icon={<FolderIcon />}
+        title="Party handouts"
+        subtitle="Folder"
+        marker={
+          <NoteCardMarker
+            icon={UsersIcon}
+            label="Shared with everyone in the game"
+          />
+        }
+        link={{ href: "#handouts" }}
+        action={menu("Party handouts")}
+      />
+      <NoteCard
+        icon={<FileTextIcon />}
+        title="Questions for the Guide"
+        subtitle="Note"
+        marker={<NoteCardMarker icon={UsersIcon} label="Shared with Guides" />}
+        link={{ href: "#questions" }}
+        action={menu("Questions for the Guide")}
+      />
+      <NoteCard
+        icon={<FileTextIcon />}
+        title="Private thoughts"
+        subtitle="Note"
+        link={{ href: "#private" }}
+        action={menu("Private thoughts")}
+      />
+      <NoteCard
+        icon={<FolderIcon />}
+        title="The Sunken Vault"
+        subtitle="Location"
+        marker={
+          <NoteCardMarker
+            icon={LockIcon}
+            label="Only Guides can see this entry"
+          />
+        }
+        link={{ href: "#vault" }}
+      />
+    </Grid>
   ),
 };

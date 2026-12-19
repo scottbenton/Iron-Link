@@ -54,6 +54,16 @@ const titleStyles = css({
   overflowWrap: "anywhere",
 });
 
+// A small icon button's square at the end, beside the item's menu, so the
+// marker lines up with the menu rather than the title's last line.
+const markerStyles = css({
+  flex: "none",
+  display: "inline-grid",
+  placeItems: "center",
+  width: "control.sm",
+  _touch: { width: "control.md" },
+});
+
 const subtitleStyles = css({
   fontSize: "sm",
   lineHeight: "snug",
@@ -65,6 +75,11 @@ export interface NoteCardProps extends Omit<CardProps, "title" | "children"> {
   icon: ReactNode;
   /** The item's name; it is the link's whole name. */
   title: ReactNode;
+  /**
+   * A `NoteCardMarker` at the end, before `action`, such as who can see the
+   * item. Its name is read as part of the link's description.
+   */
+  marker?: ReactNode;
   /**
    * A line under the title, such as an entry count or the item's kind. It
    * is read as the link's description.
@@ -90,11 +105,25 @@ export interface NoteCardProps extends Omit<CardProps, "title" | "children"> {
  */
 export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
   function NoteCard(props, ref) {
-    const { icon, title, subtitle, link, start, action, className, ...rest } =
-      props;
+    const {
+      icon,
+      title,
+      marker,
+      subtitle,
+      link,
+      start,
+      action,
+      className,
+      ...rest
+    } = props;
     const subtitleId = useId();
+    const markerId = useId();
     const describedBy =
-      [link["aria-describedby"], subtitle ? subtitleId : undefined]
+      [
+        link["aria-describedby"],
+        subtitle ? subtitleId : undefined,
+        marker ? markerId : undefined,
+      ]
         .filter(Boolean)
         .join(" ") || undefined;
     return (
@@ -123,6 +152,13 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
               </span>
             )}
           </span>
+          {/* Hidden from the reading order, since the link reads it in its
+              description. */}
+          {marker && (
+            <span id={markerId} aria-hidden className={markerStyles}>
+              {marker}
+            </span>
+          )}
           {action}
         </div>
       </Card>

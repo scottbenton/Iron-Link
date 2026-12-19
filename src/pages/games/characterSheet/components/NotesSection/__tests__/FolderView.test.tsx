@@ -293,6 +293,55 @@ describe("Notes folder view", () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    [ReadPermissions.AllPlayers, "Shared with everyone in the game"],
+    [ReadPermissions.OnlyGuides, "Shared with Guides"],
+    [ReadPermissions.GuidesAndAuthor, "Shared with Guides"],
+    [ReadPermissions.Public, "Shared publicly"],
+  ])(
+    "marks folders and notes read as %s with who can see them",
+    (readPermissions, label) => {
+      // With a drag handle on each note, then without.
+      for (const permissions of [allowed, denied]) {
+        seed(permissions);
+        useNotesStore.setState((store) => {
+          store.folderState.folders.zeta.readPermissions = readPermissions;
+          store.noteState.notes.first.readPermissions = readPermissions;
+        });
+        const { unmount } = renderInRouter(<FolderView folderId="root" />);
+        expect(
+          screen.getByRole("link", { name: "Zeta" }),
+        ).toHaveAccessibleDescription(`Folder ${label}`);
+        expect(
+          screen.getByRole("link", { name: "First" }),
+        ).toHaveAccessibleDescription(`Note ${label}`);
+        unmount();
+      }
+    },
+  );
+
+  it("marks nothing on private items, or on any item in a solo game", () => {
+    seed();
+    const { unmount } = renderInRouter(<FolderView folderId="root" />);
+    expect(
+      screen.getByRole("link", { name: "Zeta" }),
+    ).toHaveAccessibleDescription("Folder");
+    expect(
+      screen.getByRole("link", { name: "First" }),
+    ).toHaveAccessibleDescription("Note");
+    unmount();
+
+    game.gameType = GameType.Solo;
+    seed();
+    renderInRouter(<FolderView folderId="root" />);
+    expect(
+      screen.getByRole("link", { name: "Alpha" }),
+    ).toHaveAccessibleDescription("Folder");
+    expect(
+      screen.queryByText("Shared with everyone in the game"),
+    ).not.toBeInTheDocument();
+  });
+
   it("offers folder and note actions by permission, and no menu without any", async () => {
     const user = userEvent.setup();
     seed();
