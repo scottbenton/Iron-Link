@@ -26,8 +26,8 @@ const movedLayout: BlockLayout = {
 
 const logInTabs: SheetFirstLayout = {
   format: 1,
+  tabs: ["sheet", "assets", "tracks", "legacy", "game-log", "notes"],
   reference: ["moves", "oracles", "second-screen"],
-  tabs: ["game-log"],
 };
 
 function storedState() {

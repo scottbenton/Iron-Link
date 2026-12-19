@@ -14,6 +14,11 @@ export interface SlotLayoutSpec<Slot extends string, Block extends string> {
    * default when read, and a move that would make one doesn't happen.
    */
   isUsable: (layout: SlotLayout<Slot, Block>) => boolean;
+  /**
+   * Blocks that stay at the end of whichever slot holds them, such as Sheet
+   * First's Notes: a block moved into the slot goes before them.
+   */
+  anchoredLast?: readonly Block[];
 }
 
 function allBlocks<Slot extends string, Block extends string>(
@@ -92,7 +97,8 @@ export function slotOfBlock<Slot extends string, Block extends string>(
 /**
  * The layout with one block moved to a slot. Back in its default slot a
  * block returns to its default place, after the blocks that come before it
- * there by default; in any other slot it goes last. The other blocks keep
+ * there by default; in any other slot it goes last, though before any block
+ * the spec anchors last. The other blocks keep
  * their order, and the layout it was given is left as it was. The layout
  * comes back unchanged when the block is already in the slot, or when the
  * spec couldn't use the layout the move would make.
@@ -111,7 +117,14 @@ export function moveSlotBlock<Slot extends string, Block extends string>(
     );
   }
   if (slot !== defaultSlotOf(spec, block)) {
-    moved[slot].push(block);
+    const anchored = moved[slot].findIndex((id) =>
+      spec.anchoredLast?.includes(id),
+    );
+    moved[slot].splice(
+      anchored === -1 ? moved[slot].length : anchored,
+      0,
+      block,
+    );
   } else {
     const defaults = spec.defaults[slot];
     const before = defaults.slice(0, defaults.indexOf(block));

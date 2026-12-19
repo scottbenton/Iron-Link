@@ -1,23 +1,19 @@
 import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { useBlockLayoutStore } from "stores/blockLayout.store";
-
 import { TestWrapper } from "tests/TestWrapper";
 
 import { DEFAULT_BLOCK_LAYOUT, SLOT_IDS } from "../../blocks/blockLayout";
-import { DEFAULT_SHEET_FIRST_LAYOUT } from "../../blocks/sheetFirstLayout";
 import {
   useBlocks,
   useCharacterSheetSections,
   useGameOverviewSections,
-  useReferenceSections,
 } from "../columnSections";
 
 // The registry is the game page's one list of blocks: what each tab is
 // called, its icon, the id its column uses for it, whether it is
 // available, and the content it shows. The columns' existing section hooks
-// read it, so the phone and Sheet First paths keep their tab lists.
+// read it, so the phone path keeps its tab lists.
 
 const secondScreen = vi.hoisted(() => ({ on: false }));
 vi.mock("hooks/advancedFeatures/useSecondScreenFeature", () => ({
@@ -196,49 +192,5 @@ describe("the columns' existing section hooks", () => {
       ["assets", "Assets"],
       ["tracks", "Tracks"],
     ]);
-  });
-
-  it("give the reference its sections, with Screen only when it is on", () => {
-    secondScreen.on = false;
-    let sections = renderHook(() => useReferenceSections(), { wrapper }).result
-      .current;
-    expect(sections.map((section) => [section.id, section.title])).toEqual([
-      ["moves", "Moves"],
-      ["oracles", "Oracles"],
-      ["game-log", "Game Log"],
-    ]);
-
-    secondScreen.on = true;
-    sections = renderHook(() => useReferenceSections(), { wrapper }).result
-      .current;
-    expect(sections.map((section) => section.id)).toEqual([
-      "moves",
-      "oracles",
-      "game-log",
-      "second-screen",
-    ]);
-  });
-
-  it("give the reference the blocks Sheet First's layout keeps there", () => {
-    secondScreen.on = false;
-    useBlockLayoutStore.setState({
-      sheetFirstLayout: {
-        format: 1,
-        reference: ["oracles", "moves", "second-screen"],
-        tabs: ["game-log"],
-      },
-    });
-    try {
-      const sections = renderHook(() => useReferenceSections(), { wrapper })
-        .result.current;
-      expect(sections.map((section) => section.id)).toEqual([
-        "oracles",
-        "moves",
-      ]);
-    } finally {
-      useBlockLayoutStore.setState({
-        sheetFirstLayout: DEFAULT_SHEET_FIRST_LAYOUT,
-      });
-    }
   });
 });

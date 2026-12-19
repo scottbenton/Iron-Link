@@ -14,6 +14,7 @@ import {
   SlotId,
   slotHeadingId,
 } from "../blocks/blockLayout";
+import { sheetFirstSlotOf } from "../blocks/sheetFirstLayout";
 import { useIsBlockLayoutPage } from "./useIsBlockLayoutPage";
 
 export const GAME_TAB_ID = "game-tabs";
@@ -37,10 +38,10 @@ export function focusFirstElement(ids: string[]) {
   return false;
 }
 
-// The Sheet First layout keeps the notes in the sheet's (or the overview's)
-// last tab, mounted but hidden while another tab is open: open that tab
-// first. With a block layout, the notes may be in any slot, so open their
-// tab there first, and the slot's sidebar if it is collapsed.
+// Sheet First keeps the notes in the center tabs or the reference, mounted
+// but hidden while another tab is open: open their tab first, and the
+// reference if it is collapsed. Notes First may put the notes in any slot,
+// so open their tab there first, and the slot's sidebar if it is collapsed.
 export function focusNotes(layoutActive = false) {
   if (focusFirstElement([NOTES_ID])) return;
   if (!document.getElementById(NOTES_ID)) return;
@@ -57,6 +58,14 @@ export function focusNotes(layoutActive = false) {
       return;
     }
   } else {
+    const { sheetFirstLayout, setOpenBlock } = useBlockLayoutStore.getState();
+    if (sheetFirstSlotOf(sheetFirstLayout, "notes") === "reference") {
+      flushSync(() => setOpenBlock("end", "notes"));
+      focusInSidebar(NOTES_ID, () =>
+        useGamePageLayoutStore.getState().setReferenceCollapsed(false),
+      );
+      return;
+    }
     flushSync(() => {
       const layout = useGamePageLayoutStore.getState();
       layout.setSheetFirstTab("notes");

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import type { ReferenceBlockId } from "pages/games/gamePageLayout/blocks/blockLayout";
+import type { SheetFirstBlockId } from "pages/games/gamePageLayout/blocks/sheetFirstLayout";
 
 export const gamePageLayoutLocalStorageKey = "iron-link-game-page-layout";
 
@@ -13,20 +13,9 @@ export type GameOverviewSection = "characters" | "assets" | "tracks";
  * with the notes as its last tab. Phones have a layout of their own either way.
  */
 export type GamePageArrangement = "notesFirst" | "sheetFirst";
-/**
- * A Sheet First sheet's tab: its own, or a block its layout moved there,
- * such as the Game Log.
- */
-export type SheetFirstTab =
-  | "assets"
-  | "tracks"
-  | "legacy"
-  | "notes"
-  | ReferenceBlockId;
-export type SheetFirstOverviewTab =
-  | GameOverviewSection
-  | "notes"
-  | ReferenceBlockId;
+/** The open tab of a Sheet First page's center tabs, by its block. */
+export type SheetFirstTab = SheetFirstBlockId;
+export type SheetFirstOverviewTab = SheetFirstBlockId;
 
 export const DEFAULT_GAME_SIDEBAR_WIDTH = 350;
 
@@ -107,7 +96,7 @@ export const useGamePageLayoutStore = create<GamePageLayoutState>()(
       overviewSection: "characters",
       arrangement: "notesFirst",
       sheetFirstTab: "assets",
-      sheetFirstOverviewTab: "characters",
+      sheetFirstOverviewTab: "sheet",
       layoutPromptShown: false,
       setSheetWidth: (sheetWidth) => set({ sheetWidth }),
       setReferenceWidth: (referenceWidth) => set({ referenceWidth }),

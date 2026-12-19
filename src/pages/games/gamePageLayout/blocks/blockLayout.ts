@@ -17,22 +17,6 @@ export type BlockId =
   | "second-screen"
   | "notes";
 
-/**
- * The blocks Sheet First lays out: the reference column's by default, each
- * of which can move to the center tabs.
- */
-export type ReferenceBlockId = Extract<
-  BlockId,
-  "moves" | "oracles" | "game-log" | "second-screen"
->;
-
-export const REFERENCE_BLOCK_IDS: readonly ReferenceBlockId[] = [
-  "moves",
-  "oracles",
-  "game-log",
-  "second-screen",
-];
-
 /** One of the game page's three columns. */
 export type SlotId = "start" | "main" | "end";
 
@@ -47,10 +31,10 @@ export function slotHeadingId(slot: SlotId): string {
  * The block a slot shows: the one last opened there while the slot still
  * has it, otherwise the slot's first block. Nothing for an empty slot.
  */
-export function resolveActiveBlock(
-  blocks: readonly { id: BlockId }[],
-  open: BlockId | undefined,
-): BlockId | undefined {
+export function resolveActiveBlock<Id extends string>(
+  blocks: readonly { id: Id }[],
+  open: string | undefined,
+): Id | undefined {
   return blocks.find((block) => block.id === open)?.id ?? blocks[0]?.id;
 }
 

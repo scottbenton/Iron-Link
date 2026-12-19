@@ -9,7 +9,6 @@ export interface SheetFirstTabCardProps<T extends string> {
   label: string;
   /** `unread` draws a count after a tab's name, as the Game Log's does. */
   tabs: { id: T; title: string; unread?: number }[];
-  /** The open tab. One that isn't among the tabs opens the first. */
   value: T;
   onValueChange: (value: T) => void;
   /** A SheetFirstTabPanel for each tab. */
@@ -26,12 +25,10 @@ export function SheetFirstTabCard<T extends string>(
   props: SheetFirstTabCardProps<T>,
 ) {
   const { label, tabs, value, onValueChange, children } = props;
-  // A block's tab can move to the reference while it is open.
-  const open = tabs.some((tab) => tab.id === value) ? value : tabs[0]?.id;
 
   return (
     <Tabs
-      value={open}
+      value={value}
       onValueChange={(next) => onValueChange(next as T)}
       css={{
         flex: "1 0 auto",

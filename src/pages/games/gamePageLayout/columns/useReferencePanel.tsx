@@ -7,28 +7,33 @@ import { LayoutPanel } from "ui/layout";
 
 import { ReferenceSidebarContents } from "pages/games/characterSheet/components/ReferenceSidebarContents";
 
-import { ReferenceBlockId } from "../blocks/blockLayout";
+import { SheetFirstBlockId } from "../blocks/sheetFirstLayout";
 import { REFERENCE_ID } from "../hooks/useGameKeybinds";
-import { useReferenceSections } from "./columnSections";
+import { BlockContext } from "./columnSections";
 import { useOpenReferenceBlock } from "./useOpenReferenceBlock";
+import { useSheetFirstBlocks } from "./useSheetFirstBlocks";
 
-/** The reference column: moves, oracles, the game log and Second Screen. */
-export function useReferencePanel(): LayoutPanel {
+/** Sheet First's reference column, with the blocks its layout keeps there. */
+export function useReferencePanel(context: BlockContext): LayoutPanel {
   const { t } = useTranslation();
-  const sections = useReferenceSections();
-  const [section, setSection] = useOpenReferenceBlock();
+  const blocks = useSheetFirstBlocks("reference", context);
+  const [section, setSection] = useOpenReferenceBlock(context);
 
   return {
     id: "reference",
     title: t("game.reference", "Reference"),
     icon: <BookOpenIcon />,
     headingId: REFERENCE_ID,
-    sections,
+    sections: blocks.map((block) => ({
+      id: block.id,
+      title: block.title,
+      icon: block.icon,
+    })),
     activeSectionId: section,
-    onActiveSectionChange: (id) => setSection(id as ReferenceBlockId),
+    onActiveSectionChange: (id) => setSection(id as SheetFirstBlockId),
     content: (
       <ErrorBoundary>
-        <ReferenceSidebarContents />
+        <ReferenceSidebarContents context={context} />
       </ErrorBoundary>
     ),
   };

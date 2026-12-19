@@ -1,68 +1,60 @@
 import { useTranslation } from "react-i18next";
 
-import { ErrorBoundary } from "components/ErrorBoundary";
-
-import { Stack } from "ui/primitives";
-
+import type { BlockContext } from "pages/games/gamePageLayout/columns";
 import { useSheetFirstBlocks } from "pages/games/gamePageLayout/columns/useSheetFirstBlocks";
 
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
-import { AssetsSection } from "../AssetsSection";
-import { ExperienceSection } from "../CharacterSection/ExperienceSection";
-import { ImpactsSection } from "../CharacterSection/ImpactsSection";
-import { LegacyTracks } from "../CharacterSection/LegacyTracks";
-import { NotesSection } from "../NotesSection";
-import { TracksSection } from "../TracksSection";
 import { SheetFirstBlockPanel } from "./SheetFirstBlockPanel";
 import { SheetFirstTabCard } from "./SheetFirstTabCard";
-import { SheetFirstTabPanel } from "./SheetFirstTabPanel";
-import { useSheetFirstTabs } from "./useSheetFirstTabs";
+
+export interface SheetFirstTabsProps {
+  /** A character's sheet, or the game's overview. */
+  context: BlockContext;
+}
 
 /**
- * The rest of the character sheet behind tabs, the notes last, and any
- * blocks the layout puts in the center tabs, such as the Game Log, before
- * them.
+ * The Sheet First center tabs: the blocks its layout puts there, Notes
+ * last, by default the rest of the sheet (or the game's characters,
+ * shared assets and tracks). Each page keeps its open tab in the layout
+ * store, so the Notes keybind can open it.
  */
-export function SheetFirstTabs() {
+export function SheetFirstTabs(props: SheetFirstTabsProps) {
+  const { context } = props;
   const { t } = useTranslation();
-  const blocks = useSheetFirstBlocks("tabs");
-  const tabs = useSheetFirstTabs(blocks);
-  const tab = useGamePageLayoutStore((state) => state.sheetFirstTab);
-  const setTab = useGamePageLayoutStore((state) => state.setSheetFirstTab);
+  const blocks = useSheetFirstBlocks("tabs", context);
+  const character = context === "character";
+  const tab = useGamePageLayoutStore((state) =>
+    character ? state.sheetFirstTab : state.sheetFirstOverviewTab,
+  );
+  const setTab = useGamePageLayoutStore((state) =>
+    character ? state.setSheetFirstTab : state.setSheetFirstOverviewTab,
+  );
+  // A tab whose block the layout moved away, or that this page doesn't
+  // have, opens the first.
+  const open = blocks.some((block) => block.id === tab)
+    ? tab
+    : (blocks[0]?.id ?? tab);
 
   return (
     <SheetFirstTabCard
-      label={t("character.sheet-first.sections", "Sheet Sections")}
-      tabs={tabs}
-      value={tab}
+      label={
+        character
+          ? t("character.sheet-first.sections", "Sheet Sections")
+          : t("game.overview-sidebar.sections", "Game Overview Sections")
+      }
+      tabs={blocks.map(({ id, title, unread }) => ({ id, title, unread }))}
+      value={open}
       onValueChange={setTab}
     >
-      <SheetFirstTabPanel value="assets">
-        <AssetsSection />
-      </SheetFirstTabPanel>
-      <SheetFirstTabPanel value="tracks">
-        <TracksSection />
-      </SheetFirstTabPanel>
-      <SheetFirstTabPanel value="legacy">
-        <Stack gap="6">
-          <LegacyTracks />
-          <ExperienceSection />
-          <ImpactsSection />
-        </Stack>
-      </SheetFirstTabPanel>
       {blocks.map((block) => (
         <SheetFirstBlockPanel
           key={block.id}
           block={block}
-          open={tab === block.id}
+          context={context}
+          open={open === block.id}
         />
       ))}
-      <SheetFirstTabPanel value="notes" fill>
-        <ErrorBoundary>
-          <NotesSection />
-        </ErrorBoundary>
-      </SheetFirstTabPanel>
     </SheetFirstTabCard>
   );
 }

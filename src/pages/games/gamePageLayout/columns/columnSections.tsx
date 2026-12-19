@@ -16,7 +16,6 @@ import type { LayoutSection } from "ui/layout";
 
 import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
 
-import { useBlockLayoutStore } from "stores/blockLayout.store";
 import type {
   CharacterSheetSection,
   GameOverviewSection,
@@ -34,7 +33,7 @@ import {
   TracksContent,
 } from "../blocks/blockContents";
 import type { BlockContentProps } from "../blocks/blockContents";
-import { BlockId, ReferenceBlockId } from "../blocks/blockLayout";
+import { BlockId } from "../blocks/blockLayout";
 
 export interface ColumnSection<Id extends string> extends LayoutSection {
   id: Id;
@@ -168,11 +167,4 @@ export function useCharacterSheetSections(): ColumnSection<CharacterSheetSection
 
 export function useGameOverviewSections(): ColumnSection<GameOverviewSection>[] {
   return sectionsFor<GameOverviewSection>(useBlocks("game"), SHEET_BLOCKS);
-}
-
-/** Sheet First's reference tabs, in the order its layout keeps them. */
-export function useReferenceSections(): ColumnSection<ReferenceBlockId>[] {
-  const ids = useBlockLayoutStore((state) => state.sheetFirstLayout.reference);
-  // The reference's blocks are the same on a character's page and the game's.
-  return sectionsFor<ReferenceBlockId>(useBlocks("character"), ids);
 }

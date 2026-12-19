@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import {
-  BlockId,
   BlockLayout,
   DEFAULT_BLOCK_LAYOUT,
   SlotId,
@@ -10,13 +9,16 @@ import {
 } from "pages/games/gamePageLayout/blocks/blockLayout";
 import {
   DEFAULT_SHEET_FIRST_LAYOUT,
+  SheetFirstBlockId,
   SheetFirstLayout,
   readSheetFirstLayout,
 } from "pages/games/gamePageLayout/blocks/sheetFirstLayout";
 
 export const blockLayoutLocalStorageKey = "iron-link-block-layout";
 
-type OpenBlocks = Record<SlotId, BlockId>;
+// Sheet First's reference tab is the end slot's open block, so it can be
+// one of Sheet First's own blocks.
+type OpenBlocks = Record<SlotId, SheetFirstBlockId>;
 
 const DEFAULT_OPEN_BLOCKS: OpenBlocks = {
   start: "sheet",
@@ -44,7 +46,7 @@ interface BlockLayoutState {
   openBlocks: OpenBlocks;
   setLayout: (layout: BlockLayout) => void;
   setSheetFirstLayout: (layout: SheetFirstLayout) => void;
-  setOpenBlock: (slot: SlotId, block: BlockId) => void;
+  setOpenBlock: (slot: SlotId, block: SheetFirstBlockId) => void;
 }
 
 // The layouts are the player's arrangement of the game page's blocks, one

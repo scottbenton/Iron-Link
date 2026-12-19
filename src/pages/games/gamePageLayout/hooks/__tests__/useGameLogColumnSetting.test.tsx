@@ -117,8 +117,8 @@ describe("useGameLogColumnSetting", () => {
     act(() => result.current?.onSheetFirstColumnChange("tabs"));
     expect(useBlockLayoutStore.getState().sheetFirstLayout).toEqual({
       format: 1,
+      tabs: ["sheet", "assets", "tracks", "legacy", "game-log", "notes"],
       reference: ["moves", "oracles", "second-screen"],
-      tabs: ["game-log"],
     });
     expect(result.current?.sheetFirstColumn).toBe("tabs");
     expect(useAppState.getState().announcement).toBe(

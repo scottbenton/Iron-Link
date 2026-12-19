@@ -1,10 +1,7 @@
-import { ErrorBoundary } from "components/ErrorBoundary";
-
 import { LayoutSection } from "ui/layout";
 import { Box } from "ui/primitives";
 
-import { CharacterSheetGate } from "pages/games/characterSheet/CharacterSheetGate";
-
+import { fills } from "../blocks/blockFills";
 import { BlockId } from "../blocks/blockLayout";
 import { PinnedBlocks, PinnedBlocksContext } from "../blocks/pinnedBlocks";
 import {
@@ -13,52 +10,9 @@ import {
   ColumnTabPanel,
   ColumnTabs,
 } from "../columns";
+import { BlockBody } from "./BlockBody";
 
 export type SlotSection = LayoutSection & { id: BlockId; unread?: number };
-
-// The reference's blocks and the notes fill the room they are given, and
-// bring no padding of their own. The sheet's blocks sit in a padded panel.
-const FILL_BLOCKS: readonly BlockId[] = [
-  "moves",
-  "oracles",
-  "game-log",
-  "second-screen",
-  "notes",
-];
-
-function fills(block: BlockId): boolean {
-  return FILL_BLOCKS.includes(block);
-}
-
-// Each block has its own error boundary, so a crash in one block leaves the
-// slot's tabs and its other blocks working. Blocks pinned beside the notes
-// are the exception: their tabs are part of the notes' strip, so a crash in
-// the notes outside an open note takes the pinned tabs with it.
-function BlockBody(props: {
-  block: BlockDefinition;
-  context: BlockContext;
-  open: boolean;
-}) {
-  const { block, context, open } = props;
-  const Content = block.content;
-  const content = <Content open={open} />;
-
-  // The character's own blocks need the character, wherever a layout puts
-  // them. The game overview's blocks don't.
-  const needsCharacter =
-    context === "character" &&
-    (block.id === "sheet" || block.id === "assets" || block.id === "tracks");
-
-  return (
-    <ErrorBoundary>
-      {needsCharacter ? (
-        <CharacterSheetGate>{content}</CharacterSheetGate>
-      ) : (
-        content
-      )}
-    </ErrorBoundary>
-  );
-}
 
 // A block shown without a column strip of its own: alone in its slot, or
 // pinned in the notes' strip.
