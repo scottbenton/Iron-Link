@@ -2,7 +2,10 @@ import type { Active, Over } from "@dnd-kit/core";
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 
-import { getNoteSortAccessibility } from "../noteSortAnnouncements";
+import {
+  getSortableAccessibility,
+  getSortableMoveAnnouncement,
+} from "../getSortableAccessibility";
 
 // Fills in the default text the way i18next does.
 const t = ((
@@ -20,7 +23,7 @@ const titles: Record<string, string> = {
   "c2d4e6f8-uuid": "Session three",
 };
 const ids = Object.keys(titles);
-const { announcements, screenReaderInstructions } = getNoteSortAccessibility(
+const { announcements, screenReaderInstructions } = getSortableAccessibility(
   t,
   ids,
   (id) => titles[id],
@@ -28,8 +31,8 @@ const { announcements, screenReaderInstructions } = getNoteSortAccessibility(
 const active = { id: ids[0] } as Active;
 const over = { id: ids[2] } as Over;
 
-describe("getNoteSortAccessibility", () => {
-  it("names the note by title and position, never by id", () => {
+describe("getSortableAccessibility", () => {
+  it("names the item by name and position, never by id", () => {
     expect(announcements.onDragStart({ active })).toBe(
       "Picked up Session one, at position 1 of 3.",
     );
@@ -50,7 +53,21 @@ describe("getNoteSortAccessibility", () => {
     );
   });
 
-  it("gives its own instructions", () => {
-    expect(screenReaderInstructions.draggable).toMatch(/^To move this note/);
+  it("tells keyboard users about the Move menu and the keyboard drag", () => {
+    expect(screenReaderInstructions.draggable).toMatch(/enter.*menu.*space/i);
+  });
+});
+
+describe("getSortableMoveAnnouncement", () => {
+  it("gives the new name of an item named by its place", () => {
+    expect(
+      getSortableMoveAnnouncement(t, {
+        id: "rule-a",
+        fromIndex: 0,
+        toIndex: 2,
+        count: 3,
+        getName: (_id, index) => `Rule ${index + 1}`,
+      }),
+    ).toBe("Rule 1 moved to position 3 of 3, and is now Rule 3.");
   });
 });

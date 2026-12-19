@@ -63,6 +63,27 @@ describe("WorldCategoryReorderDialog", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("moves a category from its handle's menu", async () => {
+    const user = userEvent.setup();
+    const onReorder = vi.fn().mockResolvedValue(undefined);
+    render(
+      <WorldCategoryReorderDialog
+        categories={[places, people]}
+        disabled={false}
+        onReorder={onReorder}
+        onClose={vi.fn()}
+      />,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Reorder categories" });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Reorder People" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Move to Top" }),
+    );
+    expect(onReorder).toHaveBeenCalledWith(["people", places.id]);
+  });
+
   it("locks the handles while saving is unavailable", () => {
     render(
       <WorldCategoryReorderDialog

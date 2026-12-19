@@ -99,9 +99,9 @@ export function WorldFieldRulesEditor(props: WorldFieldRulesEditorProps) {
         <Stack gap="2">
           <WorldConfigurationSortList
             items={rules.map((rule, index) => ({ id: ids[index], rule }))}
-            getLabel={({ id }) =>
+            getLabel={(_rule, index) =>
               t("worlds.fields.rule-number", "Rule {{number}}", {
-                number: ids.indexOf(id) + 1,
+                number: index + 1,
               })
             }
             onReorder={(next) => {
