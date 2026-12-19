@@ -1,6 +1,10 @@
 import type { TFunction } from "i18next";
 
-import type { PaletteId, PlanetType } from "lib/pixelArt/pixelArtSettings";
+import {
+  type PaletteId,
+  type PlanetType,
+  SPACE_PALETTE_IDS,
+} from "lib/pixelArt/pixelArtSettings";
 
 export function getPlanetTypeLabel(t: TFunction, type: PlanetType): string {
   switch (type) {
@@ -30,6 +34,8 @@ export function getPlanetTypeLabel(t: TFunction, type: PlanetType): string {
       return t("worlds.pixel-art.type-binary-star", "Binary star");
     case "artificial-star":
       return t("worlds.pixel-art.type-artificial-star", "Artificial star");
+    case "nebula":
+      return t("worlds.pixel-art.type-nebula", "Nebula");
   }
 }
 
@@ -169,5 +175,14 @@ export function getPaletteLabels(t: TFunction): PaletteLabels {
         "Ice blue",
       ),
     },
+    // The same schemes, numbered the same way, as space backgrounds.
+    nebula: Object.fromEntries(
+      SPACE_PALETTE_IDS.map((palette, index) => [
+        palette,
+        t("worlds.maps.space.colour-scheme", "Colour scheme {{number}}", {
+          number: index + 1,
+        }),
+      ]),
+    ) as Record<PaletteId<"nebula">, string>,
   };
 }

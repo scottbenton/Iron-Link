@@ -10,6 +10,7 @@ import {
   PLANET_UNITS,
   Rect,
   SHADERS,
+  SPACE_PARAMS,
 } from "./pixelArtData";
 import {
   CLOUD_TYPES,
@@ -24,15 +25,20 @@ import {
   CLOUDS,
   PlanetPalette,
   RINGS,
+  SPACE_PALETTES,
   SUNS,
+  hexToRgb,
   hexToVec,
   planetPalette,
 } from "./pixelPalettes";
 import { mulberry32 } from "./random";
 
-// The settings plus how many canvas pixels the planet spans.
+// The settings plus how many canvas pixels the planet spans, and whether a
+// sector's patch of space is a disc, as on a map, rather than filling its
+// square.
 export interface PlanetDrawState extends GeneratedPlanet {
   pixels: number;
+  round?: boolean;
 }
 
 interface Layer extends LayerDef {
@@ -48,6 +54,7 @@ const VIEWS: Partial<Record<PlanetType, Rect>> = {
   star: STAR_VIEW,
   "binary-star": STAR_VIEW,
   "artificial-star": STAR_VIEW,
+  nebula: PLANET_UNITS,
 };
 
 // The two suns of a binary star: their size, and how far each circles from
@@ -62,7 +69,9 @@ const hasClouds = (st: GeneratedPlanet) =>
   st.clouds && CLOUD_TYPES.has(st.type);
 
 function paletteOf(st: GeneratedPlanet): PlanetPalette | undefined {
-  if (st.type === "star" || st.type === "binary-star") return undefined;
+  if (st.type === "star" || st.type === "binary-star" || st.type === "nebula") {
+    return undefined;
+  }
   return planetPalette(st.type, st.palette);
 }
 
@@ -80,7 +89,7 @@ function recolour(layers: Layer[], palette: PlanetPalette) {
 }
 
 function buildLayers(st: PlanetDrawState): Layer[] {
-  if (st.type === "binary-star") return [];
+  if (st.type === "binary-star" || st.type === "nebula") return [];
   const rng = mulberry32(st.seed);
   const seed = (st.seed % 1000) / 100;
   // Cloud cover and ring tilt come from the seed, so variants differ.
@@ -240,6 +249,14 @@ function binaryStarDrawer(st: PlanetDrawState, extent: Rect) {
 // always draws its first frame. The drawer returns false when there is no
 // WebGL2 to draw with.
 export function planetDrawer(st: PlanetDrawState) {
+  if (st.type === "nebula") {
+    return (
+      _t: number,
+      ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+      dx = 0,
+      dy = 0,
+    ) => drawNebula(st, ctx, dx, dy);
+  }
   const extent = extentOf(st);
   const [width, height] = planetSize(st);
   let drawFrame: (t: number) => void;
@@ -265,4 +282,100 @@ export function planetDrawer(st: PlanetDrawState) {
     ctx.drawImage(engine.canvas, 0, 0, width, height, dx, dy, width, height);
     return true;
   };
+}
+
+const css = (c: number[], alpha = 1) =>
+  `rgb(${c.map((v) => Math.round(v * 255)).join(" ")} / ${alpha})`;
+
+// A square patch of space, or a disc of it where st.round, from the same
+// dust and nebula shaders and colour schemes as a map's space background,
+// with a few stars over it, drawn as one still frame.
+function drawNebula(
+  st: PlanetDrawState,
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  dx: number,
+  dy: number,
+): boolean {
+  const engine = getPixelEngine();
+  if (!engine) return false;
+  const size = st.pixels;
+  const scheme =
+    SPACE_PALETTES[st.palette as keyof typeof SPACE_PALETTES] ??
+    SPACE_PALETTES.dusk;
+  const palette = scheme.map(hexToRgb);
+  const rng = mulberry32(st.seed);
+  const base = {
+    pixels: size,
+    should_tile: false,
+    reduce_background: false,
+    uv_correct: [1, 1],
+    world_offset: [0, 0],
+  };
+
+  ctx.clearRect(dx, dy, size, size);
+  ctx.save();
+  if (st.round) {
+    // A pixel-stepped circle, so its edge stays as crisp as a planet's.
+    ctx.beginPath();
+    const radius = size / 2;
+    for (let y = 0; y < size; y++) {
+      const offset = y + 0.5 - radius;
+      const half = Math.round(
+        Math.sqrt(Math.max(0, radius ** 2 - offset ** 2)),
+      );
+      if (half > 0) ctx.rect(dx + radius - half, dy + y, half * 2, 1);
+    }
+    ctx.clip();
+  }
+  ctx.fillStyle = css(palette[0]);
+  ctx.fillRect(dx, dy, size, size);
+  engine.setGradient(palette.slice(1));
+  engine.clear(size, size);
+  engine.drawLayer(
+    SHADERS.starStuff,
+    { ...SPACE_PARAMS.starStuff, ...base, seed: 1 + rng() * 9 },
+    0,
+    0,
+    size,
+    size,
+  );
+  ctx.drawImage(engine.canvas, 0, 0, size, size, dx, dy, size, size);
+  engine.clear(size, size);
+  engine.drawLayer(
+    SHADERS.nebulae,
+    {
+      ...SPACE_PARAMS.nebulae,
+      ...base,
+      seed: 1 + rng() * 9,
+      background_color: [...palette[0], 1],
+    },
+    0,
+    0,
+    size,
+    size,
+  );
+  ctx.drawImage(engine.canvas, 0, 0, size, size, dx, dy, size, size);
+  // A scatter of small stars and two plus-shaped bright ones.
+  const bright = palette[palette.length - 1];
+  for (let i = 0; i < Math.round(size / 4); i++) {
+    ctx.fillStyle = css(bright, 0.5 + rng() * 0.5);
+    ctx.fillRect(
+      dx + Math.floor(rng() * size),
+      dy + Math.floor(rng() * size),
+      1,
+      1,
+    );
+  }
+  const arm = Math.max(1, Math.round(size / 48));
+  for (let i = 0; i < 2; i++) {
+    const x = dx + Math.floor(size * (0.2 + rng() * 0.6));
+    const y = dy + Math.floor(size * (0.2 + rng() * 0.6));
+    ctx.fillStyle = css(bright, 0.8);
+    ctx.fillRect(x - arm, y, arm * 2 + 1, 1);
+    ctx.fillRect(x, y - arm, 1, arm * 2 + 1);
+    ctx.fillStyle = css(bright.map((v) => 0.6 + v * 0.4));
+    ctx.fillRect(x, y, 1, 1);
+  }
+  ctx.restore();
+  return true;
 }

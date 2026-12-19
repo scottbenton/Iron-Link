@@ -17,7 +17,7 @@ export interface PlanetPalette {
   layers: Record<string, string[] | Record<string, string[]>>;
 }
 
-type LayeredType = Exclude<PlanetType, "star" | "binary-star">;
+type LayeredType = Exclude<PlanetType, "star" | "binary-star" | "nebula">;
 
 // A sun's colours: the glow behind it, its face light to dark, and its
 // flares.
@@ -814,6 +814,10 @@ export function swatchColors(type: PlanetType, palette: PaletteId): string[] {
       SUNS[sun].star[0],
       SUNS[sun].star[2],
     ]);
+  }
+  if (type === "nebula") {
+    const stops = SPACE_PALETTES[palette as SpacePaletteId];
+    return [1, 3, 5, 7].map((i) => stops[i]);
   }
   const all = Object.values(planetPalette(type, palette).layers).flatMap((v) =>
     Array.isArray(v) ? v : v.colors,

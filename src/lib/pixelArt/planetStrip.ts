@@ -1,7 +1,7 @@
 // Draws a planet's whole loop as one strip of frames, side by side. Shared by
 // the sprite worker and the main thread, which draws only where the worker
 // cannot.
-import { GeneratedPlanet } from "./pixelArtSettings";
+import { GeneratedPlanet, STILL_TYPES } from "./pixelArtSettings";
 import { PlanetDrawState, planetDrawer, planetSize } from "./pixelPlanets";
 
 const FRAMES = 48;
@@ -20,7 +20,7 @@ export function planetStripSize(state: PlanetDrawState): PlanetStripSize {
 }
 
 function planetFrames(planet: GeneratedPlanet) {
-  return planet.animate ? FRAMES : 1;
+  return planet.animate && !STILL_TYPES.has(planet.type) ? FRAMES : 1;
 }
 
 // Draws the strip onto canvas, which must be frames times one frame wide,

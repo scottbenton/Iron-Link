@@ -50,6 +50,7 @@ import { useWorldMapBackgroundUpload } from "./useWorldMapBackgroundUpload";
 import { useWorldMapIcons } from "./useWorldMapIcons";
 import { useWorldMapPainting } from "./useWorldMapPainting";
 import { useWorldMapPins } from "./useWorldMapPins";
+import { useWorldMapSpace } from "./useWorldMapSpace";
 import {
   getIconMarkerId,
   getWorldMapSpotLabel,
@@ -93,6 +94,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
 
   const map = state.map;
   const grid = map?.grid ?? "none";
+  const space = useWorldMapSpace(entry, map);
   const [chosenTool, setTool] = useState<WorldMapTool>("pan");
   const [paintSettings, setPaintSettings] =
     useState<PaintSettings>(DEFAULT_PAINT);
@@ -355,7 +357,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       actions={
         grid === "none" &&
         !map.background &&
-        !map.space && (
+        !space && (
           <Button
             size="sm"
             variant="primary"
@@ -378,7 +380,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       chunks={chunks}
       hexFlowers={map.hexFlowers}
       background={background}
-      space={map.space}
+      space={space}
       pins={markers}
       ready={!state.loading}
       height={height}
@@ -573,6 +575,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
         <WorldMapSpaceDialog
           map={map}
           open={spaceOpen}
+          inherited={space}
           onClose={() => setSpaceOpen(false)}
           onError={onError}
         />

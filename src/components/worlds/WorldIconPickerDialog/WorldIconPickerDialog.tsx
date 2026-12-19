@@ -98,8 +98,14 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
       getCategoryIconPaths(icons, initial.key))
       ? initial.key
       : null;
+  // The planet the entry shows: its own, else one it inherits (a Starforged
+  // look from its fields), unless it has an icon of its own.
+  const inheritedPlanet =
+    allowGenerated && !value?.key
+      ? parseGeneratedPlanet(inherited?.generated)
+      : null;
   const savedPlanet = allowGenerated
-    ? parseGeneratedPlanet(value?.generated)
+    ? (parseGeneratedPlanet(value?.generated) ?? inheritedPlanet)
     : null;
   const [planet, setPlanet] = useState<GeneratedPlanet>(
     () =>
@@ -117,7 +123,14 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
 
   const save = () => {
     if (tab === "space") {
-      onSave({ key: null, color: null, generated: planet });
+      // Saving the inherited planet unchanged keeps following the fields.
+      const keepsInherited =
+        !value?.generated &&
+        !!inheritedPlanet &&
+        JSON.stringify(planet) === JSON.stringify(inheritedPlanet);
+      onSave(
+        keepsInherited ? null : { key: null, color: null, generated: planet },
+      );
       onClose();
       return;
     }

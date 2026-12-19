@@ -17,6 +17,9 @@ import { PLANET_SHARE, getPlanetBodyShare } from "./planetBodyShare";
 export interface PixelPlanetCanvasProps {
   planet: GeneratedPlanet;
   size: number;
+  // Draws a sector's patch of space as a disc, as on a map; elsewhere it
+  // fills its square.
+  round?: boolean;
   // Shown where the planet cannot be drawn, such as a browser without
   // WebGL2.
   fallback: ReactNode;
@@ -29,12 +32,12 @@ export interface PixelPlanetCanvasProps {
 // there is less room, playing its loop while on screen unless it is still or
 // the device asks for reduced motion.
 export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
-  const { planet, size, fallback, spill = false } = props;
+  const { planet, size, round = false, fallback, spill = false } = props;
   const reduceMotion = useReducedMotion();
-  const key = JSON.stringify(planet);
+  const key = JSON.stringify({ ...planet, round });
   // A planet drawn before shows at once; a new one shows its empty square
   // while it is drawn off the main thread.
-  const drawn = peekPlanetSprite(planet, PLANET_ART_PIXELS);
+  const drawn = peekPlanetSprite(planet, PLANET_ART_PIXELS, round);
   const [loaded, setLoaded] = useState<{
     key: string;
     sprite: PlanetSprite | null;
@@ -46,15 +49,16 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
         ? loaded.sprite
         : undefined;
   useEffect(() => {
-    if (peekPlanetSprite(planet, PLANET_ART_PIXELS) !== undefined) return;
+    if (peekPlanetSprite(planet, PLANET_ART_PIXELS, round) !== undefined)
+      return;
     let live = true;
-    loadPlanetSprite(planet, PLANET_ART_PIXELS).then((next) => {
+    loadPlanetSprite(planet, PLANET_ART_PIXELS, round).then((next) => {
       if (live) setLoaded({ key, sprite: next });
     });
     return () => {
       live = false;
     };
-    // The key alone decides the planet.
+    // The key alone decides the planet and its shape.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const ref = useRef<HTMLCanvasElement>(null);
@@ -93,7 +97,8 @@ export default function PixelPlanetCanvas(props: PixelPlanetCanvasProps) {
   // placed on the square's centre rather than laid out in it, so art larger
   // than the square, like a ring or a binary star's orbit, reaches past every
   // side equally and never stretches the square.
-  const bodyScale = (size * getPlanetBodyShare(planet)) / PLANET_ART_PIXELS;
+  const bodyScale =
+    (size * getPlanetBodyShare(planet, round)) / PLANET_ART_PIXELS;
   const scale = spill
     ? bodyScale / PLANET_SHARE
     : Math.min(bodyScale, size / sprite.width, size / sprite.height);

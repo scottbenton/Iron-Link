@@ -17,6 +17,7 @@ import {
   PlanetType,
   RING_TYPES,
   SINGLE_LOOK_TYPES,
+  STILL_TYPES,
   defaultPlanet,
   isPaletteOf,
 } from "lib/pixelArt/pixelArtSettings";
@@ -163,13 +164,15 @@ export function WorldIconGeneratePanel(props: WorldIconGeneratePanelProps) {
               onCheckedChange={(ring) => onPlanetChange({ ...planet, ring })}
             />
           )}
-          <Checkbox
-            label={t("worlds.pixel-art.animate", "Animate")}
-            checked={planet.animate}
-            onCheckedChange={(animate) =>
-              onPlanetChange({ ...planet, animate })
-            }
-          />
+          {!STILL_TYPES.has(planet.type) && (
+            <Checkbox
+              label={t("worlds.pixel-art.animate", "Animate")}
+              checked={planet.animate}
+              onCheckedChange={(animate) =>
+                onPlanetChange({ ...planet, animate })
+              }
+            />
+          )}
         </Stack>
       </Stack>
       <Stack gap="2" alignItems="center" flexShrink={0}>

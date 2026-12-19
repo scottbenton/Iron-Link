@@ -95,7 +95,7 @@ const STAR_BLOBS: LayerDef = {
 };
 
 export const PLANET_LAYERS: Record<
-  Exclude<PlanetType, "binary-star">,
+  Exclude<PlanetType, "binary-star" | "nebula">,
   LayerDef[]
 > = {
   "terran-wet": [

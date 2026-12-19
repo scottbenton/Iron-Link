@@ -32,12 +32,15 @@ const PORTRAIT_SIZE: Record<WorldCategoryIconSize, number> = {
 };
 
 // An entry's portrait if it has one, else its generated planet or its icon,
-// else one for its Location Type, else its category's icon. A generated
-// planet that cannot be drawn shows the icon it would otherwise inherit.
-// Decorative: the entry's name always sits beside it.
+// else what it inherits: a Starforged look from its fields, one for its
+// Location Type, or its category's icon. A generated planet that cannot be
+// drawn shows the icon it would otherwise inherit. Decorative: the entry's name
+// always sits beside it. Round draws a generated sector as a disc, as on a
+// map.
 export function WorldEntryIcon({
   entry,
   size = "small",
+  round,
   spill = false,
 }: {
   entry: Pick<
@@ -45,6 +48,7 @@ export function WorldEntryIcon({
     "id" | "worldId" | "categoryId" | "icon" | "imageFilename" | "imageCrop"
   >;
   size?: WorldCategoryIconSize;
+  round?: boolean;
   /** A generated planet's ring or flares may reach past the icon, as on a map. */
   spill?: boolean;
 }) {
@@ -74,11 +78,17 @@ export function WorldEntryIcon({
       />
     </IconTile>
   );
-  const planet = parseGeneratedPlanet(entry.icon?.generated);
+  // A generated planet of the entry's own, else a Starforged look from its
+  // fields; an icon the person picked shows instead of either.
+  const planet = entry.icon?.key
+    ? null
+    : (parseGeneratedPlanet(entry.icon?.generated) ??
+      parseGeneratedPlanet(inheritedIcon?.generated));
   return planet ? (
     <GeneratedPlanetIcon
       planet={planet}
       size={PORTRAIT_SIZE[size]}
+      round={round}
       fallback={iconNode}
       spill={spill}
     />

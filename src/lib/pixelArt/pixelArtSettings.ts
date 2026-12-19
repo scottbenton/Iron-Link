@@ -19,9 +19,29 @@ export const PLANET_TYPES = [
   "star",
   "binary-star",
   "artificial-star",
+  "nebula",
 ] as const;
 
 export type PlanetType = (typeof PLANET_TYPES)[number];
+
+// The colour schemes for space, which a nebula takes too.
+export const SPACE_PALETTE_IDS = [
+  "dusk",
+  "verdant",
+  "ice",
+  "ember",
+  "orchid",
+  "autumn",
+  "gold",
+  "synthwave",
+  "candy",
+  "amber",
+  "sunset",
+  "nova",
+  "twilight",
+] as const;
+
+export type SpacePaletteId = (typeof SPACE_PALETTE_IDS)[number];
 
 // The colour schemes each type offers, in picker order, the first being the
 // default. A saved palette is one of these ids, so an id is never renamed or
@@ -47,28 +67,11 @@ export const PALETTE_IDS = {
   star: ["yellow", "blue", "red", "white", "orange", "corrupted"],
   "binary-star": ["yellow-and-red", "blue-and-white", "orange-and-red"],
   "artificial-star": ["blue-white", "white", "ice-blue"],
+  nebula: SPACE_PALETTE_IDS,
 } as const satisfies Record<PlanetType, readonly string[]>;
 
 export type PaletteId<T extends PlanetType = PlanetType> =
   (typeof PALETTE_IDS)[T][number];
-
-export const SPACE_PALETTE_IDS = [
-  "dusk",
-  "verdant",
-  "ice",
-  "ember",
-  "orchid",
-  "autumn",
-  "gold",
-  "synthwave",
-  "candy",
-  "amber",
-  "sunset",
-  "nova",
-  "twilight",
-] as const;
-
-export type SpacePaletteId = (typeof SPACE_PALETTE_IDS)[number];
 
 export const RING_TYPES: ReadonlySet<PlanetType> = new Set([
   "terran-wet",
@@ -87,6 +90,9 @@ export const CLOUD_TYPES: ReadonlySet<PlanetType> = new Set([
   "ice-world",
   "lava-world",
 ]);
+
+// Types drawn as one still frame, so the picker offers no animation.
+export const STILL_TYPES: ReadonlySet<PlanetType> = new Set(["nebula"]);
 
 // Types with one look per colour scheme, so the picker shows no variants.
 export const SINGLE_LOOK_TYPES: ReadonlySet<PlanetType> = new Set([

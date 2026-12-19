@@ -30,16 +30,25 @@ const pixelsOf = (sprite: PlanetSprite | null | undefined) =>
   sprite ? sprite.width * sprite.height * sprite.frames : 0;
 const loading = new Map<string, Promise<PlanetSprite | null>>();
 
-const keyOf = (planet: GeneratedPlanet, pixels: number) =>
-  JSON.stringify({ ...planet, pixels });
+// What to draw. Only a sector's patch of space has a round form.
+const stateOf = (
+  planet: GeneratedPlanet,
+  pixels: number,
+  round: boolean,
+): PlanetDrawState =>
+  round && planet.type === "nebula"
+    ? { ...planet, pixels, round }
+    : { ...planet, pixels };
 
 // The strip for a planet drawn pixels across if it has been drawn: null
-// where it cannot be drawn, undefined while it has not been.
+// where it cannot be drawn, undefined while it has not been. Round asks for
+// a sector as a disc, as on a map.
 export function peekPlanetSprite(
   planet: GeneratedPlanet,
   pixels: number,
+  round = false,
 ): PlanetSprite | null | undefined {
-  const key = keyOf(planet, pixels);
+  const key = JSON.stringify(stateOf(planet, pixels, round));
   if (!cache.has(key)) return undefined;
   const hit = cache.get(key) ?? null;
   cache.delete(key);
@@ -52,13 +61,14 @@ export function peekPlanetSprite(
 export function loadPlanetSprite(
   planet: GeneratedPlanet,
   pixels: number,
+  round = false,
 ): Promise<PlanetSprite | null> {
-  const key = keyOf(planet, pixels);
-  const hit = peekPlanetSprite(planet, pixels);
+  const state = stateOf(planet, pixels, round);
+  const key = JSON.stringify(state);
+  const hit = peekPlanetSprite(planet, pixels, round);
   if (hit !== undefined) return Promise.resolve(hit);
   const pending = loading.get(key);
   if (pending) return pending;
-  const state = { ...planet, pixels };
   const promise = drawInWorker(state)
     .then((bitmap) => (bitmap ? toSprite(state, bitmap) : drawHere(state)))
     .then((sprite) => {
