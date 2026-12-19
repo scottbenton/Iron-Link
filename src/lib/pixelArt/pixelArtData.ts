@@ -342,6 +342,7 @@ export const PLANET_LAYERS: Record<
       shader: "artificialStar",
       rect: [8, 8, 92, 92],
       params: {},
+      loop: 1,
     },
   ],
 };

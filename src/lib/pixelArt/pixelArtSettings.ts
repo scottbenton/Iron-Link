@@ -66,7 +66,16 @@ export const PALETTE_IDS = {
   galaxy: ["classic", "blue", "rose", "gold", "violet", "teal"],
   star: ["yellow", "blue", "red", "white", "orange", "corrupted"],
   "binary-star": ["yellow-and-red", "blue-and-white", "orange-and-red"],
-  "artificial-star": ["blue-white", "white", "ice-blue"],
+  "artificial-star": [
+    "blue-white",
+    "white",
+    "ice-blue",
+    "gold",
+    "emerald",
+    "violet",
+    "porcelain",
+    "cyan",
+  ],
   nebula: SPACE_PALETTE_IDS,
 } as const satisfies Record<PlanetType, readonly string[]>;
 
