@@ -54,6 +54,14 @@ const titleStyles = css({
   overflowWrap: "anywhere",
 });
 
+// The title beside its marker, both inside the link.
+const titleWithMarkerStyles = css({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "1.5",
+  minWidth: 0,
+});
+
 const subtitleStyles = css({
   fontSize: "sm",
   lineHeight: "snug",
@@ -65,6 +73,11 @@ export interface NoteCardProps extends Omit<CardProps, "title" | "children"> {
   icon: ReactNode;
   /** The item's name; it is the link's whole name. */
   title: ReactNode;
+  /**
+   * A `NoteCardMarker` after the title, such as who can see the item. It is
+   * part of the link, so its name is read with the title.
+   */
+  marker?: ReactNode;
   /**
    * A line under the title, such as an entry count or the item's kind. It
    * is read as the link's description.
@@ -90,8 +103,17 @@ export interface NoteCardProps extends Omit<CardProps, "title" | "children"> {
  */
 export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
   function NoteCard(props, ref) {
-    const { icon, title, subtitle, link, start, action, className, ...rest } =
-      props;
+    const {
+      icon,
+      title,
+      marker,
+      subtitle,
+      link,
+      start,
+      action,
+      className,
+      ...rest
+    } = props;
     const subtitleId = useId();
     const describedBy =
       [link["aria-describedby"], subtitle ? subtitleId : undefined]
@@ -115,7 +137,14 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
               aria-describedby={describedBy}
               className={cx(titleStyles, link.className)}
             >
-              {title}
+              {marker ? (
+                <span className={titleWithMarkerStyles}>
+                  <span>{title}</span>
+                  {marker}
+                </span>
+              ) : (
+                title
+              )}
             </CardLinkOverlay>
             {subtitle && (
               <span id={subtitleId} className={subtitleStyles}>

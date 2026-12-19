@@ -10,6 +10,7 @@ import { INote } from "services/notes.service";
 
 import { NoteItemCardMenu } from "../NoteItemActions";
 import { useNotesItemLink } from "../hooks/useNotesItemLink";
+import { useNoteSharedMarker } from "./useNoteSharedMarker";
 
 export interface SortableNoteItemProps {
   id: string;
@@ -21,6 +22,7 @@ export function SortableNoteItem(props: SortableNoteItemProps) {
   const { id, note } = props;
   const { t } = useTranslation();
   const getLink = useNotesItemLink();
+  const sharedMarker = useNoteSharedMarker(note.readPermissions);
 
   const {
     attributes,
@@ -42,6 +44,7 @@ export function SortableNoteItem(props: SortableNoteItemProps) {
       }}
       icon={<FileTextIcon />}
       title={note.title}
+      marker={sharedMarker}
       subtitle={t("notes.folder-view.note", "Note")}
       link={getLink({ type: "note", itemId: id })}
       start={
