@@ -10,6 +10,7 @@ import { getHueFromString, hslToHex } from "lib/getHueFromString";
 import { ExtendedImageExtension } from "./ExtendedImageNode";
 import { LogEntryNodeExtension } from "./LogEntryNode";
 import { NoteMentionExtension } from "./NoteMentionExtension";
+import { EmptyNoteTipExtension } from "./emptyNoteTip";
 import { LeaveEditorExtension } from "./leaveEditorExtension";
 import { GuideImagePasteGuard } from "./secrets/guideImagePasteGuard";
 
@@ -42,7 +43,7 @@ export const rtcExtensions = (params: {
     ? hslToHex(getHueFromString(userId), 70, 80)
     : "#d0d0d0";
 
-  const extensions: Extensions = [...defaultExtensions];
+  const extensions: Extensions = [...defaultExtensions, EmptyNoteTipExtension];
   // Without a provider, nobody else is in the room yet (its key is still
   // loading, or this user can't read it), and the editor still edits the doc.
   if (doc) {

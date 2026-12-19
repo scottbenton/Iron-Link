@@ -18,6 +18,7 @@ import { RichTextSecretsService } from "services/richTextSecrets.service";
 import type { RoomKeySource } from "services/roomKeys.service";
 
 import { Editor, EditorProps } from "./Editor";
+import { useEmptyNoteTip } from "./emptyNoteTip";
 import type {
   RichTextToolbarProps,
   SecretsToolbarState,
@@ -73,6 +74,9 @@ export interface RtcRichTextEditorProps {
   // image from a secret pasted into the text is copied there; without one
   // it is left out.
   uploadImage?: (file: File) => Promise<string>;
+  // Rolls copied from a game log can be pasted here, so an empty note may
+  // suggest it.
+  rollTip?: boolean;
 }
 
 export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
@@ -90,6 +94,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     fill,
     uploadImage,
     secrets,
+    rollTip = false,
   } = props;
 
   const { t } = useTranslation();
@@ -197,6 +202,12 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     onSaveError,
     extensions,
     label,
+  });
+
+  useEmptyNoteTip(editor, {
+    noteId: id,
+    rolls: rollTip,
+    secrets: !!secrets?.canInsert,
   });
 
   // An image from a secret pasted into the text gets a public copy, since
