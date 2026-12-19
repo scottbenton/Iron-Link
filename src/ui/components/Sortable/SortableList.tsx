@@ -1,4 +1,10 @@
-import { DndContext, type Modifier, closestCenter } from "@dnd-kit/core";
+import {
+  DndContext,
+  type Modifier,
+  type SensorDescriptor,
+  type SensorOptions,
+  closestCenter,
+} from "@dnd-kit/core";
 import {
   SortableContext,
   horizontalListSortingStrategy,
@@ -33,6 +39,11 @@ export interface SortableListProps {
   onMove: (id: string, toIndex: number) => void;
   /** The direction items run in; vertical by default. */
   orientation?: "vertical" | "horizontal";
+  /**
+   * What can start a drag; `useSortableSensors` (pointer, and Space on the
+   * handle) by default.
+   */
+  sensors?: SensorDescriptor<SensorOptions>[];
   children: ReactNode;
 }
 
@@ -45,10 +56,17 @@ export interface SortableListProps {
  * `useSortableItem` with its id; moves are announced by name and position.
  */
 export function SortableList(props: SortableListProps) {
-  const { ids, getName, onMove, orientation = "vertical", children } = props;
+  const {
+    ids,
+    getName,
+    onMove,
+    orientation = "vertical",
+    sensors,
+    children,
+  } = props;
   const { t } = useTranslation();
   const announce = useAnnounce();
-  const sensors = useSortableSensors();
+  const defaultSensors = useSortableSensors();
 
   // Each item's element, and while a drag is under way the dragged one's
   // starting box and the element that holds the items.
@@ -102,7 +120,7 @@ export function SortableList(props: SortableListProps) {
   return (
     <SortableListContext.Provider value={context}>
       <DndContext
-        sensors={sensors}
+        sensors={sensors ?? defaultSensors}
         collisionDetection={closestCenter}
         modifiers={modifiers}
         onDragStart={({ active }) => {

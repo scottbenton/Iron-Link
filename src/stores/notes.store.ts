@@ -130,6 +130,8 @@ interface NotesStoreActions {
     disallowDuplicates?: boolean;
   }) => void;
   closeTab: (tabId: string) => void;
+  /** Puts an open tab at `index` in the tab order. */
+  moveTab: (tabId: string, index: number) => void;
   closeTabsMatching: (type: IOpenNoteItemType, id: string) => void;
 }
 
@@ -554,6 +556,16 @@ export const useNotesStore = createWithEqualityFn<
             store.noteTabOrder[tabIndex - 1] ??
             null;
         }
+      });
+    },
+
+    moveTab: (tabId, index) => {
+      set((store) => {
+        const from = store.noteTabOrder.indexOf(tabId);
+        if (from === -1) return;
+        const to = Math.max(0, Math.min(index, store.noteTabOrder.length - 1));
+        store.noteTabOrder.splice(from, 1);
+        store.noteTabOrder.splice(to, 0, tabId);
       });
     },
 
