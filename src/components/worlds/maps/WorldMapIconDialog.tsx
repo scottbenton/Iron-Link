@@ -8,9 +8,10 @@ import {
   DialogBody,
   DialogHeader,
 } from "ui/components/Dialog";
+import { SectionTab, SectionTabList, TabPanel, Tabs } from "ui/components/Tabs";
 import { TextField } from "ui/components/TextField";
 import { ArrowsOutCardinalIcon, TrashIcon } from "ui/icons";
-import { Stack } from "ui/primitives";
+import { Grid, Stack } from "ui/primitives";
 
 import {
   IconColors,
@@ -18,8 +19,13 @@ import {
   RequiredIconDefinition,
 } from "types/Icon.type";
 
+import { parseGeneratedPlanet } from "lib/pixelArt/pixelArtSettings";
+import { getPlanetGlyph } from "lib/pixelArt/planetGlyphs";
+
+import { WorldIconGeneratePanel } from "../WorldIconPickerDialog/WorldIconGeneratePanel";
 import { WorldIconPanel } from "../WorldIconPickerDialog/WorldIconPanel";
 import { useCategoryIconSet } from "../WorldIconPickerDialog/useCategoryIconSet";
+import { useGeneratedPlanetDraft } from "../WorldIconPickerDialog/useGeneratedPlanetDraft";
 import {
   getCategoryIconPaths,
   isMaterialCategoryIconKey,
@@ -31,9 +37,23 @@ export const WORLD_MAP_ICON_LABEL_MAX_LENGTH = 100;
 // Picks icons from the places shortlist first.
 const PLACES = { name: "", supportsMap: true, supportsBonds: false };
 
+type IconTab = "icon" | "space";
+
+// Both panels share one grid cell, so the dialog keeps the Icon panel's size
+// when switching. The Space panel mounts only while shown, so its planets
+// draw only then.
+const panelCss = {
+  gridArea: "1 / 1",
+  minWidth: 0,
+  "&[hidden]": {
+    display: { base: "none", sm: "block" },
+    visibility: "hidden",
+  },
+} as const;
+
 export interface WorldMapIconDialogProps {
   /** The icon and label it opens on. */
-  icon: IconDefinition | null;
+  icon: RequiredIconDefinition | null;
   label: string | null;
   /** True for an icon already on the map, which can be removed. */
   existing: boolean;
@@ -47,8 +67,10 @@ export interface WorldMapIconDialogProps {
 }
 
 // Chooses an icon, its colour and an optional label for an icon on a map,
-// before it is put down or to change one already there. Saving shows the
-// change on the map at once.
+// before it is put down or to change one already there. The Space tab
+// makes a pixel-art planet instead, saved with a glyph for its type that
+// shows wherever the planet cannot be drawn. Saving shows the change on the
+// map at once.
 export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
   const {
     icon,
@@ -65,6 +87,10 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
     key: icon?.key ?? null,
     color: icon?.color ?? IconColors.Grey,
   });
+  const savedPlanet = parseGeneratedPlanet(icon?.generated);
+  const { planet, setPlanet, firstSeed, newSet } =
+    useGeneratedPlanetDraft(savedPlanet);
+  const [tab, setTab] = useState<IconTab>(savedPlanet ? "space" : "icon");
   const [labelDraft, setLabelDraft] = useState(label ?? "");
   const { icons, error } = useCategoryIconSet();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -78,12 +104,15 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
       ? icon.key
       : null;
 
+  const canSave = tab === "space" || !!draft.key;
+
   const submit = () => {
-    if (!draft.key) return;
-    onSave(
-      { key: draft.key, color: draft.color ?? IconColors.Grey },
-      labelDraft.trim() || null,
-    );
+    if (!canSave) return;
+    const chosen: RequiredIconDefinition =
+      tab === "space"
+        ? { ...getPlanetGlyph(planet.type), generated: planet }
+        : { key: draft.key ?? "", color: draft.color ?? IconColors.Grey };
+    onSave(chosen, labelDraft.trim() || null);
     onClose();
   };
 
@@ -95,7 +124,7 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
       onSubmit={submit}
       // An icon already chosen is most often relabelled; a first one is
       // searched for.
-      initialFocus={icon?.key ? labelRef : searchRef}
+      initialFocus={icon?.key || savedPlanet ? labelRef : searchRef}
       finalFocus={() => (movingRef.current && moveFocus?.()) || true}
     >
       <DialogHeader
@@ -114,15 +143,40 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
             onValueChange={setLabelDraft}
             maxLength={WORLD_MAP_ICON_LABEL_MAX_LENGTH}
           />
-          <WorldIconPanel
-            draft={draft}
-            onDraftChange={setDraft}
-            initialKey={initialKey}
-            icons={icons}
-            error={error}
-            category={PLACES}
-            searchRef={searchRef}
-          />
+          <Tabs value={tab} onValueChange={(next) => setTab(next as IconTab)}>
+            <SectionTabList
+              variant="underline"
+              aria-label={t("worlds.maps.icons.look-tabs", "Icon or planet")}
+            >
+              <SectionTab value="icon">
+                {t("worlds.entries.icon-tab", "Icon")}
+              </SectionTab>
+              <SectionTab value="space">
+                {t("worlds.entries.space-tab", "Space")}
+              </SectionTab>
+            </SectionTabList>
+            <Grid paddingBlockStart="3">
+              <TabPanel value="icon" keepMounted css={panelCss}>
+                <WorldIconPanel
+                  draft={draft}
+                  onDraftChange={setDraft}
+                  initialKey={initialKey}
+                  icons={icons}
+                  error={error}
+                  category={PLACES}
+                  searchRef={searchRef}
+                />
+              </TabPanel>
+              <TabPanel value="space" css={panelCss}>
+                <WorldIconGeneratePanel
+                  planet={planet}
+                  onPlanetChange={setPlanet}
+                  firstSeed={firstSeed}
+                  onNewSet={newSet}
+                />
+              </TabPanel>
+            </Grid>
+          </Tabs>
         </Stack>
       </DialogBody>
       <DialogActions
@@ -162,7 +216,7 @@ export function WorldMapIconDialog(props: WorldMapIconDialogProps) {
         <Button variant="ghost" onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
-        <Button type="submit" variant="primary" disabled={!draft.key}>
+        <Button type="submit" variant="primary" disabled={!canSave}>
           {existing
             ? t("common.save", "Save")
             : t("worlds.maps.icons.add", "Add icon")}

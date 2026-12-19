@@ -25,4 +25,8 @@ export interface IconDefinition {
 export interface RequiredIconDefinition {
   key: string;
   color: IconColors;
+  // A map icon's generated pixel-art planet, drawn in place of the glyph;
+  // the glyph is what anything that does not read it shows. Stored data is
+  // untrusted: read it through parseGeneratedPlanet.
+  generated?: GeneratedPlanet;
 }

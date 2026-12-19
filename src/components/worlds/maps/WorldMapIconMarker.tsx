@@ -13,8 +13,8 @@ import { Point } from "lib/worldMap/grid";
 
 import { IWorldMapIcon } from "services/worldMaps.service";
 
-import { WorldCategoryIcon } from "../categories/WorldCategoryIcon";
 import { categoryIconName } from "../categories/categoryIcons";
+import { WorldMapIconGlyph } from "./WorldMapIconGlyph";
 import {
   DOT,
   MIN_ICON,
@@ -27,7 +27,8 @@ import {
 
 // The glyph fills the marker. The icon sets its own size for its other uses,
 // so this one has to win outright. A dark outline keeps it readable on any
-// terrain or image without the disc a place's pin sits on.
+// terrain or image without the disc a place's pin sits on; a generated planet
+// drops its dark square to sit on the map the same way.
 const glyphFill = {
   filter:
     "drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6))",
@@ -38,6 +39,10 @@ const glyphFill = {
     background: "transparent",
   },
   "& svg": { width: "100%", height: "100%" },
+  "& [data-generated-planet]": {
+    background: "transparent !important",
+    overflow: "visible !important",
+  },
 } as const;
 
 export interface WorldMapIconMarkerProps {
@@ -95,7 +100,7 @@ export function WorldMapIconMarker(props: WorldMapIconMarkerProps) {
           css={glyphFill}
           style={{ width: size, height: size }}
         >
-          <WorldCategoryIcon icon={icon.icon} size="small" />
+          <WorldMapIconGlyph icon={icon.icon} size={size} spill />
         </Box>
       )}
       {showLabel && icon.label && (

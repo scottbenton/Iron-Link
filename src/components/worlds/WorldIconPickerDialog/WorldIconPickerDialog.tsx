@@ -13,33 +13,20 @@ import { Grid } from "ui/primitives";
 
 import { IconColors, IconDefinition } from "types/Icon.type";
 
-import {
-  GeneratedPlanet,
-  MAX_SEED,
-  defaultPlanet,
-  parseGeneratedPlanet,
-  randomSeed,
-} from "lib/pixelArt/pixelArtSettings";
+import { parseGeneratedPlanet } from "lib/pixelArt/pixelArtSettings";
 
 import {
   getCategoryIconPaths,
   isMaterialCategoryIconKey,
 } from "../categories/categoryIcons";
 import type { IconPickerCategory } from "../categories/iconPickerOrder";
-import {
-  VARIANT_COUNT,
-  WorldIconGeneratePanel,
-} from "./WorldIconGeneratePanel";
+import { WorldIconGeneratePanel } from "./WorldIconGeneratePanel";
 import { WorldIconPanel } from "./WorldIconPanel";
 import { WorldIconUploadPanel } from "./WorldIconUploadPanel";
 import { useCategoryIconSet } from "./useCategoryIconSet";
+import { useGeneratedPlanetDraft } from "./useGeneratedPlanetDraft";
 
 type PickerTab = "icon" | "image" | "space";
-
-// The first seed of a set of variations, leaving room for the whole set.
-function firstSeedOfSet(seed: number): number {
-  return Math.min(seed, MAX_SEED - VARIANT_COUNT + 1);
-}
 
 export interface WorldIconPickerDialogProps {
   value: IconDefinition | null;
@@ -107,19 +94,10 @@ export function WorldIconPickerDialog(props: WorldIconPickerDialogProps) {
   const savedPlanet = allowGenerated
     ? (parseGeneratedPlanet(value?.generated) ?? inheritedPlanet)
     : null;
-  const [planet, setPlanet] = useState<GeneratedPlanet>(
-    () =>
-      savedPlanet ?? defaultPlanet("terran-wet", firstSeedOfSet(randomSeed())),
-  );
-  const [firstSeed, setFirstSeed] = useState(() => firstSeedOfSet(planet.seed));
+  const { planet, setPlanet, firstSeed, newSet } =
+    useGeneratedPlanetDraft(savedPlanet);
   const [tab, setTab] = useState<PickerTab>(savedPlanet ? "space" : "icon");
   const searchRef = useRef<HTMLInputElement>(null);
-
-  const newSet = () => {
-    const seed = firstSeedOfSet(randomSeed());
-    setFirstSeed(seed);
-    setPlanet((current) => ({ ...current, seed }));
-  };
 
   const save = () => {
     if (tab === "space") {

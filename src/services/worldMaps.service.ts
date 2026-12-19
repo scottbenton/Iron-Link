@@ -3,6 +3,7 @@ import { Json } from "types/supabase-generated.type";
 
 import {
   SpaceBackground,
+  parseGeneratedPlanet,
   parseSpaceBackground,
 } from "lib/pixelArt/pixelArtSettings";
 import {
@@ -206,6 +207,7 @@ export class WorldMapsService {
       y: icon.y,
       icon_key: icon.icon.key,
       icon_color: icon.icon.color,
+      icon_generated: (icon.icon.generated ?? null) as Json | null,
       label: icon.label,
     });
   }
@@ -217,6 +219,7 @@ export class WorldMapsService {
       y: icon.y,
       icon_key: icon.icon.key,
       icon_color: icon.icon.color,
+      icon_generated: (icon.icon.generated ?? null) as Json | null,
       label: icon.label,
     });
   }
@@ -281,8 +284,10 @@ export class WorldMapsService {
     };
   }
 
-  // A colour this build does not know shows as grey.
+  // A colour this build does not know shows as grey, and a planet it
+  // cannot read as its glyph.
   private static convertIcon(icon: WorldMapIconDTO): IWorldMapIcon {
+    const generated = parseGeneratedPlanet(icon.icon_generated);
     return {
       id: icon.id,
       mapEntryId: icon.entry_id,
@@ -293,6 +298,7 @@ export class WorldMapsService {
         color: ICON_COLORS.includes(icon.icon_color)
           ? (icon.icon_color as IconColors)
           : IconColors.Grey,
+        ...(generated && { generated }),
       },
       label: icon.label,
     };
