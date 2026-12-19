@@ -35,7 +35,10 @@ export function useSortableItem(options: UseSortableItemOptions) {
     // Translate only: dnd-kit's scale would squash an item while it passes
     // a narrower or shorter neighbour.
     transform: CSS.Translate.toString(sortable.transform),
-    transition: sortable.transition,
+    // Always dnd-kit's own, or none. An item such as a card may carry its
+    // own transform transition, which would otherwise ease a dropped item
+    // from its drag offset into its new place, so it seemed to jump past it.
+    transition: sortable.transition ?? "none",
     zIndex: sortable.isDragging ? 1 : undefined,
   };
   return {
