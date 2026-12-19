@@ -111,9 +111,6 @@ export function WorldFieldEditor(props: WorldFieldEditorProps) {
     gmDependency,
     affected,
   } = validateFieldDraft(draft, fields, field?.id, incompatible);
-  const selectableSources = sourceFields.filter(
-    (source) => draft.gmOnly || !source.gmOnly,
-  );
   const configuration = (changes: Partial<FieldDraft["configuration"]>) =>
     setDraft({
       ...draft,
@@ -288,7 +285,8 @@ export function WorldFieldEditor(props: WorldFieldEditorProps) {
           <WorldFieldRulesEditor
             worldId={worldId}
             rules={rules}
-            fields={selectableSources}
+            fields={sourceFields}
+            allowGuideOnlySources={draft.gmOnly}
             disabled={disabled}
             readOnly={readOnly}
             allowOracleBinding={bindable}

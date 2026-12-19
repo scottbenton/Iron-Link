@@ -27,6 +27,8 @@ type Condition = WorldFieldRule["conditions"][number];
 export interface WorldFieldConditionEditorProps {
   condition: Condition;
   fields: IWorldFieldDefinition[];
+  /** Whether Guide-only fields can be chosen; otherwise they are listed but disabled. */
+  allowGuideOnlySources: boolean;
   disabled: boolean;
   onChange: (condition: Condition) => void;
   onRemove: () => void;
@@ -40,7 +42,14 @@ export interface WorldFieldConditionEditorProps {
 export function WorldFieldConditionEditor(
   props: WorldFieldConditionEditorProps,
 ) {
-  const { condition, fields, disabled, onChange, onRemove } = props;
+  const {
+    condition,
+    fields,
+    allowGuideOnlySources,
+    disabled,
+    onChange,
+    onRemove,
+  } = props;
   const { t } = useTranslation();
   const source = fields.find((field) => field.id === condition.fieldId);
   const selectable = fields.filter(canWorldFieldBeConditionSource);
@@ -55,6 +64,17 @@ export function WorldFieldConditionEditor(
       !fields.some((field) => field.id === condition.ancestor?.fieldId));
   const missingField = t("worlds.fields.missing-field", "Missing field");
   const removeLabel = t("worlds.fields.remove-condition", "Remove condition");
+  const isAvailable = (field: IWorldFieldDefinition) =>
+    allowGuideOnlySources || !field.gmOnly;
+  const guideOnlyHint = t(
+    "worlds.fields.guide-only-source",
+    "Guide-only field. Make this field Guide only to use it.",
+  );
+  const fieldOption = (field: IWorldFieldDefinition) => ({
+    value: field.id,
+    label: fieldChoiceLabel(field, fields, t),
+    ...(!isAvailable(field) && { disabled: true, description: guideOnlyHint }),
+  });
   return (
     <Stack gap="2">
       {missingSource && (
@@ -96,7 +116,10 @@ export function WorldFieldConditionEditor(
                 source: value,
                 ancestor:
                   value === "ancestor"
-                    ? { fieldId: selectors[0]?.id ?? "", value: "" }
+                    ? {
+                        fieldId: selectors.find(isAvailable)?.id ?? "",
+                        value: "",
+                      }
                     : undefined,
               })
             }
@@ -107,10 +130,7 @@ export function WorldFieldConditionEditor(
               ...(!source && condition.fieldId
                 ? [{ value: condition.fieldId, label: missingField }]
                 : []),
-              ...selectable.map((field) => ({
-                value: field.id,
-                label: fieldChoiceLabel(field, fields, t),
-              })),
+              ...selectable.map(fieldOption),
             ]}
             value={condition.fieldId || null}
             disabled={disabled}
@@ -192,10 +212,7 @@ export function WorldFieldConditionEditor(
               ...(condition.ancestor?.fieldId && !selector
                 ? [{ value: condition.ancestor.fieldId, label: missingField }]
                 : []),
-              ...selectors.map((field) => ({
-                value: field.id,
-                label: fieldChoiceLabel(field, fields, t),
-              })),
+              ...selectors.map(fieldOption),
             ]}
             value={condition.ancestor?.fieldId || null}
             disabled={disabled}
