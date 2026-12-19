@@ -354,6 +354,7 @@ export function WorldEntryActions(props: WorldEntryActionsProps) {
             updateEntry(entry.id, { icon }).catch(onError);
           }}
           onClose={() => setChoosingIcon(false)}
+          allowGenerated
           onUploadImage={(file) => {
             const close = () => setChoosingIcon(false);
             if (!file) image.choose(close);
