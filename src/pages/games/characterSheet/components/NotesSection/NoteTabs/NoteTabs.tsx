@@ -93,6 +93,7 @@ export function NoteTabs() {
   const activeTab = useNotesStore((store) => store.openTabId);
   const setActiveTab = useNotesStore((store) => store.switchToTab);
   const closeTab = useNotesStore((store) => store.closeTab);
+  const moveTab = useNotesStore((store) => store.moveTab);
   const openNewTab = useNotesStore((store) => store.openItemTab);
 
   const uid = useUID();
@@ -133,6 +134,7 @@ export function NoteTabs() {
       value={pinnedOpen?.id ?? activeTab ?? null}
       onValueChange={chooseTab}
       onClose={closeTab}
+      onMove={moveTab}
       onAdd={
         defaultTab
           ? () => {

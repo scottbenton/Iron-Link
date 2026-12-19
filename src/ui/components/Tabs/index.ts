@@ -1,5 +1,6 @@
 export * from "./NoteTabs";
 export * from "./NoteTabPanel";
+export * from "./noteTabTypes";
 export * from "./PageTabs";
 export * from "./PageTab";
 export * from "./pageTabsTypes";

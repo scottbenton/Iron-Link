@@ -1,17 +1,26 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
-import { Plus, X } from "@phosphor-icons/react";
-import { KeyboardEvent, ReactNode, useLayoutEffect, useRef } from "react";
+import { Plus } from "@phosphor-icons/react";
+import { ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CssProp, withCssProp } from "ui/styles/cssProp";
-import { focusRing } from "ui/styles/focus";
-import { ledgeLayers } from "ui/styles/ledge";
 
 import { css, cx } from "styled-system/css";
 
+import { usePointerSortableSensors } from "../../hooks/usePointerSortableSensors";
 import { useScrollFade } from "../../hooks/useScrollFade";
 import { useScrollSelectedIntoView } from "../../hooks/useScrollSelectedIntoView";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuTrigger,
+} from "../ContextMenu";
 import { IconButton } from "../IconButton";
+import { SortableList } from "../Sortable";
+import { NoteTabChip } from "./NoteTabChip";
+import { NoteTabMenuItems } from "./NoteTabMenuItems";
+import { SortableNoteTabChip } from "./SortableNoteTabChip";
+import type { NoteTab } from "./noteTabTypes";
 import { scrollStripStyles } from "./scrollStrip";
 
 const rootStyles = css({
@@ -60,136 +69,10 @@ const pinnedDividerStyles = css({
   background: "border.default",
 });
 
-const unreadStyles = css({
-  display: "inline-grid",
-  placeItems: "center",
-  minWidth: "18px",
-  height: "18px",
-  paddingInline: "1",
-  boxSizing: "border-box",
-  borderRadius: "full",
-  background: "accent.solid",
-  color: "accent.onSolid",
-  fontSize: "2xs",
-  fontWeight: "bold",
-  fontVariantNumeric: "tabular-nums",
-  lineHeight: "none",
-});
-
-const chipStyles = css({
-  position: "relative",
-  flex: "none",
-  display: "inline-flex",
-  alignItems: "center",
-  boxSizing: "border-box",
-  // The section tabs' well height, so the notes bar and the columns' tab
-  // wells line up: 34px chips, 44px on touch.
-  minHeight: "34px",
-  _touch: { minHeight: "touch" },
-  border: "1px solid transparent",
-  borderRadius: "md",
-  transition: "background-color token(durations.fast) linear",
-  _hover: { background: "overlay.hover" },
-  "&[data-selected]": {
-    ...ledgeLayers(),
-    "--ledge-face": "{colors.bg.surface}",
-    "--ledge-border": "{colors.border.default}",
-    "--ledge-edge": "{colors.border.edge}",
-  },
-  "&[data-entering]": {
-    animation: "fadeIn token(durations.normal) token(easings.out)",
-  },
-});
-
-const tabStyles = css({
-  display: "block",
-  maxWidth: "16rem",
-  boxSizing: "border-box",
-  margin: 0,
-  border: 0,
-  background: "transparent",
-  cursor: "pointer",
-  paddingBlock: "7px 8px",
-  paddingInlineStart: "3",
-  // The close button sits beside the tab, not over it.
-  paddingInlineEnd: "1",
-  borderRadius: "inherit",
-  color: "fg.muted",
-  fontFamily: "body",
-  fontWeight: "semibold",
-  fontSize: "sm",
-  lineHeight: "1.2",
-  whiteSpace: "nowrap",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  userSelect: "none",
-  WebkitTapHighlightColor: "transparent",
-  transition: "color token(durations.fast) linear",
-  outline: "none",
-  _hover: { color: "fg.default" },
-  "&[aria-selected=true]": { color: "fg.default" },
-  _focusVisible: focusRing.inset,
-  _touch: { paddingBlock: "12px", paddingInline: "14px 4px" },
-  // A pinned tab has no close button to make room for.
-  "[data-pinned] > &": {
-    paddingInlineEnd: "3",
-    _touch: { paddingInlineEnd: "14px" },
-  },
-});
-
-const closeStyles = css({
-  flex: "none",
-  display: "grid",
-  placeItems: "center",
-  boxSizing: "border-box",
-  width: "24px",
-  height: "24px",
-  padding: 0,
-  margin: 0,
-  marginInlineEnd: "1",
-  border: 0,
-  borderRadius: "xs",
-  background: "transparent",
-  color: "fg.subtle",
-  cursor: "pointer",
-  transition:
-    "color token(durations.fast) linear, background-color token(durations.fast) linear",
-  outline: "none",
-  "& svg": { width: "icon.sm", height: "icon.sm" },
-  _hover: { background: "overlay.hover", color: "fg.default" },
-  _pressed: { background: "overlay.pressed" },
-  "[data-note-chip][data-selected] > &": { color: "fg.muted" },
-  _touch: { width: "36px", height: "36px", marginInlineEnd: "1" },
-});
-
 const addStyles = css({
   flex: "none",
   marginBottom: "var(--border-widths-ledge)",
 });
-
-const labelWithIconStyles = css({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "1.5",
-  "& svg": { flex: "none", width: "icon.md", height: "icon.md" },
-});
-
-export interface NoteTab {
-  /** The tab's value, matched by a `NoteTabPanel`. */
-  id: string;
-  /** The note's name. Also names its close button. */
-  label: string;
-  /** An icon before the name, such as a folder or a world. */
-  icon?: ReactNode;
-  /**
-   * Keeps the tab open: it has no close button, sits before the notes
-   * (outside their scrolling strip, so it stays in view) and Delete and a
-   * middle click leave it alone. For the game log.
-   */
-  pinned?: boolean;
-  /** New items since it was last open, drawn as a count after the name. */
-  unread?: number;
-}
 
 export interface NoteTabsProps extends CssProp {
   /** The open notes, in order. */
@@ -203,6 +86,11 @@ export interface NoteTabsProps extends CssProp {
    * the keyboard.
    */
   onClose: (id: string) => void;
+  /**
+   * Puts a note at `index` among the notes, pinned tabs not counted. With
+   * it, notes can be dragged and each has a menu of moves.
+   */
+  onMove?: (id: string, index: number) => void;
   /** Adds a note. Without it there is no add button. */
   onAdd?: () => void;
   /** Names the strip. */
@@ -224,9 +112,14 @@ export interface NoteTabsProps extends CssProp {
  * kept out of the Tab order and the tablist's accessibility tree, since a
  * tablist holds only tabs. Arrow keys, Home and End move between notes and
  * open them; Delete closes the focused one, which each tab announces as its
- * shortcut; a middle click closes too. The strip scrolls sideways with faded edges and
- * keeps the open note in view. A pinned tab, such as the game log, stays
- * first and in view, and cannot be closed.
+ * shortcut; a middle click closes too. The strip scrolls sideways with faded
+ * edges and keeps the open note in view. A pinned tab, such as the game log,
+ * stays first and in view, and cannot be closed.
+ *
+ * With `onMove`, a mouse or pen drags a note along the strip, and a right
+ * click, long press, Shift+F10 or the Menu key opens its menu: Move Left,
+ * Move Right, Move to Start, Move to End and Close. Alt+Shift+Left and Right
+ * move the focused note one place. Pinned tabs stay first.
  */
 export function NoteTabs(props: NoteTabsProps) {
   const { t } = useTranslation();
@@ -235,6 +128,7 @@ export function NoteTabs(props: NoteTabsProps) {
     value,
     onValueChange,
     onClose,
+    onMove,
     onAdd,
     "aria-label": ariaLabel = t("ui.note-tabs.label", "Open notes"),
     addLabel = t("ui.note-tabs.add", "New Note"),
@@ -255,6 +149,7 @@ export function NoteTabs(props: NoteTabsProps) {
     "[data-note-chip][data-selected]",
     value,
   );
+  const sensors = usePointerSortableSensors();
 
   const pinned = tabs.filter((tab) => tab.pinned);
   const notes = tabs.filter((tab) => !tab.pinned);
@@ -273,7 +168,16 @@ export function NoteTabs(props: NoteTabsProps) {
 
   // After a close from the keyboard, focus follows to the note now open.
   const refocus = useRef(false);
+  // After a move, the moved note scrolls into view.
+  const moved = useRef<string | null>(null);
   useLayoutEffect(() => {
+    if (moved.current) {
+      findTab(listRef.current, moved.current)?.scrollIntoView?.({
+        block: "nearest",
+        inline: "nearest",
+      });
+      moved.current = null;
+    }
     if (!refocus.current) return;
     refocus.current = false;
     const selected = listRef.current?.querySelector<HTMLElement>(
@@ -289,78 +193,88 @@ export function NoteTabs(props: NoteTabsProps) {
     onClose(id);
   };
 
-  const onTabKeyDown = (event: KeyboardEvent<HTMLElement>, id: string) => {
-    if (event.key === "Delete") {
-      event.preventDefault();
-      close(id);
-    }
+  // The note the context menu is open on, and whether its tab had focus,
+  // which it gets back when the menu closes.
+  const [menuTabId, setMenuTabId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuTabFocused = useRef(false);
+  const menuTarget = useRef<string | null>(null);
+  const targetMenuTab = (target: EventTarget) => {
+    const chip =
+      target instanceof Element ? target.closest("[data-note-chip]") : null;
+    const id = chip?.getAttribute("data-tab-id") ?? null;
+    menuTabFocused.current = !!chip?.contains(document.activeElement);
+    menuTarget.current = id;
+    if (id) setMenuTabId(id);
+    return id;
   };
 
-  const renderTab = (tab: NoteTab) => {
-    const selected = tab.id === value;
-    const unread = !selected && tab.unread ? tab.unread : 0;
-    const label = (
-      <>
-        {tab.label}
-        {unread > 0 && (
-          <span className={unreadStyles} aria-hidden>
-            {unread}
-          </span>
-        )}
-      </>
-    );
-    return (
-      <span
-        key={tab.id}
-        role="presentation"
-        data-note-chip=""
-        data-pinned={tab.pinned || undefined}
-        data-selected={selected || undefined}
-        data-entering={entering.has(tab.id) || undefined}
-        className={chipStyles}
+  const chipProps = (tab: NoteTab) => ({
+    key: tab.id,
+    tab,
+    selected: tab.id === value,
+    entering: entering.has(tab.id),
+    closeLabel,
+    unreadLabel,
+    onClose: close,
+  });
+
+  const scroller = onMove ? (
+    <SortableList
+      ids={notes.map((tab) => tab.id)}
+      getName={(id) => notes.find((tab) => tab.id === id)?.label ?? ""}
+      onMove={(id, index) => {
+        moved.current = id;
+        onMove(id, index);
+      }}
+      orientation="horizontal"
+      sensors={sensors}
+    >
+      <ContextMenu
+        open={menuOpen}
+        onOpenChange={(open) =>
+          setMenuOpen(open && menuTarget.current !== null)
+        }
       >
-        <BaseTabs.Tab
-          value={tab.id}
-          className={tabStyles}
-          aria-label={
-            unread > 0 ? `${tab.label}, ${unreadLabel(unread)}` : undefined
-          }
-          aria-keyshortcuts={tab.pinned ? undefined : "Delete"}
-          onKeyDown={(event) => onTabKeyDown(event, tab.id)}
-          onMouseDown={(event) => {
-            // Stops the middle button's autoscroll.
-            if (event.button === 1) event.preventDefault();
+        <ContextMenuTrigger
+          ref={scrollerRef}
+          role="presentation"
+          className={cx(scrollStripStyles, scrollerStyles)}
+          onContextMenuCapture={(event) => {
+            // Only a note opens the menu, not the strip around it.
+            if (!targetMenuTab(event.target)) event.stopPropagation();
           }}
-          onAuxClick={(event) => {
-            if (event.button === 1) close(tab.id);
+          onTouchStartCapture={(event) => {
+            if (!targetMenuTab(event.target)) event.stopPropagation();
           }}
         >
-          {tab.icon || unread > 0 ? (
-            <span className={labelWithIconStyles}>
-              {tab.icon}
-              {label}
-            </span>
-          ) : (
-            tab.label
-          )}
-        </BaseTabs.Tab>
-        {!tab.pinned && (
-          <button
-            type="button"
-            className={closeStyles}
-            aria-label={closeLabel(tab.label)}
-            aria-hidden
-            tabIndex={-1}
-            // Leaves focus where it was, never on a hidden button.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => close(tab.id)}
-          >
-            <X weight="bold" aria-hidden />
-          </button>
-        )}
-      </span>
-    );
-  };
+          {notes.map((tab) => (
+            <SortableNoteTabChip {...chipProps(tab)} />
+          ))}
+        </ContextMenuTrigger>
+        <ContextMenuContent
+          finalFocus={() =>
+            (menuTabFocused.current &&
+              menuTabId &&
+              findTab(listRef.current, menuTabId)) ||
+            true
+          }
+        >
+          {menuTabId && <NoteTabMenuItems tabId={menuTabId} onClose={close} />}
+        </ContextMenuContent>
+      </ContextMenu>
+    </SortableList>
+  ) : (
+    <div
+      ref={scrollerRef}
+      role="presentation"
+      className={cx(scrollStripStyles, scrollerStyles)}
+    >
+      {notes.map((tab) => (
+        <NoteTabChip {...chipProps(tab)} />
+      ))}
+    </div>
+  );
 
   return (
     <BaseTabs.Root
@@ -377,7 +291,9 @@ export function NoteTabs(props: NoteTabsProps) {
           activateOnFocus
           className={cx(scrollStripStyles, listStyles)}
         >
-          {pinned.map(renderTab)}
+          {pinned.map((tab) => (
+            <NoteTabChip {...chipProps(tab)} />
+          ))}
           {pinned.length > 0 && notes.length > 0 && (
             <span
               role="presentation"
@@ -385,13 +301,7 @@ export function NoteTabs(props: NoteTabsProps) {
               className={pinnedDividerStyles}
             />
           )}
-          <div
-            ref={scrollerRef}
-            role="presentation"
-            className={cx(scrollStripStyles, scrollerStyles)}
-          >
-            {notes.map(renderTab)}
-          </div>
+          {scroller}
         </BaseTabs.List>
         {onAdd && (
           <IconButton
@@ -407,5 +317,11 @@ export function NoteTabs(props: NoteTabsProps) {
       </div>
       {children}
     </BaseTabs.Root>
+  );
+}
+
+function findTab(list: HTMLElement | null, id: string) {
+  return list?.querySelector<HTMLElement>(
+    `[data-tab-id="${CSS.escape(id)}"] [role=tab]`,
   );
 }
