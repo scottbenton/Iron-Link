@@ -15,6 +15,7 @@ import {
   FieldOwnProps,
   FieldShell,
   fieldAdornmentStyles,
+  fieldControlsProps,
   fieldIconButtonStyles,
   fieldInputRecipe,
   fieldShellStyles,
@@ -633,7 +634,10 @@ export function Combobox<V extends string = string>(props: ComboboxProps<V>) {
         ) : (
           input
         )}
-        <span className={cx(endButtonsStyles, firstRowStyles)}>
+        <span
+          className={cx(endButtonsStyles, firstRowStyles)}
+          {...fieldControlsProps}
+        >
           {endAdornment}
           {showClear && (
             <BaseCombobox.Clear

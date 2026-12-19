@@ -10,6 +10,7 @@ import {
   FieldOwnProps,
   FieldShell,
   fieldAdornmentStyles,
+  fieldControlsProps,
   fieldShellStyles,
 } from "../Field";
 import {
@@ -368,7 +369,7 @@ export function Select<V extends SelectValue = string>(props: SelectProps<V>) {
           <span className={fieldAdornmentStyles}>{startAdornment}</span>
         )}
         <BaseSelect.Value className={valueStyles}>{showValue}</BaseSelect.Value>
-        <BaseSelect.Icon className={caretStyles}>
+        <BaseSelect.Icon className={caretStyles} {...fieldControlsProps}>
           <CaretDown weight="bold" />
         </BaseSelect.Icon>
       </BaseSelect.Trigger>

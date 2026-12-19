@@ -21,6 +21,7 @@ import {
   FieldOwnProps,
   FieldShell,
   fieldAdornmentStyles,
+  fieldControlsProps,
   fieldIconButtonStyles,
   fieldInputStyles,
   fieldShellStyles,
@@ -199,6 +200,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
                 type="button"
                 className={fieldIconButtonStyles}
                 aria-label={clearLabel}
+                {...fieldControlsProps}
                 // Keyboard users clear with the keys; one Tab stop per field.
                 tabIndex={-1}
                 onClick={() => {
@@ -212,7 +214,9 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
             </Tooltip>
           )}
           {endAdornment && (
-            <span className={fieldAdornmentStyles}>{endAdornment}</span>
+            <span className={fieldAdornmentStyles} {...fieldControlsProps}>
+              {endAdornment}
+            </span>
           )}
         </div>
       </FieldShell>
