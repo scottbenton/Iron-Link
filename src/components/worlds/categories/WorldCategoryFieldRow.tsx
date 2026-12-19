@@ -1,10 +1,8 @@
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "react-i18next";
 
-import { IconButton } from "ui/components/IconButton";
 import { ListItem, ListItemButton, ListItemText } from "ui/components/List";
-import { DotsSixVerticalIcon, PencilSimpleIcon } from "ui/icons";
+import { SortableHandle, useSortableItem } from "ui/components/Sortable";
+import { PencilSimpleIcon } from "ui/icons";
 import { Box } from "ui/primitives";
 
 import { IWorldFieldDefinition } from "services/worldFieldDefinitions.service";
@@ -22,20 +20,15 @@ export interface WorldCategoryFieldRowProps {
 }
 
 // A field in a category's field list. The row opens the field editor, which
-// its pencil shows; for editors, the handle at its start drags it, or moves
-// it by keyboard.
+// its pencil shows; for editors, the handle at its start drags it or opens
+// its Move menu.
 export function WorldCategoryFieldRow(props: WorldCategoryFieldRowProps) {
   const { field, label, subtitle, canEdit, disabled, busy, onEdit } = props;
   const { t } = useTranslation();
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: field.id, disabled: !canEdit || disabled });
+  const item = useSortableItem({
+    id: field.id,
+    disabled: !canEdit || disabled,
+  });
   const editLabel = canEdit
     ? t("worlds.fields.edit-label", "Edit {{label}}", { label })
     : t("worlds.fields.view-label", "Configure {{label}}", { label });
@@ -55,31 +48,17 @@ export function WorldCategoryFieldRow(props: WorldCategoryFieldRowProps) {
   ].filter(Boolean);
   return (
     <ListItem
-      ref={setNodeRef}
+      ref={item.setNodeRef}
       aria-label={t("worlds.fields.field-group", "{{label}} field", { label })}
-      style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
-        zIndex: isDragging ? 1 : undefined,
-      }}
+      style={item.style}
       startAction={
         canEdit && (
-          <IconButton
-            ref={setActivatorNodeRef}
-            {...attributes}
-            {...listeners}
-            size="sm"
-            label={dragLabel}
-            disabled={disabled}
-            css={{ cursor: "grab", touchAction: "none" }}
-          >
-            <DotsSixVerticalIcon />
-          </IconButton>
+          <SortableHandle item={item} label={dragLabel} disabled={disabled} />
         )
       }
     >
       {/* Lifts the row off the list while it is dragged. */}
-      {isDragging && (
+      {item.isDragging && (
         <Box
           as="span"
           aria-hidden

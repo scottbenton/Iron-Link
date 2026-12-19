@@ -1,21 +1,8 @@
-import {
-  DndContext,
-  DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { SortableList } from "ui/components/Sortable";
 import { Text } from "ui/components/Text";
 import { EmptyState } from "ui/layout/EmptyState";
 import { Box, Grid, Stack } from "ui/primitives";
@@ -36,7 +23,6 @@ import { NoteItem } from "./NoteItem";
 import { SortableNoteItem } from "./SortableNoteItem";
 import { YourNotesEmptyState } from "./YourNotesEmptyState";
 import { getItemName } from "./getFolderName";
-import { getNoteSortAccessibility } from "./noteSortAnnouncements";
 import { useFolderPermission } from "./useFolderPermissions";
 
 export interface FolderViewProps {
@@ -123,21 +109,13 @@ export function FolderView(props: FolderViewProps) {
   }, [sortedNoteIds]);
 
   const updateNoteOrder = useNotesStore((state) => state.updateNoteOrder);
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const activeId = event.active.id as string;
-      const overId = event.over?.id as string;
-
-      if (!overId) {
-        return;
-      }
-
-      if (activeId !== overId) {
-        // Find the index of the new position
-        const overIndex = localSortedNodes.indexOf(overId);
+  const handleMove = useCallback(
+    (activeId: string, overIndex: number) => {
+      const overId = localSortedNodes[overIndex];
+      if (overId && activeId !== overId) {
         const activeIndex = localSortedNodes.indexOf(activeId);
 
-        if (overIndex < 0 || activeIndex < 0) {
+        if (activeIndex < 0) {
           return;
         }
 
@@ -169,11 +147,9 @@ export function FolderView(props: FolderViewProps) {
     [noteMap, localSortedNodes, updateNoteOrder],
   );
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
+  const getNoteName = useCallback(
+    (noteId: string) => noteMap[noteId]?.title ?? "",
+    [noteMap],
   );
 
   const isEmpty = subFolders.length === 0 && sortedNoteIds.length === 0;
@@ -221,34 +197,24 @@ export function FolderView(props: FolderViewProps) {
       )}
       {sortedNoteIds.length > 0 &&
         (folderId && canEdit ? (
-          <DndContext
-            collisionDetection={closestCenter}
-            sensors={sensors}
-            onDragEnd={handleDragEnd}
-            accessibility={getNoteSortAccessibility(
-              t,
-              localSortedNodes,
-              (noteId) => noteMap[noteId]?.title,
-            )}
+          <SortableList
+            ids={localSortedNodes}
+            getName={getNoteName}
+            onMove={handleMove}
           >
-            <SortableContext
-              items={localSortedNodes}
-              strategy={verticalListSortingStrategy}
-            >
-              <Stack gap="2">
-                {localSortedNodes.map(
-                  (noteId) =>
-                    noteMap[noteId] && (
-                      <SortableNoteItem
-                        key={noteId}
-                        id={noteId}
-                        note={noteMap[noteId]}
-                      />
-                    ),
-                )}
-              </Stack>
-            </SortableContext>
-          </DndContext>
+            <Stack gap="2">
+              {localSortedNodes.map(
+                (noteId) =>
+                  noteMap[noteId] && (
+                    <SortableNoteItem
+                      key={noteId}
+                      id={noteId}
+                      note={noteMap[noteId]}
+                    />
+                  ),
+              )}
+            </Stack>
+          </SortableList>
         ) : (
           <Stack gap="2">
             {sortedNoteIds.map((noteId) => (

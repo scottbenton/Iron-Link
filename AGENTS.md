@@ -142,6 +142,7 @@ the file under 150 lines; to add one past that, cut a weaker one.
   `useHeadingComponent(level)`.
 - Pages name the browser tab with `useDocumentTitle`. Filters announce
   their result count with `useAnnounceSearchResults`.
-- Sortable lists pass dnd-kit `accessibility` announcements that use item
-  names; the defaults read ids. Take sensors from `useSortableSensors`
-  (`ui/hooks`): dnd-kit's own keyboard sensor never hears arrows in a dialog.
+- Sortable lists are a `SortableList` with a `SortableHandle` per item
+  (`ui/components/Sortable`): it reads names, not ids, uses the dialog-safe
+  `useSortableSensors`, and gives every handle a Move menu for anyone who
+  can't drag. Space drags; Enter or a click opens the menu.
