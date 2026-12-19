@@ -155,6 +155,7 @@ export function NoteView(props: NoteViewProps) {
         inset
         fill={isMobile}
         uploadImage={uploadImage}
+        rollTip
         onSaveError={onSaveError}
         contentStore={
           loading || !notePermissions.canEdit ? undefined : contentStore
