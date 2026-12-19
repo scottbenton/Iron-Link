@@ -187,6 +187,13 @@ const moreStyles = css({
   color: "fg.muted",
 });
 
+/** The reader is at (or within a short scroll of) the newest entry. */
+function isAtBottom(scroller: HTMLElement) {
+  return (
+    scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 48
+  );
+}
+
 export interface GameLogProps extends CssProp {
   /** Entries oldest first; the newest sits at the bottom by the composer. */
   entries: GameLogEntry[];
@@ -274,7 +281,9 @@ export function GameLog(props: GameLogProps) {
 
   const announce = useAnnounce();
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const pinnedToBottom = useRef(true);
+  const showList = entries.length > 0 || !!loading;
   const lastId = entries[entries.length - 1]?.id;
   const firstId = entries[0]?.id;
 
@@ -286,6 +295,22 @@ export function GameLog(props: GameLogProps) {
       scroller.scrollTop = scroller.scrollHeight;
     }
   }, [lastId]);
+
+  // The log can first lay out with no height, in a panel that is hidden until
+  // its tab opens, and its entries can grow after they render. Whenever the
+  // log or its entries change size, bring the newest entry back into view
+  // unless the reader has scrolled up. Only what's on screen moves: focus and
+  // the order of the entries stay as they are.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (pinnedToBottom.current) scroller.scrollTop = scroller.scrollHeight;
+    });
+    observer.observe(scroller);
+    if (listRef.current) observer.observe(listRef.current);
+    return () => observer.disconnect();
+  }, [showList]);
 
   // Earlier entries arrive above the ones being read: keep those where they
   // were on screen.
@@ -307,12 +332,17 @@ export function GameLog(props: GameLogProps) {
   const loadEarlier = () => {
     if (loading || !onLoadMore) return;
     loadingEarlier.current = { firstId, count: entries.length };
+    // The reader is at the top of the log: keep it there while the earlier
+    // entries arrive above.
+    pinnedToBottom.current = false;
     onLoadMore();
   };
   useLayoutEffect(() => {
     const pending = loadingEarlier.current;
     if (!pending || loading) return;
     loadingEarlier.current = null;
+    const scroller = scrollerRef.current;
+    if (scroller) pinnedToBottom.current = isAtBottom(scroller);
     const index = entries.findIndex((entry) => entry.id === pending.firstId);
     const added =
       index >= 0 ? index : Math.max(0, entries.length - pending.count);
@@ -346,9 +376,7 @@ export function GameLog(props: GameLogProps) {
   });
 
   const handleScroll = (event: UIEvent<HTMLDivElement>) => {
-    const el = event.currentTarget;
-    pinnedToBottom.current =
-      el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    pinnedToBottom.current = isAtBottom(event.currentTarget);
   };
 
   let previous: Date | undefined;
@@ -397,14 +425,14 @@ export function GameLog(props: GameLogProps) {
           </div>
         )}
 
-        {entries.length === 0 && !loading ? (
+        {!showList ? (
           <div className={emptyStyles}>
             <ChatCircle aria-hidden />
             <p className={emptyTitleStyles}>{strings.emptyTitle}</p>
             <p className={emptyTextStyles}>{strings.emptyText}</p>
           </div>
         ) : (
-          <ol className={cx(listStyles, railStyles)}>
+          <ol ref={listRef} className={cx(listStyles, railStyles)}>
             {entries.map((entry, index) => {
               const showDay = !previous || !sameDay(previous, entry.timestamp);
               previous = entry.timestamp;
