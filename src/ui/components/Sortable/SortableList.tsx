@@ -1,5 +1,6 @@
 import {
   DndContext,
+  type Modifier,
   type SensorDescriptor,
   type SensorOptions,
   closestCenter,
@@ -9,7 +10,7 @@ import {
   horizontalListSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { ReactNode, useMemo } from "react";
+import { ReactNode, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useSortableSensors } from "../../hooks/useSortableSensors";
@@ -23,7 +24,11 @@ import {
   SortableListContext,
   SortableListContextValue,
 } from "./sortableListContext";
-import { lockToHorizontalAxis, lockToVerticalAxis } from "./sortableModifiers";
+import {
+  clampToBounds,
+  lockToHorizontalAxis,
+  lockToVerticalAxis,
+} from "./sortableModifiers";
 
 export interface SortableListProps {
   /** The items' ids, in their current order. */
@@ -45,7 +50,9 @@ export interface SortableListProps {
 /**
  * A list people reorder, by dragging a `SortableHandle` (pointer, or Space
  * and the arrow keys) or from the handle's Move menu. A dragged item stays
- * on the list's own axis. Each item calls
+ * on the list's own axis and inside the element that holds the items, so it
+ * never makes the page or a scrolling strip wider. The page and the strip
+ * still scroll while it is dragged near their edges. Each item calls
  * `useSortableItem` with its id; moves are announced by name and position.
  */
 export function SortableList(props: SortableListProps) {
@@ -60,6 +67,30 @@ export function SortableList(props: SortableListProps) {
   const { t } = useTranslation();
   const announce = useAnnounce();
   const defaultSensors = useSortableSensors();
+
+  // Each item's element, and while a drag is under way the dragged one's
+  // starting box and the element that holds the items.
+  const nodes = useRef(new Map<string, HTMLElement>());
+  const drag = useRef<{ start: DOMRect; container: HTMLElement } | null>(null);
+  const registerNode = useCallback((id: string, node: HTMLElement | null) => {
+    if (node) nodes.current.set(id, node);
+    else nodes.current.delete(id);
+  }, []);
+  const modifiers = useMemo<Modifier[]>(() => {
+    const stayInside: Modifier = ({ transform }) => {
+      const current = drag.current;
+      if (!current) return transform;
+      return clampToBounds(
+        transform,
+        current.start,
+        current.container.getBoundingClientRect(),
+      );
+    };
+    return [
+      orientation === "horizontal" ? lockToHorizontalAxis : lockToVerticalAxis,
+      stayInside,
+    ];
+  }, [orientation]);
 
   const context = useMemo<SortableListContextValue>(
     () => ({
@@ -81,8 +112,9 @@ export function SortableList(props: SortableListProps) {
           }),
         );
       },
+      registerNode,
     }),
-    [ids, getName, orientation, onMove, announce, t],
+    [ids, getName, orientation, onMove, announce, t, registerNode],
   );
 
   return (
@@ -90,13 +122,22 @@ export function SortableList(props: SortableListProps) {
       <DndContext
         sensors={sensors ?? defaultSensors}
         collisionDetection={closestCenter}
-        modifiers={[
-          orientation === "horizontal"
-            ? lockToHorizontalAxis
-            : lockToVerticalAxis,
-        ]}
+        modifiers={modifiers}
+        onDragStart={({ active }) => {
+          const node = nodes.current.get(String(active.id));
+          drag.current = node?.parentElement
+            ? {
+                start: node.getBoundingClientRect(),
+                container: node.parentElement,
+              }
+            : null;
+        }}
+        onDragCancel={() => {
+          drag.current = null;
+        }}
         accessibility={getSortableAccessibility(t, ids, getName)}
         onDragEnd={({ active, over }) => {
+          drag.current = null;
           if (!over || active.id === over.id) return;
           const toIndex = ids.indexOf(String(over.id));
           if (toIndex >= 0 && ids.includes(String(active.id))) {
