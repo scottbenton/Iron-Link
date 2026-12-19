@@ -986,6 +986,7 @@
   "ui.nav.main": "Main",
   "ui.note-tabs.add": "New Note",
   "ui.note-tabs.close": "Close {{label}}",
+  "ui.note-tabs.close-tab": "Close",
   "ui.note-tabs.label": "Open notes",
   "ui.note-tabs.unread_one": "{{count}} new",
   "ui.note-tabs.unread_other": "{{count}} new",
