@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAppState } from "stores/appState.store";
 import { useBlockLayoutStore } from "stores/blockLayout.store";
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   page.creating = false;
   page.characterId = "kira";
   useBlockLayoutStore.setState({ layout: DEFAULT_BLOCK_LAYOUT });
+  useGamePageLayoutStore.setState({ sheetFirstGameLog: "reference" });
   useAppState.setState({ announcement: null });
 });
 
@@ -100,6 +102,36 @@ describe("useGameLogColumnSetting", () => {
     );
     expect(stored.state.layout.main).toEqual(["notes", "game-log"]);
     expect(readBlockLayout(stored.state.layout)).toEqual(stored.state.layout);
+  });
+
+  it("moves Sheet First's log to the center tabs and back, by name", () => {
+    const { result } = setting();
+    expect(result.current?.sheetFirstPlacement).toBe("reference");
+
+    act(() => result.current?.onSheetFirstPlacementChange("tabs"));
+    expect(useGamePageLayoutStore.getState().sheetFirstGameLog).toBe("tabs");
+    expect(result.current?.sheetFirstPlacement).toBe("tabs");
+    expect(useAppState.getState().announcement).toBe(
+      "Game Log moved to the center tabs",
+    );
+
+    act(() => result.current?.onSheetFirstPlacementChange("reference"));
+    expect(result.current?.sheetFirstPlacement).toBe("reference");
+    expect(useAppState.getState().announcement).toBe(
+      "Game Log moved to the Reference column",
+    );
+    // Notes First's column is its own.
+    expect(useBlockLayoutStore.getState().layout).toBe(DEFAULT_BLOCK_LAYOUT);
+  });
+
+  it("reads anything stored for Sheet First but the tabs as the reference", () => {
+    useGamePageLayoutStore.setState({
+      sheetFirstGameLog: "sideways" as "reference",
+    });
+    const { result } = setting();
+    expect(result.current?.sheetFirstPlacement).toBe("reference");
+    act(() => result.current?.onSheetFirstPlacementChange("reference"));
+    expect(useAppState.getState().announcement).toBeNull();
   });
 
   it("offers nothing on character creation", () => {

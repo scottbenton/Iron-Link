@@ -1,6 +1,8 @@
 import { render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
+
 import { TestWrapper } from "tests/TestWrapper";
 
 import { DEFAULT_BLOCK_LAYOUT, SLOT_IDS } from "../../blocks/blockLayout";
@@ -214,5 +216,20 @@ describe("the columns' existing section hooks", () => {
       "game-log",
       "second-screen",
     ]);
+  });
+
+  it("leave the Game Log out of the reference while Sheet First's tabs hold it", () => {
+    secondScreen.on = false;
+    useGamePageLayoutStore.setState({ sheetFirstGameLog: "tabs" });
+    try {
+      const sections = renderHook(() => useReferenceSections(), { wrapper })
+        .result.current;
+      expect(sections.map((section) => section.id)).toEqual([
+        "moves",
+        "oracles",
+      ]);
+    } finally {
+      useGamePageLayoutStore.setState({ sheetFirstGameLog: "reference" });
+    }
   });
 });

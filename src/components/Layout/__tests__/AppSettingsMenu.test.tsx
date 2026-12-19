@@ -217,6 +217,8 @@ describe("AppSettingsMenu", () => {
           column: "end",
           columnNames: { start: "Character", main: "Notes", end: "Reference" },
           onColumnChange: vi.fn(),
+          sheetFirstPlacement: "reference",
+          onSheetFirstPlacementChange: vi.fn(),
         },
       });
       renderMenu();

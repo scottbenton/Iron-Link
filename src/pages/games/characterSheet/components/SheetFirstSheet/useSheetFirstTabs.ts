@@ -4,16 +4,23 @@ import { SheetFirstTab } from "stores/gamePageLayout.store";
 
 import { useImpactsWording } from "../../hooks/useImpactsWording";
 import { useSpecialTrackKind } from "../../hooks/useSpecialTrackKind";
+import { useSheetFirstGameLogTab } from "./useSheetFirstGameLogTab";
 
 /**
- * The Sheet First sheet's tabs, Notes last. The third tab is named for the
- * game: Debilities or Impacts, then Legacy where the special tracks are
+ * The Sheet First sheet's tabs, Notes last, with the Game Log before them
+ * when Sheet First keeps it here. The third tab is named for the game:
+ * Debilities or Impacts, then Legacy where the special tracks are
  * Starforged's legacies, and Experience otherwise.
  */
-export function useSheetFirstTabs(): { id: SheetFirstTab; title: string }[] {
+export function useSheetFirstTabs(): {
+  id: SheetFirstTab;
+  title: string;
+  unread?: number;
+}[] {
   const { t } = useTranslation();
   const wording = useImpactsWording();
   const trackKind = useSpecialTrackKind();
+  const gameLogTab = useSheetFirstGameLogTab();
 
   const impacts =
     wording === "ironsworn"
@@ -40,6 +47,7 @@ export function useSheetFirstTabs(): { id: SheetFirstTab; title: string }[] {
               { impacts },
             ),
     },
+    ...(gameLogTab ? [gameLogTab] : []),
     { id: "notes", title: t("game.notes", "Notes") },
   ];
 }

@@ -1,16 +1,15 @@
 import { ReactNode } from "react";
 
-import {
-  SectionTab,
-  SectionTabList,
-  SectionTabWell,
-  Tabs,
-} from "ui/components/Tabs";
+import { SectionTabList, SectionTabWell, Tabs } from "ui/components/Tabs";
+
+import { UnreadSectionTab } from "pages/games/gamePageLayout/columns/UnreadSectionTab";
 
 export interface SheetFirstTabCardProps<T extends string> {
   /** Names the tab list, such as "Sheet Sections". */
   label: string;
-  tabs: { id: T; title: string }[];
+  /** `unread` draws a count after a tab's name, as the Game Log's does. */
+  tabs: { id: T; title: string; unread?: number }[];
+  /** The open tab. One that isn't among the tabs opens the first. */
   value: T;
   onValueChange: (value: T) => void;
   /** A SheetFirstTabPanel for each tab. */
@@ -27,10 +26,12 @@ export function SheetFirstTabCard<T extends string>(
   props: SheetFirstTabCardProps<T>,
 ) {
   const { label, tabs, value, onValueChange, children } = props;
+  // The Game Log tab can move to the reference while it is open.
+  const open = tabs.some((tab) => tab.id === value) ? value : tabs[0]?.id;
 
   return (
     <Tabs
-      value={value}
+      value={open}
       onValueChange={(next) => onValueChange(next as T)}
       css={{
         flex: "1 0 auto",
@@ -49,9 +50,12 @@ export function SheetFirstTabCard<T extends string>(
       <SectionTabWell align="start">
         <SectionTabList aria-label={label} align="start">
           {tabs.map((tab) => (
-            <SectionTab key={tab.id} value={tab.id}>
-              {tab.title}
-            </SectionTab>
+            <UnreadSectionTab
+              key={tab.id}
+              value={tab.id}
+              title={tab.title}
+              unread={tab.unread}
+            />
           ))}
         </SectionTabList>
       </SectionTabWell>

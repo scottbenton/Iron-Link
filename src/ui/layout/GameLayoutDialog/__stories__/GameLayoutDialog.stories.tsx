@@ -3,7 +3,11 @@ import { useState } from "react";
 
 import { Button } from "../../../components/Button";
 import { GameLayoutDialog } from "../GameLayoutDialog";
-import { GameLayoutChoice, GameLogColumn } from "../gameLayoutTypes";
+import {
+  GameLayoutChoice,
+  GameLogColumn,
+  SheetFirstGameLogPlacement,
+} from "../gameLayoutTypes";
 
 const meta = {
   title: "Layout/GameLayoutDialog",
@@ -38,12 +42,17 @@ export const Default: Story = {
   },
 };
 
-/** From a game page, which adds the Game Log's column; Sheet First disables it. */
+/**
+ * From a game page, which adds where the Game Log is: one of three columns
+ * in Notes First, the reference or the center tabs in Sheet First.
+ */
 export const GameLogColumnChoice: Story = {
   render: function Render() {
     const [open, setOpen] = useState(true);
     const [layout, setLayout] = useState<GameLayoutChoice>("notesFirst");
     const [column, setColumn] = useState<GameLogColumn>("end");
+    const [placement, setPlacement] =
+      useState<SheetFirstGameLogPlacement>("reference");
     return (
       <>
         <Button onClick={() => setOpen(true)}>Game Layout</Button>
@@ -60,6 +69,8 @@ export const GameLogColumnChoice: Story = {
               end: "Reference",
             },
             onColumnChange: setColumn,
+            sheetFirstPlacement: placement,
+            onSheetFirstPlacementChange: setPlacement,
           }}
         />
       </>

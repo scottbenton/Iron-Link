@@ -6,7 +6,11 @@ import { describe, expect, it, vi } from "vitest";
 import { TestWrapper } from "tests/TestWrapper";
 
 import { GameLayoutDialog } from "../GameLayoutDialog";
-import { GameLayoutChoice, GameLogColumn } from "../gameLayoutTypes";
+import {
+  GameLayoutChoice,
+  GameLogColumn,
+  SheetFirstGameLogPlacement,
+} from "../gameLayoutTypes";
 
 const columnNames = { start: "Character", main: "Notes", end: "Reference" };
 
@@ -14,16 +18,24 @@ const columnNames = { start: "Character", main: "Notes", end: "Reference" };
 function GamePageDialog(props: {
   layout: GameLayoutChoice;
   column: GameLogColumn;
+  placement?: SheetFirstGameLogPlacement;
 }) {
   const [layout, setLayout] = useState(props.layout);
   const [column, setColumn] = useState(props.column);
+  const [placement, setPlacement] = useState(props.placement ?? "reference");
   return (
     <GameLayoutDialog
       open
       onClose={() => {}}
       value={layout}
       onValueChange={setLayout}
-      gameLog={{ column, columnNames, onColumnChange: setColumn }}
+      gameLog={{
+        column,
+        columnNames,
+        onColumnChange: setColumn,
+        sheetFirstPlacement: placement,
+        onSheetFirstPlacementChange: setPlacement,
+      }}
     />
   );
 }
@@ -70,7 +82,13 @@ describe("GameLayoutDialog's Game Log choice", () => {
         onClose={() => {}}
         value="notesFirst"
         onValueChange={() => {}}
-        gameLog={{ column: "end", columnNames, onColumnChange }}
+        gameLog={{
+          column: "end",
+          columnNames,
+          onColumnChange,
+          sheetFirstPlacement: "reference",
+          onSheetFirstPlacementChange: () => {},
+        }}
       />,
       { wrapper: TestWrapper },
     );
@@ -78,35 +96,35 @@ describe("GameLayoutDialog's Game Log choice", () => {
     expect(onColumnChange).toHaveBeenCalledWith("main");
   });
 
-  it("is disabled in Sheet First, with Reference checked and the reason", () => {
-    render(<GamePageDialog layout="sheetFirst" column="main" />, {
-      wrapper: TestWrapper,
-    });
+  it("offers the Reference and the center tabs in Sheet First", async () => {
+    render(
+      <GamePageDialog layout="sheetFirst" column="main" placement="tabs" />,
+      { wrapper: TestWrapper },
+    );
     expect(
       screen.getByRole("radiogroup", { name: "Game Log" }),
-    ).toHaveAccessibleDescription(
-      "The Game Log stays in the Reference column in Sheet First.",
-    );
-    for (const name of ["Character", "Notes", "Reference"]) {
-      expect(gameLogRadio(name)).toHaveAttribute("aria-disabled", "true");
-    }
+    ).toHaveAccessibleDescription("Where the Game Log is in Sheet First.");
+    expect(gameLogRadio("Center Tabs")).toBeChecked();
+
+    await userEvent.click(gameLogRadio("Reference"));
     expect(gameLogRadio("Reference")).toBeChecked();
+    expect(screen.queryByRole("radio", { name: "Notes" })).toBeNull();
   });
 
-  it("keeps Tab on the checked card as Sheet First turns it off and on", async () => {
+  it("keeps Tab on the checked card as the layout changes", async () => {
     const user = userEvent.setup();
-    render(<GamePageDialog layout="notesFirst" column="main" />, {
-      wrapper: TestWrapper,
-    });
+    render(
+      <GamePageDialog layout="notesFirst" column="main" placement="tabs" />,
+      { wrapper: TestWrapper },
+    );
 
     await user.click(screen.getByRole("radio", { name: /Sheet First/ }));
     await user.tab();
-    expect(gameLogRadio("Reference")).toHaveFocus();
+    expect(gameLogRadio("Center Tabs")).toHaveFocus();
 
     await user.click(screen.getByRole("radio", { name: /Notes First/ }));
     await user.tab();
     expect(gameLogRadio("Notes")).toHaveFocus();
     expect(gameLogRadio("Notes")).toBeChecked();
-    expect(gameLogRadio("Notes")).not.toHaveAttribute("aria-disabled");
   });
 });

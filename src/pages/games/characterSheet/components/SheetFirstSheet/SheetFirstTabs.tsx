@@ -12,12 +12,14 @@ import { ImpactsSection } from "../CharacterSection/ImpactsSection";
 import { LegacyTracks } from "../CharacterSection/LegacyTracks";
 import { NotesSection } from "../NotesSection";
 import { TracksSection } from "../TracksSection";
+import { SheetFirstGameLogPanel } from "./SheetFirstGameLogPanel";
 import { SheetFirstTabCard } from "./SheetFirstTabCard";
 import { SheetFirstTabPanel } from "./SheetFirstTabPanel";
 import { useSheetFirstTabs } from "./useSheetFirstTabs";
 
 /**
- * The rest of the character sheet behind tabs, the notes last.
+ * The rest of the character sheet behind tabs, the notes last, and the Game
+ * Log before them when Sheet First keeps it here.
  */
 export function SheetFirstTabs() {
   const { t } = useTranslation();
@@ -45,6 +47,7 @@ export function SheetFirstTabs() {
           <ImpactsSection />
         </Stack>
       </SheetFirstTabPanel>
+      <SheetFirstGameLogPanel open={tab === "game-log"} />
       <SheetFirstTabPanel value="notes" fill>
         <ErrorBoundary>
           <NotesSection />

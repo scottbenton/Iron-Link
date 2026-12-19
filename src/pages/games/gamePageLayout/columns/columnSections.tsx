@@ -38,6 +38,7 @@ import {
   REFERENCE_BLOCK_IDS,
   ReferenceBlockId,
 } from "../blocks/blockLayout";
+import { useSheetFirstGameLogInTabs } from "../hooks/useSheetFirstGameLogInTabs";
 
 export interface ColumnSection<Id extends string> extends LayoutSection {
   id: Id;
@@ -173,10 +174,17 @@ export function useGameOverviewSections(): ColumnSection<GameOverviewSection>[] 
   return sectionsFor<GameOverviewSection>(useBlocks("game"), SHEET_BLOCKS);
 }
 
+/**
+ * Sheet First's reference tabs. The Game Log is left out while Sheet First
+ * keeps it in the sheet's tabs.
+ */
 export function useReferenceSections(): ColumnSection<ReferenceBlockId>[] {
+  const gameLogInTabs = useSheetFirstGameLogInTabs();
   // The reference's blocks are the same on a character's page and the game's.
   return sectionsFor<ReferenceBlockId>(
     useBlocks("character"),
-    REFERENCE_BLOCK_IDS,
+    gameLogInTabs
+      ? REFERENCE_BLOCK_IDS.filter((id) => id !== "game-log")
+      : REFERENCE_BLOCK_IDS,
   );
 }
