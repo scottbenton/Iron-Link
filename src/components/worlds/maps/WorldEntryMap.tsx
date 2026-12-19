@@ -42,6 +42,7 @@ import { WorldMapPinIcon } from "./WorldMapPinIcon";
 import { WorldMapPinMarker } from "./WorldMapPinMarker";
 import { WorldMapPinMenu } from "./WorldMapPinMenu";
 import { WorldMapPinStatus } from "./WorldMapPinStatus";
+import { WorldMapSpaceDialog } from "./WorldMapSpaceDialog";
 import { WorldMapToolbar } from "./WorldMapToolbar";
 import { WorldMapViewport } from "./WorldMapViewport";
 import { useWorldMapBackgroundEditor } from "./useWorldMapBackgroundEditor";
@@ -96,6 +97,10 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
   const [paintSettings, setPaintSettings] =
     useState<PaintSettings>(DEFAULT_PAINT);
   const [clearOpen, setClearOpen] = useState(false);
+  const [spaceOpen, setSpaceOpen] = useState(false);
+  const setSpaceBackground = useWorldMapsStore(
+    (store) => store.setSpaceBackground,
+  );
   // Narrow screens edit in a full-screen paint mode, as there is no room for
   // the editor beside the page; outside it the map only pans.
   const phone = useIsMobile();
@@ -257,7 +262,18 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       inToolbar={inToolbar}
     >
       <MenuSeparator />
-      <MenuItem disabled={upload.busy} onClick={upload.choose}>
+      <MenuItem
+        disabled={upload.busy}
+        description={
+          map.space
+            ? t(
+                "worlds.maps.background.replaces-space",
+                "Replaces the space background",
+              )
+            : undefined
+        }
+        onClick={upload.choose}
+      >
         {map.background
           ? t("worlds.maps.background.replace", "Replace background image")
           : t("worlds.maps.background.add", "Add background image")}
@@ -265,6 +281,27 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       {map.background && (
         <MenuItem disabled={upload.busy} onClick={upload.remove}>
           {t("worlds.maps.background.remove", "Remove background image")}
+        </MenuItem>
+      )}
+      <MenuItem
+        disabled={upload.busy}
+        description={
+          map.background
+            ? t(
+                "worlds.maps.space.replaces-image",
+                "Replaces the background image",
+              )
+            : undefined
+        }
+        onClick={() => setSpaceOpen(true)}
+      >
+        {map.space
+          ? t("worlds.maps.space.edit", "Edit space background")
+          : t("worlds.maps.space.add", "Add space background")}
+      </MenuItem>
+      {map.space && (
+        <MenuItem onClick={() => setSpaceBackground(map, null).catch(onError)}>
+          {t("worlds.maps.space.remove", "Remove space background")}
         </MenuItem>
       )}
       {grid !== "none" && (
@@ -317,7 +354,8 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       )}
       actions={
         grid === "none" &&
-        !map.background && (
+        !map.background &&
+        !map.space && (
           <Button
             size="sm"
             variant="primary"
@@ -340,6 +378,7 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       chunks={chunks}
       hexFlowers={map.hexFlowers}
       background={background}
+      space={map.space}
       pins={markers}
       ready={!state.loading}
       height={height}
@@ -530,6 +569,14 @@ export function WorldEntryMap(props: WorldEntryMapProps) {
       {/* Last, as it draws nothing: a hidden first child would still take
           a gap above the toolbar. */}
       {canEdit && upload.input}
+      {canEdit && (
+        <WorldMapSpaceDialog
+          map={map}
+          open={spaceOpen}
+          onClose={() => setSpaceOpen(false)}
+          onError={onError}
+        />
+      )}
       {canEdit && (
         <WorldMapClearDialog
           entryId={entry.id}

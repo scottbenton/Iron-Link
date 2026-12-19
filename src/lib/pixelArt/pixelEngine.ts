@@ -10,7 +10,8 @@
 // contexts, so nothing else in the app makes its own. In a worker the canvas
 // is an OffscreenCanvas.
 
-export const ENGINE_SIZE = 384;
+// Wide enough for the largest picture drawn on it, a space chunk.
+export const ENGINE_SIZE = 512;
 
 const VERTEX = `#version 300 es
 in vec2 p; out vec2 vUV;

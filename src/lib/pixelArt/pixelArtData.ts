@@ -364,5 +364,5 @@ export const CLOUD_LAYER: LayerDef = {
 
 export const SPACE_PARAMS = {
   starStuff: { size: 10, OCTAVES: 8 },
-  nebulae: { size: 5, OCTAVES: 3 },
+  nebulae: { size: 5, OCTAVES: 3, cover: 0 },
 };

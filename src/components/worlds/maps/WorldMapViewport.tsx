@@ -21,6 +21,7 @@ import { mergeRefs } from "ui/utils/mergeRefs";
 import { useSetAnnouncement } from "stores/appState.store";
 import { useEffectiveColorScheme } from "stores/appTheme.store";
 
+import type { SpaceBackground } from "lib/pixelArt/pixelArtSettings";
 import {
   Camera,
   DEFAULT_CAMERA,
@@ -51,6 +52,7 @@ import {
 } from "lib/worldMap/keyboardCursor";
 
 import { WorldMapMinimap } from "./WorldMapMinimap";
+import { WorldMapSpaceLayer } from "./WorldMapSpaceLayer";
 import { WorldMapViewControls } from "./WorldMapViewControls";
 import { WorldMapZoomControls } from "./WorldMapZoomControls";
 import {
@@ -94,6 +96,8 @@ export interface WorldMapViewportProps<T> {
     y: number;
     width: number | null;
   } | null;
+  // Generated space behind the map, in place of a background image.
+  space?: SpaceBackground | null;
   pins: { id: string; pin: T; point: Point }[];
   // False until the map's cells and pins have loaded, so the first fit sees
   // all of them.
@@ -190,6 +194,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     chunks,
     hexFlowers,
     background,
+    space = null,
     pins,
     ready,
     label,
@@ -369,6 +374,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
           chunks: chunkMap,
           hexFlowers,
           background: backgroundRect,
+          clearGround: !!space,
           // A pin being dragged outlines the cell it would land in.
           highlight:
             draggedPin && grid !== "none"
@@ -391,6 +397,7 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
     chunkMap,
     hexFlowers,
     backgroundRect,
+    space,
     highlight,
     toolActive,
     draggedPin,
@@ -898,9 +905,12 @@ export function WorldMapViewport<T>(props: WorldMapViewportProps<T>) {
       }}
       style={{ height, cursor: toolActive ? toolCursor : "grab" }}
     >
+      {space && view.width > 0 && (
+        <WorldMapSpaceLayer space={space} camera={camera} view={view} />
+      )}
       <VisuallyHidden id={keysId}>{keys}</VisuallyHidden>
       {/* Its colour is the accent, which the selection is drawn in. */}
-      <Box color="accent.solid" width="100%" height="100%">
+      <Box position="relative" color="accent.solid" width="100%" height="100%">
         <canvas
           ref={canvasRef}
           aria-hidden="true"

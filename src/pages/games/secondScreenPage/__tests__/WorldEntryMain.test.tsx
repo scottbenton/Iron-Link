@@ -107,6 +107,7 @@ describe("WorldEntryMain with a map", () => {
           grid: "hex_pointy",
           hexFlowers: false,
           background: null,
+          space: null,
         });
         return () => {};
       },

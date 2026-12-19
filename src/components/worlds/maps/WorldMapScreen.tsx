@@ -90,6 +90,7 @@ export function WorldMapScreen(props: WorldMapScreenProps) {
           chunks={chunks}
           hexFlowers={map.hexFlowers}
           background={background}
+          space={map.space}
           pins={pins}
           ready={!state.loading}
           autoFit

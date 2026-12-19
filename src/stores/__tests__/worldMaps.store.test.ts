@@ -39,6 +39,7 @@ beforeEach(() => {
         grid: "hex_pointy",
         hexFlowers: false,
         background: null,
+        space: null,
       });
       return () => {};
     },
@@ -161,6 +162,7 @@ describe("world map backgrounds", () => {
     grid: "none",
     hexFlowers: false,
     background: { filename: "old.png", x: -40, y: 12, width: 900 },
+    space: null,
   };
 
   it("keeps a replaced image's place and removes the old file after", async () => {
@@ -196,6 +198,33 @@ describe("world map backgrounds", () => {
       "refused",
     );
     expect(remove).not.toHaveBeenCalled();
+  });
+  it("removes the image's file once a space background takes its place", async () => {
+    const space = {
+      kind: "space",
+      version: 1,
+      seed: 7,
+      palette: "ice",
+      stars: 0.5,
+      animate: true,
+    } as const;
+    const order: string[] = [];
+    const update = vi
+      .spyOn(WorldMapsService, "updateWorldMap")
+      .mockImplementation(async () => {
+        order.push("update");
+        return { ...withBackground, background: null, space };
+      });
+    vi.spyOn(
+      WorldEntriesService,
+      "deleteWorldMapBackground",
+    ).mockImplementation(async () => {
+      order.push("delete");
+    });
+    await store().setSpaceBackground(withBackground, space);
+    expect(update).toHaveBeenCalledWith("region", { space });
+    expect(map().map?.space).toEqual(space);
+    expect(order).toEqual(["update", "delete"]);
   });
 });
 
