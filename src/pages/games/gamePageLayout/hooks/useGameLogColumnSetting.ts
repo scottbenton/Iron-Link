@@ -4,25 +4,29 @@ import { useTranslation } from "react-i18next";
 import {
   GameLogColumn,
   GameLogColumnSetting,
-  SheetFirstGameLogPlacement,
+  SheetFirstGameLogColumn,
 } from "ui/layout";
 
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
 
 import { useSetAnnouncement } from "stores/appState.store";
 import { useBlockLayoutStore } from "stores/blockLayout.store";
-import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { moveBlock, slotOf } from "../blocks/blockLayout";
+import {
+  SheetFirstSlotId,
+  moveSheetFirstBlock,
+  sheetFirstSlotOf,
+} from "../blocks/sheetFirstLayout";
 import { useIsOnCharacterCreatePage } from "./useIsOnCharacterCreatePage";
-import { useSheetFirstGameLogInTabs } from "./useSheetFirstGameLogInTabs";
 import { useSlotTitles } from "./useSlotTitles";
 
 /**
- * The Game Layout dialog's Game Log choice: the Notes First column that
- * holds the log, the columns' names (their headings), Sheet First's place
- * for it (the reference or the center tabs), and a move for each layout,
- * announced by name. None on character creation, which has no columns.
+ * The Game Layout dialog's Game Log choice: the slot each layout keeps the
+ * log in, each slot's name and a move for each layout, announced by name.
+ * Notes First's columns are named by their headings; Sheet First's slots
+ * are the Reference column and the center tabs. None on character creation,
+ * which has no columns.
  */
 export function useGameLogColumnSetting(): GameLogColumnSetting | undefined {
   const { t } = useTranslation();
@@ -32,11 +36,20 @@ export function useGameLogColumnSetting(): GameLogColumnSetting | undefined {
   const column = useBlockLayoutStore((state) =>
     slotOf(state.layout, "game-log"),
   );
+  const sheetFirstColumn = useBlockLayoutStore((state) =>
+    sheetFirstSlotOf(state.sheetFirstLayout, "game-log"),
+  );
   const setLayout = useBlockLayoutStore((state) => state.setLayout);
-  const sheetFirstPlacement: SheetFirstGameLogPlacement =
-    useSheetFirstGameLogInTabs() ? "tabs" : "reference";
-  const setSheetFirstGameLog = useGamePageLayoutStore(
-    (state) => state.setSheetFirstGameLog,
+  const setSheetFirstLayout = useBlockLayoutStore(
+    (state) => state.setSheetFirstLayout,
+  );
+
+  const sheetFirstColumnNames = useMemo(
+    (): Record<SheetFirstSlotId, string> => ({
+      reference: t("game.reference", "Reference"),
+      tabs: t("game.layout.center-tabs", "Center Tabs"),
+    }),
+    [t],
   );
 
   const onColumnChange = useCallback(
@@ -56,14 +69,12 @@ export function useGameLogColumnSetting(): GameLogColumnSetting | undefined {
     [columnNames, setAnnouncement, setLayout, t],
   );
 
-  const onSheetFirstPlacementChange = useCallback(
-    (to: SheetFirstGameLogPlacement) => {
-      const from =
-        useGamePageLayoutStore.getState().sheetFirstGameLog === "tabs"
-          ? "tabs"
-          : "reference";
-      if (to === from) return;
-      setSheetFirstGameLog(to);
+  const onSheetFirstColumnChange = useCallback(
+    (to: SheetFirstGameLogColumn) => {
+      const layout = useBlockLayoutStore.getState().sheetFirstLayout;
+      const moved = moveSheetFirstBlock(layout, "game-log", to);
+      if (moved === layout) return;
+      setSheetFirstLayout(moved);
       setAnnouncement(
         to === "tabs"
           ? t(
@@ -73,11 +84,11 @@ export function useGameLogColumnSetting(): GameLogColumnSetting | undefined {
           : t(
               "game.game-log-moved-to-column",
               "Game Log moved to the {{column}} column",
-              { column: columnNames.end },
+              { column: sheetFirstColumnNames.reference },
             ),
       );
     },
-    [columnNames, setAnnouncement, setSheetFirstGameLog, t],
+    [setAnnouncement, setSheetFirstLayout, sheetFirstColumnNames, t],
   );
 
   return useMemo(
@@ -88,16 +99,18 @@ export function useGameLogColumnSetting(): GameLogColumnSetting | undefined {
             column,
             columnNames,
             onColumnChange,
-            sheetFirstPlacement,
-            onSheetFirstPlacementChange,
+            sheetFirstColumn,
+            sheetFirstColumnNames,
+            onSheetFirstColumnChange,
           },
     [
       isOnCreatePage,
       column,
       columnNames,
       onColumnChange,
-      sheetFirstPlacement,
-      onSheetFirstPlacementChange,
+      sheetFirstColumn,
+      sheetFirstColumnNames,
+      onSheetFirstColumnChange,
     ],
   );
 }

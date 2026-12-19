@@ -16,6 +16,7 @@ import type { LayoutSection } from "ui/layout";
 
 import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
 
+import { useBlockLayoutStore } from "stores/blockLayout.store";
 import type {
   CharacterSheetSection,
   GameOverviewSection,
@@ -33,12 +34,7 @@ import {
   TracksContent,
 } from "../blocks/blockContents";
 import type { BlockContentProps } from "../blocks/blockContents";
-import {
-  BlockId,
-  REFERENCE_BLOCK_IDS,
-  ReferenceBlockId,
-} from "../blocks/blockLayout";
-import { useSheetFirstGameLogInTabs } from "../hooks/useSheetFirstGameLogInTabs";
+import { BlockId, ReferenceBlockId } from "../blocks/blockLayout";
 
 export interface ColumnSection<Id extends string> extends LayoutSection {
   id: Id;
@@ -174,17 +170,9 @@ export function useGameOverviewSections(): ColumnSection<GameOverviewSection>[] 
   return sectionsFor<GameOverviewSection>(useBlocks("game"), SHEET_BLOCKS);
 }
 
-/**
- * Sheet First's reference tabs. The Game Log is left out while Sheet First
- * keeps it in the sheet's tabs.
- */
+/** Sheet First's reference tabs, in the order its layout keeps them. */
 export function useReferenceSections(): ColumnSection<ReferenceBlockId>[] {
-  const gameLogInTabs = useSheetFirstGameLogInTabs();
+  const ids = useBlockLayoutStore((state) => state.sheetFirstLayout.reference);
   // The reference's blocks are the same on a character's page and the game's.
-  return sectionsFor<ReferenceBlockId>(
-    useBlocks("character"),
-    gameLogInTabs
-      ? REFERENCE_BLOCK_IDS.filter((id) => id !== "game-log")
-      : REFERENCE_BLOCK_IDS,
-  );
+  return sectionsFor<ReferenceBlockId>(useBlocks("character"), ids);
 }

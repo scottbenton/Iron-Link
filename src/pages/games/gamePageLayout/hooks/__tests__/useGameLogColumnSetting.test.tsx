@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAppState } from "stores/appState.store";
 import { useBlockLayoutStore } from "stores/blockLayout.store";
-import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 
@@ -12,6 +11,7 @@ import {
   DEFAULT_BLOCK_LAYOUT,
   readBlockLayout,
 } from "../../blocks/blockLayout";
+import { DEFAULT_SHEET_FIRST_LAYOUT } from "../../blocks/sheetFirstLayout";
 import { useGameLogColumnSetting } from "../useGameLogColumnSetting";
 
 const page = vi.hoisted(() => ({
@@ -34,7 +34,9 @@ beforeEach(() => {
   page.creating = false;
   page.characterId = "kira";
   useBlockLayoutStore.setState({ layout: DEFAULT_BLOCK_LAYOUT });
-  useGamePageLayoutStore.setState({ sheetFirstGameLog: "reference" });
+  useBlockLayoutStore.setState({
+    sheetFirstLayout: DEFAULT_SHEET_FIRST_LAYOUT,
+  });
   useAppState.setState({ announcement: null });
 });
 
@@ -106,31 +108,40 @@ describe("useGameLogColumnSetting", () => {
 
   it("moves Sheet First's log to the center tabs and back, by name", () => {
     const { result } = setting();
-    expect(result.current?.sheetFirstPlacement).toBe("reference");
+    expect(result.current?.sheetFirstColumn).toBe("reference");
+    expect(result.current?.sheetFirstColumnNames).toEqual({
+      reference: "Reference",
+      tabs: "Center Tabs",
+    });
 
-    act(() => result.current?.onSheetFirstPlacementChange("tabs"));
-    expect(useGamePageLayoutStore.getState().sheetFirstGameLog).toBe("tabs");
-    expect(result.current?.sheetFirstPlacement).toBe("tabs");
+    act(() => result.current?.onSheetFirstColumnChange("tabs"));
+    expect(useBlockLayoutStore.getState().sheetFirstLayout).toEqual({
+      format: 1,
+      reference: ["moves", "oracles", "second-screen"],
+      tabs: ["game-log"],
+    });
+    expect(result.current?.sheetFirstColumn).toBe("tabs");
     expect(useAppState.getState().announcement).toBe(
       "Game Log moved to the center tabs",
     );
 
-    act(() => result.current?.onSheetFirstPlacementChange("reference"));
-    expect(result.current?.sheetFirstPlacement).toBe("reference");
+    act(() => result.current?.onSheetFirstColumnChange("reference"));
+    expect(useBlockLayoutStore.getState().sheetFirstLayout).toEqual(
+      DEFAULT_SHEET_FIRST_LAYOUT,
+    );
     expect(useAppState.getState().announcement).toBe(
       "Game Log moved to the Reference column",
     );
-    // Notes First's column is its own.
+    // Notes First's layout is its own.
     expect(useBlockLayoutStore.getState().layout).toBe(DEFAULT_BLOCK_LAYOUT);
   });
 
-  it("reads anything stored for Sheet First but the tabs as the reference", () => {
-    useGamePageLayoutStore.setState({
-      sheetFirstGameLog: "sideways" as "reference",
-    });
+  it("announces nothing when Sheet First's log does not move", () => {
     const { result } = setting();
-    expect(result.current?.sheetFirstPlacement).toBe("reference");
-    act(() => result.current?.onSheetFirstPlacementChange("reference"));
+    act(() => result.current?.onSheetFirstColumnChange("reference"));
+    expect(useBlockLayoutStore.getState().sheetFirstLayout).toBe(
+      DEFAULT_SHEET_FIRST_LAYOUT,
+    );
     expect(useAppState.getState().announcement).toBeNull();
   });
 

@@ -4,20 +4,30 @@ import {
   BlockLayout,
   DEFAULT_BLOCK_LAYOUT,
 } from "pages/games/gamePageLayout/blocks/blockLayout";
+import {
+  DEFAULT_SHEET_FIRST_LAYOUT,
+  SheetFirstLayout,
+} from "pages/games/gamePageLayout/blocks/sheetFirstLayout";
 
 import {
   blockLayoutLocalStorageKey,
   useBlockLayoutStore,
 } from "../blockLayout.store";
 
-// The layout is this device's, under its own key, so an older build never
-// reads it and the game page's existing saved widths are untouched.
+// The layouts are this device's, under their own key, so an older build
+// never reads them and the game page's existing saved widths are untouched.
 
 const movedLayout: BlockLayout = {
   format: 1 as const,
   start: ["sheet", "tracks"],
   main: ["notes", "game-log"],
   end: ["moves", "oracles", "assets", "second-screen"],
+};
+
+const logInTabs: SheetFirstLayout = {
+  format: 1,
+  reference: ["moves", "oracles", "second-screen"],
+  tabs: ["game-log"],
 };
 
 function storedState() {
@@ -28,6 +38,7 @@ beforeEach(() => {
   localStorage.clear();
   useBlockLayoutStore.setState({
     layout: DEFAULT_BLOCK_LAYOUT,
+    sheetFirstLayout: DEFAULT_SHEET_FIRST_LAYOUT,
     openBlocks: { start: "sheet", main: "notes", end: "moves" },
   });
 });
@@ -43,11 +54,12 @@ describe("useBlockLayoutStore", () => {
     });
   });
 
-  it("saves a layout under its own key, with the format", () => {
+  it("saves both layouts under its own key, with the format", () => {
     useBlockLayoutStore.getState().setLayout(movedLayout);
+    useBlockLayoutStore.getState().setSheetFirstLayout(logInTabs);
     expect(useBlockLayoutStore.getState().layout).toEqual(movedLayout);
     expect(storedState()).toEqual({
-      state: { layout: movedLayout },
+      state: { layout: movedLayout, sheetFirstLayout: logInTabs },
       version: 0,
     });
   });
@@ -70,6 +82,27 @@ describe("useBlockLayoutStore", () => {
     );
     await useBlockLayoutStore.persist.rehydrate();
     expect(useBlockLayoutStore.getState().layout).toEqual(movedLayout);
+  });
+
+  it("reads a stored Sheet First layout back, or the default without one", async () => {
+    localStorage.setItem(
+      blockLayoutLocalStorageKey,
+      JSON.stringify({
+        state: { layout: movedLayout, sheetFirstLayout: logInTabs },
+        version: 0,
+      }),
+    );
+    await useBlockLayoutStore.persist.rehydrate();
+    expect(useBlockLayoutStore.getState().sheetFirstLayout).toEqual(logInTabs);
+
+    localStorage.setItem(
+      blockLayoutLocalStorageKey,
+      JSON.stringify({ state: { layout: movedLayout }, version: 0 }),
+    );
+    await useBlockLayoutStore.persist.rehydrate();
+    expect(useBlockLayoutStore.getState().sheetFirstLayout).toEqual(
+      DEFAULT_SHEET_FIRST_LAYOUT,
+    );
   });
 
   it("repairs a stored layout as the reading rules say", async () => {

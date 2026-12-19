@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import type { ReferenceBlockId } from "pages/games/gamePageLayout/blocks/blockLayout";
+
 export const gamePageLayoutLocalStorageKey = "iron-link-game-page-layout";
 
 export type CharacterSheetSection = "overview" | "assets" | "tracks";
@@ -11,18 +13,20 @@ export type GameOverviewSection = "characters" | "assets" | "tracks";
  * with the notes as its last tab. Phones have a layout of their own either way.
  */
 export type GamePageArrangement = "notesFirst" | "sheetFirst";
+/**
+ * A Sheet First sheet's tab: its own, or a block its layout moved there,
+ * such as the Game Log.
+ */
 export type SheetFirstTab =
   | "assets"
   | "tracks"
   | "legacy"
-  | "game-log"
-  | "notes";
-export type SheetFirstOverviewTab = GameOverviewSection | "game-log" | "notes";
-/**
- * Where Sheet First keeps the Game Log: a tab of the reference column, or a
- * tab of the sheet's (or the game overview's) own tabs, before the notes.
- */
-export type SheetFirstGameLogPlacement = "reference" | "tabs";
+  | "notes"
+  | ReferenceBlockId;
+export type SheetFirstOverviewTab =
+  | GameOverviewSection
+  | "notes"
+  | ReferenceBlockId;
 
 export const DEFAULT_GAME_SIDEBAR_WIDTH = 350;
 
@@ -46,11 +50,6 @@ interface GamePageLayoutState {
   /** The Sheet First overview's open tab. Not remembered between visits. */
   sheetFirstOverviewTab: SheetFirstOverviewTab;
   /**
-   * Sheet First's place for the Game Log, per device. Notes First keeps the
-   * log's column in the block layout store.
-   */
-  sheetFirstGameLog: SheetFirstGameLogPlacement;
-  /**
    * The Game Layout dialog has been offered on this device, which happens
    * once, the first time a game opens at 600px or wider.
    */
@@ -64,7 +63,6 @@ interface GamePageLayoutState {
   setArrangement: (arrangement: GamePageArrangement) => void;
   setSheetFirstTab: (tab: SheetFirstTab) => void;
   setSheetFirstOverviewTab: (tab: SheetFirstOverviewTab) => void;
-  setSheetFirstGameLog: (placement: SheetFirstGameLogPlacement) => void;
   setLayoutPromptShown: () => void;
 }
 
@@ -75,7 +73,6 @@ type PersistedGamePageLayout = Pick<
   | "sheetCollapsed"
   | "referenceCollapsed"
   | "arrangement"
-  | "sheetFirstGameLog"
   | "layoutPromptShown"
 >;
 
@@ -111,7 +108,6 @@ export const useGamePageLayoutStore = create<GamePageLayoutState>()(
       arrangement: "notesFirst",
       sheetFirstTab: "assets",
       sheetFirstOverviewTab: "characters",
-      sheetFirstGameLog: "reference",
       layoutPromptShown: false,
       setSheetWidth: (sheetWidth) => set({ sheetWidth }),
       setReferenceWidth: (referenceWidth) => set({ referenceWidth }),
@@ -124,7 +120,6 @@ export const useGamePageLayoutStore = create<GamePageLayoutState>()(
       setSheetFirstTab: (sheetFirstTab) => set({ sheetFirstTab }),
       setSheetFirstOverviewTab: (sheetFirstOverviewTab) =>
         set({ sheetFirstOverviewTab }),
-      setSheetFirstGameLog: (sheetFirstGameLog) => set({ sheetFirstGameLog }),
       setLayoutPromptShown: () => set({ layoutPromptShown: true }),
     }),
     {
@@ -138,7 +133,6 @@ export const useGamePageLayoutStore = create<GamePageLayoutState>()(
         sheetCollapsed: state.sheetCollapsed,
         referenceCollapsed: state.referenceCollapsed,
         arrangement: state.arrangement,
-        sheetFirstGameLog: state.sheetFirstGameLog,
         layoutPromptShown: state.layoutPromptShown,
       }),
     },

@@ -2,18 +2,20 @@ import { useTranslation } from "react-i18next";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
 
-import { useGameOverviewSections } from "pages/games/gamePageLayout/columns";
+import {
+  useGameOverviewSections,
+  useSheetFirstBlocks,
+} from "pages/games/gamePageLayout/columns";
 
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { AssetsSection } from "../characterSheet/components/AssetsSection";
 import { NotesSection } from "../characterSheet/components/NotesSection";
 import {
-  SheetFirstGameLogPanel,
+  SheetFirstBlockPanel,
   SheetFirstPage,
   SheetFirstTabCard,
   SheetFirstTabPanel,
-  useSheetFirstGameLogTab,
 } from "../characterSheet/components/SheetFirstSheet";
 import { TracksSection } from "../characterSheet/components/TracksSection";
 import { CharactersAndUsersTab } from "./CharactersAndUsersTab";
@@ -22,13 +24,13 @@ import { GameOverviewHeader } from "./GameOverviewHeader";
 /**
  * The game's overview as the Sheet First game page's main column: the
  * game's name across the top, then its characters, shared assets and
- * tracks, the Game Log when Sheet First keeps it here, and the notes behind
- * tabs, as a character's sheet has them.
+ * tracks, any blocks the layout puts in the center tabs, and the notes
+ * behind tabs, as a character's sheet has them.
  */
 export function SheetFirstOverview() {
   const { t } = useTranslation();
   const sections = useGameOverviewSections();
-  const gameLogTab = useSheetFirstGameLogTab();
+  const blocks = useSheetFirstBlocks("tabs");
   const tab = useGamePageLayoutStore((state) => state.sheetFirstOverviewTab);
   const setTab = useGamePageLayoutStore(
     (state) => state.setSheetFirstOverviewTab,
@@ -40,7 +42,7 @@ export function SheetFirstOverview() {
         label={t("game.overview-sidebar.sections", "Game Overview Sections")}
         tabs={[
           ...sections.map(({ id, title }) => ({ id, title })),
-          ...(gameLogTab ? [gameLogTab] : []),
+          ...blocks.map(({ id, title, unread }) => ({ id, title, unread })),
           { id: "notes" as const, title: t("game.notes", "Notes") },
         ]}
         value={tab}
@@ -55,7 +57,13 @@ export function SheetFirstOverview() {
         <SheetFirstTabPanel value="tracks">
           <TracksSection />
         </SheetFirstTabPanel>
-        <SheetFirstGameLogPanel open={tab === "game-log"} />
+        {blocks.map((block) => (
+          <SheetFirstBlockPanel
+            key={block.id}
+            block={block}
+            open={tab === block.id}
+          />
+        ))}
         <SheetFirstTabPanel value="notes" fill>
           <ErrorBoundary>
             <NotesSection />

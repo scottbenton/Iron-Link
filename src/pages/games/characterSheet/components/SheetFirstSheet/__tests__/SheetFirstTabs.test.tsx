@@ -1,12 +1,18 @@
 /**
- * The Sheet First sheet's tabs: Notes last, the Game Log before them when
- * it is kept here, the third tab named for the game, and the open tab kept
- * in the layout store so the Notes keybind can open it.
+ * The Sheet First sheet's tabs: Notes last, blocks the layout moved here
+ * before them, the third tab named for the game, and the open tab kept in
+ * the layout store so the Notes keybind can open it.
  */
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import {
+  DEFAULT_SHEET_FIRST_LAYOUT,
+  SheetFirstLayout,
+} from "pages/games/gamePageLayout/blocks/sheetFirstLayout";
+
+import { useBlockLayoutStore } from "stores/blockLayout.store";
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
 
 import { TestWrapper } from "tests/TestWrapper";
@@ -34,6 +40,10 @@ vi.mock("../../GameLog", () => ({
     return "the log";
   },
 }));
+vi.mock("components/datasworn/MoveTree", () => ({ MoveTree: () => "moves" }));
+vi.mock("components/datasworn/OracleTree", () => ({
+  OracleTree: () => "oracles",
+}));
 vi.mock("pages/games/gamePageLayout/hooks/useGameLogUnreadCount", () => ({
   useGameLogUnreadCount: () => 3,
 }));
@@ -47,10 +57,18 @@ vi.mock("../../CharacterSection/ExperienceSection", () => ({
   ExperienceSection: () => "experience",
 }));
 
+const logInTabs: SheetFirstLayout = {
+  format: 1,
+  reference: ["moves", "oracles", "second-screen"],
+  tabs: ["game-log"],
+};
+
 afterEach(() => {
   cleanup();
   useGamePageLayoutStore.getState().setSheetFirstTab("assets");
-  useGamePageLayoutStore.getState().setSheetFirstGameLog("reference");
+  useBlockLayoutStore.setState({
+    sheetFirstLayout: DEFAULT_SHEET_FIRST_LAYOUT,
+  });
   log.open = [];
   rules.wording = "starforged";
   rules.trackKind = "legacy";
@@ -87,14 +105,14 @@ describe("SheetFirstTabs", () => {
     expect(screen.getByText("the notes")).toBeVisible();
   });
 
-  it("leaves the Game Log to the reference by default", () => {
+  it("leaves the reference's blocks to the reference by default", () => {
     render(<SheetFirstTabs />, { wrapper: TestWrapper });
     expect(screen.queryByRole("tab", { name: /Game Log/ })).toBeNull();
     expect(screen.queryByText("the log")).toBeNull();
   });
 
-  it("puts the Game Log before Notes, with its count, when kept here", async () => {
-    useGamePageLayoutStore.getState().setSheetFirstGameLog("tabs");
+  it("puts a block the layout moved here before Notes, with its count", async () => {
+    useBlockLayoutStore.setState({ sheetFirstLayout: logInTabs });
     render(<SheetFirstTabs />, { wrapper: TestWrapper });
     expect(tabNames()).toEqual([
       "Assets",
@@ -111,11 +129,13 @@ describe("SheetFirstTabs", () => {
   });
 
   it("opens the first tab when the open Game Log moves to the reference", () => {
-    useGamePageLayoutStore.getState().setSheetFirstGameLog("tabs");
+    useBlockLayoutStore.setState({ sheetFirstLayout: logInTabs });
     useGamePageLayoutStore.getState().setSheetFirstTab("game-log");
     render(<SheetFirstTabs />, { wrapper: TestWrapper });
     act(() =>
-      useGamePageLayoutStore.getState().setSheetFirstGameLog("reference"),
+      useBlockLayoutStore.setState({
+        sheetFirstLayout: DEFAULT_SHEET_FIRST_LAYOUT,
+      }),
     );
     expect(screen.getByRole("tab", { name: "Assets" })).toHaveAttribute(
       "aria-selected",

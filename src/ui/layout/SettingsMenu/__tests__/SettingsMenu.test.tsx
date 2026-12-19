@@ -216,8 +216,12 @@ describe("SettingsMenu", () => {
           column: "end",
           columnNames: { start: "Character", main: "Notes", end: "Reference" },
           onColumnChange,
-          sheetFirstPlacement: "reference",
-          onSheetFirstPlacementChange: () => {},
+          sheetFirstColumn: "reference",
+          sheetFirstColumnNames: {
+            reference: "Reference",
+            tabs: "Center Tabs",
+          },
+          onSheetFirstColumnChange: () => {},
         }}
       />,
     );

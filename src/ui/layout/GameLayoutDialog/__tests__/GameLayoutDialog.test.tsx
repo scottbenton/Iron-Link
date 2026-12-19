@@ -9,20 +9,23 @@ import { GameLayoutDialog } from "../GameLayoutDialog";
 import {
   GameLayoutChoice,
   GameLogColumn,
-  SheetFirstGameLogPlacement,
+  SheetFirstGameLogColumn,
 } from "../gameLayoutTypes";
 
 const columnNames = { start: "Character", main: "Notes", end: "Reference" };
+const sheetFirstColumnNames = { reference: "Reference", tabs: "Center Tabs" };
 
 // The dialog as a game page opens it, where each choice applies at once.
 function GamePageDialog(props: {
   layout: GameLayoutChoice;
   column: GameLogColumn;
-  placement?: SheetFirstGameLogPlacement;
+  sheetFirstColumn?: SheetFirstGameLogColumn;
 }) {
   const [layout, setLayout] = useState(props.layout);
   const [column, setColumn] = useState(props.column);
-  const [placement, setPlacement] = useState(props.placement ?? "reference");
+  const [sheetFirstColumn, setSheetFirstColumn] = useState(
+    props.sheetFirstColumn ?? "reference",
+  );
   return (
     <GameLayoutDialog
       open
@@ -33,8 +36,9 @@ function GamePageDialog(props: {
         column,
         columnNames,
         onColumnChange: setColumn,
-        sheetFirstPlacement: placement,
-        onSheetFirstPlacementChange: setPlacement,
+        sheetFirstColumn,
+        sheetFirstColumnNames,
+        onSheetFirstColumnChange: setSheetFirstColumn,
       }}
     />
   );
@@ -86,8 +90,9 @@ describe("GameLayoutDialog's Game Log choice", () => {
           column: "end",
           columnNames,
           onColumnChange,
-          sheetFirstPlacement: "reference",
-          onSheetFirstPlacementChange: () => {},
+          sheetFirstColumn: "reference",
+          sheetFirstColumnNames,
+          onSheetFirstColumnChange: () => {},
         }}
       />,
       { wrapper: TestWrapper },
@@ -98,7 +103,11 @@ describe("GameLayoutDialog's Game Log choice", () => {
 
   it("offers the Reference and the center tabs in Sheet First", async () => {
     render(
-      <GamePageDialog layout="sheetFirst" column="main" placement="tabs" />,
+      <GamePageDialog
+        layout="sheetFirst"
+        column="main"
+        sheetFirstColumn="tabs"
+      />,
       { wrapper: TestWrapper },
     );
     expect(
@@ -114,7 +123,11 @@ describe("GameLayoutDialog's Game Log choice", () => {
   it("keeps Tab on the checked card as the layout changes", async () => {
     const user = userEvent.setup();
     render(
-      <GamePageDialog layout="notesFirst" column="main" placement="tabs" />,
+      <GamePageDialog
+        layout="notesFirst"
+        column="main"
+        sheetFirstColumn="tabs"
+      />,
       { wrapper: TestWrapper },
     );
 

@@ -10,7 +10,7 @@ import {
 } from "../../components/Dialog";
 import { RadioCard, RadioCardGroup } from "../../components/RadioCard";
 import { GameLayoutSketch } from "./GameLayoutSketch";
-import { GameLogPlacementGroup } from "./GameLogPlacementGroup";
+import { GameLogColumnGroup } from "./GameLogColumnGroup";
 import { GameLayoutChoice, GameLogColumnSetting } from "./gameLayoutTypes";
 
 export interface GameLayoutDialogProps {
@@ -83,7 +83,7 @@ export function GameLayoutDialog(props: GameLayoutDialogProps) {
           </RadioCard>
         </RadioCardGroup>
         {gameLog && (
-          <GameLogPlacementGroup
+          <GameLogColumnGroup
             // The Tab stop starts on the card checked when the group mounts,
             // so a new group for each layout keeps it on the checked card.
             key={value}

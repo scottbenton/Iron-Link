@@ -5,10 +5,10 @@ import {
   GameLayoutChoice,
   GameLogColumn,
   GameLogColumnSetting,
-  SheetFirstGameLogPlacement,
+  SheetFirstGameLogColumn,
 } from "./gameLayoutTypes";
 
-export interface GameLogPlacementGroupProps {
+export interface GameLogColumnGroupProps {
   /** The layout chosen in the dialog, whose places for the log are shown. */
   layout: GameLayoutChoice;
   gameLog: GameLogColumnSetting;
@@ -16,43 +16,39 @@ export interface GameLogPlacementGroupProps {
 
 const GAME_LOG_COLUMNS: readonly GameLogColumn[] = ["start", "main", "end"];
 
-const SHEET_FIRST_PLACEMENTS: readonly SheetFirstGameLogPlacement[] = [
+const SHEET_FIRST_COLUMNS: readonly SheetFirstGameLogColumn[] = [
   "reference",
   "tabs",
 ];
 
 /**
  * The Game Layout dialog's Game Log choice, for the layout chosen: one of
- * Notes First's three columns, or in Sheet First the reference column or
- * the center tabs.
+ * Notes First's three columns, or one of Sheet First's two places, the
+ * reference column or the center tabs.
  */
-export function GameLogPlacementGroup(props: GameLogPlacementGroupProps) {
+export function GameLogColumnGroup(props: GameLogColumnGroupProps) {
   const { layout, gameLog } = props;
   const { t } = useTranslation();
   const label = t("ui.game-layout-dialog.game-log-label", "Game Log");
 
   if (layout === "sheetFirst") {
-    const names: Record<SheetFirstGameLogPlacement, string> = {
-      reference: gameLog.columnNames.end,
-      tabs: t("ui.game-layout-dialog.game-log-center-tabs", "Center Tabs"),
-    };
     return (
-      <RadioCardGroup<SheetFirstGameLogPlacement>
+      <RadioCardGroup<SheetFirstGameLogColumn>
         label={label}
         description={t(
           "ui.game-layout-dialog.game-log-sheet-first-description",
           "Where the Game Log is in Sheet First.",
         )}
-        value={gameLog.sheetFirstPlacement}
-        onValueChange={gameLog.onSheetFirstPlacementChange}
+        value={gameLog.sheetFirstColumn}
+        onValueChange={gameLog.onSheetFirstColumnChange}
         minCardWidth="160px"
         css={{ mt: "6" }}
       >
-        {SHEET_FIRST_PLACEMENTS.map((placement) => (
-          <RadioCard<SheetFirstGameLogPlacement>
-            key={placement}
-            value={placement}
-            title={names[placement]}
+        {SHEET_FIRST_COLUMNS.map((column) => (
+          <RadioCard<SheetFirstGameLogColumn>
+            key={column}
+            value={column}
+            title={gameLog.sheetFirstColumnNames[column]}
             size="sm"
           />
         ))}

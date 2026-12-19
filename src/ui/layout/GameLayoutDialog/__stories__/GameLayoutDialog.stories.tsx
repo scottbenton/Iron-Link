@@ -6,7 +6,7 @@ import { GameLayoutDialog } from "../GameLayoutDialog";
 import {
   GameLayoutChoice,
   GameLogColumn,
-  SheetFirstGameLogPlacement,
+  SheetFirstGameLogColumn,
 } from "../gameLayoutTypes";
 
 const meta = {
@@ -51,8 +51,8 @@ export const GameLogColumnChoice: Story = {
     const [open, setOpen] = useState(true);
     const [layout, setLayout] = useState<GameLayoutChoice>("notesFirst");
     const [column, setColumn] = useState<GameLogColumn>("end");
-    const [placement, setPlacement] =
-      useState<SheetFirstGameLogPlacement>("reference");
+    const [sheetFirstColumn, setSheetFirstColumn] =
+      useState<SheetFirstGameLogColumn>("reference");
     return (
       <>
         <Button onClick={() => setOpen(true)}>Game Layout</Button>
@@ -69,8 +69,12 @@ export const GameLogColumnChoice: Story = {
               end: "Reference",
             },
             onColumnChange: setColumn,
-            sheetFirstPlacement: placement,
-            onSheetFirstPlacementChange: setPlacement,
+            sheetFirstColumn,
+            sheetFirstColumnNames: {
+              reference: "Reference",
+              tabs: "Center Tabs",
+            },
+            onSheetFirstColumnChange: setSheetFirstColumn,
           }}
         />
       </>

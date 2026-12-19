@@ -26,7 +26,7 @@ export function SheetFirstTabCard<T extends string>(
   props: SheetFirstTabCardProps<T>,
 ) {
   const { label, tabs, value, onValueChange, children } = props;
-  // The Game Log tab can move to the reference while it is open.
+  // A block's tab can move to the reference while it is open.
   const open = tabs.some((tab) => tab.id === value) ? value : tabs[0]?.id;
 
   return (
