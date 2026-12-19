@@ -124,7 +124,7 @@ const textStyles = {
     "& > .is-empty::before": {
       content: "attr(data-placeholder)",
       float: "left",
-      color: "fg.muted",
+      color: "fg.subtle",
       pointerEvents: "none",
       height: 0,
     },
