@@ -36,9 +36,7 @@ const FIELD_CONTROLS_ATTRIBUTE = "data-field-controls";
  */
 export const fieldControlsProps = { [FIELD_CONTROLS_ATTRIBUTE]: "" } as const;
 const quietControls = `& [${FIELD_CONTROLS_ATTRIBUTE}]`;
-const quietControlsShown =
-  "&:is(:hover, :focus-within, [data-popup-open])" +
-  `:not(${inactive}) [${FIELD_CONTROLS_ATTRIBUTE}]`;
+const quietControlsShown = `&:is(:hover, :focus-within, [data-popup-open]):not(${inactive}) [${FIELD_CONTROLS_ATTRIBUTE}]`;
 
 /**
  * How far a quiet field reaches past its column on each side (its padding
