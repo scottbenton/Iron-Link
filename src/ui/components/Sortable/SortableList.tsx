@@ -23,6 +23,7 @@ import {
   SortableListContext,
   SortableListContextValue,
 } from "./sortableListContext";
+import { lockToHorizontalAxis, lockToVerticalAxis } from "./sortableModifiers";
 
 export interface SortableListProps {
   /** The items' ids, in their current order. */
@@ -43,7 +44,8 @@ export interface SortableListProps {
 
 /**
  * A list people reorder, by dragging a `SortableHandle` (pointer, or Space
- * and the arrow keys) or from the handle's Move menu. Each item calls
+ * and the arrow keys) or from the handle's Move menu. A dragged item stays
+ * on the list's own axis. Each item calls
  * `useSortableItem` with its id; moves are announced by name and position.
  */
 export function SortableList(props: SortableListProps) {
@@ -88,6 +90,11 @@ export function SortableList(props: SortableListProps) {
       <DndContext
         sensors={sensors ?? defaultSensors}
         collisionDetection={closestCenter}
+        modifiers={[
+          orientation === "horizontal"
+            ? lockToHorizontalAxis
+            : lockToVerticalAxis,
+        ]}
         accessibility={getSortableAccessibility(t, ids, getName)}
         onDragEnd={({ active, over }) => {
           if (!over || active.id === over.id) return;
