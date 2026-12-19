@@ -28,6 +28,16 @@ const buttonHover = `&:hover:not(${inactive}, [data-popup-open])`;
 const buttonFocus =
   "&:is(:focus-visible, [data-popup-open], [aria-expanded=true])";
 
+const FIELD_CONTROLS_ATTRIBUTE = "data-field-controls";
+
+/**
+ * Spread on the buttons at the end of a field well (Clear, the caret, an end
+ * adornment), which a quiet field shows only while hovered or focused.
+ */
+export const fieldControlsProps = { [FIELD_CONTROLS_ATTRIBUTE]: "" } as const;
+const quietControls = `& [${FIELD_CONTROLS_ATTRIBUTE}]`;
+const quietControlsShown = `&:is(:hover, :focus-within, [data-popup-open]):not(${inactive}) [${FIELD_CONTROLS_ATTRIBUTE}]`;
+
 /**
  * How far a quiet field reaches past its column on each side (its padding
  * and its border), so its text lines up with the label above it.
@@ -150,11 +160,11 @@ export const fieldShellStyles = cva({
     },
     /**
      * `quiet` has no well until it is hovered or focused, so a value reads as
-     * text in a details panel (a world entry's fields), but an underline in
-     * `border.control` (3:1 against the page) under its text still marks it
-     * as editable. It reaches past its column by its padding, so its text and
-     * underline line up with the label. A disabled or read-only quiet field
-     * has no underline; an invalid one still shows its danger border.
+     * text in a details panel (a world entry's fields). On a screen that
+     * hovers, its end buttons (Clear, the caret, a roll) also wait for hover
+     * or focus; touch screens always show them. It reaches past its column by
+     * its padding, so its text lines up with the label. An invalid quiet field
+     * still shows its danger border.
      */
     variant: {
       outline: {},
@@ -204,13 +214,15 @@ export const fieldShellStyles = cva({
         borderColor: "transparent",
         background: "transparent",
         boxShadow: "none",
-        // Hover, focus and the states below set the background, which
-        // replaces the underline.
-        backgroundImage:
-          "linear-gradient(token(colors.border.control), token(colors.border.control))",
-        backgroundSize: "calc(100% - 2 * token(spacing.2)) 1px",
-        backgroundPosition: "center bottom",
-        backgroundRepeat: "no-repeat",
+        _hoverable: {
+          [quietControls]: {
+            opacity: 0,
+            transitionProperty: "opacity",
+            transitionDuration: "fast",
+            transitionTimingFunction: "linear",
+          },
+          [quietControlsShown]: { opacity: 1 },
+        },
         [idleHover]: {
           borderColor: "transparent",
           background: "overlay.hover",

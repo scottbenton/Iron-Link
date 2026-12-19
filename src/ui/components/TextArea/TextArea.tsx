@@ -19,6 +19,7 @@ import {
   FieldOwnProps,
   FieldShell,
   fieldAdornmentStyles,
+  fieldControlsProps,
   fieldInputRecipe,
   fieldShellStyles,
 } from "../Field";
@@ -215,6 +216,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
                 fieldAdornmentStyles,
                 endAdornmentRecipe({ size, variant }),
               )}
+              {...fieldControlsProps}
             >
               {endAdornment}
             </span>
