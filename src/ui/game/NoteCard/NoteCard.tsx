@@ -54,12 +54,14 @@ const titleStyles = css({
   overflowWrap: "anywhere",
 });
 
-// The title beside its marker, both inside the link.
-const titleWithMarkerStyles = css({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "1.5",
-  minWidth: 0,
+// A small icon button's square at the end, beside the item's menu, so the
+// marker lines up with the menu rather than the title's last line.
+const markerStyles = css({
+  flex: "none",
+  display: "inline-grid",
+  placeItems: "center",
+  width: "control.sm",
+  _touch: { width: "control.md" },
 });
 
 const subtitleStyles = css({
@@ -74,8 +76,8 @@ export interface NoteCardProps extends Omit<CardProps, "title" | "children"> {
   /** The item's name; it is the link's whole name. */
   title: ReactNode;
   /**
-   * A `NoteCardMarker` after the title, such as who can see the item. It is
-   * part of the link, so its name is read with the title.
+   * A `NoteCardMarker` at the end, before `action`, such as who can see the
+   * item. Its name is read as part of the link's description.
    */
   marker?: ReactNode;
   /**
@@ -115,8 +117,13 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
       ...rest
     } = props;
     const subtitleId = useId();
+    const markerId = useId();
     const describedBy =
-      [link["aria-describedby"], subtitle ? subtitleId : undefined]
+      [
+        link["aria-describedby"],
+        subtitle ? subtitleId : undefined,
+        marker ? markerId : undefined,
+      ]
         .filter(Boolean)
         .join(" ") || undefined;
     return (
@@ -137,14 +144,7 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
               aria-describedby={describedBy}
               className={cx(titleStyles, link.className)}
             >
-              {marker ? (
-                <span className={titleWithMarkerStyles}>
-                  <span>{title}</span>
-                  {marker}
-                </span>
-              ) : (
-                title
-              )}
+              {title}
             </CardLinkOverlay>
             {subtitle && (
               <span id={subtitleId} className={subtitleStyles}>
@@ -152,6 +152,13 @@ export const NoteCard = forwardRef<HTMLDivElement, NoteCardProps>(
               </span>
             )}
           </span>
+          {/* Hidden from the reading order, since the link reads it in its
+              description. */}
+          {marker && (
+            <span id={markerId} aria-hidden className={markerStyles}>
+              {marker}
+            </span>
+          )}
           {action}
         </div>
       </Card>

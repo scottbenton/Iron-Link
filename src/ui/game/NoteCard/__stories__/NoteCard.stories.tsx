@@ -95,7 +95,7 @@ export const SortableNotes: Story = {
 };
 
 /**
- * Markers after the title: who a shared folder or note is shared with, and
+ * Markers beside the menu: who a shared folder or note is shared with, and
  * the lock on a world entry only Guides can see. A private item has none.
  */
 export const Markers: Story = {

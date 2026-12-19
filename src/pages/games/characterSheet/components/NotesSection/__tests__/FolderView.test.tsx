@@ -310,11 +310,11 @@ describe("Notes folder view", () => {
         });
         const { unmount } = renderInRouter(<FolderView folderId="root" />);
         expect(
-          screen.getByRole("link", { name: `Zeta ${label}` }),
-        ).toBeInTheDocument();
+          screen.getByRole("link", { name: "Zeta" }),
+        ).toHaveAccessibleDescription(`Folder ${label}`);
         expect(
-          screen.getByRole("link", { name: `First ${label}` }),
-        ).toBeInTheDocument();
+          screen.getByRole("link", { name: "First" }),
+        ).toHaveAccessibleDescription(`Note ${label}`);
         unmount();
       }
     },
@@ -323,15 +323,23 @@ describe("Notes folder view", () => {
   it("marks nothing on private items, or on any item in a solo game", () => {
     seed();
     const { unmount } = renderInRouter(<FolderView folderId="root" />);
-    expect(screen.getByRole("link", { name: "Zeta" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "First" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Zeta" }),
+    ).toHaveAccessibleDescription("Folder");
+    expect(
+      screen.getByRole("link", { name: "First" }),
+    ).toHaveAccessibleDescription("Note");
     unmount();
 
     game.gameType = GameType.Solo;
     seed();
     renderInRouter(<FolderView folderId="root" />);
-    expect(screen.getByRole("link", { name: "Alpha" })).toBeInTheDocument();
-    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Alpha" }),
+    ).toHaveAccessibleDescription("Folder");
+    expect(
+      screen.queryByText("Shared with everyone in the game"),
+    ).not.toBeInTheDocument();
   });
 
   it("offers folder and note actions by permission, and no menu without any", async () => {
