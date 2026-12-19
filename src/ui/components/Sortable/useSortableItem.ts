@@ -22,7 +22,9 @@ export function useSortableItem(options: UseSortableItemOptions) {
     transition: prefersReducedMotion() ? null : undefined,
   });
   const style: CSSProperties = {
-    transform: CSS.Transform.toString(sortable.transform),
+    // Translate only: dnd-kit's scale would squash an item while it passes
+    // a narrower or shorter neighbour.
+    transform: CSS.Translate.toString(sortable.transform),
     transition: sortable.transition,
     zIndex: sortable.isDragging ? 1 : undefined,
   };
