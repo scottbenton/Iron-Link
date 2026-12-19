@@ -1,8 +1,9 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useCallback } from "react";
 
 import { prefersReducedMotion } from "../../theme/uiMotion";
+import { useSortableList } from "./useSortableList";
 
 export interface UseSortableItemOptions {
   id: string;
@@ -16,11 +17,20 @@ export interface UseSortableItemOptions {
  */
 export function useSortableItem(options: UseSortableItemOptions) {
   const { id, disabled } = options;
+  const { registerNode } = useSortableList();
   const sortable = useSortable({
     id,
     disabled,
     transition: prefersReducedMotion() ? null : undefined,
   });
+  const { setNodeRef: setSortableNodeRef } = sortable;
+  const setNodeRef = useCallback(
+    (node: HTMLElement | null) => {
+      setSortableNodeRef(node);
+      registerNode(id, node);
+    },
+    [setSortableNodeRef, registerNode, id],
+  );
   const style: CSSProperties = {
     // Translate only: dnd-kit's scale would squash an item while it passes
     // a narrower or shorter neighbour.
@@ -31,7 +41,7 @@ export function useSortableItem(options: UseSortableItemOptions) {
   return {
     id,
     disabled: !!disabled,
-    setNodeRef: sortable.setNodeRef,
+    setNodeRef,
     style,
     isDragging: sortable.isDragging,
     setActivatorNodeRef: sortable.setActivatorNodeRef,
