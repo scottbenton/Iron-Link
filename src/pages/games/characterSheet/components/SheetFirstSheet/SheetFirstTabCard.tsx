@@ -1,16 +1,14 @@
 import { ReactNode } from "react";
 
-import {
-  SectionTab,
-  SectionTabList,
-  SectionTabWell,
-  Tabs,
-} from "ui/components/Tabs";
+import { SectionTabList, SectionTabWell, Tabs } from "ui/components/Tabs";
+
+import { UnreadSectionTab } from "pages/games/gamePageLayout/columns/UnreadSectionTab";
 
 export interface SheetFirstTabCardProps<T extends string> {
   /** Names the tab list, such as "Sheet Sections". */
   label: string;
-  tabs: { id: T; title: string }[];
+  /** `unread` draws a count after a tab's name, as the Game Log's does. */
+  tabs: { id: T; title: string; unread?: number }[];
   value: T;
   onValueChange: (value: T) => void;
   /** A SheetFirstTabPanel for each tab. */
@@ -49,9 +47,12 @@ export function SheetFirstTabCard<T extends string>(
       <SectionTabWell align="start">
         <SectionTabList aria-label={label} align="start">
           {tabs.map((tab) => (
-            <SectionTab key={tab.id} value={tab.id}>
-              {tab.title}
-            </SectionTab>
+            <UnreadSectionTab
+              key={tab.id}
+              value={tab.id}
+              title={tab.title}
+              unread={tab.unread}
+            />
           ))}
         </SectionTabList>
       </SectionTabWell>

@@ -1,14 +1,10 @@
 import { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 
-import {
-  SectionTab,
-  SectionTabList,
-  SectionTabWell,
-  Tabs,
-} from "ui/components/Tabs";
+import { SectionTabList, SectionTabWell, Tabs } from "ui/components/Tabs";
 import { LayoutSection, SidebarHeaderEnd } from "ui/layout";
 import { Box } from "ui/primitives";
+
+import { UnreadSectionTab } from "./UnreadSectionTab";
 
 export interface ColumnTabsProps<Id extends string> {
   /** Names the tab list, such as "Character Sections". */
@@ -32,7 +28,6 @@ export interface ColumnTabsProps<Id extends string> {
  */
 export function ColumnTabs<Id extends string>(props: ColumnTabsProps<Id>) {
   const { label, sections, value, onValueChange, fill, children } = props;
-  const { t } = useTranslation();
   return (
     <Tabs
       value={value}
@@ -52,40 +47,12 @@ export function ColumnTabs<Id extends string>(props: ColumnTabsProps<Id>) {
         <SectionTabWell end={<SidebarHeaderEnd />}>
           <SectionTabList aria-label={label}>
             {sections.map((section) => (
-              <SectionTab
+              <UnreadSectionTab
                 key={section.id}
                 value={section.id}
-                aria-label={
-                  section.unread
-                    ? t("game.column-tabs.unread", "{{name}}, {{count}} new", {
-                        name: section.title,
-                        count: section.unread,
-                      })
-                    : undefined
-                }
-              >
-                {section.title}
-                {section.unread ? (
-                  <Box
-                    as="span"
-                    aria-hidden
-                    display="inline-grid"
-                    placeItems="center"
-                    minWidth="18px"
-                    height="18px"
-                    paddingInline="1"
-                    boxSizing="border-box"
-                    borderRadius="full"
-                    bg="accent.solid"
-                    color="accent.onSolid"
-                    fontSize="2xs"
-                    fontWeight="bold"
-                    fontVariantNumeric="tabular-nums"
-                  >
-                    {section.unread}
-                  </Box>
-                ) : null}
-              </SectionTab>
+                title={section.title}
+                unread={section.unread}
+              />
             ))}
           </SectionTabList>
         </SectionTabWell>

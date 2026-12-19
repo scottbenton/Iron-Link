@@ -12,10 +12,25 @@ export type GameLayoutChoice = "notesFirst" | "sheetFirst";
  */
 export type GameLogColumn = "start" | "main" | "end";
 
-/** Where the Game Log is, and a way to move it, for the Game Layout dialog. */
+/**
+ * A place Sheet First can keep the Game Log: the reference column (by
+ * default) or the center tabs, the sheet's or the game overview's.
+ */
+export type SheetFirstGameLogColumn = "reference" | "tabs";
+
+/**
+ * Where the Game Log is in each layout, and a way to move it, for the Game
+ * Layout dialog.
+ */
 export interface GameLogColumnSetting {
+  /** Notes First's column for the log. */
   column: GameLogColumn;
   /** Each column's name, from its heading. */
   columnNames: Record<GameLogColumn, string>;
   onColumnChange: (column: GameLogColumn) => void;
+  /** Sheet First's place for the log. */
+  sheetFirstColumn: SheetFirstGameLogColumn;
+  /** The name of each of Sheet First's places. */
+  sheetFirstColumnNames: Record<SheetFirstGameLogColumn, string>;
+  onSheetFirstColumnChange: (column: SheetFirstGameLogColumn) => void;
 }

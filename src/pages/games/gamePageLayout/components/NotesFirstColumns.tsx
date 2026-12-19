@@ -9,11 +9,8 @@ import {
   useSendPageViewEvent,
 } from "hooks/useSendPageViewEvents";
 
-import { useAppState } from "stores/appState.store";
 import { useBlockLayoutStore } from "stores/blockLayout.store";
 import { useGamePageLayoutStore } from "stores/gamePageLayout.store";
-
-import { GameType } from "repositories/game.repository";
 
 import {
   BlockId,
@@ -23,8 +20,8 @@ import {
   slotHeadingId,
 } from "../blocks/blockLayout";
 import { BlockContext, BlockDefinition, useBlocks } from "../columns";
+import { useGameLogUnreadCount } from "../hooks/useGameLogUnreadCount";
 import { GamePageTier } from "../hooks/useGamePageTier";
-import { useGamePermissions } from "../hooks/usePermissions";
 import { useSlotTitles } from "../hooks/useSlotTitles";
 import { SlotContent, SlotSection } from "./SlotContent";
 
@@ -57,10 +54,7 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
   const setOpenBlock = useBlockLayoutStore((state) => state.setOpenBlock);
   const gameLayout = useGamePageLayoutStore();
 
-  const gameLogNotificationCount = useAppState(
-    (state) => state.gameLogNotificationCount,
-  );
-  const { gameType } = useGamePermissions();
+  const gameLogUnread = useGameLogUnreadCount();
 
   const byId = new Map(definitions.map((block) => [block.id, block]));
   const availableBlocks = (ids: BlockId[]) =>
@@ -89,12 +83,7 @@ export function NotesFirstColumns(props: NotesFirstColumnsProps) {
       id: block.id,
       title: block.title,
       icon: block.icon,
-      unread:
-        block.id === "game-log" &&
-        gameLogNotificationCount > 0 &&
-        gameType !== GameType.Solo
-          ? gameLogNotificationCount
-          : undefined,
+      unread: block.id === "game-log" ? gameLogUnread : undefined,
     }));
 
   const startSections = sectionsFor(startBlocks);

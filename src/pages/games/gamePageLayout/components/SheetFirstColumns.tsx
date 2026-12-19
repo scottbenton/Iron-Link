@@ -32,7 +32,7 @@ export interface SheetFirstColumnsProps {
 export function SheetFirstColumns(props: SheetFirstColumnsProps) {
   const { tier, onCharacter, tabs, banner } = props;
   const { t } = useTranslation();
-  const referencePanel = useReferencePanel();
+  const referencePanel = useReferencePanel(onCharacter ? "character" : "game");
   const layout = useGamePageLayoutStore();
 
   return (

@@ -77,6 +77,7 @@ export {
   MagnifyingGlassPlusIcon,
   MapPinPlusIcon,
   MapTrifoldIcon,
+  MedalIcon,
   MinusIcon,
   MonitorArrowUpIcon,
   MonitorIcon,

@@ -18,7 +18,7 @@ export function SheetFirstSheet() {
         </>
       }
     >
-      <SheetFirstTabs />
+      <SheetFirstTabs context="character" />
     </SheetFirstPage>
   );
 }

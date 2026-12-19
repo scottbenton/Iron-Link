@@ -33,11 +33,7 @@ import {
   TracksContent,
 } from "../blocks/blockContents";
 import type { BlockContentProps } from "../blocks/blockContents";
-import {
-  BlockId,
-  REFERENCE_BLOCK_IDS,
-  ReferenceBlockId,
-} from "../blocks/blockLayout";
+import { BlockId } from "../blocks/blockLayout";
 
 export interface ColumnSection<Id extends string> extends LayoutSection {
   id: Id;
@@ -171,12 +167,4 @@ export function useCharacterSheetSections(): ColumnSection<CharacterSheetSection
 
 export function useGameOverviewSections(): ColumnSection<GameOverviewSection>[] {
   return sectionsFor<GameOverviewSection>(useBlocks("game"), SHEET_BLOCKS);
-}
-
-export function useReferenceSections(): ColumnSection<ReferenceBlockId>[] {
-  // The reference's blocks are the same on a character's page and the game's.
-  return sectionsFor<ReferenceBlockId>(
-    useBlocks("character"),
-    REFERENCE_BLOCK_IDS,
-  );
 }

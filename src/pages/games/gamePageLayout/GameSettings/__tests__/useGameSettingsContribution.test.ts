@@ -68,6 +68,9 @@ const gameLog = vi.hoisted(() => ({
   column: "end" as const,
   columnNames: { start: "Character", main: "Notes", end: "Reference" },
   onColumnChange: () => {},
+  sheetFirstColumn: "reference" as const,
+  sheetFirstColumnNames: { reference: "Reference", tabs: "Center Tabs" },
+  onSheetFirstColumnChange: () => {},
 }));
 vi.mock("pages/games/gamePageLayout/hooks/useGameLogColumnSetting", () => ({
   useGameLogColumnSetting: () => gameLog,
