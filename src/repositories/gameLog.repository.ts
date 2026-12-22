@@ -173,6 +173,14 @@ export interface MessageJSONData {
   message: string;
 }
 
+/** Which of a game's rows a read takes in: all of them unless narrowed. */
+export interface GameLogRows {
+  /** Only chat messages. */
+  messagesOnly?: boolean;
+  /** Only the rows this person wrote. */
+  userId?: string;
+}
+
 export class GameLogRepository {
   private static gameLogs = () => supabase.from("game_logs");
 
@@ -201,10 +209,16 @@ export class GameLogRepository {
     });
   }
 
+  /**
+   * Reads the newest `nLogs` of the rows asked for, then passes on every
+   * change to the game's logs, rows outside `rows` included, so a caller can
+   * keep a roll it shows elsewhere current.
+   */
   public static listenToGameLogs(
     gameId: string,
     isGuide: boolean,
     nLogs: number,
+    rows: GameLogRows,
     onLogs: (
       addedLogs: Record<string, GameLogDTO>,
       updatedLogs: Record<string, GameLogDTO>,
@@ -222,6 +236,12 @@ export class GameLogRepository {
 
       if (!isGuide) {
         query = query.eq("guides_only", false);
+      }
+      if (rows.messagesOnly) {
+        query = query.eq("type", "message");
+      }
+      if (rows.userId) {
+        query = query.eq("user_id", rows.userId);
       }
 
       query.then((result) => {

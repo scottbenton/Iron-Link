@@ -163,7 +163,7 @@ it("burns momentum on a loaded stat roll, saving it with the burn and its new re
 it("takes a deleted log's roll off the recent roll cards", async () => {
   let onLogs: OnLogs = () => {};
   vi.spyOn(GameLogService, "listenToGameLogs").mockImplementation(
-    (_gameId, _isGuide, _nLogs, callback) => {
+    (_gameId, _isGuide, _nLogs, _filter, _uid, callback) => {
       onLogs = callback;
       return () => {};
     },

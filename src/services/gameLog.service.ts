@@ -1,5 +1,9 @@
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
-import { GameLogDTO, GameLogRepository } from "repositories/gameLog.repository";
+import {
+  GameLogDTO,
+  GameLogRepository,
+  GameLogRows,
+} from "repositories/gameLog.repository";
 import { GamePlayersRepository } from "repositories/gamePlayers.repository";
 import { RollResult, RollType } from "repositories/shared.types";
 import { TrackTypes } from "repositories/tracks.repository";
@@ -106,6 +110,23 @@ export type IGameLogRoll =
   | ISpecialTrackProgressRoll
   | IClockProgressionRoll;
 
+/** Which entries the Game Log shows: all, chat messages, or your own. */
+export type GameLogFilter = "all" | "chat" | "mine";
+
+/**
+ * Whether the filter shows a log: the same test its read makes, for changes
+ * that arrive afterwards.
+ */
+export function isInGameLogFilter(
+  log: IGameLog,
+  filter: GameLogFilter,
+  uid: string | undefined,
+): boolean {
+  if (filter === "chat") return log.logType === LogType.MESSAGE;
+  if (filter === "mine") return log.uid === uid;
+  return true;
+}
+
 export class GameLogService {
   public static getGameLogFromID(logId: string): Promise<IGameLog> {
     return GameLogRepository.getGameLogFromID(logId).then((dto) =>
@@ -113,10 +134,16 @@ export class GameLogService {
     );
   }
 
+  /**
+   * Reads the newest `nLogs` entries the filter shows, then passes on every
+   * change to the game's logs, whether the filter shows it or not.
+   */
   public static listenToGameLogs(
     gameId: string,
     isGuide: boolean,
     nLogs: number,
+    filter: GameLogFilter,
+    uid: string | undefined,
     onLogs: (
       newLogs: Record<string, IGameLog>,
       changedLogs: Record<string, IGameLog>,
@@ -125,10 +152,17 @@ export class GameLogService {
     ) => void,
     onError: (error: RepositoryError) => void,
   ): () => void {
+    const rows: GameLogRows =
+      filter === "chat"
+        ? { messagesOnly: true }
+        : filter === "mine"
+          ? { userId: uid }
+          : {};
     return GameLogRepository.listenToGameLogs(
       gameId,
       isGuide,
       nLogs,
+      rows,
       (newLogs, changedLogs, deletedLogIds, replaceState) => {
         onLogs(
           this.convertGameLogDTOMapToGameLogMap(newLogs),

@@ -96,6 +96,8 @@ export const useGameLogStore = createWithEqualityFn<
         gameId,
         isGuide,
         nLogs,
+        "all",
+        useAuthStore.getState().uid,
         (addedLogs, changedLogs, deletedLogIds, replaceState) => {
           set((state) => {
             state.loading = false;

@@ -1,7 +1,11 @@
 import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { GameLogDTO, GameLogRepository } from "../gameLog.repository";
+import {
+  GameLogDTO,
+  GameLogRepository,
+  GameLogRows,
+} from "../gameLog.repository";
 
 const mocks = vi.hoisted(() => ({
   calls: [] as [string, ...unknown[]][],
@@ -66,9 +70,16 @@ function row(id: string, changes: Partial<GameLogDTO> = {}): GameLogDTO {
   } as GameLogDTO;
 }
 
-function listen(isGuide: boolean) {
+function listen(isGuide: boolean, rows: GameLogRows = {}) {
   const onLogs = vi.fn();
-  GameLogRepository.listenToGameLogs("game", isGuide, 20, onLogs, vi.fn());
+  GameLogRepository.listenToGameLogs(
+    "game",
+    isGuide,
+    20,
+    rows,
+    onLogs,
+    vi.fn(),
+  );
   return onLogs;
 }
 
@@ -112,6 +123,21 @@ describe("listenToGameLogs", () => {
     await settle();
 
     expect(mocks.calls).not.toContainEqual(["eq", "guides_only", false]);
+  });
+
+  it("reads only messages, or only one person's entries, when asked", async () => {
+    listen(true, { messagesOnly: true });
+    mocks.load(() => true);
+    await settle();
+    expect(mocks.calls).toContainEqual(["eq", "type", "message"]);
+    expect(mocks.calls).not.toContainEqual(["eq", "user_id", "me"]);
+
+    mocks.calls = [];
+    listen(true, { userId: "me" });
+    mocks.load(() => true);
+    await settle();
+    expect(mocks.calls).toContainEqual(["eq", "user_id", "me"]);
+    expect(mocks.calls).not.toContainEqual(["eq", "type", "message"]);
   });
 
   it("passes on new, changed and deleted rows, dropping Guide-only ones for anyone who is not a Guide", () => {
