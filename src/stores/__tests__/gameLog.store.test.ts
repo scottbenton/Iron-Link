@@ -1,10 +1,12 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { messageReceivedSound } from "lib/audio.lib";
 
 import { RollResult, RollType } from "repositories/shared.types";
 
 import {
+  GameLogFilter,
   GameLogService,
   IGameLog,
   IMessage,
@@ -14,7 +16,12 @@ import {
 
 import { useAppState } from "../appState.store";
 import { useAuthStore } from "../auth.store";
-import { useGameLogStore } from "../gameLog.store";
+import { GamePermission, useGameStore } from "../game.store";
+import {
+  gameLogFiltersLocalStorageKey,
+  useGameLogStore,
+  useListenToGameLogs,
+} from "../gameLog.store";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
@@ -69,7 +76,7 @@ const shownRoll = (id: string) =>
 
 // Listens to the game's logs with the service stubbed, and returns what the
 // service would call with each read and event.
-function listen() {
+function listen(filter: GameLogFilter = "all") {
   let onLogs: OnLogs = () => {};
   vi.spyOn(GameLogService, "listenToGameLogs").mockImplementation(((
     ...args: unknown[]
@@ -77,7 +84,7 @@ function listen() {
     onLogs = args.find((arg) => typeof arg === "function") as OnLogs;
     return () => {};
   }) as typeof GameLogService.listenToGameLogs);
-  useGameLogStore.getState().listenToGameLogs("game", true, 20);
+  useGameLogStore.getState().listenToGameLogs("game", true, 20, filter);
   return (...args: Parameters<OnLogs>) => onLogs(...args);
 }
 
@@ -86,6 +93,8 @@ afterEach(() => {
   useAppState.getState().clearAllRolls();
   useGameLogStore.getState().setPlaySoundOnLog(false);
   useGameLogStore.getState().reset();
+  useGameLogStore.setState({ filters: {} });
+  localStorage.removeItem(gameLogFiltersLocalStorageKey);
 });
 
 it("adds a new entry, reads one more row, and refreshes its roll card", () => {
@@ -126,7 +135,7 @@ it("asks for 20 more rows to load earlier entries, until a read comes back short
   expect(useGameLogStore.getState().totalLogsToLoad).toBe(40);
 
   // The listener reads 40 rows next, and 22 come back.
-  useGameLogStore.getState().listenToGameLogs("game", true, 40);
+  useGameLogStore.getState().listenToGameLogs("game", true, 40, "all");
   onLogs(rolls(22), {}, [], true);
   expect(useGameLogStore.getState().hasHitEndOfList).toBe(true);
 });
@@ -172,7 +181,7 @@ it("takes a deleted log's roll off the recent roll cards", async () => {
   ["a", "b", "c"].forEach((id) =>
     useAppState.getState().addRoll(id, statRoll(id)),
   );
-  useGameLogStore.getState().listenToGameLogs("game", true, 20);
+  useGameLogStore.getState().listenToGameLogs("game", true, 20, "all");
 
   // Deleted here, from its card or the game log.
   await useGameLogStore.getState().deleteLog("a");
@@ -181,4 +190,100 @@ it("takes a deleted log's roll off the recent roll cards", async () => {
   // Deleted by someone else.
   onLogs({}, {}, ["b"], false);
   expect(shownRollIds()).toEqual(["c"]);
+});
+
+describe("filters", () => {
+  it("keeps an arriving entry the filter hides out of the log, and still refreshes its roll card", () => {
+    useAuthStore.setState({ uid: "me" });
+    const onLogs = listen("chat");
+    onLogs({}, {}, [], true);
+    useAppState.getState().addRoll("a", { ...statRoll("a"), rollLabel: "Old" });
+
+    onLogs({ a: statRoll("a") }, {}, [], false);
+    expect(useGameLogStore.getState().logs).toEqual({});
+    expect(useGameLogStore.getState().totalLogsToLoad).toBe(20);
+    expect(shownRoll("a")).toEqual(statRoll("a"));
+
+    onLogs({ m: message("m", "other") }, {}, [], false);
+    expect(Object.keys(useGameLogStore.getState().logs)).toEqual(["m"]);
+    expect(useGameLogStore.getState().totalLogsToLoad).toBe(21);
+  });
+
+  it("keeps a game's choice on this device and across a reset, and starts its list over at the newest 20", () => {
+    const onLogs = listen();
+    onLogs({ a: statRoll("a") }, {}, [], true);
+    // As if Load Earlier Entries had run.
+    useGameLogStore.setState({ totalLogsToLoad: 40 });
+
+    // The filter already shown leaves the list as it is.
+    useGameLogStore.getState().setFilter("game", "all");
+    expect(useGameLogStore.getState().totalLogsToLoad).toBe(40);
+
+    useGameLogStore.getState().setFilter("game", "mine");
+    expect(useGameLogStore.getState()).toMatchObject({
+      filters: { game: "mine" },
+      logs: {},
+      loading: true,
+      hasHitEndOfList: false,
+      totalLogsToLoad: 20,
+    });
+    expect(localStorage.getItem(gameLogFiltersLocalStorageKey)).toBe(
+      '{"game":"mine"}',
+    );
+
+    useGameLogStore.getState().reset();
+    expect(useGameLogStore.getState().filters).toEqual({ game: "mine" });
+  });
+
+  it("starts with the choices this device kept, ignoring anything that is not a filter", async () => {
+    const startWith = async (stored: string) => {
+      localStorage.setItem(gameLogFiltersLocalStorageKey, stored);
+      vi.resetModules();
+      const { useGameLogStore: freshStore } = await import("../gameLog.store");
+      return freshStore.getState().filters;
+    };
+
+    expect(await startWith('{"game":"chat","old":"rolls","odd":null}')).toEqual(
+      { game: "chat" },
+    );
+    expect(await startWith("null")).toEqual({});
+    expect(await startWith('["chat"]')).toEqual({});
+  });
+
+  it("records how many entries a switch's first read found, once, until the log forgets it", () => {
+    const onLogs = listen("chat");
+    useGameLogStore.getState().setFilter("game", "chat");
+    expect(useGameLogStore.getState().filterSwitch).toEqual({ filter: "chat" });
+
+    onLogs({ m: message("m", "other") }, {}, [], true);
+    onLogs({ m: message("m", "other"), n: message("n", "me") }, {}, [], true);
+
+    expect(useGameLogStore.getState().filterSwitch).toEqual({
+      filter: "chat",
+      count: 1,
+    });
+
+    useGameLogStore.getState().forgetFilterSwitch();
+    expect(useGameLogStore.getState().filterSwitch).toBe(null);
+  });
+
+  it("reads the game's chosen filter, and the new one's newest 20 entries on a switch", () => {
+    useGameStore.setState({
+      loading: false,
+      gamePermissions: GamePermission.Guide,
+    });
+    useGameLogStore.setState({ filters: { game: "chat" } });
+    const read = vi
+      .spyOn(GameLogService, "listenToGameLogs")
+      .mockReturnValue(() => {});
+    // The game, Guide, how many rows, and the filter.
+    const lastRead = () => read.mock.lastCall?.slice(0, 4);
+
+    renderHook(() => useListenToGameLogs("game"));
+    expect(lastRead()).toEqual(["game", true, 20, "chat"]);
+
+    act(() => useGameLogStore.getState().setFilter("game", "all"));
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(lastRead()).toEqual(["game", true, 20, "all"]);
+  });
 });
