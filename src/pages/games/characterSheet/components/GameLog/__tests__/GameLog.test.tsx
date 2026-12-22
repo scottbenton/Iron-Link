@@ -7,6 +7,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SEARCH_RESULTS_ANNOUNCE_DELAY_MS } from "hooks/useAnnounceSearchResults";
+
 import { useAppState } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
 import { GamePermission, useGameStore } from "stores/game.store";
@@ -95,6 +97,8 @@ function seed(changes: Partial<ReturnType<typeof useGameLogStore.getState>>) {
     createLog,
     updateLastSeenLogDate,
     loadMoreLogsIfPresent,
+    filters: {},
+    filterSwitch: null,
     ...changes,
   });
 }
@@ -269,5 +273,65 @@ describe("GameLog", () => {
     unmount();
     act(() => useAppState.getState().setGameLogNotificationCount(6));
     expect(useAppState.getState().gameLogNotificationCount).toBe(6);
+  });
+});
+
+describe("GameLog filters", () => {
+  it("offers All, Chat and Mine, and keeps the choice for the game", async () => {
+    const user = userEvent.setup();
+    const setFilter = vi.fn();
+    seed({ logs: { message }, setFilter });
+    renderLog();
+
+    await user.click(screen.getByRole("button", { name: "Show: All" }));
+    expect(
+      (await screen.findAllByRole("menuitemradio")).map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(["All", "Chat", "Mine"]);
+    await user.click(screen.getByRole("menuitemradio", { name: "Chat" }));
+    expect(setFilter).toHaveBeenCalledWith("game", "chat");
+  });
+
+  it("says so when there are no messages yet under Chat", () => {
+    seed({ filters: { game: "chat" } });
+    renderLog();
+
+    expect(screen.getByRole("button", { name: "Show: Chat" })).toBeVisible();
+    expect(screen.getByText("No messages yet")).toBeVisible();
+  });
+
+  it("reads how many entries a switch found, once, and only while the log is open", () => {
+    vi.useFakeTimers();
+    const announced = () => useAppState.getState().announcement;
+    const wait = () =>
+      act(() => vi.advanceTimersByTime(SEARCH_RESULTS_ANNOUNCE_DELAY_MS));
+    useAppState.setState({ announcement: null });
+    seed({
+      logs: { message },
+      filters: { game: "chat" },
+      filterSwitch: { filter: "chat", count: 1 },
+    });
+    const { rerender } = renderLog(false);
+    wait();
+    expect(announced()).toBe(null);
+
+    rerender(<GameLog open />);
+    wait();
+    expect(announced()).toBe("Showing 1 message");
+
+    // A later message changes the list, not what the switch found.
+    act(() => useAppState.setState({ announcement: null }));
+    const reply = { ...message, id: "reply", uid: "me" };
+    act(() => useGameLogStore.setState({ logs: { message, reply } }));
+    wait();
+    expect(announced()).toBe(null);
+
+    // Closing the log forgets the switch, so opening it again reads nothing.
+    rerender(<GameLog open={false} />);
+    rerender(<GameLog open />);
+    wait();
+    expect(announced()).toBe(null);
+    vi.useRealTimers();
   });
 });
