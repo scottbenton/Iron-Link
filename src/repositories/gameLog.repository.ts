@@ -213,7 +213,7 @@ export class GameLogRepository {
     ) => void,
     onError: (error: RepositoryError) => void,
   ): () => void {
-    const startInitialLoad = () => {
+    const startInitialLoad = (isCurrent: () => boolean) => {
       let query = this.gameLogs()
         .select()
         .eq("game_id", gameId)
@@ -225,6 +225,7 @@ export class GameLogRepository {
       }
 
       query.then((result) => {
+        if (!isCurrent()) return;
         if (result.error) {
           console.error(result.error);
           onError(

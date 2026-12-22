@@ -97,6 +97,15 @@ describe("listenToGameLogs", () => {
     expect(onLogs).toHaveBeenCalledWith({ a: row("a") }, {}, [], true);
   });
 
+  it("drops a read that a newer read, or closing the listener, has replaced", async () => {
+    mocks.rows = [row("a")];
+    const onLogs = listen(false);
+    mocks.load(() => false);
+    await settle();
+
+    expect(onLogs).not.toHaveBeenCalled();
+  });
+
   it("reads Guide-only rows for a Guide", async () => {
     listen(true);
     mocks.load(() => true);
