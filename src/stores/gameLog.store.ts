@@ -59,6 +59,8 @@ interface GameLogStoreActions {
     logId: string,
     momentum: number,
     newResult: RollResult,
+    /** The card's copy, burned when the log has not loaded the roll. */
+    roll?: IGameLog,
   ) => Promise<string>;
   deleteLog: (logId: string) => Promise<void>;
   setLastViewedLogsDate: (lastViewedLogsDate: Date) => void;
@@ -273,8 +275,10 @@ export const useGameLogStore = createWithEqualityFn<
     setGameLog: (logId, log) => {
       return GameLogService.setGameLog(logId, log);
     },
-    burnMomentumOnLog: (logId, momentum, newResult) => {
-      const existingLog = getState().logs[logId];
+    burnMomentumOnLog: (logId, momentum, newResult, roll) => {
+      // The loaded row is the saved roll. A filter may leave it unloaded,
+      // and the card's copy is kept current from the same row.
+      const existingLog = getState().logs[logId] ?? roll;
       if (
         existingLog &&
         existingLog.logType === LogType.ROLL &&

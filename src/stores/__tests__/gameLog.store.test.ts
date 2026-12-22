@@ -156,7 +156,7 @@ it("plays the message sound when someone else's message arrives, not for your ow
   expect(play).toHaveBeenCalledOnce();
 });
 
-it("burns momentum on a loaded stat roll, saving it with the burn and its new result", async () => {
+it("burns momentum on the loaded roll, or on its card's copy when the log has not loaded it", async () => {
   const save = vi.spyOn(GameLogService, "setGameLog").mockResolvedValue("a");
   const burned = {
     ...statRoll("a"),
@@ -168,6 +168,10 @@ it("burns momentum on a loaded stat roll, saving it with the burn and its new re
 
   onLogs({ a: statRoll("a") }, {}, [], true);
   await burnMomentumOnLog("a", 6, RollResult.StrongHit);
+  expect(save).toHaveBeenLastCalledWith("a", burned);
+
+  onLogs({}, {}, [], true);
+  await burnMomentumOnLog("a", 6, RollResult.StrongHit, statRoll("a"));
   expect(save).toHaveBeenLastCalledWith("a", burned);
 });
 

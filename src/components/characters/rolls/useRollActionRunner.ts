@@ -77,7 +77,7 @@ export function useRollActionRunner() {
         result: getBurnMomentumResult(roll, momentum),
       };
       Promise.all([
-        burnMomentumOnLog(rollId, momentum, burned.result),
+        burnMomentumOnLog(rollId, momentum, burned.result, roll),
         setMomentum(currentCharacterId, momentumResetValue),
       ])
         .then(() => {
