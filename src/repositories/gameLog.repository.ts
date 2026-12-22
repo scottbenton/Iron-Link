@@ -319,6 +319,48 @@ export class GameLogRepository {
     };
   }
 
+  /**
+   * Counts the game's rows made after `since` by anyone but `uid`, asking
+   * the database for the number alone.
+   */
+  public static countUnreadGameLogs(
+    gameId: string,
+    isGuide: boolean,
+    uid: string,
+    since: Date | null,
+  ): Promise<number> {
+    return new Promise((resolve, reject) => {
+      let query = this.gameLogs()
+        .select("id", { count: "exact", head: true })
+        .eq("game_id", gameId)
+        // A deleted person's rows have no user_id, and count as someone else's.
+        .or(`user_id.is.null,user_id.neq.${uid}`);
+      if (since) {
+        query = query.gt("created_at", since.toISOString());
+      }
+      if (!isGuide) {
+        query = query.eq("guides_only", false);
+      }
+
+      query.then((response) => {
+        if (response.error) {
+          console.error(response.error);
+          reject(
+            getRepositoryError(
+              response.error,
+              ErrorVerb.Read,
+              ErrorNoun.GameLog,
+              false,
+              response.status,
+            ),
+          );
+        } else {
+          resolve(response.count ?? 0);
+        }
+      });
+    });
+  }
+
   public static async insertGameLog(
     logId: string,
     log: InsertGameLogDTO,

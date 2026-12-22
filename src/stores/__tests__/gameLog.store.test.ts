@@ -3,8 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { messageReceivedSound } from "lib/audio.lib";
 
+import { GameType } from "repositories/game.repository";
 import { RollResult, RollType } from "repositories/shared.types";
 
+import { IGame } from "services/game.service";
 import {
   GameLogFilter,
   GameLogService,
@@ -285,5 +287,130 @@ describe("filters", () => {
     act(() => useGameLogStore.getState().setFilter("game", "all"));
     expect(read).toHaveBeenCalledTimes(2);
     expect(lastRead()).toEqual(["game", true, 20, "all"]);
+  });
+});
+
+describe("unread count", () => {
+  // A co-op game this person is a player in, with the count query stubbed.
+  function inCoopGame(counts: number[] = [7]) {
+    useAuthStore.setState({ uid: "me" });
+    useAppState.setState({ gameLogNotificationCount: 0, openGameLogs: [] });
+    useGameStore.setState({
+      gameId: "game",
+      game: { gameType: GameType.Coop } as IGame,
+      gamePermissions: GamePermission.Player,
+    });
+    const count = vi.spyOn(GameLogService, "countUnreadGameLogs");
+    counts.forEach((n) => count.mockResolvedValueOnce(n));
+    return count;
+  }
+  const unread = () => useAppState.getState().gameLogNotificationCount;
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+  it("counts other people's entries since the last look with a query of its own, after a read and when the last look changes", async () => {
+    const count = inCoopGame([7, 2]);
+    const onLogs = listen("chat");
+
+    onLogs({}, {}, [], true);
+    await settle();
+    expect(count).toHaveBeenLastCalledWith("game", false, "me", null);
+    expect(unread()).toBe(7);
+
+    const lastLook = new Date("2026-12-22T12:00:00Z");
+    useGameLogStore.getState().setLastViewedLogsDate(lastLook);
+    await settle();
+    expect(count).toHaveBeenLastCalledWith("game", false, "me", lastLook);
+    expect(unread()).toBe(2);
+  });
+
+  it("counts again when someone else's entry arrives that the filter hides, but not for your own", () => {
+    const count = inCoopGame([1, 2]);
+    const onLogs = listen("chat");
+
+    onLogs({ mine: { ...statRoll("mine"), uid: "me" } }, {}, [], false);
+    expect(count).not.toHaveBeenCalled();
+
+    onLogs({ theirs: { ...statRoll("theirs"), uid: "other" } }, {}, [], false);
+    expect(count).toHaveBeenCalledOnce();
+  });
+
+  it("counts again after any entry is deleted, whether the filter shows it or not", () => {
+    const count = inCoopGame();
+    const onLogs = listen("chat");
+
+    onLogs({}, {}, ["hidden"], false);
+
+    expect(count).toHaveBeenCalledOnce();
+  });
+
+  it("drops a count that answers after the log has reset or the person has moved to another game", async () => {
+    inCoopGame();
+    const answers: ((count: number) => void)[] = [];
+    vi.mocked(GameLogService.countUnreadGameLogs)
+      .mockReset()
+      .mockImplementation(
+        () => new Promise((resolve) => answers.push(resolve)),
+      );
+
+    // Left and back in the same game: the log reset in between.
+    useGameLogStore.getState().setLastViewedLogsDate(new Date(1));
+    useGameLogStore.getState().reset();
+    answers[0](9);
+    await settle();
+    expect(unread()).toBe(0);
+
+    // Another game is the current one when the answer comes.
+    useGameLogStore.getState().setLastViewedLogsDate(new Date(2));
+    useGameStore.setState({ gameId: "another" });
+    answers[1](8);
+    await settle();
+    expect(unread()).toBe(0);
+  });
+
+  it("shows only the newest count when two answers cross", async () => {
+    inCoopGame();
+    let answerFirst: (count: number) => void = () => {};
+    vi.mocked(GameLogService.countUnreadGameLogs)
+      .mockReset()
+      .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce(4);
+
+    useGameLogStore.getState().setLastViewedLogsDate(new Date(1));
+    useGameLogStore.getState().setLastViewedLogsDate(new Date(2));
+    await settle();
+    answerFirst(9);
+    await settle();
+
+    expect(unread()).toBe(4);
+  });
+
+  it("drops a count asked before the person looked at the log, when it answers after the log closed", async () => {
+    inCoopGame();
+    let answer: (count: number) => void = () => {};
+    vi.mocked(GameLogService.countUnreadGameLogs)
+      .mockReset()
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    vi.spyOn(GameLogService, "updateLastSeenLogDate").mockResolvedValue();
+
+    useGameLogStore.getState().setLastViewedLogsDate(new Date(1));
+    useAppState.getState().addOpenGameLog("log");
+    await useGameLogStore.getState().updateLastSeenLogDate("game", "me");
+    useAppState.getState().removeOpenGameLog("log");
+    answer(9);
+    await settle();
+
+    expect(unread()).toBe(0);
+  });
+
+  it("asks nothing while a Game Log is open, or in a solo game", () => {
+    const count = inCoopGame();
+    useAppState.getState().addOpenGameLog("log");
+    useGameLogStore.getState().setLastViewedLogsDate(new Date(1));
+    useAppState.getState().removeOpenGameLog("log");
+
+    useGameStore.setState({ game: { gameType: GameType.Solo } as IGame });
+    useGameLogStore.getState().setLastViewedLogsDate(new Date(2));
+
+    expect(count).not.toHaveBeenCalled();
   });
 });

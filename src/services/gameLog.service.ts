@@ -189,6 +189,16 @@ export class GameLogService {
     return GameLogRepository.deleteGameLog(logId);
   }
 
+  /** How many entries others have made since `since`, all filters alike. */
+  public static countUnreadGameLogs(
+    gameId: string,
+    isGuide: boolean,
+    uid: string,
+    since: Date | null,
+  ): Promise<number> {
+    return GameLogRepository.countUnreadGameLogs(gameId, isGuide, uid, since);
+  }
+
   public static async updateLastSeenLogDate(
     gameId: string,
     userId: string,

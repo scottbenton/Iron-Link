@@ -10,6 +10,7 @@ import {
 const mocks = vi.hoisted(() => ({
   calls: [] as [string, ...unknown[]][],
   rows: [] as unknown[],
+  count: null as number | null,
   load: (() => {}) as (isCurrent: () => boolean) => void,
   payload: (() => {}) as (payload: unknown) => void,
 }));
@@ -23,11 +24,12 @@ vi.mock("lib/supabase.lib", () => ({
         then: (resolve: (result: unknown) => void) =>
           Promise.resolve({
             data: mocks.rows,
+            count: mocks.count,
             error: null,
             status: 200,
           }).then(resolve),
       } as Record<string, unknown>;
-      ["select", "eq", "order", "limit"].forEach((method) => {
+      ["select", "eq", "or", "gt", "order", "limit"].forEach((method) => {
         query[method] = (...args: unknown[]) => {
           mocks.calls.push([method, ...args]);
           return query;
@@ -54,6 +56,7 @@ vi.mock("../_subscriptionManager", () => ({
 afterEach(() => {
   mocks.calls = [];
   mocks.rows = [];
+  mocks.count = null;
 });
 
 function row(id: string, changes: Partial<GameLogDTO> = {}): GameLogDTO {
@@ -153,6 +156,38 @@ describe("listenToGameLogs", () => {
       [{ a: row("a") }, {}, [], false],
       [{}, { b: row("b") }, [], false],
       [{}, {}, ["c"], false],
+    ]);
+  });
+});
+
+describe("countUnreadGameLogs", () => {
+  it("counts other people's rows since a date, without reading them, leaving Guide-only rows out for anyone who is not a Guide", async () => {
+    mocks.count = 7;
+    const since = new Date("2026-12-22T12:00:00Z");
+
+    await expect(
+      GameLogRepository.countUnreadGameLogs("game", false, "me", since),
+    ).resolves.toBe(7);
+    expect(mocks.calls).toEqual([
+      ["from", "game_logs"],
+      ["select", "id", { count: "exact", head: true }],
+      ["eq", "game_id", "game"],
+      // A deleted person's rows have no user_id, and count as someone else's.
+      ["or", "user_id.is.null,user_id.neq.me"],
+      ["gt", "created_at", "2026-12-22T12:00:00.000Z"],
+      ["eq", "guides_only", false],
+    ]);
+  });
+
+  it("counts from the first row for someone who has never looked, and counts Guide-only rows for a Guide", async () => {
+    mocks.count = 3;
+    await GameLogRepository.countUnreadGameLogs("game", true, "me", null);
+
+    expect(mocks.calls.map(([method]) => method)).toEqual([
+      "from",
+      "select",
+      "eq",
+      "or",
     ]);
   });
 });

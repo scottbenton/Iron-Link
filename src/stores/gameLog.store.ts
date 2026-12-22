@@ -5,6 +5,7 @@ import { createWithEqualityFn } from "zustand/traditional";
 
 import { messageReceivedSound } from "lib/audio.lib";
 
+import { GameType } from "repositories/game.repository";
 import { RollResult, RollType } from "repositories/shared.types";
 
 import {
@@ -147,6 +148,8 @@ export const useGameLogStore = createWithEqualityFn<
           set((state) => {
             state.loading = false;
             state.error = undefined;
+            // Every read counts again, since entries may have come and gone.
+            let countAgain = replaceState;
 
             if (replaceState) {
               state.logs = addedLogs;
@@ -170,6 +173,10 @@ export const useGameLogStore = createWithEqualityFn<
                 if (isInGameLogFilter(log, filter, uid)) {
                   state.logs[id] = log;
                   state.totalLogsToLoad += 1;
+                } else if (log.uid !== uid) {
+                  // No read follows an entry the filter hides, so it is
+                  // counted now.
+                  countAgain = true;
                 }
                 if (log.logType === LogType.ROLL) {
                   useAppState.getState().updateRollIfPresent(id, log);
@@ -194,16 +201,21 @@ export const useGameLogStore = createWithEqualityFn<
                   delete state.logs[id];
                 }
               });
+              // A deleted entry may have been counted, shown or not.
+              if (deletedLogIds.length > 0) {
+                countAgain = true;
+              }
             }
 
-            if (Object.keys(addedLogs).length > 0) {
-              parseNotificationsAndUpdateUnread(
-                useAuthStore.getState().uid,
-                Object.values(state.logs),
-                state.lastViewedLogsDate,
-                state.lastLoadedLogsDate,
-                state.playSoundOnLog,
-              );
+            playSoundForNewMessages(
+              uid,
+              Object.values(addedLogs),
+              state.lastViewedLogsDate,
+              state.lastLoadedLogsDate,
+              state.playSoundOnLog,
+            );
+            if (countAgain) {
+              countUnreadEntries(state.lastViewedLogsDate);
             }
             const lastLoadedLogsDate = new Date();
             state.lastLoadedLogsDate = lastLoadedLogsDate;
@@ -284,19 +296,12 @@ export const useGameLogStore = createWithEqualityFn<
     setLastViewedLogsDate: (date) => {
       set((state) => {
         state.lastViewedLogsDate = date;
-
-        if (Object.keys(state.logs).length > 0) {
-          parseNotificationsAndUpdateUnread(
-            useAuthStore.getState().uid,
-            Object.values(state.logs),
-            state.lastViewedLogsDate,
-            state.lastLoadedLogsDate,
-            state.playSoundOnLog,
-          );
-        }
       });
+      countUnreadEntries(date);
     },
     updateLastSeenLogDate: (gameId, userId) => {
+      // A count still on its way counts from the look this one replaces.
+      dropUnreadCountsInFlight();
       return GameLogService.updateLastSeenLogDate(gameId, userId);
     },
     setPlaySoundOnLog: (playSoundOnLog) => {
@@ -307,6 +312,8 @@ export const useGameLogStore = createWithEqualityFn<
       set((state) => ({ ...state, playSoundOnLog }));
     },
     reset: () => {
+      // A count asked for before the reset belongs to the visit that ended.
+      dropUnreadCountsInFlight();
       set((state) => ({
         ...state,
         ...defaultGameLogStoreState,
@@ -349,36 +356,74 @@ export function useListenToGameLogs(gameId: string | undefined) {
   }, [gameId, reset]);
 }
 
-function parseNotificationsAndUpdateUnread(
+// Plays the message sound when one of the logs just read is a message from
+// someone else, new since the last look and since the last read, whether
+// the filter shows it or not.
+function playSoundForNewMessages(
   uid: string | undefined,
   logs: IGameLog[],
   lastViewedLogsDate: Date | null,
   lastLoadedLogsDate: Date | null,
   isNotificationSoundEnabled: boolean,
 ) {
-  let unreadCount = 0;
   let shouldPlayNotification = false;
 
   logs.forEach((log) => {
     if (
       uid &&
       uid !== log.uid &&
-      (!lastViewedLogsDate || log.timestamp > lastViewedLogsDate)
+      (!lastViewedLogsDate || log.timestamp > lastViewedLogsDate) &&
+      log.logType === LogType.MESSAGE &&
+      (!lastLoadedLogsDate || log.timestamp > lastLoadedLogsDate)
     ) {
-      unreadCount++;
-      if (
-        log.logType === LogType.MESSAGE &&
-        (!lastLoadedLogsDate || log.timestamp > lastLoadedLogsDate)
-      ) {
-        shouldPlayNotification = true;
-      }
+      shouldPlayNotification = true;
     }
   });
-
-  const appState = useAppState.getState();
-  appState.setGameLogNotificationCount(unreadCount);
 
   if (shouldPlayNotification && isNotificationSoundEnabled) {
     messageReceivedSound.play().catch(() => {});
   }
+}
+
+// Each count asked for, so that only the newest answer is shown.
+let latestUnreadCount = 0;
+
+// Leaves every count still on its way unused.
+function dropUnreadCountsInFlight() {
+  latestUnreadCount += 1;
+}
+
+// The unread count covers other people's entries since this person last
+// looked at the log, whichever filter it shows, so it is counted by the
+// database rather than from the rows the filter loaded. Nothing is asked
+// while a log is open, which holds the count at 0, or in a solo game, which
+// hides it.
+function countUnreadEntries(lastViewedLogsDate: Date | null) {
+  const uid = useAuthStore.getState().uid;
+  const { gameId, game, gamePermissions } = useGameStore.getState();
+  if (
+    !uid ||
+    !gameId ||
+    game?.gameType === GameType.Solo ||
+    useAppState.getState().openGameLogs.length > 0
+  ) {
+    return;
+  }
+  const thisCount = ++latestUnreadCount;
+  GameLogService.countUnreadGameLogs(
+    gameId,
+    gamePermissions === GamePermission.Guide,
+    uid,
+    lastViewedLogsDate,
+  )
+    .then((count) => {
+      // An answer for a game the person has left is dropped.
+      if (
+        thisCount === latestUnreadCount &&
+        useGameStore.getState().gameId === gameId
+      ) {
+        useAppState.getState().setGameLogNotificationCount(count);
+      }
+    })
+    .catch(() => {});
 }
