@@ -40,7 +40,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -55,16 +55,17 @@ jobs:
 
       - run: npm ci
 
-      # The runner image ships the Android SDK; the Tauri CLI finds the NDK
-      # through NDK_HOME.
+      # The runner image ships the Android SDK and NDK; the Tauri CLI finds the
+      # NDK through NDK_HOME.
       - name: Build APK
         env:
-          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
-        run: npm run tauri -- android build --debug --apk --target aarch64
+        run: |
+          export NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)}"
+          npm run tauri -- android build --debug --apk --target aarch64
 
       # The build rewrites parts of the Android project from tauri.conf.json
       # (deep link intent filters, for example). A difference here means the
