@@ -28,7 +28,8 @@
     "supabase:serve-functions": "supabase functions serve",
     "prepare": "panda codegen",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -51,6 +52,9 @@
     "@iconify-json/game-icons": "1.2.4",
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/supabase-js": "^2.118.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-deep-link": "^2.6.3",
+    "@tauri-apps/plugin-opener": "^2.7.3",
     "@tiptap/extension-collaboration": "^2.11.9",
     "@tiptap/extension-collaboration-cursor": "^2.11.9",
     "@tiptap/extension-image": "^2.11.9",
@@ -92,6 +96,7 @@
     "@storybook/addon-a11y": "^10.6.7",
     "@storybook/addon-docs": "^10.6.7",
     "@storybook/react-vite": "^10.6.7",
+    "@tauri-apps/cli": "^2.13.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
