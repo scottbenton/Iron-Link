@@ -35,14 +35,14 @@ describe("parseNativeOAuthCallback", () => {
     ).toEqual({
       kind: "code",
       code: "abc123",
-      search: "?continuePath=%2Fgames",
+      continuePath: "/games",
     });
   });
 
   it("reads the code with no continuePath", () => {
     expect(
       parseNativeOAuthCallback("iron-link://auth?code=abc", ORIGIN),
-    ).toEqual({ kind: "code", code: "abc", search: "" });
+    ).toEqual({ kind: "code", code: "abc", continuePath: null });
   });
 
   it("drops an unsafe continuePath", () => {
@@ -51,7 +51,7 @@ describe("parseNativeOAuthCallback", () => {
         "iron-link://auth?continuePath=https%3A%2F%2Fevil.com&code=abc",
         ORIGIN,
       ),
-    ).toEqual({ kind: "code", code: "abc", search: "" });
+    ).toEqual({ kind: "code", code: "abc", continuePath: null });
   });
 
   it("passes query string errors on to the auth page", () => {

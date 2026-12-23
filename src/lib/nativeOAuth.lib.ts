@@ -35,8 +35,8 @@ export type NativeOAuthCallback =
       /** The provider signed the user in; exchange the code for a session. */
       kind: "code";
       code: string;
-      /** The auth page search to land on: "?continuePath=..." or empty. */
-      search: string;
+      /** The safe path to go to once signed in, if the sign in had one. */
+      continuePath: string | null;
     }
   | {
       /** The provider reported an error, kept in `search` for the auth page. */
@@ -50,7 +50,7 @@ export type NativeOAuthCallback =
  *
  * Supabase sends the PKCE `code`, or `error`, `error_code` and
  * `error_description`, in the query string; errors can also arrive in the
- * hash. The result's `search` only ever carries a safe `continuePath` and the
+ * hash. An error's `search` only ever carries a safe `continuePath` and the
  * error params, which the auth page already knows how to show.
  */
 export function parseNativeOAuthCallback(
@@ -104,6 +104,5 @@ export function parseNativeOAuthCallback(
     return null;
   }
 
-  const search = result.toString();
-  return { kind: "code", code, search: search ? `?${search}` : "" };
+  return { kind: "code", code, continuePath };
 }

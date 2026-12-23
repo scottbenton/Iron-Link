@@ -15,8 +15,8 @@ const handledCodes = new Set<string>();
 
 /**
  * Finishes OAuth sign ins that come back to the native app through the
- * `iron-link://auth` deep link, then lands on the auth page, which moves a
- * signed in user on to their continuePath or shows the provider's error.
+ * `iron-link://auth` deep link, then goes on to the sign in's continuePath.
+ * A failed sign in lands on the auth page, which shows the error.
  */
 export default function NativeAuthCallbackListener() {
   const navigate = useNavigate();
@@ -44,10 +44,15 @@ export default function NativeAuthCallbackListener() {
         handledCodes.add(callback.code);
         completeNativeOAuth(callback.code)
           .then(() => {
-            navigate({ pathname: pathConfig.auth, search: callback.search });
+            navigate(callback.continuePath ?? pathConfig.gameSelect, {
+              replace: true,
+            });
           })
           .catch((e) => {
-            const search = new URLSearchParams(callback.search);
+            const search = new URLSearchParams();
+            if (callback.continuePath) {
+              search.set("continuePath", callback.continuePath);
+            }
             search.set("error", "server_error");
             const message = getErrorMessage(e, "");
             if (message) {
