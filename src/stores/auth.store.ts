@@ -21,6 +21,7 @@ interface AuthActions {
   sendOTPCodeToEmail: (email: string) => Promise<void>;
   verifyOTPCode: (email: string, otpCode: string) => Promise<void>;
   signInWithOAuth: (provider: OAuthProvider) => Promise<void>;
+  completeNativeOAuth: (code: string) => Promise<void>;
   waitForInitialization: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -57,6 +58,9 @@ export const useAuthStore = createWithEqualityFn<AuthState & AuthActions>()(
     },
     signInWithOAuth: (provider) => {
       return AuthService.signInWithOAuth(provider);
+    },
+    completeNativeOAuth: (code) => {
+      return AuthService.completeNativeOAuth(code);
     },
     waitForInitialization: () => {
       return AuthService.waitForInitialization();

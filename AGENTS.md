@@ -42,6 +42,12 @@ the file under 150 lines; to add one past that, cut a weaker one.
 - After changing a world template migration, run
   `npm run generate:world-defaults`, then `generate:bundled-game-icons`.
 
+## Native app
+
+- `src-tauri/` wraps the web build in Tauri; `android.yaml` builds a debug
+  APK. App-only code sits behind `isNativeApp()` (`lib/nativeApp.lib`) and
+  loads lazily, so the web build never depends on running in Tauri.
+
 ## Permissions and data
 
 - Clients never add other people to a game; everyone but its creator joins

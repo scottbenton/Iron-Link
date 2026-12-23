@@ -99,12 +99,14 @@ enabled = true
 # The Vite dev server runs on http://localhost:5173 by default.
 site_url = "http://localhost:5173"
 # A list of URLs that auth providers are permitted to redirect to post authentication. Glob
-# patterns are supported; the `/**` entries allow OAuth to return to `/auth?continuePath=...`.
+# patterns are supported; the `/**` entries allow OAuth to return to `/auth?continuePath=...`,
+# and `iron-link://**` lets OAuth return to the native app.
 additional_redirect_urls = [
   "http://localhost:5173/**",
   "http://127.0.0.1:5173/**",
   "http://127.0.0.1:3000",
   "https://127.0.0.1:3000",
+  "iron-link://**",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600

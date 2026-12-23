@@ -1,0 +1,83 @@
+name: Android
+
+# Builds a debug-signed Android APK of the Tauri app and uploads it as an
+# artifact, so the app can be installed on a phone without a local Android
+# toolchain. Debug builds install as "com.scottbenton.ironlink.debug", beside
+# any store build, and can be inspected from chrome://inspect.
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "src-tauri/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "panda.config.ts"
+      - ".github/workflows/android.yaml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Debug APK
+    runs-on: ubuntu-latest
+    # The same build settings as PR previews.
+    environment: preview
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      # The runner image ships the Android SDK; the Tauri CLI finds the NDK
+      # through NDK_HOME.
+      - name: Build APK
+        env:
+          NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
+          VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
+        run: npm run tauri -- android build --debug --apk --target aarch64
+
+      # The build rewrites parts of the Android project from tauri.conf.json
+      # (deep link intent filters, for example). A difference here means the
+      # committed project is out of date.
+      - name: Check the Android project is up to date
+        run: |
+          if ! git diff --exit-code -- src-tauri/gen; then
+            echo "::warning::The build changed src-tauri/gen. Commit the diff above."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iron-link-debug-apk-${{ github.event.pull_request.head.sha || github.sha }}
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30
