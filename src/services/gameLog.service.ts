@@ -136,7 +136,9 @@ export class GameLogService {
 
   /**
    * Reads the newest `nLogs` entries the filter shows, then passes on every
-   * change to the game's logs, whether the filter shows it or not.
+   * change to the game's logs, whether the filter shows it or not. The
+   * entries `shownElsewhere` names are read again after each read that left
+   * them out, and handed to its `onLogs`.
    */
   public static listenToGameLogs(
     gameId: string,
@@ -151,6 +153,10 @@ export class GameLogService {
       replaceState: boolean,
     ) => void,
     onError: (error: RepositoryError) => void,
+    shownElsewhere: {
+      ids: () => string[];
+      onLogs: (logs: Record<string, IGameLog>) => void;
+    },
   ): () => void {
     const rows: GameLogRows =
       filter === "chat"
@@ -172,6 +178,11 @@ export class GameLogService {
         );
       },
       onError,
+      {
+        ids: shownElsewhere.ids,
+        onRows: (rows) =>
+          shownElsewhere.onLogs(this.convertGameLogDTOMapToGameLogMap(rows)),
+      },
     );
   }
 

@@ -124,6 +124,30 @@ it("refreshes a roll card when its roll changes, even when the log has not loade
   expect(shownRoll("a")).toEqual(burned);
 });
 
+it("has the listener read this game's roll cards again, and refreshes them without touching the log", () => {
+  const read = vi
+    .spyOn(GameLogService, "listenToGameLogs")
+    .mockReturnValue(() => {});
+  useGameLogStore.getState().listenToGameLogs("game", true, 20, "chat");
+  const lastLoaded = useGameLogStore.getState().lastLoadedLogsDate;
+  // A roll made off a game has no log id, so there is no row to read, and a
+  // card from another game has no row in this one.
+  useAppState.getState().addRoll("a", statRoll("a"));
+  useAppState.getState().addRoll(undefined, statRoll("offGame"));
+  useAppState.getState().addRoll("b", { ...statRoll("b"), gameId: "another" });
+
+  const shownElsewhere = read.mock.lastCall?.[7] as Parameters<
+    typeof GameLogService.listenToGameLogs
+  >[7];
+  expect(shownElsewhere.ids()).toEqual(["a"]);
+
+  const rerolled = { ...statRoll("a"), challenge1: 9 };
+  shownElsewhere.onLogs({ a: rerolled });
+  expect(shownRoll("a")).toEqual(rerolled);
+  expect(useGameLogStore.getState().logs).toEqual({});
+  expect(useGameLogStore.getState().lastLoadedLogsDate).toBe(lastLoaded);
+});
+
 it("asks for 20 more rows to load earlier entries, until a read comes back short", () => {
   const rolls = (n: number) =>
     Object.fromEntries(

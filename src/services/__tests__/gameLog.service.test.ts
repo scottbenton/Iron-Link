@@ -30,10 +30,11 @@ it("takes in every entry under All, messages under Chat, and your own under Mine
   expect(shown("mine")).toEqual([myRoll]);
 });
 
-it("asks the repository for the rows each filter shows", () => {
+it("asks the repository for the rows each filter shows, and for the rows shown elsewhere", () => {
   const listen = vi
     .spyOn(GameLogRepository, "listenToGameLogs")
     .mockReturnValue(() => {});
+  const shownIds = () => ["roll"];
   const rowsFor = (filter: GameLogFilter) => {
     GameLogService.listenToGameLogs(
       "game",
@@ -43,6 +44,7 @@ it("asks the repository for the rows each filter shows", () => {
       "me",
       vi.fn(),
       vi.fn(),
+      { ids: shownIds, onLogs: vi.fn() },
     );
     return listen.mock.lastCall?.[3];
   };
@@ -50,4 +52,5 @@ it("asks the repository for the rows each filter shows", () => {
   expect(rowsFor("all")).toEqual({});
   expect(rowsFor("chat")).toEqual({ messagesOnly: true });
   expect(rowsFor("mine")).toEqual({ userId: "me" });
+  expect(listen.mock.lastCall?.[6]?.ids).toBe(shownIds);
 });

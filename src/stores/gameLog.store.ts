@@ -230,6 +230,7 @@ export const useGameLogStore = createWithEqualityFn<
             state.error = error.message;
           });
         },
+        { ids: () => getRollCardIds(gameId), onLogs: refreshRollCards },
       );
     },
 
@@ -358,6 +359,25 @@ export function useListenToGameLogs(gameId: string | undefined) {
       reset();
     };
   }, [gameId, reset]);
+}
+
+// The log ids of the recent roll cards from this game. A filter may leave
+// their rows out of the log's reads, so the listener reads them again and
+// `refreshRollCards` shows what it read.
+function getRollCardIds(gameId: string): string[] {
+  return useAppState
+    .getState()
+    .visibleRolls.flatMap(({ id, roll }) =>
+      id && roll.gameId === gameId ? [id] : [],
+    );
+}
+
+function refreshRollCards(logs: Record<string, IGameLog>) {
+  Object.entries(logs).forEach(([id, log]) => {
+    if (log.logType === LogType.ROLL) {
+      useAppState.getState().updateRollIfPresent(id, log);
+    }
+  });
 }
 
 // Plays the message sound when one of the logs just read is a message from

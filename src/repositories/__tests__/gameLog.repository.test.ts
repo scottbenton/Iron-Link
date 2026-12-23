@@ -10,26 +10,26 @@ import {
 const mocks = vi.hoisted(() => ({
   calls: [] as [string, ...unknown[]][],
   rows: [] as unknown[],
+  answers: [] as (unknown[] | Promise<unknown[]>)[],
   count: null as number | null,
   load: (() => {}) as (isCurrent: () => boolean) => void,
   payload: (() => {}) as (payload: unknown) => void,
 }));
 
-// A query that records each call made on it and answers with `mocks.rows`.
+// A query that records each call made on it and answers with the next of
+// `mocks.answers`, or with `mocks.rows` once there are none. An answer given
+// as a promise arrives when the test settles it.
 vi.mock("lib/supabase.lib", () => ({
   supabase: {
     from: (table: string) => {
       mocks.calls.push(["from", table]);
       const query = {
         then: (resolve: (result: unknown) => void) =>
-          Promise.resolve({
-            data: mocks.rows,
-            count: mocks.count,
-            error: null,
-            status: 200,
-          }).then(resolve),
+          Promise.resolve(mocks.answers.shift() ?? mocks.rows).then((data) =>
+            resolve({ data, count: mocks.count, error: null, status: 200 }),
+          ),
       } as Record<string, unknown>;
-      ["select", "eq", "or", "gt", "order", "limit"].forEach((method) => {
+      ["select", "eq", "in", "or", "gt", "order", "limit"].forEach((method) => {
         query[method] = (...args: unknown[]) => {
           mocks.calls.push([method, ...args]);
           return query;
@@ -56,6 +56,7 @@ vi.mock("../_subscriptionManager", () => ({
 afterEach(() => {
   mocks.calls = [];
   mocks.rows = [];
+  mocks.answers = [];
   mocks.count = null;
 });
 
@@ -73,8 +74,17 @@ function row(id: string, changes: Partial<GameLogDTO> = {}): GameLogDTO {
   } as GameLogDTO;
 }
 
-function listen(isGuide: boolean, rows: GameLogRows = {}) {
+// What the listener hands back of the rows shown elsewhere, for the latest
+// `listen`.
+let onRows = vi.fn();
+
+function listen(
+  isGuide: boolean,
+  rows: GameLogRows = {},
+  shownElsewhere: string[] = [],
+) {
   const onLogs = vi.fn();
+  onRows = vi.fn();
   GameLogRepository.listenToGameLogs(
     "game",
     isGuide,
@@ -82,6 +92,7 @@ function listen(isGuide: boolean, rows: GameLogRows = {}) {
     rows,
     onLogs,
     vi.fn(),
+    { ids: () => shownElsewhere, onRows },
   );
   return onLogs;
 }
@@ -141,6 +152,68 @@ describe("listenToGameLogs", () => {
     await settle();
     expect(mocks.calls).toContainEqual(["eq", "user_id", "me"]);
     expect(mocks.calls).not.toContainEqual(["eq", "type", "message"]);
+  });
+
+  it("reads again the rows shown elsewhere that a read left out, and hands them back apart from the log's rows", async () => {
+    const roll = row("roll", { type: "stat_roll" });
+    mocks.answers = [[row("message")], [roll]];
+    const onLogs = listen(false, { messagesOnly: true }, ["message", "roll"]);
+    mocks.load(() => true);
+    await settle();
+
+    expect(mocks.calls.slice(-5)).toEqual([
+      ["from", "game_logs"],
+      ["select"],
+      ["eq", "game_id", "game"],
+      ["in", "id", ["roll"]],
+      ["eq", "guides_only", false],
+    ]);
+    expect(onLogs.mock.calls).toEqual([
+      [{ message: row("message") }, {}, [], true],
+    ]);
+    expect(onRows.mock.calls).toEqual([[{ roll }]]);
+  });
+
+  it("reads nothing again when the read took in every row shown elsewhere", async () => {
+    mocks.rows = [row("a")];
+    listen(true, {}, ["a"]);
+    mocks.load(() => true);
+    await settle();
+
+    expect(mocks.calls.filter(([method]) => method === "from")).toHaveLength(1);
+    expect(onRows).not.toHaveBeenCalled();
+  });
+
+  it("drops what it reads again once a newer read has started", async () => {
+    mocks.answers = [[], [row("roll", { type: "stat_roll" })]];
+    let current = true;
+    const onLogs = listen(true, { messagesOnly: true }, ["roll"]);
+    onLogs.mockImplementation(() => (current = false));
+    mocks.load(() => current);
+    await settle();
+
+    expect(onRows).not.toHaveBeenCalled();
+  });
+
+  it("keeps a row's event over a copy read again before the event arrived", async () => {
+    let answer: (rows: unknown[]) => void = () => {};
+    mocks.answers = [[], new Promise((resolve) => (answer = resolve))];
+    listen(true, { messagesOnly: true }, ["rerolled", "other"]);
+    mocks.load(() => true);
+    await settle();
+
+    // The roll changes while it is being read again, and its event comes
+    // first, so the copy read before it is the older one.
+    event("UPDATE", { new: row("rerolled", { type: "stat_roll" }) });
+    answer([
+      row("rerolled", { type: "stat_roll" }),
+      row("other", { type: "stat_roll" }),
+    ]);
+    await settle();
+
+    expect(onRows.mock.calls).toEqual([
+      [{ other: row("other", { type: "stat_roll" }) }],
+    ]);
   });
 
   it("passes on new, changed and deleted rows, dropping Guide-only ones for anyone who is not a Guide", () => {
