@@ -10,13 +10,6 @@ import { IGameLogRoll } from "services/gameLog.service";
 
 export type VisibleRoll = { id?: string; roll: IGameLogRoll };
 
-export enum ReferenceTabs {
-  Moves = "moves",
-  Oracles = "oracles",
-  GameLog = "game-log",
-  SecondScreen = "second-screen",
-}
-
 interface AppStateState {
   announcement: string | null;
   // Goes up with every setAnnouncement call, so a message that repeats the last
@@ -34,10 +27,17 @@ interface AppStateState {
   // page from screen readers.
   rollCardHosts: string[];
 
-  colorScheme: ColorScheme;
+  /**
+   * The open page's theme (a character's or game's), or null to use the
+   * person's app theme. Read the theme in effect with
+   * `useEffectiveColorScheme`.
+   */
+  colorScheme: ColorScheme | null;
 
-  currentReferenceTab: ReferenceTabs;
   gameLogNotificationCount: number;
+  // An id for each Game Log that is open, from useGameLogOpen. The unread
+  // count stays at 0 while there is any.
+  openGameLogs: string[];
 }
 
 interface AppStateActions {
@@ -47,17 +47,21 @@ interface AppStateActions {
   closeDataswornDialog: () => void;
   prevDataswornDialog: () => void;
 
-  setColorScheme: (colorScheme: ColorScheme) => void;
+  setColorScheme: (colorScheme: ColorScheme | null) => void;
 
   addRoll: (rollId: string | undefined, roll: IGameLogRoll) => void;
   updateRollIfPresent: (rollId: string, roll: IGameLogRoll) => void;
+  /** Takes a deleted log's roll off the recent roll cards, if it is there. */
+  removeRollIfPresent: (rollId: string) => void;
   clearRoll: (index: number) => void;
   clearAllRolls: () => void;
   addRollCardHost: (hostId: string, isPage?: boolean) => void;
   removeRollCardHost: (hostId: string) => void;
-  setCurrentReferenceTab: (tab: ReferenceTabs) => void;
   setGameLogNotificationCount: (count: number) => void;
-  resetReference: () => void;
+  addOpenGameLog: (logId: string) => void;
+  removeOpenGameLog: (logId: string) => void;
+  /** Clears the unread count, for a game page that is just opening. */
+  resetGameLogNotificationCount: () => void;
 }
 
 const defaultAppState: AppStateState = {
@@ -69,9 +73,9 @@ const defaultAppState: AppStateState = {
   },
   visibleRolls: [],
   rollCardHosts: [],
-  colorScheme: getDefaultColorScheme(),
-  currentReferenceTab: ReferenceTabs.Moves,
+  colorScheme: null,
   gameLogNotificationCount: 0,
+  openGameLogs: [],
 };
 
 export const useAppState = createWithEqualityFn<
@@ -160,20 +164,32 @@ export const useAppState = createWithEqualityFn<
         }
       });
     },
-    setCurrentReferenceTab: (tab) => {
+    removeRollIfPresent: (rollId) => {
       set((state) => {
-        state.currentReferenceTab = tab;
+        state.visibleRolls = state.visibleRolls.filter(
+          ({ id }) => id !== rollId,
+        );
       });
     },
     setGameLogNotificationCount: (count) => {
       set((state) => {
         state.gameLogNotificationCount =
-          state.currentReferenceTab === ReferenceTabs.GameLog ? 0 : count;
+          state.openGameLogs.length > 0 ? 0 : count;
       });
     },
-    resetReference: () => {
+    addOpenGameLog: (logId) => {
       set((state) => {
-        state.currentReferenceTab = defaultAppState.currentReferenceTab;
+        state.openGameLogs.push(logId);
+        state.gameLogNotificationCount = 0;
+      });
+    },
+    removeOpenGameLog: (logId) => {
+      set((state) => {
+        state.openGameLogs = state.openGameLogs.filter((id) => id !== logId);
+      });
+    },
+    resetGameLogNotificationCount: () => {
+      set((state) => {
         state.gameLogNotificationCount =
           defaultAppState.gameLogNotificationCount;
       });
@@ -220,6 +236,22 @@ export function useIsActiveRollCardHost(isPage = false): boolean {
   return useAppState(
     (state) => state.rollCardHosts[state.rollCardHosts.length - 1] === hostId,
   );
+}
+
+/**
+ * Counts the Game Log as on screen while `open`, which clears its unread
+ * count and keeps it at 0 until every open log has closed.
+ */
+export function useGameLogOpen(open: boolean) {
+  const logId = useId();
+  const addOpenGameLog = useAppState((state) => state.addOpenGameLog);
+  const removeOpenGameLog = useAppState((state) => state.removeOpenGameLog);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    addOpenGameLog(logId);
+    return () => removeOpenGameLog(logId);
+  }, [open, logId, addOpenGameLog, removeOpenGameLog]);
 }
 
 export function useAddRollSnackbar() {

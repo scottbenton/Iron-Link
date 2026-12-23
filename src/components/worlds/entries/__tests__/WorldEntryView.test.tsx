@@ -1,6 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ConfirmProvider } from "material-ui-confirm";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,8 +8,11 @@ import {
   getWorldViewPath,
 } from "components/worlds/worldNavigation";
 
+import { ConfirmProvider } from "ui/components/ConfirmDialog";
+
 import { IconColors } from "types/Icon.type";
 
+import { useAppState } from "stores/appState.store";
 import { useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
@@ -18,6 +20,7 @@ import { useWorldEntryLayoutStore } from "stores/worldEntryLayout.store";
 import { useWorldOraclesStore } from "stores/worldOracles.store";
 
 import { catalogOf, oracle } from "lib/__tests__/worldOracleFixtures";
+import { createWorldFieldConfiguration } from "lib/worldFieldConfiguration";
 
 import { RichTextContentRepository } from "repositories/richTextContent.repository";
 import { EditPermissions, ReadPermissions } from "repositories/shared.types";
@@ -81,7 +84,11 @@ const PEOPLE = "people";
 beforeEach(() => {
   vi.restoreAllMocks();
   useWorldEntriesStore.getState().reset();
-  useWorldEntryLayoutStore.setState({ layouts: {}, expanded: {} });
+  useWorldEntryLayoutStore.setState({
+    layouts: {},
+    expanded: {},
+    closedCards: {},
+  });
   useWorldCategoriesStore.setState({ fieldDefinitions: {}, categories: {} });
   useWorldStore.setState({ isGuided: true });
   vi.spyOn(WorldEntriesService, "getWorldEntryNotesContent").mockResolvedValue({
@@ -144,7 +151,7 @@ function renderView(
 }
 
 function renderActions(
-  variant: "strip" | "card",
+  variant: "header" | "card",
   { canShare = true, canMove = false, canDelete = true } = {},
 ) {
   const onDeleted = vi.fn();
@@ -205,10 +212,10 @@ describe("WorldEntryActions", () => {
     const removeFiles = vi
       .spyOn(WorldEntriesService, "deleteWorldEntryFiles")
       .mockResolvedValue();
-    const onDeleted = renderActions("strip");
+    const onDeleted = renderActions("header");
 
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
     expect(
       await screen.findByText(
         'Delete "Hollowmere"? Hollowmere is linked from 2 entries: Ash, Kell. Those links will be removed. This cannot be undone.',
@@ -224,7 +231,7 @@ describe("WorldEntryActions", () => {
     );
   });
 
-  it("sets who can see the entry from the strip", async () => {
+  it("sets who can see the entry from the header", async () => {
     const user = userEvent.setup();
     const update = vi
       .spyOn(WorldEntriesService, "updateWorldEntry")
@@ -235,15 +242,20 @@ describe("WorldEntryActions", () => {
         editPermissions: EditPermissions.OnlyGuides,
       }),
     ]);
-    renderActions("strip");
+    renderView();
     await user.click(
       screen.getByRole("button", { name: "Visible to: Guides only" }),
     );
-    const options = screen
-      .getAllByRole("menuitem")
-      .map((item) => item.textContent);
+    const options = (await screen.findAllByRole("menuitemradio")).map(
+      (item) => item.textContent,
+    );
     expect(options).toEqual(["Guides only", "Everyone"]);
-    await user.click(screen.getByRole("menuitem", { name: "Everyone" }));
+    expect(
+      await screen.findByRole("menuitemradio", { name: "Guides only" }),
+    ).toBeChecked();
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Everyone" }),
+    );
     expect(update).toHaveBeenCalledWith("entry-1", {
       readPermissions: ReadPermissions.AllPlayers,
       editPermissions: EditPermissions.AllPlayers,
@@ -261,13 +273,13 @@ describe("WorldEntryActions", () => {
       screen.getByRole("button", { name: "Hollowmere actions" }),
     );
     expect(
-      screen.getByRole("menuitem", { name: "Guides only" }),
+      await screen.findByRole("menuitemradio", { name: "Guides only" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Everyone" }),
+      await screen.findByRole("menuitemradio", { name: "Everyone" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Delete" }),
+      await screen.findByRole("menuitem", { name: "Delete" }),
     ).toBeInTheDocument();
   });
 });
@@ -287,9 +299,9 @@ describe("Move to", () => {
       .spyOn(WorldEntriesService, "setWorldEntryParent")
       .mockResolvedValue();
     loadEntries(places());
-    renderActions("strip", { canMove: true });
+    renderActions("header", { canMove: true });
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Move to" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     const dialog = await screen.findByRole("dialog", {
       name: "Move Hollowmere",
     });
@@ -318,7 +330,7 @@ describe("Move to", () => {
     await user.click(
       screen.getByRole("button", { name: "Hollowmere actions" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: "Move to" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     await user.click(await screen.findByText("Top of Locations"));
     await user.click(screen.getByRole("button", { name: "Move" }));
     expect(move).toHaveBeenCalledWith("entry-1", null);
@@ -330,9 +342,9 @@ describe("Move to", () => {
       new Error("refused"),
     );
     loadEntries(places());
-    renderActions("strip", { canMove: true });
+    renderActions("header", { canMove: true });
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Move to" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Move to" }));
     await user.click(await screen.findByText("The South"));
     const save = screen.getByRole("button", { name: "Move" });
     await user.click(save);
@@ -343,7 +355,7 @@ describe("Move to", () => {
   it("is not offered where the entry cannot move", async () => {
     const user = userEvent.setup();
     loadEntries([worldEntry()]);
-    renderActions("strip");
+    renderActions("header");
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(
       screen.queryByRole("menuitem", { name: "Move to" }),
@@ -383,7 +395,7 @@ describe("entry images", () => {
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(
-      screen.getByRole("menuitem", { name: "Change image" }),
+      await screen.findByRole("menuitem", { name: "Change image" }),
     ).toBeInTheDocument();
     const file = new File(["png"], "map.png", { type: "image/png" });
     await user.upload(screen.getByTestId("world-entry-image-input"), file);
@@ -422,7 +434,9 @@ describe("entry images", () => {
       .mockResolvedValue();
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Crop image" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Crop image" }),
+    );
     const dialog = await screen.findByRole("dialog", { name: "Crop image" });
     await user.click(within(dialog).getByRole("button", { name: "Zoom out" }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -434,13 +448,33 @@ describe("entry images", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 
+  it("leaves the portrait alone when the crop is cancelled", async () => {
+    const user = userEvent.setup();
+    loadEntries([worldEntry({ imageFilename: "old.png" })]);
+    vi.spyOn(WorldEntriesService, "getWorldEntryImageUrl").mockReturnValue(
+      "https://x/old.png",
+    );
+    const update = vi.spyOn(WorldEntriesService, "updateWorldEntry");
+    renderStrip();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Crop image" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Crop image" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("offers Add image in More when there is no portrait", async () => {
     const user = userEvent.setup();
     loadEntries([worldEntry()]);
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
     expect(
-      screen.getByRole("menuitem", { name: "Add image" }),
+      await screen.findByRole("menuitem", { name: "Add image" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("menuitem", { name: "Remove image" }),
@@ -457,7 +491,9 @@ describe("entry images", () => {
       .mockResolvedValue();
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Choose icon" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Choose icon" }),
+    );
     const dialog = await screen.findByRole("dialog", {
       name: "Choose entry icon",
     });
@@ -481,7 +517,9 @@ describe("entry images", () => {
       .mockResolvedValue();
     renderStrip();
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("menuitem", { name: "Remove image" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Remove image" }),
+    );
     await waitFor(() => expect(removeImage).toHaveBeenCalled());
     expect(update).toHaveBeenCalledWith("entry-1", {
       imageFilename: null,
@@ -503,6 +541,54 @@ describe("entry header icon", () => {
     ).toBeInTheDocument();
   });
 
+  it("opens the icon picker on the Location Type's icon and keeps inheriting it", async () => {
+    const user = userEvent.setup();
+    const type = field({ id: "type", key: "locationType", label: "Type" });
+    useWorldCategoriesStore.setState({
+      fieldDefinitions: { type },
+      categories: {
+        [category.id]: {
+          ...category,
+          icon: { key: "GiCompass", color: IconColors.Blue },
+        },
+      },
+    });
+    loadEntries([worldEntry()]);
+    useWorldEntriesStore.setState((store) => {
+      store.fieldValueState.valuesByEntry = {
+        "entry-1": {
+          type: {
+            entryId: "entry-1",
+            fieldDefinitionId: "type",
+            worldId: category.worldId,
+            gmOnly: false,
+            value: "Planet",
+          },
+        },
+      };
+    });
+    const update = vi
+      .spyOn(WorldEntriesService, "updateWorldEntry")
+      .mockResolvedValue();
+    renderView();
+    await user.click(
+      await screen.findByRole("button", { name: "Choose icon" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Choose entry icon",
+    });
+    expect(
+      await within(dialog).findByRole("radio", { name: "World" }),
+    ).toBeChecked();
+    expect(
+      within(dialog).getByRole("button", { name: "Green" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("entry-1", { icon: null }),
+    );
+  });
+
   it("uploads an image from the icon picker through the crop step", async () => {
     const user = userEvent.setup();
     loadEntries([worldEntry()]);
@@ -513,7 +599,8 @@ describe("entry header icon", () => {
       .spyOn(WorldEntriesService, "updateWorldEntry")
       .mockResolvedValue();
     renderView();
-    const input = screen.getByTestId("world-entry-image-input");
+    // The icon's own file input comes before the one behind More.
+    const [input] = screen.getAllByTestId("world-entry-image-input");
     const openFiles = vi.spyOn(input, "click");
     await user.click(
       await screen.findByRole("button", { name: "Choose icon" }),
@@ -576,10 +663,16 @@ describe("entry header icon", () => {
     });
     renderView();
     await user.click(await screen.findByRole("button", { name: "View image" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", { name: "Hollowmere" });
     expect(within(dialog).getByRole("img")).toHaveAttribute(
       "src",
       expect.stringContaining("map.png"),
+    );
+    // Focus starts on Close and shows its tooltip, which the first Escape
+    // dismisses; the next closes the dialog.
+    await user.keyboard("{Escape}{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
 
@@ -610,10 +703,12 @@ describe("entry Places", () => {
   it("offers Details and Places tabs in a category with nesting", () => {
     loadEntries(places());
     renderView("region");
-    const tabs = screen.getByRole("tablist", { name: "The Hinterlands views" });
-    const details = within(tabs).getByRole("tab", { name: "Details" });
-    expect(details).toHaveAttribute("aria-selected", "true");
-    const placesTab = within(tabs).getByRole("tab", { name: "Places 2" });
+    const tabs = screen.getByRole("navigation", {
+      name: "The Hinterlands views",
+    });
+    const details = within(tabs).getByRole("link", { name: "Details" });
+    expect(details).toHaveAttribute("aria-current", "page");
+    const placesTab = within(tabs).getByRole("link", { name: "Places 2" });
     expect(placesTab).toHaveAttribute(
       "href",
       `/worlds/${category.worldId}/categories/${category.id}/entries/region/places`,
@@ -626,6 +721,12 @@ describe("entry Places", () => {
     const list = screen.getByRole("region", {
       name: "Places in The Hinterlands",
     });
+    const strip = within(list).getByRole("toolbar", {
+      name: "Places actions",
+    });
+    expect(
+      within(strip).getByRole("group", { name: "Layout" }),
+    ).toBeInTheDocument();
     expect(
       within(list)
         .getAllByRole("link")
@@ -640,9 +741,9 @@ describe("entry Places", () => {
     useWorldEntryLayoutStore.getState().setLayout(category.id, "grid");
     loadEntries(places());
     renderView("region", category, "places");
-    expect(screen.getByRole("tab", { name: "Places 2" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(screen.getByRole("link", { name: "Places 2" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
     const list = screen.getByRole("region", {
       name: "Places in The Hinterlands",
@@ -653,12 +754,12 @@ describe("entry Places", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       [
-        "Kingsmark1 place",
-        `/worlds/${category.worldId}/categories/${category.id}/entries/town/places`,
-      ],
-      [
         "Ford of Ashes",
         `/worlds/${category.worldId}/categories/${category.id}/entries/ford`,
+      ],
+      [
+        "Kingsmark",
+        `/worlds/${category.worldId}/categories/${category.id}/entries/town/places`,
       ],
     ]);
     expect(
@@ -677,7 +778,9 @@ describe("entry Places", () => {
   it("has no Places without nesting", () => {
     loadEntries(places());
     renderView("region", { ...category, supportsHierarchy: false }, "places");
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("navigation", { name: "The Hinterlands views" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Places in The Hinterlands" }),
     ).not.toBeInTheDocument();
@@ -936,6 +1039,119 @@ describe("rolling an entry", () => {
       ),
     );
     expect(setValue).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(useAppState.getState().announcement).toBe("Role: Navigator"),
+    );
+    // With nothing left to roll, the button stays under focus, disabled.
+    expect(
+      screen.getByRole("button", { name: "Roll empty fields" }),
+    ).toHaveFocus();
+  });
+
+  it("fills a field once a rolled value gives it an oracle", async () => {
+    const user = userEvent.setup();
+    const setValue = vi
+      .spyOn(WorldEntryFieldValuesService, "setWorldEntryFieldValue")
+      .mockResolvedValue();
+    const locations = oracle("starforged/derelict/location", ["Planetside"]);
+    const planetside = oracle("starforged/derelict/type/planetside", ["Mine"]);
+    useWorldOraclesStore.setState({
+      catalog: catalogOf(locations, planetside),
+    });
+    useWorldCategoriesStore.setState({
+      fieldDefinitions: {
+        location: field({
+          id: "location",
+          key: "location",
+          label: "Location",
+          binding: bound(locations._id),
+        }),
+        type: field({
+          id: "type",
+          key: "type",
+          label: "Type",
+          sortOrder: 1,
+          configuration: createWorldFieldConfiguration({
+            rules: [
+              {
+                conditions: [
+                  {
+                    source: "entry",
+                    fieldId: "location",
+                    operator: "equals",
+                    value: "Planetside",
+                  },
+                ],
+                binding: bound(planetside._id),
+              },
+            ],
+          }),
+        }),
+      },
+    });
+    loadEntries([worldEntry()]);
+    render(
+      <ConfirmProvider>
+        <WorldEntryActions
+          entry={useWorldEntriesStore.getState().entryState.entries["entry-1"]}
+          categoryName="Derelicts"
+          canShare={false}
+          canEdit
+          canDelete={false}
+          onDeleted={vi.fn()}
+          onError={vi.fn()}
+        />
+      </ConfirmProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Roll empty fields" }));
+    await waitFor(() =>
+      expect(setValue).toHaveBeenCalledWith(
+        "entry-1",
+        category.worldId,
+        "type",
+        "Mine",
+      ),
+    );
+    expect(setValue).toHaveBeenCalledWith(
+      "entry-1",
+      category.worldId,
+      "location",
+      "Planetside",
+    );
+    expect(setValue).toHaveBeenCalledTimes(2);
+  });
+
+  it("moves Visible to and Roll empty fields into More in a narrow header", async () => {
+    const user = userEvent.setup();
+    const setValue = vi
+      .spyOn(WorldEntryFieldValuesService, "setWorldEntryFieldValue")
+      .mockResolvedValue();
+    loadEntries([worldEntry()]);
+    render(
+      <ConfirmProvider>
+        <WorldEntryActions
+          entry={useWorldEntriesStore.getState().entryState.entries["entry-1"]}
+          compact
+          categoryName="People"
+          canShare
+          canEdit
+          canDelete={false}
+          onDeleted={vi.fn()}
+          onError={vi.fn()}
+        />
+      </ConfirmProvider>,
+    );
+    expect(
+      screen.queryByRole("button", { name: /Visible to/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(
+      await screen.findByRole("menuitemradio", { name: "Guides only" }),
+    ).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Roll empty fields" }),
+    );
+    await waitFor(() => expect(setValue).toHaveBeenCalled());
   });
 
   it("rolls a name from the header", async () => {

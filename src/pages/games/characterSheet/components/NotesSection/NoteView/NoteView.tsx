@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyState } from "components/Layout/EmptyState";
-import { NOTES_PANE_GUTTER } from "components/Layout/notesPaneGutter";
+import { useSnackbar } from "providers/SnackbarProvider";
+
 import {
   RichTextToolbarProps,
   RtcRichTextEditor,
 } from "components/RichTextEditor";
 
+import { useIsMobile } from "ui/hooks/useIsMobile";
+import { EmptyState } from "ui/layout/EmptyState";
+import { Box } from "ui/primitives";
+
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
-import { useIsMobile } from "hooks/useIsMobile";
-
 import { useNotesStore } from "stores/notes.store";
 
-import { NoteToolbar } from "../Layout";
-import { MobileStickyNoteToolbar } from "./MobileStickyToolbar";
-import { NoteViewToolbar } from "./NoteViewToolbar";
+import { NoteScroller } from "./NoteScroller";
+import { NoteToolbars } from "./NoteToolbars";
 import { getNoteSecretsConfig } from "./noteSecrets";
 import { useNotePermission } from "./useNotePermission";
 
@@ -30,6 +31,18 @@ export function NoteView(props: NoteViewProps) {
   const { t } = useTranslation();
 
   const gameId = useGameId();
+  const { error: showError } = useSnackbar();
+  const title = useNotesStore(
+    (store) => store.noteState.notes[openNoteId]?.title,
+  );
+  const saveErrorMessage = t(
+    "notes.save-error",
+    "This note couldn't be saved. Your changes are kept here, and saving will be tried again shortly.",
+  );
+  const onSaveError = useCallback(
+    () => showError(saveErrorMessage),
+    [showError, saveErrorMessage],
+  );
   const getNoteContentStore = useNotesStore(
     (store) => store.getNoteContentStore,
   );
@@ -93,32 +106,17 @@ export function NoteView(props: NoteViewProps) {
   );
 
   // Stable, so the toolbar isn't remounted while a click is under way.
+  const canEdit = notePermissions.canEdit;
   const Toolbar = useCallback(
     ({ editor, secrets }: RichTextToolbarProps) => (
-      <>
-        <NoteToolbar>
-          {isMobile ? undefined : (
-            <>
-              {notePermissions.canEdit ? (
-                <NoteViewToolbar
-                  editor={editor}
-                  openNoteId={openNoteId}
-                  permissions={notePermissions}
-                  secrets={secrets}
-                />
-              ) : undefined}
-            </>
-          )}
-        </NoteToolbar>
-        <MobileStickyNoteToolbar
-          editor={editor}
-          openNoteId={openNoteId}
-          permissions={notePermissions}
-          secrets={secrets}
-        />
-      </>
+      <NoteToolbars
+        editor={editor}
+        openNoteId={openNoteId}
+        canEdit={canEdit}
+        secrets={secrets}
+      />
     ),
-    [isMobile, notePermissions, openNoteId],
+    [canEdit, openNoteId],
   );
 
   if (error) {
@@ -137,21 +135,32 @@ export function NoteView(props: NoteViewProps) {
     return <></>;
   }
 
+  // On a larger screen the text scrolls under its toolbar, which holds the
+  // editing controls; on a phone those have a bar of their own, so the toolbar
+  // scrolls away with the text.
   return (
-    <>
+    <NoteScroller scrollsToolbar={isMobile}>
+      {/* The breadcrumb shows the title; this makes it the tab's heading. */}
+      <Box as="h3" srOnly>
+        {title}
+      </Box>
       <RtcRichTextEditor
         id={openNoteId}
+        label={title}
         roomPrefix={`notes-${gameId}-`}
         roomKeySource={{ noteId: openNoteId }}
         secrets={secrets}
         Toolbar={Toolbar}
         initialValue={noteContent}
-        contentPx={NOTES_PANE_GUTTER}
+        inset
+        fill={isMobile}
         uploadImage={uploadImage}
+        rollTip
+        onSaveError={onSaveError}
         contentStore={
           loading || !notePermissions.canEdit ? undefined : contentStore
         }
       />
-    </>
+    </NoteScroller>
   );
 }

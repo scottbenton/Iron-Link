@@ -18,7 +18,6 @@ import { WorldEntryMain } from "../WorldEntryMain";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 // The logo needs the app theme, which these tests do not set up.
-vi.mock("components/Layout/IronLinkLogo", () => ({ IronLinkLogo: () => null }));
 vi.mock("stores/world.store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("stores/world.store")>()),
   useListenToWorld: () => {},
@@ -108,6 +107,7 @@ describe("WorldEntryMain with a map", () => {
           grid: "hex_pointy",
           hexFlowers: false,
           background: null,
+          space: null,
         });
         return () => {};
       },
@@ -128,6 +128,12 @@ describe("WorldEntryMain with a map", () => {
           [],
           true,
         );
+        return () => {};
+      },
+    );
+    vi.spyOn(WorldMapsService, "listenToWorldMapIcons").mockImplementation(
+      (_, onIcons) => {
+        onIcons([], [], true);
         return () => {};
       },
     );

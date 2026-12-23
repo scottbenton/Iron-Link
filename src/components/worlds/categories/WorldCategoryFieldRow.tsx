@@ -1,47 +1,34 @@
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
-import {
-  IconButton,
-  ListItem,
-  ListItemButton,
-  ListItemText,
-} from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { ListItem, ListItemButton, ListItemText } from "ui/components/List";
+import { SortableHandle, useSortableItem } from "ui/components/Sortable";
+import { PencilSimpleIcon } from "ui/icons";
+import { Box } from "ui/primitives";
 
 import { IWorldFieldDefinition } from "services/worldFieldDefinitions.service";
 
 import { getFieldTypeLabel } from "./categoryEditor.utils";
 
-export function WorldCategoryFieldRow({
-  field,
-  label,
-  subtitle,
-  canEdit,
-  disabled,
-  busy,
-  divider,
-  onEdit,
-}: {
+export interface WorldCategoryFieldRowProps {
   field: IWorldFieldDefinition;
   label: string;
   subtitle: boolean;
   canEdit: boolean;
   disabled: boolean;
   busy: boolean;
-  divider: boolean;
   onEdit: () => void;
-}) {
+}
+
+// A field in a category's field list. The row opens the field editor, which
+// its pencil shows; for editors, the handle at its start drags it or opens
+// its Move menu.
+export function WorldCategoryFieldRow(props: WorldCategoryFieldRowProps) {
+  const { field, label, subtitle, canEdit, disabled, busy, onEdit } = props;
   const { t } = useTranslation();
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: field.id, disabled: !canEdit || disabled });
+  const item = useSortableItem({
+    id: field.id,
+    disabled: !canEdit || disabled,
+  });
   const editLabel = canEdit
     ? t("worlds.fields.edit-label", "Edit {{label}}", { label })
     : t("worlds.fields.view-label", "Configure {{label}}", { label });
@@ -61,45 +48,52 @@ export function WorldCategoryFieldRow({
   ].filter(Boolean);
   return (
     <ListItem
-      ref={setNodeRef}
-      disablePadding
-      divider={divider}
+      ref={item.setNodeRef}
       aria-label={t("worlds.fields.field-group", "{{label}} field", { label })}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      sx={{
-        position: "relative",
-        zIndex: isDragging ? 1 : undefined,
-        bgcolor: isDragging ? "background.paper" : undefined,
-        boxShadow: isDragging ? 4 : undefined,
-      }}
+      style={item.style}
+      startAction={
+        canEdit && (
+          <SortableHandle item={item} label={dragLabel} disabled={disabled} />
+        )
+      }
     >
-      {canEdit && (
-        <IconButton
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          size="small"
-          aria-label={dragLabel}
-          title={dragLabel}
-          disabled={disabled}
-          sx={{ ml: 1, cursor: "grab", touchAction: "none" }}
-        >
-          <DragIndicatorIcon fontSize="small" />
-        </IconButton>
+      {/* Lifts the row off the list while it is dragged. */}
+      {item.isDragging && (
+        <Box
+          as="span"
+          aria-hidden
+          position="absolute"
+          inset="0"
+          zIndex="-1"
+          bg="bg.surface"
+          boxShadow="popover"
+          borderRadius="inherit"
+        />
       )}
       <ListItemButton
         aria-label={editLabel}
         disabled={busy || (canEdit && disabled)}
         onClick={onEdit}
-        sx={{ py: 0.75, pl: canEdit ? 1 : 2 }}
       >
         <ListItemText
-          primary={label}
+          primary={
+            <Box as="span" overflowWrap="anywhere">
+              {label}
+            </Box>
+          }
           secondary={details.join(" · ")}
-          slotProps={{
-            primary: { sx: { overflowWrap: "anywhere" } },
-          }}
         />
+        {canEdit && (
+          <Box
+            as="span"
+            display="flex"
+            flex="none"
+            color="fg.muted"
+            aria-hidden
+          >
+            <PencilSimpleIcon />
+          </Box>
+        )}
       </ListItemButton>
     </ListItem>
   );

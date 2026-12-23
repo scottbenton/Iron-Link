@@ -1,52 +1,59 @@
-import { Box, Stack, Typography } from "@mui/material";
-import { PropsWithChildren, ReactNode } from "react";
+import { PropsWithChildren, ReactNode, useId } from "react";
 
-import { useHeadingComponent } from "components/HeadingLevel";
+import { useHeadingComponent } from "ui/components/HeadingOffset";
+import { Text } from "ui/components/Text";
+import { SectionHeading } from "ui/layout";
+import { Box, HStack, Stack } from "ui/primitives";
 
-// Heading for a group of controls inside an editor dialog or a category's
-// settings.
-export function WorldEditorSection({
-  title,
-  description,
-  action,
-  children,
-}: PropsWithChildren<{
+export interface WorldEditorSectionProps extends PropsWithChildren {
   title: string;
   description?: ReactNode;
   action?: ReactNode;
-}>) {
+  /**
+   * A small label heading instead of the muted band, for a group that sits
+   * among a dialog's fields rather than starting a part of it.
+   */
+  quiet?: boolean;
+}
+
+// Heading for a group of controls inside an editor dialog or a category's
+// settings.
+export function WorldEditorSection(props: WorldEditorSectionProps) {
+  const { title, description, action, quiet, children } = props;
   const headingComponent = useHeadingComponent(3);
-  return (
-    <Stack component="section" aria-label={title} spacing={2} useFlexGap>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: 1,
-          flexWrap: "wrap",
-          borderBottom: 1,
-          borderColor: "divider",
-          pb: 0.5,
-        }}
-      >
-        <Box>
-          <Typography
-            variant="h6"
-            component={headingComponent}
-            fontFamily={(theme) => theme.typography.fontFamilyTitle}
-          >
+  const headingId = useId();
+  if (quiet) {
+    return (
+      <Box as="section" aria-labelledby={headingId}>
+        <HStack justifyContent="space-between" gap="2" flexWrap="wrap">
+          <Text id={headingId} variant="label" as={headingComponent}>
             {title}
-          </Typography>
-          {description && (
-            <Typography variant="body2" color="text.secondary">
-              {description}
-            </Typography>
-          )}
-        </Box>
-        {action}
+          </Text>
+          {action}
+        </HStack>
+        {description && (
+          <Text variant="bodySm" color="muted">
+            {description}
+          </Text>
+        )}
+        <Stack gap="3" paddingBlockStart="1">
+          {children}
+        </Stack>
       </Box>
-      {children}
-    </Stack>
+    );
+  }
+  return (
+    <Box as="section" aria-labelledby={headingId}>
+      <SectionHeading
+        id={headingId}
+        as={headingComponent}
+        title={title}
+        description={description}
+        actions={action}
+      />
+      <Stack gap="4" paddingBlockStart="3">
+        {children}
+      </Stack>
+    </Box>
   );
 }

@@ -5,22 +5,24 @@ import { useNotesStore } from "stores/notes.store";
 
 // Creates a note or a subfolder inside a folder. Shared by the folder toolbar
 // and the empty state of the viewer's own notes. A new folder inherits its
-// parent's permissions; a new note goes to the end of the folder.
+// parent's permissions; a new note goes after the folder's last note, or is
+// 1 in an empty folder.
 export function useCreateFolderItems(folderId: string) {
   const uid = useUID();
   const gameId = useGameId();
 
   const folder = useNotesStore((store) => store.folderState.folders[folderId]);
   const nextNoteOrder = useNotesStore((store) => {
-    let highestOrder = Number.MIN_VALUE;
+    let highestOrder: number | undefined;
     Object.values(store.noteState.notes).forEach((note) => {
-      if (note.parentFolderId === folderId) {
-        if (note.order > highestOrder) {
-          highestOrder = note.order;
-        }
+      if (
+        note.parentFolderId === folderId &&
+        (highestOrder === undefined || note.order > highestOrder)
+      ) {
+        highestOrder = note.order;
       }
     });
-    return highestOrder + 1;
+    return (highestOrder ?? 0) + 1;
   });
 
   const addFolder = useNotesStore((store) => store.createFolder);

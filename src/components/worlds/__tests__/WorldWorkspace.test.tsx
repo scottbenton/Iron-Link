@@ -4,7 +4,6 @@ import { ReactNode, useState } from "react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { BreadcrumbItem } from "components/Layout/BreadcrumbTrail";
 import type {
   WorldNavigation,
   WorldView,
@@ -21,6 +20,7 @@ import type { WorldPanelProps } from "../WorldPanel";
 import { WorldPanel } from "../WorldPanel";
 import { category as sampleCategory } from "../categories/__tests__/fixtures";
 import { translate } from "../categories/__tests__/fixtures";
+import type { WorldBreadcrumb } from "../worldBreadcrumb";
 
 const state = vi.hoisted(() => ({
   worldId: "world-a",
@@ -58,7 +58,10 @@ vi.mock("services/worlds.service", () => ({
     countGamesLinkedToWorld: state.count,
   },
 }));
-vi.mock("material-ui-confirm", () => ({ useConfirm: () => state.confirm }));
+vi.mock("ui/components/ConfirmDialog", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("ui/components/ConfirmDialog")>()),
+  useConfirm: () => state.confirm,
+}));
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
   useGameId: () => state.gameId,
 }));
@@ -109,7 +112,7 @@ vi.mock("../categories/WorldCategoryManager", async () => {
     }: {
       world: IWorld;
       navigation: WorldNavigation;
-      rootBreadcrumb: BreadcrumbItem;
+      rootBreadcrumb: WorldBreadcrumb;
       generalSettings: ReactNode;
     }) => {
       const view = navigation.view;

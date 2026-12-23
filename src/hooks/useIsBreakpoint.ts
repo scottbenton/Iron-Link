@@ -1,15 +1,10 @@
-import { Breakpoint, useMediaQuery, useTheme } from "@mui/material";
+import { useBreakpoint } from "ui/hooks/useBreakpoint";
 
-export function useIsBreakpoint(
-  comparator: "greater-than" | "smaller-than" | "equal-to",
-  breakpoint: Breakpoint,
-): boolean {
-  const theme = useTheme();
-  return useMediaQuery(
-    comparator === "greater-than"
-      ? theme.breakpoints.up(breakpoint)
-      : comparator === "smaller-than"
-        ? theme.breakpoints.down(breakpoint)
-        : theme.breakpoints.only(breakpoint),
-  );
-}
+export type { BreakpointComparator } from "ui/hooks/useBreakpoint";
+
+/**
+ * Whether the screen is above, below or within a breakpoint, using the
+ * library's queries so the app's layout switches with the library's CSS
+ * (`ui/theme/breakpoints.ts`).
+ */
+export const useIsBreakpoint = useBreakpoint;

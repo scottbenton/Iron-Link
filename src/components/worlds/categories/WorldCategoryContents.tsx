@@ -1,8 +1,13 @@
-import { Alert, Box, LinearProgress, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyState } from "components/Layout/EmptyState";
+import { Alert } from "ui/components/Alert";
+import { Progress } from "ui/components/Progress";
+import { Text } from "ui/components/Text";
+import { EmptyState } from "ui/layout/EmptyState";
+import { Box } from "ui/primitives";
+
+import { useAnnounceSearchResults } from "hooks/useAnnounceSearchResults";
 
 import { useWorldIsGuided } from "stores/world.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
@@ -22,21 +27,20 @@ import { WorldEntryList } from "./WorldEntryList";
 import { getEditorErrorMessage } from "./categoryEditor.utils";
 import { useWorldEntryRows } from "./useWorldEntryRows";
 
+export interface WorldCategoryContentsProps {
+  category: IWorldCategory;
+  search: string;
+  navigation: WorldNavigation;
+}
+
 // A category opened like a Notes folder: its entries by name, as note cards
 // or as a list (see WorldEntryLayoutToggle). With nesting, the cards show only
 // the top level, entries holding others being folder cards that open into
 // their Places; the list is a tree that opens them in place.
 // Entries are listened to by the surrounding manager, which keeps them loaded
 // while moving between this list and an entry.
-export function WorldCategoryContents({
-  category,
-  search,
-  navigation,
-}: {
-  category: IWorldCategory;
-  search: string;
-  navigation: WorldNavigation;
-}) {
+export function WorldCategoryContents(props: WorldCategoryContentsProps) {
+  const { category, search, navigation } = props;
   const { t } = useTranslation();
   const guided = useWorldIsGuided();
   const [actionError, setActionError] = useState<string>();
@@ -83,32 +87,45 @@ export function WorldCategoryContents({
   const listRows =
     tree?.roots.map((entry) => ({ entry, subtitle: subtitleOf(entry) })) ??
     rows;
+  useAnnounceSearchResults(
+    search,
+    rows.length === 0
+      ? t(
+          "worlds.categories.no-search-results",
+          "No entries match your search.",
+        )
+      : t("worlds.categories.search-results", "{{count}} entries found", {
+          count: rows.length,
+          defaultValue_one: "1 entry found",
+        }),
+  );
   return (
     <Box
-      component="section"
+      as="section"
       aria-label={t("worlds.categories.entries", "{{category}} entries", {
         category: category.name,
       })}
     >
       {actionError && (
         <Alert
-          severity="error"
+          tone="danger"
+          role="alert"
           onClose={() => setActionError(undefined)}
-          sx={{ mb: 1 }}
+          css={{ marginBlockEnd: "2" }}
         >
           {actionError}
         </Alert>
       )}
       {error ? (
-        <Alert severity="error">
+        <Alert tone="danger">
           {t(
             "worlds.categories.entries-error",
             "Could not load this category. Please reopen it to try again.",
           )}
         </Alert>
       ) : loading ? (
-        <LinearProgress
-          aria-label={t("worlds.categories.loading-entries", "Loading entries")}
+        <Progress
+          label={t("worlds.categories.loading-entries", "Loading entries")}
         />
       ) : listRows.length === 0 ? (
         <EmptyState
@@ -128,16 +145,16 @@ export function WorldCategoryContents({
                   "No entries match your search.",
                 )
           }
-          sx={{ py: 4 }}
+          size="sm"
         />
       ) : (
         <>
           {query && nesting && (
-            <Typography
-              variant="body2"
-              color="text.secondary"
+            <Text
+              variant="bodySm"
+              color="muted"
               role="status"
-              sx={{ mb: 1 }}
+              css={{ marginBlockEnd: "2" }}
             >
               {t(
                 "worlds.categories.matches-every-level",
@@ -147,7 +164,7 @@ export function WorldCategoryContents({
                   defaultValue_one: "1 match across every level",
                 },
               )}
-            </Typography>
+            </Text>
           )}
           {layout === "list" ? (
             <WorldEntryList

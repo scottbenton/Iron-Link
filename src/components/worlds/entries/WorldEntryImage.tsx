@@ -1,5 +1,6 @@
-import { Box } from "@mui/material";
 import { useState } from "react";
+
+import { Box } from "ui/primitives";
 
 import {
   DEFAULT_IMAGE_CROP,
@@ -32,24 +33,21 @@ export function WorldEntryImage({
   return (
     <Box
       className="world-entry-image"
-      sx={{
-        position: "relative",
-        width: size,
-        height: size,
-        flexShrink: 0,
-        overflow: "hidden",
-        borderRadius: 1,
-      }}
+      position="relative"
+      flexShrink={0}
+      overflow="hidden"
+      borderRadius="md"
+      style={{ width: size, height: size }}
     >
-      <Box
-        component="img"
+      <img
         alt=""
         src={url}
         onLoad={(event) => {
           const { naturalWidth, naturalHeight } = event.currentTarget;
           setNatural({ url, width: naturalWidth, height: naturalHeight });
         }}
-        sx={
+        // The crop box is worked out per image, so it can't be a class.
+        style={
           box
             ? {
                 position: "absolute",

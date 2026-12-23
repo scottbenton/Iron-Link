@@ -1,7 +1,7 @@
 import type { Datasworn } from "@datasworn-community/core";
 import { useTranslation } from "react-i18next";
 
-import { parseRepositoryErrorAndCreateSnackbar } from "providers/SnackbarProvider";
+import { reportCaughtError } from "providers/SnackbarProvider";
 
 import { useSetAnnouncement } from "stores/appState.store";
 import { useWorldTruthsStore } from "stores/worldTruths.store";
@@ -20,8 +20,7 @@ export function useWorldTruthActions(worldId: string) {
   const chooseOption = useWorldTruthsStore((store) => store.chooseOption);
   const setCustomTruth = useWorldTruthsStore((store) => store.setCustomTruth);
 
-  const report = (error: unknown) =>
-    parseRepositoryErrorAndCreateSnackbar(error);
+  const report = reportCaughtError;
 
   const choose = (
     truthId: string,

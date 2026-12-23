@@ -1,5 +1,3 @@
-import "@fontsource-variable/inter";
-import "@fontsource/barlow-condensed/600.css";
 import { App } from "App";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -14,6 +12,7 @@ import { installStaleChunkReload } from "lib/staleChunkReload.lib";
 
 import "./App.css";
 import "./lib/audio.lib";
+import "./ui/styles/index.css";
 
 installStaleChunkReload();
 

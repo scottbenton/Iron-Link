@@ -1,17 +1,16 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  Stack,
-  TextField,
-} from "@mui/material";
-import { FormEvent, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import { Alert } from "ui/components/Alert";
+import { Button } from "ui/components/Button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { TextField } from "ui/components/TextField";
+import { HStack, Stack } from "ui/primitives";
 
 import { IconDefinition } from "types/Icon.type";
 
@@ -28,13 +27,13 @@ export interface CategoryDraft {
 }
 
 // Creates a category. Existing categories are edited inline in settings.
-export function WorldCategoryEditor({
-  onSave,
-  onClose,
-}: {
+export interface WorldCategoryEditorProps {
   onSave: (draft: CategoryDraft) => Promise<void>;
   onClose: () => void;
-}) {
+}
+
+export function WorldCategoryEditor(props: WorldCategoryEditorProps) {
+  const { onSave, onClose } = props;
   const { t } = useTranslation();
   const [draft, setDraft] = useState<CategoryDraft>({
     name: "",
@@ -45,8 +44,7 @@ export function WorldCategoryEditor({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const save = async (event?: FormEvent) => {
-    event?.preventDefault();
+  const save = async () => {
     if (!draft.name.trim() || saving) return;
     setSaving(true);
     setError(undefined);
@@ -59,21 +57,20 @@ export function WorldCategoryEditor({
       setSaving(false);
     }
   };
+  const close = () => {
+    if (!saving) onClose();
+  };
   return (
-    <Dialog
-      open
-      fullWidth
-      maxWidth="sm"
-      onClose={saving ? undefined : onClose}
-      slotProps={{ paper: { component: "form", onSubmit: save } }}
-    >
-      <DialogTitleWithCloseButton onClose={() => !saving && onClose()}>
-        {t("worlds.categories.add", "Add category")}
-      </DialogTitleWithCloseButton>
-      <DialogContent>
-        <Stack spacing={3} useFlexGap sx={{ pt: 1 }}>
-          {error && <Alert severity="error">{error}</Alert>}
-          <Box sx={{ display: "flex", alignItems: "flex-start", gap: 2 }}>
+    <Dialog open size="sm" onClose={close} onSubmit={save}>
+      <DialogHeader title={t("worlds.categories.add", "Add category")} />
+      <DialogBody>
+        <Stack gap="6">
+          {error && (
+            <Alert role="alert" tone="danger">
+              {error}
+            </Alert>
+          )}
+          <HStack alignItems="flex-start" gap="4">
             <WorldCategoryIconPicker
               value={draft.icon}
               category={draft}
@@ -85,30 +82,29 @@ export function WorldCategoryEditor({
             <TextField
               autoFocus
               required
-              fullWidth
               label={t("worlds.categories.name", "Category name")}
               value={draft.name}
-              onChange={(event) =>
-                setDraft({ ...draft, name: event.target.value })
-              }
+              onValueChange={(name) => setDraft({ ...draft, name })}
               disabled={saving}
+              css={{ flex: "1 1 auto" }}
             />
-          </Box>
+          </HStack>
           <WorldCategoryCapabilities
             value={draft}
             disabled={saving}
             onChange={(changes) => setDraft({ ...draft, ...changes })}
           />
         </Stack>
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
-        <Button color="inherit" disabled={saving} onClick={onClose}>
+        <Button variant="ghost" disabled={saving} onClick={close}>
           {t("common.cancel", "Cancel")}
         </Button>
         <Button
           type="submit"
-          variant="contained"
-          disabled={saving || !draft.name.trim()}
+          variant="primary"
+          loading={saving}
+          disabled={!draft.name.trim()}
         >
           {t("worlds.categories.create", "Create category")}
         </Button>

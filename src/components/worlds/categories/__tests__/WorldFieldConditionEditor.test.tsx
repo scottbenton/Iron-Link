@@ -46,6 +46,7 @@ function renderCondition(
     <WorldFieldConditionEditor
       condition={condition}
       fields={fields}
+      allowGuideOnlySources
       disabled={false}
       onChange={onChange}
       onRemove={vi.fn()}
@@ -56,9 +57,9 @@ function renderCondition(
 
 async function operatorNames(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("combobox", { name: "Comparison" }));
-  const names = screen
-    .getAllByRole("option")
-    .map((option) => option.textContent);
+  const names = (await screen.findAllByRole("option")).map(
+    (option) => option.textContent,
+  );
   await user.keyboard("{Escape}");
   return names;
 }
@@ -89,6 +90,7 @@ describe("WorldFieldConditionEditor", () => {
       <WorldFieldConditionEditor
         condition={condition}
         fields={[first, second]}
+        allowGuideOnlySources
         disabled={false}
         onChange={onChange}
         onRemove={vi.fn()}
@@ -101,7 +103,7 @@ describe("WorldFieldConditionEditor", () => {
       screen.getByRole("combobox", { name: "Ancestor selector field" }),
     );
     await user.click(
-      screen.getByRole("option", { name: "Type (Option list, 2)" }),
+      await screen.findByRole("option", { name: "Type (Option list, 2)" }),
     );
     expect(onChange).toHaveBeenCalledWith({
       ...condition,
@@ -158,7 +160,7 @@ describe("WorldFieldConditionEditor", () => {
       [type, tags],
     );
     await user.click(screen.getByRole("combobox", { name: "Source field" }));
-    await user.click(screen.getByRole("option", { name: "Tags" }));
+    await user.click(await screen.findByRole("option", { name: "Tags" }));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ fieldId: tags.id, operator: "isEmpty" }),
     );
@@ -220,9 +222,11 @@ describe("WorldFieldConditionEditor", () => {
     expect(getFieldOptions).not.toHaveBeenCalled();
     await user.click(input);
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent),
+      (await screen.findAllByRole("option")).map(
+        (option) => option.textContent,
+      ),
     ).toEqual(["Brinehold", "Greyport"]);
-    await user.click(screen.getByRole("option", { name: "Brinehold" }));
+    await user.click(await screen.findByRole("option", { name: "Brinehold" }));
     expect(onChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ value: "brinehold" }),
     );
@@ -247,7 +251,9 @@ describe("WorldFieldConditionEditor", () => {
       screen.getByRole("combobox", { name: "Ancestor selector field" }),
     );
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent),
+      (await screen.findAllByRole("option")).map(
+        (option) => option.textContent,
+      ),
     ).toEqual(["Type", "Region"]);
   });
 });

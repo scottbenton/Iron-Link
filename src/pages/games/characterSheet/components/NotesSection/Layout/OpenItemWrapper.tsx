@@ -1,31 +1,22 @@
-import { Box, SxProps, Theme } from "@mui/material";
 import { PropsWithChildren } from "react";
 
-import { NOTES_PANE_GUTTER } from "components/Layout/notesPaneGutter";
+import { Box } from "ui/primitives";
 
-export interface OpenItemWrapperProps {
-  sx?: SxProps<Theme>;
-}
+import { NOTES_PANE_INSET } from "./notesPaneInset";
 
-export function OpenItemWrapper(
-  props: PropsWithChildren<OpenItemWrapperProps>,
-) {
-  const { children, sx } = props;
+// The scrolling area under a tab's toolbar, inset like the toolbar. It spans
+// the column, so its scrollbar sits at the column's edge.
+export function OpenItemWrapper(props: PropsWithChildren) {
+  const { children } = props;
   return (
     <Box
-      sx={[
-        {
-          display: "flex",
-          flexDirection: "column",
-          // flexGrow: 1,
-          overflow: "auto",
-        },
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
+      flex="1 1 auto"
+      minHeight="0"
+      overflowY="auto"
+      paddingInline={NOTES_PANE_INSET}
+      paddingBlockStart="2"
     >
-      <Box px={NOTES_PANE_GUTTER} pt={2}>
-        {children}
-      </Box>
+      {children}
     </Box>
   );
 }

@@ -1,21 +1,18 @@
-import AddIcon from "@mui/icons-material/Add";
-import CreateNewFolderIcon from "@mui/icons-material/CreateNewFolder";
-import SettingsIcon from "@mui/icons-material/Settings";
-import {
-  Alert,
-  Box,
-  Button,
-  IconButton,
-  LinearProgress,
-  Stack,
-  Tooltip,
-} from "@mui/material";
-import { useConfirm } from "material-ui-confirm";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { BreadcrumbItem } from "components/Layout/BreadcrumbTrail";
-import { LinkComponent } from "components/LinkComponent";
+import { LinkComponent, NavigationLinkProps } from "components/LinkComponent";
+
+import { Alert } from "ui/components/Alert";
+import { Button } from "ui/components/Button";
+import { useConfirm } from "ui/components/ConfirmDialog";
+import { Progress } from "ui/components/Progress";
+import { FolderPlusIcon, GearIcon, PlusIcon } from "ui/icons";
+import {
+  ActionToolbarButton,
+  ActionToolbarIconLink,
+} from "ui/layout/ActionToolbar";
+import { Box, Stack } from "ui/primitives";
 
 import { useWorldOracles } from "hooks/useWorldOracles";
 
@@ -34,15 +31,13 @@ import { IWorld } from "services/worlds.service";
 import { WorldBreadcrumbs } from "../WorldBreadcrumbs";
 import { WorldGameRulesNotice } from "../WorldGameRulesNotice";
 import { WorldViewActions, WorldViewLayout } from "../WorldViewLayout";
-import { WorldEntryActions } from "../entries/WorldEntryActions";
 import { WorldEntryView } from "../entries/WorldEntryView";
 import { getDefaultWorldEntryPermissions } from "../entries/worldEntryPermissions";
 import { WorldHomeNotes } from "../notes/WorldHomeNotes";
-import {
-  WorldTruthsCount,
-  WorldTruthsRollUnchosenButton,
-} from "../truths/WorldTruthsStrip";
+import { WorldTruthsCount } from "../truths/WorldTruthsCount";
+import { WorldTruthsRollUnchosenButton } from "../truths/WorldTruthsRollUnchosenButton";
 import { WorldTruthsView } from "../truths/WorldTruthsView";
+import type { WorldBreadcrumb } from "../worldBreadcrumb";
 import type { WorldNavigation } from "../worldNavigation";
 import { WorldCategoryBrowser } from "./WorldCategoryBrowser";
 import { WorldCategoryContents } from "./WorldCategoryContents";
@@ -52,19 +47,35 @@ import { WorldEntryLayoutToggle } from "./WorldEntryLayoutToggle";
 import { WorldEntrySearch } from "./WorldEntrySearch";
 import { getEditorErrorMessage } from "./categoryEditor.utils";
 
-export function WorldCategoryManager({
-  world,
-  permission,
-  navigation,
-  rootBreadcrumb,
-  generalSettings,
-}: {
+export interface WorldCategoryManagerProps {
   world: IWorld;
   permission: WorldPermission | null;
   navigation: WorldNavigation;
-  rootBreadcrumb: BreadcrumbItem;
+  rootBreadcrumb: WorldBreadcrumb;
   generalSettings: ReactNode;
+}
+
+// A settings page's link in the strip of actions.
+function SettingsLink(props: {
+  label: string;
+  linkProps: NavigationLinkProps;
 }) {
+  const { label, linkProps } = props;
+  const { href, ...handlers } = linkProps;
+  return (
+    <ActionToolbarIconLink
+      label={label}
+      render={<LinkComponent href={href} />}
+      {...handlers}
+    >
+      <GearIcon />
+    </ActionToolbarIconLink>
+  );
+}
+
+export function WorldCategoryManager(props: WorldCategoryManagerProps) {
+  const { world, permission, navigation, rootBreadcrumb, generalSettings } =
+    props;
   const worldId = world.id;
   const { t } = useTranslation();
   const confirm = useConfirm();
@@ -106,6 +117,11 @@ export function WorldCategoryManager({
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // Stable, because the Notes' toolbar is made from it.
+  const onNotesError = useCallback(
+    (cause: unknown) => setError(getEditorErrorMessage(cause)),
+    [],
+  );
   const view = navigation.view;
   // The manager stays mounted across destinations so the settings sidebar and
   // its icons do not rebuild on every click. Search text and action errors
@@ -139,9 +155,6 @@ export function WorldCategoryManager({
   );
   const ancestors = useWorldEntriesStore((store) =>
     entry ? getWorldEntryAncestors(store.entryState.entries, entry.id) : [],
-  );
-  const entryPermissions = useWorldEntriesStore((store) =>
-    entry ? store.entryState.permissions[entry.id] : undefined,
   );
   const guided = useWorldIsGuided();
   const fields = Object.values(definitions)
@@ -241,36 +254,32 @@ export function WorldCategoryManager({
 
   const addCategoryDisabled = !canEdit || !configurationReady || busy;
   const addCategoryButton = canEdit ? (
-    <Button
-      variant="contained"
-      startIcon={<CreateNewFolderIcon />}
+    <ActionToolbarButton
+      icon={<FolderPlusIcon />}
       disabled={addCategoryDisabled}
       onClick={() => setAdding(true)}
     >
       {t("worlds.categories.add", "Add category")}
-    </Button>
+    </ActionToolbarButton>
   ) : undefined;
 
   let title: ReactNode | undefined = world.name;
   let actions: WorldViewActions | undefined;
   if (view.type === "world") {
     actions = {
+      label: t("worlds.view.world-actions", "World actions"),
       start: (
-        <Tooltip title={t("worlds.settings.title", "World settings")}>
-          <IconButton
-            LinkComponent={LinkComponent}
-            {...navigation.getLinkProps({ type: "settings" })}
-            aria-label={t("worlds.settings.title", "World settings")}
-          >
-            <SettingsIcon />
-          </IconButton>
-        </Tooltip>
+        <SettingsLink
+          label={t("worlds.settings.title", "World settings")}
+          linkProps={navigation.getLinkProps({ type: "settings" })}
+        />
       ),
       end: addCategoryButton,
     };
   } else if (view.type === "truths") {
     title = t("worlds.truths.title", "Truths");
     actions = {
+      label: t("worlds.truths.actions", "Truths actions"),
       start: (
         <WorldTruthsCount worldId={world.id} settingKey={world.settingKey} />
       ),
@@ -285,6 +294,9 @@ export function WorldCategoryManager({
     title = selected?.name ?? title;
     actions = selected
       ? {
+          label: t("worlds.categories.actions-named", "{{name}} actions", {
+            name: selected.name,
+          }),
           start: (
             <WorldEntrySearch
               categoryName={selected.name}
@@ -295,38 +307,25 @@ export function WorldCategoryManager({
           end: (
             <>
               <WorldEntryLayoutToggle category={selected} />
-              <Tooltip
-                title={t(
+              <SettingsLink
+                label={t(
                   "worlds.categories.settings-named",
                   "{{name}} settings",
                   { name: selected.name },
                 )}
-              >
-                <IconButton
-                  LinkComponent={LinkComponent}
-                  {...navigation.getLinkProps({
-                    type: "category-settings",
-                    categoryId: selected.id,
-                  })}
-                  aria-label={t(
-                    "worlds.categories.settings-named",
-                    "{{name}} settings",
-                    { name: selected.name },
-                  )}
-                >
-                  <SettingsIcon />
-                </IconButton>
-              </Tooltip>
+                linkProps={navigation.getLinkProps({
+                  type: "category-settings",
+                  categoryId: selected.id,
+                })}
+              />
               {canCreateEntries && (
-                <Button
-                  variant="contained"
-                  startIcon={<AddIcon />}
+                <ActionToolbarButton
+                  icon={<PlusIcon />}
                   disabled={busy}
                   onClick={() => selected && createEntryIn(selected)}
-                  sx={{ whiteSpace: "nowrap", flexShrink: 0 }}
                 >
                   {t("worlds.entries.new", "Create entry")}
-                </Button>
+                </ActionToolbarButton>
               )}
             </>
           ),
@@ -334,63 +333,9 @@ export function WorldCategoryManager({
         }
       : undefined;
   } else if (view.type === "entry") {
-    // The entry renders its own editable header on both surfaces.
+    // The entry renders its own editable header, with its actions, and its
+    // Places carry their own strip, so the page has none.
     title = undefined;
-    const canShareEntry = !!entryPermissions?.canChangePermissions && guided;
-    const canDeleteEntry = !!entryPermissions?.canDelete;
-    const canEditEntry = !!entryPermissions?.canEdit;
-    const canMoveEntry = canEditEntry && !!selected?.supportsHierarchy;
-    const inPlaces = view.section === "places" && !!selected?.supportsHierarchy;
-    const placesActions =
-      entry && selected && inPlaces ? (
-        <>
-          <WorldEntryLayoutToggle category={selected} />
-          {canCreateEntries && (
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              disabled={busy}
-              onClick={() => createEntryIn(selected, entry.id)}
-            >
-              {t("worlds.entries.new-child", "Create a place here")}
-            </Button>
-          )}
-        </>
-      ) : undefined;
-    const parent = ancestors[ancestors.length - 1];
-    // People who can do none of these get no strip at all.
-    actions =
-      entry && (canShareEntry || canEditEntry || canDeleteEntry)
-        ? {
-            end: placesActions,
-            start: (
-              <WorldEntryActions
-                key={entry.id}
-                entry={entry}
-                categoryName={selected?.name ?? ""}
-                canShare={canShareEntry}
-                canMove={canMoveEntry}
-                canEdit={canEditEntry}
-                canDelete={canDeleteEntry}
-                // Back to where the entry was listed: its parent's Places,
-                // or its category.
-                onDeleted={() =>
-                  navigation.navigate(
-                    parent
-                      ? {
-                          type: "entry",
-                          categoryId: entry.categoryId,
-                          entryId: parent.id,
-                          section: "places",
-                        }
-                      : { type: "category", categoryId: entry.categoryId },
-                  )
-                }
-                onError={(cause) => setError(getEditorErrorMessage(cause))}
-              />
-            ),
-          }
-        : placesActions && { end: placesActions };
   } else {
     title = t("worlds.settings.title", "World settings");
   }
@@ -434,9 +379,15 @@ export function WorldCategoryManager({
           category={selected}
           entryId={view.entryId}
           navigation={navigation}
+          onCreatePlace={
+            canCreateEntries && entry
+              ? () => createEntryIn(selected, entry.id)
+              : undefined
+          }
+          creatingPlace={busy}
         />
       ) : (
-        <Stack spacing={4} sx={{ flexGrow: 1 }}>
+        <Stack gap="8" flexGrow="1">
           {view.type === "world" && <WorldGameRulesNotice worldId={world.id} />}
           <WorldCategoryBrowser
             categories={categories}
@@ -450,7 +401,7 @@ export function WorldCategoryManager({
             <WorldHomeNotes
               worldId={world.id}
               canEdit={canEdit}
-              onError={(cause) => setError(getEditorErrorMessage(cause))}
+              onError={onNotesError}
             />
           )}
         </Stack>
@@ -475,25 +426,23 @@ export function WorldCategoryManager({
       actions={actions}
     >
       <Box
-        component="section"
-        sx={{
-          minWidth: 0,
-          containerType: "inline-size",
-          containerName: "world-configuration",
-          flex: "1 0 auto",
-          display: "flex",
-          flexDirection: "column",
-        }}
+        as="section"
+        minWidth="0"
+        containerType="inline-size"
+        containerName="world-configuration"
+        flex="1 0 auto"
+        display="flex"
+        flexDirection="column"
       >
-        <Stack spacing={2} sx={{ flexGrow: 1 }}>
+        <Stack gap="4" flexGrow="1">
           {(loading || (configuring && !customized && oracles.loading)) && (
-            <LinearProgress />
+            <Progress />
           )}
           {configuring && !customized && oracles.error && (
             <Alert
-              severity="error"
+              tone="danger"
               action={
-                <Button color="inherit" onClick={oracles.retry}>
+                <Button onClick={oracles.retry}>
                   {t("common.retry", "Retry")}
                 </Button>
               }
@@ -501,9 +450,17 @@ export function WorldCategoryManager({
               {oracles.error}
             </Alert>
           )}
-          {loadError && <Alert severity="error">{loadError}</Alert>}
+          {loadError && (
+            <Alert tone="danger" role="alert">
+              {loadError}
+            </Alert>
+          )}
           {error && (
-            <Alert severity="error" onClose={() => setError(undefined)}>
+            <Alert
+              tone="danger"
+              role="alert"
+              onClose={() => setError(undefined)}
+            >
               {error}
             </Alert>
           )}

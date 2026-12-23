@@ -1,14 +1,16 @@
-import { LinearProgress } from "@mui/material";
 import { Suspense, lazy } from "react";
 import { Route, Routes } from "react-router";
 
 import { BaseLayout } from "components/Layout/BaseLayout";
 import { DefaultLayout } from "components/Layout/DefaultLayout";
 
+import { Progress } from "ui/components/Progress";
+
 import { Page404 } from "pages/404Page/404Page";
 import { ErrorRoute } from "pages/ErrorRoute";
 
 import { useCheckAdminStatus } from "stores/admin.store";
+import { useLoadAppTheme } from "stores/appTheme.store";
 import { useListenToAuth } from "stores/auth.store";
 
 const HomePage = lazy(() => import("./pages/home/HomePage"));
@@ -53,15 +55,17 @@ const GameSecondScreenPage = lazy(
 export function App() {
   useListenToAuth();
   useCheckAdminStatus();
+  useLoadAppTheme();
 
   return (
     <>
-      <Suspense fallback={<LinearProgress />}>
+      <Suspense fallback={<Progress />}>
         <Routes>
           <Route ErrorBoundary={ErrorRoute}>
             <Route Component={BaseLayout}>
+              {/* The home page places the navigation itself, over its hero. */}
+              <Route index Component={HomePage} />
               <Route Component={DefaultLayout}>
-                <Route index Component={HomePage} />
                 <Route path="/games" Component={GameSelectPage} />
                 <Route path="/games/create" Component={GameCreatePage} />
                 <Route path="/join/:inviteKey" Component={GameJoinPage} />

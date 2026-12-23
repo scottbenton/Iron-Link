@@ -1,6 +1,7 @@
-import { TextField } from "@mui/material";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+
+import { TextField } from "ui/components/TextField";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
 
@@ -40,8 +41,8 @@ export function WorldNameField(props: WorldNameFieldProps) {
       value={value}
       onChange={(evt) => setValue(evt.currentTarget.value)}
       disabled={disabled}
-      error={!disabled && !value.trim()}
-      helperText={
+      invalid={!disabled && !value.trim()}
+      description={
         disabled
           ? undefined
           : t(
@@ -49,7 +50,6 @@ export function WorldNameField(props: WorldNameFieldProps) {
               "Name changes save automatically. A world name cannot be blank.",
             )
       }
-      fullWidth
     />
   );
 }

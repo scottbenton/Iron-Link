@@ -1,7 +1,9 @@
-import { Box, Typography } from "@mui/material";
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 
-import { DebouncedProgressTrack } from "components/datasworn/ProgressTrack";
+import { TrackGrid } from "ui/game/ProgressTrack";
+import { SectionHeading, SectionHeadingProps } from "ui/layout";
+import { Stack } from "ui/primitives";
 
 import { useSpecialTrackRules } from "stores/dataswornTree.store";
 import {
@@ -11,20 +13,34 @@ import {
 
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterId } from "../../hooks/useCharacterId";
+import {
+  isLegacyTrackKey,
+  useSpecialTrackKind,
+} from "../../hooks/useSpecialTrackKind";
+import { SpecialTrack } from "./SpecialTrack";
 
-export function LegacyTracks() {
+export interface LegacyTracksProps {
+  headingVariant?: SectionHeadingProps["variant"];
+}
+
+// Starforged's legacy tracks, Ironsworn's bonds, Elegy's elegies: the
+// character's special tracks.
+export function LegacyTracks(props: LegacyTracksProps) {
+  const { headingVariant } = props;
+  const { t } = useTranslation();
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
 
-  const legacyTracks = useGameCharacter(
+  const values = useGameCharacter(
     (character) => character?.specialTracks ?? {},
   );
   const specialTrackRules = useSpecialTrackRules();
+  const kind = useSpecialTrackKind();
   const updateSpecialTrackValue = useGameCharactersStore(
     (store) => store.updateSpecialTrackValue,
   );
 
-  const handleProgressTrackChange = useCallback(
+  const handleChange = useCallback(
     (key: string, value: number) => {
       if (characterId) {
         updateSpecialTrackValue(characterId, key, value).catch(() => {});
@@ -33,30 +49,32 @@ export function LegacyTracks() {
     [characterId, updateSpecialTrackValue],
   );
 
+  const tracks = Object.entries(specialTrackRules);
+  if (tracks.length === 0) return null;
+
   return (
-    <Box>
-      <Typography
-        variant="h6"
-        component="h3"
-        textTransform="uppercase"
-        fontFamily="fontFamilyTitle"
-      >
-        Legacy Tracks
-      </Typography>
-      <Box display="flex" flexWrap="wrap" gap={2}>
-        {Object.entries(specialTrackRules).map(([key, specialTrack]) => (
-          <Box key={key} display="flex" alignItems="center">
-            <DebouncedProgressTrack
-              progressTrackKey={key}
-              label={specialTrack.label}
-              value={legacyTracks[key]?.value ?? 0}
-              onChange={
-                canEditCharacter ? handleProgressTrackChange : undefined
-              }
-            />
-          </Box>
+    <Stack gap="2" as="section">
+      <SectionHeading
+        title={
+          kind === "legacy"
+            ? t("character.character-sidebar.legacy-tracks", "Legacy Tracks")
+            : t("character.character-sidebar.special-tracks", "Special Tracks")
+        }
+        as="h3"
+        variant={headingVariant}
+      />
+      <TrackGrid>
+        {tracks.map(([key, rule]) => (
+          <SpecialTrack
+            key={key}
+            trackKey={key}
+            label={rule.label}
+            legacy={isLegacyTrackKey(key)}
+            ticks={values[key]?.value ?? 0}
+            onChange={canEditCharacter ? handleChange : undefined}
+          />
         ))}
-      </Box>
-    </Box>
+      </TrackGrid>
+    </Stack>
   );
 }

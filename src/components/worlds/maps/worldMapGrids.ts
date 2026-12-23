@@ -21,9 +21,6 @@ export function getGridLabel(t: TFunction, grid: WorldMapGrid): string {
 
 export function getGridDescription(t: TFunction, grid: WorldMapGrid): string {
   return grid === "none"
-    ? t(
-        "worlds.maps.grid-none-help",
-        "Upload an image and place pins on it. Nothing is painted.",
-      )
+    ? t("worlds.maps.grid-none-help", "Upload an image and add places to it.")
     : t("worlds.maps.grid-paint-help", "Paint terrain and paths cell by cell.");
 }

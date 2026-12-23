@@ -1,31 +1,33 @@
-import AddPhotoIcon from "@mui/icons-material/AddPhotoAlternate";
-import CheckIcon from "@mui/icons-material/Check";
-import CropIcon from "@mui/icons-material/Crop";
-import DeleteIcon from "@mui/icons-material/Delete";
-import DriveFileMoveIcon from "@mui/icons-material/DriveFileMove";
-import GroupsIcon from "@mui/icons-material/Groups";
-import HideImageIcon from "@mui/icons-material/HideImage";
-import InterestsIcon from "@mui/icons-material/Interests";
-import LockIcon from "@mui/icons-material/Lock";
-import MapIcon from "@mui/icons-material/Map";
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
-import PresentToAllIcon from "@mui/icons-material/PresentToAll";
-import {
-  Box,
-  Button,
-  Divider,
-  IconButton,
-  ListItemIcon,
-  ListItemText,
-  ListSubheader,
-  Menu,
-  MenuItem,
-  Tooltip,
-} from "@mui/material";
-import { useConfirm } from "material-ui-confirm";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Button } from "ui/components/Button";
+import { useConfirm } from "ui/components/ConfirmDialog";
+import { IconButton } from "ui/components/IconButton";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "ui/components/Menu";
+import {
+  CropIcon,
+  DotsThreeIcon,
+  DotsThreeVerticalIcon,
+  FolderOpenIcon,
+  ImageBrokenIcon,
+  ImageIcon,
+  LockIcon,
+  MapTrifoldIcon,
+  MonitorArrowUpIcon,
+  ShapesIcon,
+  TrashIcon,
+  UsersThreeIcon,
+} from "ui/icons";
+import { HStack } from "ui/primitives";
 
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
@@ -37,7 +39,9 @@ import { IWorldEntry } from "services/worldEntries.service";
 import { WorldIconPickerDialog } from "../WorldIconPickerDialog";
 import { WorldEntryMoveDialog } from "./WorldEntryMoveDialog";
 import { WorldEntryRollEmptyButton } from "./WorldEntryRollEmptyButton";
+import { WorldEntryRollEmptyMenuItem } from "./WorldEntryRollEmptyMenuItem";
 import { useWorldEntryImage } from "./useWorldEntryImage";
+import { useWorldEntryInheritedIcon } from "./useWorldEntryInheritedIcon";
 import { useWorldEntrySecondScreen } from "./useWorldEntrySecondScreen";
 import {
   WorldEntryVisibility,
@@ -45,24 +49,14 @@ import {
   getWorldEntryVisibilityPermissions,
 } from "./worldEntryPermissions";
 
-// An entry's actions. In the strip on its page, who can see it is a button
-// and More holds the rest; on its card in a list, everything is in one menu. Move to
-// is offered only in categories that nest entries. People who can edit the
-// entry get Roll empty fields and, in More, the image items: clicking the
-// picture itself is for viewing it.
-export function WorldEntryActions({
-  entry,
-  variant = "strip",
-  categoryName,
-  canShare,
-  canMove = false,
-  canEdit = false,
-  canDelete,
-  onDeleted,
-  onError,
-}: {
+export interface WorldEntryActionsProps {
   entry: IWorldEntry;
-  variant?: "strip" | "card";
+  variant?: "header" | "card";
+  /**
+   * For a header with little room: Visible to and Roll empty fields move
+   * into More.
+   */
+  compact?: boolean;
   categoryName: string;
   canShare: boolean;
   canMove?: boolean;
@@ -70,15 +64,32 @@ export function WorldEntryActions({
   canDelete: boolean;
   onDeleted: () => void;
   onError: (cause: unknown) => void;
-}) {
+}
+
+const VISIBILITY_OPTIONS = ["guides", "everyone"] as const;
+
+// An entry's actions. At the end of its page's header, who can see it and
+// Roll empty fields are buttons and More holds the rest, in one row that
+// never wraps; a compact header keeps only More, with the two at its top. On
+// its card in a list, everything is in one menu.
+// Move to is offered only in categories that nest entries. People who can
+// edit the entry get Roll empty fields and, in More, the image items:
+// clicking the picture itself is for viewing it.
+export function WorldEntryActions(props: WorldEntryActionsProps) {
+  const {
+    entry,
+    variant = "header",
+    compact = false,
+    categoryName,
+    canShare,
+    canMove = false,
+    canEdit = false,
+    canDelete,
+    onDeleted,
+    onError,
+  } = props;
   const { t } = useTranslation();
   const confirm = useConfirm();
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const menuId = useId();
-  const visibilityMenuId = useId();
-  const [visibilityAnchor, setVisibilityAnchor] = useState<HTMLElement | null>(
-    null,
-  );
   const [moving, setMoving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [choosingIcon, setChoosingIcon] = useState(false);
@@ -89,16 +100,16 @@ export function WorldEntryActions({
   const category = useWorldCategoriesStore(
     (store) => store.categories[entry.categoryId],
   );
-  const categoryIcon = category?.icon ?? null;
+  const inheritedIcon = useWorldEntryInheritedIcon(entry);
   const deleteEntry = useWorldEntriesStore((store) => store.deleteEntry);
   const image = useWorldEntryImage(entry, onError);
   const secondScreen = useWorldEntrySecondScreen(entry);
   const mapSecondScreen = useWorldEntrySecondScreen(entry, "map");
-  const hasMaps = useWorldCategoriesStore(
-    (store) => !!store.categories[entry.categoryId]?.supportsMap,
-  );
+  const hasMaps = !!category?.supportsMap;
 
   const card = variant === "card";
+  // Visible to and Roll empty fields sit in the menu rather than beside it.
+  const inMenu = card || compact;
   const showEditActions = !card && canEdit;
   const showSecondScreen = !card && secondScreen.available;
   if (
@@ -111,7 +122,6 @@ export function WorldEntryActions({
     return null;
 
   const handleDelete = async () => {
-    setAnchor(null);
     // Read at click time: nothing else here needs every value in the world.
     const { entryState, fieldValueState } = useWorldEntriesStore.getState();
     const linking = getWorldEntriesLinkingTo(
@@ -165,262 +175,186 @@ export function WorldEntryActions({
   };
   const visibilityTitle = t("worlds.entries.visibility.title", "Visible to");
   const setVisibility = (next: WorldEntryVisibility) => {
-    setAnchor(null);
-    setVisibilityAnchor(null);
     if (next === visibility) return;
     updateEntry(entry.id, getWorldEntryVisibilityPermissions(next)).catch(
       onError,
     );
   };
-  const visibilityItems = (["guides", "everyone"] as const).map((option) => (
-    <MenuItem
-      key={option}
-      selected={option === visibility}
-      onClick={() => setVisibility(option)}
+  const visibilityGroup = (
+    <MenuRadioGroup
+      label={visibilityTitle}
+      value={visibility}
+      onValueChange={(next) => setVisibility(next as WorldEntryVisibility)}
     >
-      <ListItemIcon>
-        {option === visibility && <CheckIcon fontSize="small" />}
-      </ListItemIcon>
-      <ListItemText>{visibilityLabels[option]}</ListItemText>
-    </MenuItem>
-  ));
-  const moveItem = (
-    <MenuItem
-      onClick={() => {
-        setAnchor(null);
-        setMoving(true);
-      }}
-    >
-      <ListItemIcon>
-        <DriveFileMoveIcon fontSize="small" />
-      </ListItemIcon>
-      <ListItemText>{t("worlds.entries.move-to", "Move to")}</ListItemText>
-    </MenuItem>
+      {VISIBILITY_OPTIONS.map((option) => (
+        <MenuRadioItem key={option} value={option} closeOnClick>
+          {visibilityLabels[option]}
+        </MenuRadioItem>
+      ))}
+    </MenuRadioGroup>
   );
-  const deleteItem = (
-    <MenuItem onClick={() => handleDelete().catch(onError)}>
-      <ListItemIcon>
-        <DeleteIcon fontSize="small" />
-      </ListItemIcon>
-      <ListItemText>{t("common.delete", "Delete")}</ListItemText>
-    </MenuItem>
-  );
-  const imageItems = image.hasImage
-    ? [
-        <MenuItem
-          key="change-image"
-          disabled={image.busy}
-          onClick={() => {
-            setAnchor(null);
-            image.choose();
-          }}
-        >
-          <ListItemIcon>
-            <AddPhotoIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>
-            {t("worlds.entries.change-image", "Change image")}
-          </ListItemText>
-        </MenuItem>,
-        <MenuItem
-          key="crop-image"
-          disabled={image.busy}
-          onClick={() => {
-            setAnchor(null);
-            image.crop();
-          }}
-        >
-          <ListItemIcon>
-            <CropIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>
-            {t("worlds.entries.crop-image", "Crop image")}
-          </ListItemText>
-        </MenuItem>,
-        <MenuItem
-          key="remove-image"
-          disabled={image.busy}
-          onClick={() => {
-            setAnchor(null);
-            image.remove();
-          }}
-        >
-          <ListItemIcon>
-            <HideImageIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>
-            {t("worlds.entries.remove-image", "Remove image")}
-          </ListItemText>
-        </MenuItem>,
-      ]
-    : [
-        <MenuItem
-          key="add-image"
-          disabled={image.busy}
-          onClick={() => {
-            setAnchor(null);
-            image.choose();
-          }}
-        >
-          <ListItemIcon>
-            <AddPhotoIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText>
-            {t("worlds.entries.add-image", "Add image")}
-          </ListItemText>
-        </MenuItem>,
-      ];
-  const iconItem = (
-    <MenuItem
-      key="choose-icon"
-      onClick={() => {
-        setAnchor(null);
-        setChoosingIcon(true);
-      }}
-    >
-      <ListItemIcon>
-        <InterestsIcon fontSize="small" />
-      </ListItemIcon>
-      <ListItemText>
-        {t("worlds.entries.choose-icon", "Choose icon")}
-      </ListItemText>
-    </MenuItem>
-  );
-  const secondScreenItem = (
-    <MenuItem
-      key="second-screen"
-      onClick={() => {
-        setAnchor(null);
-        secondScreen.toggle().catch(onError);
-      }}
-    >
-      <ListItemIcon>
-        <PresentToAllIcon fontSize="small" />
-      </ListItemIcon>
-      <ListItemText>
-        {secondScreen.shown
-          ? t("worlds.entries.second-screen-hide", "Remove from second screen")
-          : t("worlds.entries.second-screen-show", "Show on second screen")}
-      </ListItemText>
-    </MenuItem>
-  );
-  // The map goes up on its own; while it is up, this offers to take it down.
-  const mapSecondScreenItem = hasMaps && (
-    <MenuItem
-      key="second-screen-map"
-      onClick={() => {
-        setAnchor(null);
-        mapSecondScreen.toggle().catch(onError);
-      }}
-    >
-      <ListItemIcon>
-        <MapIcon fontSize="small" />
-      </ListItemIcon>
-      <ListItemText>
-        {mapSecondScreen.shown
-          ? t(
-              "worlds.entries.second-screen-map-hide",
-              "Remove map from second screen",
-            )
-          : t(
-              "worlds.entries.second-screen-map-show",
-              "Show map on second screen",
-            )}
-      </ListItemText>
-    </MenuItem>
-  );
-  const hasMenu =
-    card || showEditActions || showSecondScreen || canMove || canDelete;
-  return (
+
+  const hasOtherItems =
+    showEditActions || showSecondScreen || canMove || canDelete;
+  const hasMenu = card || (compact && canShare) || hasOtherItems;
+  const actions = (
     <>
-      {!card && canShare && (
-        <>
-          <Button
-            color="inherit"
-            startIcon={visibility === "guides" ? <LockIcon /> : <GroupsIcon />}
-            aria-haspopup="menu"
-            aria-expanded={visibilityAnchor ? "true" : undefined}
-            aria-controls={visibilityAnchor ? visibilityMenuId : undefined}
-            aria-label={`${visibilityTitle}: ${visibilityLabels[visibility]}`}
-            onClick={(event) => setVisibilityAnchor(event.currentTarget)}
+      {!inMenu && canShare && (
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                startIcon={
+                  visibility === "guides" ? <LockIcon /> : <UsersThreeIcon />
+                }
+                aria-label={`${visibilityTitle}: ${visibilityLabels[visibility]}`}
+              />
+            }
           >
             {visibilityLabels[visibility]}
-          </Button>
-          <Menu
-            anchorEl={visibilityAnchor}
-            open={!!visibilityAnchor}
-            onClose={() => setVisibilityAnchor(null)}
-            MenuListProps={{
-              id: visibilityMenuId,
-              subheader: <ListSubheader>{visibilityTitle}</ListSubheader>,
-            }}
-          >
-            {visibilityItems}
-          </Menu>
-        </>
+          </MenuTrigger>
+          <MenuContent>{visibilityGroup}</MenuContent>
+        </Menu>
       )}
-      {showEditActions && (
+      {showEditActions && !compact && (
         <WorldEntryRollEmptyButton entry={entry} onError={onError} />
       )}
-      {!card && <Box sx={{ flexGrow: 1 }} />}
       {hasMenu && (
-        <>
-          <Tooltip title={card ? "" : moreLabel}>
-            <IconButton
-              aria-label={
-                card
-                  ? t("worlds.entries.actions-named", "{{name}} actions", {
-                      name: entry.name,
-                    })
-                  : moreLabel
-              }
-              aria-haspopup="menu"
-              aria-expanded={anchor ? "true" : undefined}
-              aria-controls={anchor ? menuId : undefined}
-              size={card ? "small" : "medium"}
-              disabled={deleting}
-              onClick={(event) => setAnchor(event.currentTarget)}
-            >
-              {card ? <MoreHorizIcon /> : <MoreVertIcon />}
-            </IconButton>
-          </Tooltip>
-          <Menu
-            anchorEl={anchor}
-            open={!!anchor}
-            onClose={() => setAnchor(null)}
-            slotProps={{ list: { id: menuId } }}
-          >
-            {card &&
-              canShare && [
-                <ListSubheader key="visibility">
-                  {visibilityTitle}
-                </ListSubheader>,
-                ...visibilityItems,
-                ...(canMove || canDelete
-                  ? [<Divider key="visibility-divider" />]
-                  : []),
-              ]}
-            {showEditActions && iconItem}
-            {showEditActions && imageItems}
-            {showSecondScreen && secondScreenItem}
-            {showSecondScreen && mapSecondScreenItem}
-            {canMove && moveItem}
-            {canDelete && deleteItem}
-          </Menu>
-        </>
+        <Menu>
+          <MenuTrigger
+            render={
+              <IconButton
+                label={
+                  card
+                    ? t("worlds.entries.actions-named", "{{name}} actions", {
+                        name: entry.name,
+                      })
+                    : moreLabel
+                }
+                size={card ? "sm" : "md"}
+                disabled={deleting}
+              >
+                {card ? <DotsThreeIcon /> : <DotsThreeVerticalIcon />}
+              </IconButton>
+            }
+          />
+          <MenuContent align="end">
+            {inMenu && canShare && (
+              <>
+                {visibilityGroup}
+                {hasOtherItems && <MenuSeparator />}
+              </>
+            )}
+            {showEditActions && (
+              <>
+                {compact && (
+                  <WorldEntryRollEmptyMenuItem
+                    entry={entry}
+                    onError={onError}
+                  />
+                )}
+                <MenuItem
+                  icon={<ShapesIcon />}
+                  onClick={() => setChoosingIcon(true)}
+                >
+                  {t("worlds.entries.choose-icon", "Choose icon")}
+                </MenuItem>
+                <MenuItem
+                  icon={<ImageIcon />}
+                  disabled={image.busy}
+                  onClick={() => image.choose()}
+                >
+                  {image.hasImage
+                    ? t("worlds.entries.change-image", "Change image")
+                    : t("worlds.entries.add-image", "Add image")}
+                </MenuItem>
+                {image.hasImage && (
+                  <>
+                    <MenuItem
+                      icon={<CropIcon />}
+                      disabled={image.busy}
+                      onClick={() => image.crop()}
+                    >
+                      {t("worlds.entries.crop-image", "Crop image")}
+                    </MenuItem>
+                    <MenuItem
+                      icon={<ImageBrokenIcon />}
+                      disabled={image.busy}
+                      onClick={() => image.remove()}
+                    >
+                      {t("worlds.entries.remove-image", "Remove image")}
+                    </MenuItem>
+                  </>
+                )}
+              </>
+            )}
+            {showSecondScreen && (
+              <MenuItem
+                icon={<MonitorArrowUpIcon />}
+                onClick={() => secondScreen.toggle().catch(onError)}
+              >
+                {secondScreen.shown
+                  ? t(
+                      "worlds.entries.second-screen-hide",
+                      "Remove from second screen",
+                    )
+                  : t(
+                      "worlds.entries.second-screen-show",
+                      "Show on second screen",
+                    )}
+              </MenuItem>
+            )}
+            {/* The map goes up on its own; while it is up, this offers to
+                take it down. */}
+            {showSecondScreen && hasMaps && (
+              <MenuItem
+                icon={<MapTrifoldIcon />}
+                onClick={() => mapSecondScreen.toggle().catch(onError)}
+              >
+                {mapSecondScreen.shown
+                  ? t(
+                      "worlds.entries.second-screen-map-hide",
+                      "Remove map from second screen",
+                    )
+                  : t(
+                      "worlds.entries.second-screen-map-show",
+                      "Show map on second screen",
+                    )}
+              </MenuItem>
+            )}
+            {canMove && (
+              <MenuItem
+                icon={<FolderOpenIcon />}
+                onClick={() => setMoving(true)}
+              >
+                {t("worlds.entries.move-to", "Move to")}
+              </MenuItem>
+            )}
+            {canDelete && (
+              <MenuItem
+                icon={<TrashIcon />}
+                onClick={() => handleDelete().catch(onError)}
+              >
+                {t("common.delete", "Delete")}
+              </MenuItem>
+            )}
+          </MenuContent>
+        </Menu>
       )}
       {showEditActions && image.input}
       {showEditActions && image.dialog}
       {choosingIcon && (
         <WorldIconPickerDialog
           value={entry.icon}
-          inherited={categoryIcon}
+          inherited={inheritedIcon}
           category={category}
           title={t("worlds.entries.choose-icon-title", "Choose entry icon")}
           onSave={(icon) => {
             updateEntry(entry.id, { icon }).catch(onError);
           }}
           onClose={() => setChoosingIcon(false)}
+          allowGenerated
           onUploadImage={(file) => {
             const close = () => setChoosingIcon(false);
             if (!file) image.choose(close);
@@ -437,5 +371,11 @@ export function WorldEntryActions({
         />
       )}
     </>
+  );
+  if (card) return actions;
+  return (
+    <HStack gap="0.5" flexShrink={0}>
+      {actions}
+    </HStack>
   );
 }

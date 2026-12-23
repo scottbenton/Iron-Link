@@ -1,4 +1,4 @@
-import { Box } from "@mui/material";
+import { Stack } from "ui/primitives";
 
 import { CharacterDetails } from "./CharacterDetails";
 import { ConditionMeters } from "./ConditionMeters";
@@ -7,15 +7,17 @@ import { ImpactsSection } from "./ImpactsSection";
 import { LegacyTracks } from "./LegacyTracks";
 import { Stats } from "./Stats";
 
+// The character column's overview: who the character is, then everything a
+// roll reads, each section under a plain heading so more of it fits.
 export function CharacterSection() {
   return (
-    <Box display="flex" flexDirection="column" gap={2}>
+    <Stack gap="6">
       <CharacterDetails />
       <Stats />
       <ConditionMeters />
-      <ImpactsSection />
-      <LegacyTracks />
-      <ExperienceSection />
-    </Box>
+      <ImpactsSection headingVariant="plain" />
+      <LegacyTracks headingVariant="plain" />
+      <ExperienceSection headingVariant="plain" />
+    </Stack>
   );
 }

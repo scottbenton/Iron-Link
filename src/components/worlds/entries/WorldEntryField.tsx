@@ -1,8 +1,14 @@
-import { Alert, Stack } from "@mui/material";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useWorldEntriesStore } from "stores/worldEntries.store";
+import { Alert } from "ui/components/Alert";
+import { Stack } from "ui/primitives";
+
+import { useSetAnnouncement } from "stores/appState.store";
+import {
+  isEmptyWorldFieldValue,
+  useWorldEntriesStore,
+} from "stores/worldEntries.store";
 
 import {
   type ResolvedWorldFieldDefinition,
@@ -26,26 +32,26 @@ import { WorldEntryOptionListField } from "./WorldEntryOptionListField";
 import { WorldEntryTextField } from "./WorldEntryTextField";
 import { useWorldFieldDraft } from "./useWorldFieldDraft";
 import { useWorldOracleRoller } from "./useWorldOracleRoller";
+import { getWorldEntryRollAnnouncement } from "./worldEntryRollAnnouncement";
 
 // One field of an entry, with the input its kind needs. An emptied field
 // deletes its value rather than storing a blank one.
-export function WorldEntryField({
-  entry,
-  field,
-  value,
-  canEdit,
-  navigation,
-}: {
+export function WorldEntryField(props: {
   entry: IWorldEntry;
   field: ResolvedWorldFieldDefinition;
   value: IWorldEntryFieldValue | undefined;
   canEdit: boolean;
   navigation: WorldNavigation;
 }) {
+  const { entry, field, value, canEdit, navigation } = props;
   const { t } = useTranslation();
+  const announce = useSetAnnouncement();
   const setFieldValue = useWorldEntriesStore((store) => store.setFieldValue);
   const deleteFieldValue = useWorldEntriesStore(
     (store) => store.deleteFieldValue,
+  );
+  const draftFieldValue = useWorldEntriesStore(
+    (store) => store.draftFieldValue,
   );
   const [error, setError] = useState<string>();
 
@@ -55,10 +61,9 @@ export function WorldEntryField({
   );
   const send = useCallback(
     (next: WorldFieldValue | null) => {
-      const empty = Array.isArray(next) ? next.length === 0 : !next;
       setError(undefined);
       return (
-        empty
+        isEmptyWorldFieldValue(next)
           ? deleteFieldValue(entry.id, field.id)
           : setFieldValue(entry.id, entry.worldId, field.id, next)
       ).catch((cause) => {
@@ -75,18 +80,31 @@ export function WorldEntryField({
       showError,
     ],
   );
+  // Linked entries save at once; the draft shows them until the save lands.
   const save = useCallback(
     (next: WorldFieldValue | null) => {
+      draftFieldValue(entry.id, entry.worldId, field.id, next);
       send(next).catch(() => {});
     },
-    [send],
+    [draftFieldValue, entry.id, entry.worldId, field.id, send],
   );
   // Text and option fields, the ones that roll, save after a pause.
-  const [shown, change] = useWorldFieldDraft(value?.value ?? null, send);
+  const change = useWorldFieldDraft(entry, field.id, send);
+  const shown = value?.value ?? null;
 
   const { catalog, lookup } = useWorldOracleRoller(entry.worldId);
   const rollable = canEdit && !!getWorldFieldRollTarget(field, catalog);
-  const roll = () => rollWorldFieldValue(field, shown, catalog, lookup);
+  // Rolls the field's oracle and reads out what it gave.
+  const roll = () => {
+    const rolled = rollWorldFieldValue(field, shown, catalog, lookup);
+    if (rolled)
+      announce(
+        getWorldEntryRollAnnouncement(t, [
+          { field: field.label, value: rolled },
+        ]),
+      );
+    return rolled;
+  };
 
   let input;
   switch (getWorldFieldKind(field)) {
@@ -149,10 +167,10 @@ export function WorldEntryField({
   }
 
   return (
-    <Stack spacing={1}>
+    <Stack gap="2">
       {input}
       {error && (
-        <Alert severity="error" onClose={() => setError(undefined)}>
+        <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>
           {error}
         </Alert>
       )}

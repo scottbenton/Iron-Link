@@ -1,13 +1,8 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ConfirmProvider } from "material-ui-confirm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ConfirmProvider } from "ui/components/ConfirmDialog";
 
 import { WorldCategoryFields } from "../WorldCategoryFields";
 import { category, field, optionList, translate } from "./fixtures";
@@ -115,10 +110,8 @@ describe("WorldCategoryFields", () => {
     );
     expect(await screen.findByText(/3 stored values/)).toBeInTheDocument();
     // Only the confirmation is exposed while it sits over the editor.
-    // Clicks inside it use fireEvent: user-event's synchronous focus patch
-    // makes the two MUI focus traps recurse in jsdom.
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
         name: "Cancel",
       }),
     );
@@ -130,7 +123,7 @@ describe("WorldCategoryFields", () => {
       expect(screen.getByRole("dialog")).toHaveTextContent("Edit field"),
     );
     await user.click(screen.getByRole("button", { name: "Delete field" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() =>
       expect(actions.deleteFieldDefinition).toHaveBeenCalledWith(definition.id),
     );
@@ -181,6 +174,41 @@ describe("WorldCategoryFields", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(screen.getByRole("dialog")).toHaveTextContent("Edit field");
     expect(actions.deleteFieldDefinition).not.toHaveBeenCalled();
+  });
+
+  it("describes each field's kind, rules, Guide only and subtitle use", () => {
+    const description = field({
+      gmOnly: true,
+      configuration: {
+        ...field().configuration,
+        rules: [{}, {}] as never,
+      },
+    });
+    const region = optionList({ id: "region", label: "Region", sortOrder: 1 });
+    render(
+      <WorldCategoryFields
+        configurationReady
+        category={{ ...category, subtitleFieldDefinitionId: "region" }}
+        fields={[description, region]}
+        canEdit
+        canDelete
+      />,
+      { wrapper: ConfirmProvider },
+    );
+    const describedField = screen.getByRole("listitem", {
+      name: "Description field",
+    });
+    expect(describedField).toHaveTextContent("2 rules");
+    expect(describedField).toHaveTextContent("Guide only");
+    expect(describedField).not.toHaveTextContent("Subtitle");
+    const regionField = screen.getByRole("listitem", { name: "Region field" });
+    expect(regionField).toHaveTextContent("Subtitle");
+    expect(regionField).not.toHaveTextContent("rule");
+    expect(
+      screen.getByText(
+        "Included with every entry. Notes cannot be removed or reordered.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("reorders all field IDs with one atomic call", async () => {

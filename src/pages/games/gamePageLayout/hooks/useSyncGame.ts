@@ -13,11 +13,13 @@ import { useGameIdOptional } from "./useGameId";
 export function useSyncGame() {
   const gameId = useGameIdOptional();
 
-  const resetReference = useAppState((state) => state.resetReference);
+  const resetGameLogNotificationCount = useAppState(
+    (state) => state.resetGameLogNotificationCount,
+  );
 
   useEffect(() => {
-    resetReference();
-  }, [resetReference]);
+    resetGameLogNotificationCount();
+  }, [resetGameLogNotificationCount]);
 
   useListenToGame(gameId);
   useListenToGameCharacters(gameId);

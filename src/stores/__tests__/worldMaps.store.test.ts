@@ -1,14 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { IconColors } from "types/Icon.type";
+
 import { WorldMapChunk } from "lib/worldMap/chunks";
 
 import { WorldEntriesService } from "services/worldEntries.service";
-import { IWorldMap, WorldMapsService } from "services/worldMaps.service";
+import {
+  IWorldMap,
+  IWorldMapIcon,
+  WorldMapsService,
+} from "services/worldMaps.service";
 
 import { getDisplayedChunks, useWorldMapsStore } from "../worldMaps.store";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
-vi.mock("notistack", () => ({ enqueueSnackbar: vi.fn() }));
+vi.mock("ui/components/Toast", () => ({
+  toast: { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn() },
+}));
 vi.mock("services/analytics.service", () => ({
   AnalyticsService: { logError: vi.fn() },
 }));
@@ -17,6 +25,8 @@ const store = () => useWorldMapsStore.getState();
 const map = () => store().maps.region;
 
 let onChunks: (chunks: WorldMapChunk[], replace: boolean) => void;
+let onPins: Parameters<typeof WorldMapsService.listenToWorldMapPins>[1];
+let onIcons: Parameters<typeof WorldMapsService.listenToWorldMapIcons>[1];
 let stop: () => void;
 
 beforeEach(() => {
@@ -29,6 +39,7 @@ beforeEach(() => {
         grid: "hex_pointy",
         hexFlowers: false,
         background: null,
+        space: null,
       });
       return () => {};
     },
@@ -39,7 +50,18 @@ beforeEach(() => {
       return () => {};
     },
   );
-  vi.spyOn(WorldMapsService, "listenToWorldMapPins").mockReturnValue(() => {});
+  vi.spyOn(WorldMapsService, "listenToWorldMapPins").mockImplementation(
+    (_, callback) => {
+      onPins = callback;
+      return () => {};
+    },
+  );
+  vi.spyOn(WorldMapsService, "listenToWorldMapIcons").mockImplementation(
+    (_, callback) => {
+      onIcons = callback;
+      return () => {};
+    },
+  );
   stop = store().listenToWorldMap("region");
 });
 
@@ -53,6 +75,17 @@ const chunk = (
   cells: WorldMapChunk["cells"],
   version: number,
 ): WorldMapChunk => ({ x: 0, y: 0, cells, version });
+
+describe("world map loading", () => {
+  it("loads once the map, its chunks, its pins and its icons have all arrived", () => {
+    expect(map().loading).toBe(true);
+    onPins([], [], true);
+    onIcons([], [], true);
+    expect(map().loading).toBe(true);
+    onChunks([chunk({ "0,0": { c: "snow" } }, 1)], true);
+    expect(map().loading).toBe(false);
+  });
+});
 
 describe("world map painting", () => {
   it("shows paint at once and saves it after a pause", async () => {
@@ -129,6 +162,7 @@ describe("world map backgrounds", () => {
     grid: "none",
     hexFlowers: false,
     background: { filename: "old.png", x: -40, y: 12, width: 900 },
+    space: null,
   };
 
   it("keeps a replaced image's place and removes the old file after", async () => {
@@ -165,6 +199,33 @@ describe("world map backgrounds", () => {
     );
     expect(remove).not.toHaveBeenCalled();
   });
+  it("removes the image's file once a space background takes its place", async () => {
+    const space = {
+      kind: "space",
+      version: 1,
+      seed: 7,
+      palette: "ice",
+      stars: 0.5,
+      animate: true,
+    } as const;
+    const order: string[] = [];
+    const update = vi
+      .spyOn(WorldMapsService, "updateWorldMap")
+      .mockImplementation(async () => {
+        order.push("update");
+        return { ...withBackground, background: null, space };
+      });
+    vi.spyOn(
+      WorldEntriesService,
+      "deleteWorldMapBackground",
+    ).mockImplementation(async () => {
+      order.push("delete");
+    });
+    await store().setSpaceBackground(withBackground, space);
+    expect(update).toHaveBeenCalledWith("region", { space });
+    expect(map().map?.space).toEqual(space);
+    expect(order).toEqual(["update", "delete"]);
+  });
 });
 
 describe("world map pins", () => {
@@ -180,5 +241,43 @@ describe("world map pins", () => {
     refuse(new Error("refused"));
     await expect(placing).rejects.toThrow("refused");
     expect(map().pins.town).toBeUndefined();
+  });
+});
+
+describe("world map icons", () => {
+  const icon: IWorldMapIcon = {
+    id: "camp",
+    mapEntryId: "region",
+    x: 10,
+    y: 20,
+    icon: { key: "GiCampfire", color: IconColors.Orange },
+    label: "Camp",
+  };
+
+  it("shows a new icon at once and drops it when refused", async () => {
+    vi.spyOn(WorldMapsService, "createIcon").mockRejectedValueOnce(
+      new Error("refused"),
+    );
+    const adding = store().addIcon(icon);
+    expect(map().icons.camp).toEqual(icon);
+    await expect(adding).rejects.toThrow("refused");
+    expect(map().icons.camp).toBeUndefined();
+  });
+
+  it("puts a moved icon back when refused", async () => {
+    onIcons([icon], [], true);
+    vi.spyOn(WorldMapsService, "updateIcon").mockRejectedValueOnce(
+      new Error("refused"),
+    );
+    const moving = store().updateIcon({ ...icon, x: 30 });
+    expect(map().icons.camp.x).toBe(30);
+    await expect(moving).rejects.toThrow("refused");
+    expect(map().icons.camp).toEqual(icon);
+  });
+
+  it("removes icons deleted elsewhere", () => {
+    onIcons([icon], [], true);
+    onIcons([], ["camp"], false);
+    expect(map().icons.camp).toBeUndefined();
   });
 });

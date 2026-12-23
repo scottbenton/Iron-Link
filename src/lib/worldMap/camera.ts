@@ -56,13 +56,18 @@ export function visibleBounds(camera: Camera, view: ViewSize): Bounds {
 }
 
 // An empty map opens at the default size. A map with content fits all of it,
-// never zoomed in past the default size.
-export function fitCamera(bounds: Bounds | undefined, view: ViewSize): Camera {
+// never zoomed in past `maxScale`: the default size unless a screen asks to
+// fill itself, as the second screen does.
+export function fitCamera(
+  bounds: Bounds | undefined,
+  view: ViewSize,
+  maxScale = 1,
+): Camera {
   if (!bounds || view.width <= 0 || view.height <= 0) return DEFAULT_CAMERA;
   const width = Math.max(1, bounds.maxX - bounds.minX);
   const height = Math.max(1, bounds.maxY - bounds.minY);
   const scale = Math.min(
-    1,
+    maxScale,
     (view.width - FIT_PADDING * 2) / width,
     (view.height - FIT_PADDING * 2) / height,
   );

@@ -1,43 +1,43 @@
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  Stack,
-  TextField,
-} from "@mui/material";
-import { FormEvent, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import { Button } from "ui/components/Button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { TextArea } from "ui/components/TextArea";
+import { Stack } from "ui/primitives";
 
-import { getDialogFormSlotProps } from "lib/dialogForm.lib";
-
-// Writes a truth of the Guides' own: a description everyone reads and a
-// quest starter only Guides read. Mount it to open it.
-export function WorldCustomTruthDialog({
-  truthName,
-  initialDescription,
-  initialQuestStarter,
-  onClose,
-  onSave,
-}: {
+export interface WorldCustomTruthDialogProps {
   truthName: string;
   initialDescription: string;
   initialQuestStarter: string;
   onClose: () => void;
-  // Resolves once saved; rejects (having said why) to keep the dialog open.
+  /** Resolves once saved; rejects (having said why) to keep the dialog open. */
   onSave: (description: string, questStarter: string) => Promise<void>;
-}) {
+}
+
+// Writes a truth of the Guides' own: a description everyone reads and a
+// quest starter only Guides read. Mount it to open it.
+export function WorldCustomTruthDialog(props: WorldCustomTruthDialogProps) {
+  const {
+    truthName,
+    initialDescription,
+    initialQuestStarter,
+    onClose,
+    onSave,
+  } = props;
   const { t } = useTranslation();
   const [description, setDescription] = useState(initialDescription);
   const [questStarter, setQuestStarter] = useState(initialQuestStarter);
   const [saving, setSaving] = useState(false);
-  const ready = description.trim().length > 0 && !saving;
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!ready) return;
+  const handleSubmit = async () => {
+    if (!description.trim() || saving) return;
     setSaving(true);
     try {
       await onSave(description.trim(), questStarter.trim());
@@ -51,51 +51,57 @@ export function WorldCustomTruthDialog({
     <Dialog
       open
       onClose={onClose}
-      fullWidth
-      maxWidth="sm"
-      slotProps={getDialogFormSlotProps(handleSubmit)}
+      size="md"
+      onSubmit={handleSubmit}
+      initialFocus={descriptionRef}
     >
-      <DialogTitleWithCloseButton onClose={onClose}>
-        {t("worlds.truths.write-named", "Write your own truth: {{name}}", {
-          name: truthName,
-        })}
-      </DialogTitleWithCloseButton>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField
+      <DialogHeader
+        title={t(
+          "worlds.truths.write-named",
+          "Write your own truth: {{name}}",
+          {
+            name: truthName,
+          },
+        )}
+      />
+      <DialogBody>
+        <Stack gap="4">
+          <TextArea
+            ref={descriptionRef}
             label={t("worlds.truths.description", "Description")}
-            helperText={t(
+            description={t(
               "worlds.truths.description-helper",
               "Everyone in the world reads this.",
             )}
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            multiline
+            onValueChange={setDescription}
             minRows={4}
             required
-            autoFocus
-            fullWidth
           />
-          <TextField
+          <TextArea
             label={t("worlds.truths.quest-starter", "Quest starter")}
-            helperText={t(
+            description={t(
               "worlds.truths.quest-starter-helper",
               "Guide only. Players never see this.",
             )}
             value={questStarter}
-            onChange={(event) => setQuestStarter(event.target.value)}
-            multiline
+            onValueChange={setQuestStarter}
             minRows={3}
-            fullWidth
           />
         </Stack>
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
-        <Button color="inherit" onClick={onClose}>
+        <Button variant="ghost" onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
-        <Button type="submit" variant="contained" disabled={!ready}>
-          {saving ? t("common.saving", "Saving") : t("common.save", "Save")}
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!description.trim()}
+          loading={saving}
+          loadingLabel={t("common.saving", "Saving")}
+        >
+          {t("common.save", "Save")}
         </Button>
       </DialogActions>
     </Dialog>

@@ -18,11 +18,14 @@ export interface CreateGameState {
   rulesets: RulesetConfig;
   expansions: ExpansionConfig;
   playset: PlaysetConfig;
+  /** In a guided game, whether the creator starts as its Guide. */
+  creatorIsGuide: boolean;
 }
 interface CreateGameActions {
   createGame(uid: string, name: string): Promise<string>;
   setGameName: (name: string) => void;
   setGameType: (gameType: GameType) => void;
+  setCreatorIsGuide: (creatorIsGuide: boolean) => void;
   toggleRuleset: (rulesetKey: string, active: boolean) => void;
   toggleExpansion: (
     rulesetKey: string,
@@ -40,6 +43,7 @@ const defaultState: CreateGameState = {
   rulesets: {},
   expansions: {},
   playset: {},
+  creatorIsGuide: true,
 };
 
 export const useCreateGameStore = createWithEqualityFn<
@@ -48,7 +52,8 @@ export const useCreateGameStore = createWithEqualityFn<
   immer((set, getState) => ({
     ...defaultState,
     createGame: (uid, name: string) => {
-      const { gameType, rulesets, expansions, playset } = getState();
+      const { gameType, rulesets, expansions, playset, creatorIsGuide } =
+        getState();
       return GameService.createGame(
         uid,
         name,
@@ -56,6 +61,7 @@ export const useCreateGameStore = createWithEqualityFn<
         rulesets,
         expansions,
         playset,
+        creatorIsGuide,
       );
     },
 
@@ -67,6 +73,11 @@ export const useCreateGameStore = createWithEqualityFn<
     setGameType: (gameType) => {
       set((state) => {
         state.gameType = gameType;
+      });
+    },
+    setCreatorIsGuide: (creatorIsGuide) => {
+      set((state) => {
+        state.creatorIsGuide = creatorIsGuide;
       });
     },
     toggleRuleset: (rulesetKey, active) => {
@@ -100,6 +111,7 @@ export const useCreateGameStore = createWithEqualityFn<
         store.rulesets = { ...defaultState.rulesets };
         store.expansions = { ...defaultState.expansions };
         store.playset = { ...defaultState.playset };
+        store.creatorIsGuide = defaultState.creatorIsGuide;
       });
     },
   })),

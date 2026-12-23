@@ -1,18 +1,14 @@
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  FormControl,
-  FormControlLabel,
-  FormLabel,
-  Radio,
-  RadioGroup,
-} from "@mui/material";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import { Button } from "ui/components/Button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { Radio, RadioGroup } from "ui/components/RadioGroup";
 
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
@@ -41,7 +37,6 @@ export function CharacterEditAccessDialog(
   const { open, onClose } = props;
 
   const { t } = useTranslation();
-  const labelId = useId();
 
   const characterId = useCharacterIdOptional();
   const isOwner = useIsOwnerOfCharacter();
@@ -93,38 +88,24 @@ export function CharacterEditAccessDialog(
   };
 
   return (
-    <Dialog open={open} onClose={onClose}>
-      <DialogTitleWithCloseButton onClose={onClose}>
-        {t("character.edit-access.title", "Edit Access")}
-      </DialogTitleWithCloseButton>
-      <DialogContent>
-        <FormControl>
-          <FormLabel id={labelId}>
-            {t("character.edit-access.label", "Who can edit this sheet?")}
-          </FormLabel>
-          <RadioGroup
-            aria-labelledby={labelId}
-            value={editPermissions}
-            onChange={(_, value) =>
-              setEditPermissions(value as CharacterEditPermissions)
-            }
-          >
-            {options.map((option) => (
-              <FormControlLabel
-                key={option}
-                value={option}
-                control={<Radio />}
-                label={labels[option]}
-              />
-            ))}
-          </RadioGroup>
-        </FormControl>
-      </DialogContent>
+    <Dialog open={open} onClose={onClose} onSubmit={handleSave}>
+      <DialogHeader title={t("character.edit-access.title", "Edit Access")} />
+      <DialogBody>
+        <RadioGroup<CharacterEditPermissions>
+          label={t("character.edit-access.label", "Who can edit this sheet?")}
+          value={editPermissions}
+          onValueChange={setEditPermissions}
+        >
+          {options.map((option) => (
+            <Radio key={option} value={option} label={labels[option]} />
+          ))}
+        </RadioGroup>
+      </DialogBody>
       <DialogActions>
-        <Button onClick={onClose} color="inherit">
+        <Button variant="ghost" onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
-        <Button onClick={handleSave} variant="contained">
+        <Button variant="primary" type="submit">
           {t("common.save-changes", "Save Changes")}
         </Button>
       </DialogActions>

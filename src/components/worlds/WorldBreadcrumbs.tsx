@@ -1,15 +1,15 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  type BreadcrumbItem,
-  BreadcrumbTrail,
-} from "components/Layout/BreadcrumbTrail";
+import { LinkComponent } from "components/LinkComponent";
+
+import { BreadcrumbItem, Breadcrumbs } from "ui/components/Breadcrumbs";
 
 import type { IWorldCategory } from "services/worldCategories.service";
 import type { IWorldEntry } from "services/worldEntries.service";
 import type { IWorld } from "services/worlds.service";
 
+import type { WorldBreadcrumb } from "./worldBreadcrumb";
 import {
   type WorldNavigation,
   getWorldEntryReturnSection,
@@ -29,7 +29,7 @@ export function WorldBreadcrumbs({
   world: IWorld;
   category?: IWorldCategory;
   navigation: WorldNavigation;
-  root: BreadcrumbItem;
+  root: WorldBreadcrumb;
   categoryLoading?: boolean;
   entry?: IWorldEntry;
   entryLoading?: boolean;
@@ -45,7 +45,7 @@ export function WorldBreadcrumbs({
   useEffect(() => {
     if (shownEntryId) rememberWorldEntrySection(shownEntryId, shownSection);
   }, [shownEntryId, shownSection]);
-  const items: BreadcrumbItem[] = [
+  const items: WorldBreadcrumb[] = [
     root,
     {
       key: "world",
@@ -108,5 +108,24 @@ export function WorldBreadcrumbs({
       label: t("worlds.settings.open", "Settings"),
     });
   }
-  return <BreadcrumbTrail items={items} />;
+  return (
+    <Breadcrumbs aria-label={t("nav.breadcrumbs", "Breadcrumbs")}>
+      {items.map((item) => {
+        const { href, ...linkHandlers } = item.linkProps ?? {};
+        return (
+          <BreadcrumbItem
+            key={item.key}
+            id={item.id}
+            current={!item.linkProps}
+            render={
+              item.linkProps ? <LinkComponent href={href ?? ""} /> : undefined
+            }
+            {...linkHandlers}
+          >
+            {item.label}
+          </BreadcrumbItem>
+        );
+      })}
+    </Breadcrumbs>
+  );
 }

@@ -1,29 +1,33 @@
-import ExpandIcon from "@mui/icons-material/ExpandMore";
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Box,
-  Button,
-  Typography,
-} from "@mui/material";
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-import { CopyButton } from "components/CopyButton";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "ui/components/Accordion";
+import { Button } from "ui/components/Button";
+import { CopyButton } from "ui/components/CopyButton";
+import { Text } from "ui/components/Text";
+import { Box, Stack } from "ui/primitives";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 
 import { useSecondScreenStore } from "stores/secondScreen.store";
 
+const DISPLAY_WIDTH = 1920;
+const DISPLAY_HEIGHT = 1080;
+
 interface SecondScreenSectionSettingsProps {
-  open: boolean;
+  /** Leave out the h3, where a dialog's title already says it. */
+  hideTitle?: boolean;
 }
 
 export function SecondScreenSectionSettings(
   props: SecondScreenSectionSettingsProps,
 ) {
-  const { open } = props;
+  const { hideTitle } = props;
   const { t } = useTranslation();
 
   const gameId = useGameId();
@@ -45,65 +49,37 @@ export function SecondScreenSectionSettings(
     }
   }, [gameId, areAllCharactersVisible, setAreAllCharactersVisible]);
 
+  // The preview is the 1920 by 1080 display, scaled to the container's
+  // width whenever that changes: the dialog opening, the column resizing, or
+  // the tab coming back into view.
   useLayoutEffect(() => {
-    function scaleIFrame() {
-      if (!container.current || !iframeWindow.current) {
-        console.error("Container or iframeWindow is not defined");
-        return;
-      }
-      // 1. Get the current width of the *container* (the target size)
-      const containerWidth = container.current?.offsetWidth;
-
-      // 2. Get the original width of the *iframe* (the fixed source size)
-      const iframeOriginalWidth = 1920; // Must match the CSS #dynamicIframe width
-
-      // 3. Calculate the scale factor
-      const scaleFactor = containerWidth / iframeOriginalWidth;
-
-      // 4. Apply the scale transform
-      iframeWindow.current.style.transform = `scale(${scaleFactor})`;
-
-      // 5. Adjust the container height to match the scaled height
-      const iframeOriginalHeight = 1080; // Must match the CSS #dynamicIframe height
-      container.current.style.height = `${iframeOriginalHeight * scaleFactor}px`;
-    }
-
-    window.addEventListener("resize", scaleIFrame);
-    if (open) {
-      scaleIFrame();
-    }
-    return () => {
-      window.removeEventListener("resize", scaleIFrame);
+    const box = container.current;
+    const frame = iframeWindow.current;
+    if (!box || !frame) return;
+    const scale = () => {
+      const factor = box.offsetWidth / DISPLAY_WIDTH;
+      frame.style.transform = `scale(${factor})`;
+      box.style.height = `${DISPLAY_HEIGHT * factor}px`;
     };
-  }, [open]);
+    scale();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(scale);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <Box
-      p={2}
-      display="flex"
-      flexDirection="column"
-      gap={2}
-      alignItems={"flex-start"}
-    >
-      <Typography variant="h6" component="h3">
-        {t("game.second-screen.title", "Second Screen")}
-      </Typography>
+    <Stack padding="4" gap="4" alignItems="flex-start">
+      {!hideTitle && (
+        <Text variant="h4" as="h3">
+          {t("game.second-screen.title", "Second Screen")}
+        </Text>
+      )}
       <CopyButton
-        link={link}
-        dialogTitle={t(
-          "game.second-screen.copy-button",
-          "Copy Second Screen Link",
-        )}
-        variant="outlined"
-        color="inherit"
-      >
-        {t("game.second-screen.copy-button", "Copy Second Screen Link")}
-      </CopyButton>
-      <Button
-        variant="outlined"
-        color="inherit"
-        onClick={updateAreAllCharactersVisible}
-      >
+        text={link}
+        label={t("game.second-screen.copy-button", "Copy Second Screen Link")}
+      />
+      <Button onClick={updateAreAllCharactersVisible}>
         {areAllCharactersVisible
           ? t(
               "game.second-screen.hide-all-characters",
@@ -114,53 +90,66 @@ export function SecondScreenSectionSettings(
               "Show Character Sidebar",
             )}
       </Button>
-      <Box alignSelf="stretch">
-        <Typography variant="overline">
+      <Stack gap="1" alignSelf="stretch">
+        <Text variant="eyebrow" as="p">
           {t("game.second-screen.current-state", "Current View")}
-        </Typography>
-        <Box ref={container} mx={-2} overflow="hidden">
-          <Box
-            component="iframe"
+        </Text>
+        {/* The frame sits out of the flow, so its 1920px width never widens
+            the column holding it (a dialog body's grid track grows to fit
+            its content); the box takes its height from the scale. */}
+        <Box
+          ref={container}
+          position="relative"
+          overflow="hidden"
+          borderWidth="1px"
+          borderStyle="solid"
+          borderColor="border.default"
+          borderRadius="md"
+        >
+          <iframe
             ref={iframeWindow}
             title={t("game.second-screen.preview", "Second screen preview")}
             src={link}
-            width={1920}
-            height={1080}
-            border="none"
-            sx={{
+            width={DISPLAY_WIDTH}
+            height={DISPLAY_HEIGHT}
+            style={{
+              position: "absolute",
+              insetBlockStart: 0,
+              insetInlineStart: 0,
+              border: "none",
               transformOrigin: "0 0",
-              transform: "scale(1)",
             }}
           />
         </Box>
-      </Box>
-      <div>
-        <Accordion variant="outlined">
-          <AccordionSummary
-            id="second-screen-explainer-header"
-            aria-controls="second-screen-explainer-content"
-            expandIcon={<ExpandIcon />}
-          >
-            <Typography component="span">
-              {t(
-                "game.second-screen.explainer",
-                "How to use the second screen",
-              )}
-            </Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <Typography>
-              {t(
-                "game.second-screen.explainer.content",
-                "The second screen can be used to display information to players. I have used it on the back of my DM screen to share information and art with my players.",
-              )}
-            </Typography>
-            <Typography>
-              {t(
-                "game.second-screen.explainer.content-2",
-                "You can use it to display the following information:",
-              )}
-              <ul>
+      </Stack>
+      <Accordion css={{ alignSelf: "stretch" }}>
+        <AccordionItem>
+          <AccordionTrigger headingLevel={hideTitle ? 3 : 4}>
+            {t("game.second-screen.explainer", "How to use the second screen")}
+          </AccordionTrigger>
+          <AccordionPanel>
+            <Stack gap="2">
+              <Text>
+                {t(
+                  "game.second-screen.explainer.content",
+                  "The second screen can be used to display information to players. I have used it on the back of my DM screen to share information and art with my players.",
+                )}
+              </Text>
+              <Text>
+                {t(
+                  "game.second-screen.explainer.content-2",
+                  "You can use it to display the following information:",
+                )}
+              </Text>
+              <Box
+                as="ul"
+                css={{
+                  listStyleType: "disc",
+                  paddingInlineStart: "6",
+                  display: "grid",
+                  gap: "1",
+                }}
+              >
                 <li>
                   {t(
                     "game.second-screen.explainer.content-2.item-1",
@@ -185,11 +174,11 @@ export function SecondScreenSectionSettings(
                     'Images from your notes (toggleable by clicking on the image and selecting the "Open on Second Screen" button). The alt text of the image will be used as the title.',
                   )}
                 </li>
-              </ul>
-            </Typography>
-          </AccordionDetails>
-        </Accordion>
-      </div>
-    </Box>
+              </Box>
+            </Stack>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
+    </Stack>
   );
 }

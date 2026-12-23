@@ -1,19 +1,24 @@
-import { Box, Button, Fade } from "@mui/material";
-import type { ResponsiveStyleValue } from "@mui/system";
 import { EditorContent, Editor as TTEditor } from "@tiptap/react";
-import { useEffect, useState } from "react";
+import { CSSProperties, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useIsMobile } from "hooks/useIsMobile";
+import { Button } from "ui/components/Button";
+import { VisuallyHidden } from "ui/components/VisuallyHidden";
+import { Box } from "ui/primitives";
+import { flowContentStyles } from "ui/styles/flowContent";
 
+import { EDITOR_TEXT_ATTRIBUTE } from "./editorText";
 import type {
   RichTextToolbarProps,
   SecretsToolbarState,
 } from "./richTextToolbar";
 import { ToolbarClearanceContext } from "./toolbarClearance";
 
-// ProseMirror's default scroll margin, kept on the other three sides.
+// ProseMirror's default scroll margin.
 const DEFAULT_SCROLL_MARGIN = 5;
+// Room kept under the caret on a phone, so the line being written isn't
+// tight against the keyboard.
+const PHONE_CARET_ROOM = 32;
 
 export interface EditorProps {
   outlined?: boolean;
@@ -25,18 +30,167 @@ export interface EditorProps {
   secrets?: SecretsToolbarState;
   Toolbar: React.FC<RichTextToolbarProps>;
   saving?: boolean;
+  // The last save failed, and nothing has saved since.
+  saveFailed?: boolean;
   minHeight?: number;
-  // Side padding for the text. Without it the text only keeps room on the
-  // right.
-  contentPx?: ResponsiveStyleValue<number>;
+  // Pad the text on both sides by the notes pane's gutter. Without it the
+  // text only keeps room on the right, on wider screens.
+  inset?: boolean;
   // Grow the text to fill the rest of a flex column, so the whole space below
   // the toolbar takes a click. minHeight is then the text's smallest height.
   fill?: boolean;
-  // The text's name ("Note text"). With it, an editable editor gets a link
-  // before the toolbar that skips straight to the text, so keyboard and screen
-  // reader users need not step through every formatting button first. The
-  // accessible name itself is set where the editor is created.
+  // Names the text in a link before the toolbar ("Skip to note text"), which
+  // an editable editor gets so keyboard and screen reader users need not
+  // step through every formatting button first. The editor's accessible
+  // name is set where the editor is created.
   label?: string;
+}
+
+// Hidden until focused, like Skip to Content.
+const skipLinkStyles = {
+  position: "absolute",
+  zIndex: 1,
+  margin: "2",
+  "&:not(:focus-within)": {
+    width: "1px",
+    height: "1px",
+    padding: 0,
+    margin: "-1px",
+    overflow: "hidden",
+    clip: "rect(0, 0, 0, 0)",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+    border: 0,
+  },
+} as const;
+
+const savingStyles = {
+  position: "absolute",
+  top: "2",
+  right: "2",
+  zIndex: 1,
+  paddingInline: "1.5",
+  borderRadius: "sm",
+  border: "1px solid token(colors.border.subtle)",
+  background: "bg.surface",
+  color: "fg.muted",
+  fontSize: "xs",
+  opacity: 0,
+  transition:
+    "opacity token(durations.normal) linear, visibility token(durations.normal) linear",
+  "&[data-shown]": { opacity: 1 },
+  "&[data-failed]": { color: "danger.fg" },
+} as const;
+
+// The text and everything in it. The editor's own options decide these
+// attributes: data-outlined, data-editable, data-fill and data-inset.
+const textStyles = {
+  ...flowContentStyles,
+  flexGrow: 1,
+  overflowY: "auto",
+  "--editor-block-pad": "token(spacing.4)",
+  // Focused only by script, as the place focus rests once editing ends; it
+  // is not a control, so it draws no ring.
+  "&:focus": { outline: "none" },
+  "&[data-outlined]:not([data-editable])": { "--editor-block-pad": "0px" },
+  "&[data-fill]": { display: "flex", flexDirection: "column" },
+  "& > div": { height: "100%", overflowX: "hidden" },
+  "&[data-fill] > div": {
+    flexGrow: 1,
+    display: "flex",
+    flexDirection: "column",
+  },
+  "&[data-outlined] > div": {
+    minHeight: "0",
+    display: "flex",
+    flexDirection: "column",
+  },
+  "&[data-outlined][data-editable] > div": {
+    minHeight: "var(--editor-min-height)",
+  },
+  "& .ProseMirror": {
+    // At least 16px wherever the editor sits: iOS zooms the page into
+    // editable text smaller than that.
+    fontSize: "max(token(fontSizes.md), 1em)",
+    minHeight: "100%",
+    border: "1px solid transparent",
+    wordBreak: "break-word",
+    maxWidth: "100%",
+    flexGrow: 1,
+    paddingBlock: "var(--editor-block-pad)",
+    paddingRight: { base: "0", md: "4" },
+    paddingBottom: { base: "12", md: "var(--editor-block-pad)" },
+    _focus: { outline: "none" },
+    "& > .is-empty::before": {
+      content: "attr(data-placeholder)",
+      float: "left",
+      color: "fg.subtle",
+      pointerEvents: "none",
+      height: 0,
+    },
+    "& > :first-of-type": { marginTop: 0 },
+    // A quote's paragraph margin collapses through the quote, so a note
+    // opening with one would start with a blank line.
+    "& > blockquote:first-child > p:first-child": { marginTop: 0 },
+    "& > *": { maxWidth: "65ch" },
+    "& > p:last-child": { marginBottom: 0 },
+  },
+  "&[data-inset] .ProseMirror": { paddingInline: { base: "2", sm: "4" } },
+  "&:not([data-outlined]) .ProseMirror": { marginInline: "auto" },
+  // Flex items shrink to their content around auto margins.
+  "&[data-fill] .ProseMirror": { width: "100%", minHeight: "0" },
+  "&[data-fill][data-editable] .ProseMirror": {
+    minHeight: "var(--editor-min-height)",
+  },
+  "& blockquote": {
+    marginBlock: "1em",
+    borderLeft: "3px solid token(colors.border.default)",
+    paddingLeft: "1",
+    marginInline: "4",
+  },
+  "& hr": {
+    marginBlock: "0.5em",
+    borderWidth: "1px",
+    borderStyle: "inset",
+    color: "border.default",
+    borderColor: "currentColor",
+  },
+  // Tiptap draws it black, which disappears in dark mode.
+  "& .ProseMirror-gapcursor:after": { borderTopColor: "currentColor" },
+  "& p": { marginBlockStart: "1em", marginBottom: 0 },
+  // Tiptap wraps each list item's text in a paragraph, so the paragraph
+  // gap above would open between every bullet. Items sit at list spacing,
+  // and a further paragraph in the same item gets half the gap.
+  "& li > p:first-child": { marginBlockStart: 0 },
+  "& li > p:not(:first-child)": { marginBlockStart: "0.5em" },
+  "& .collaboration-cursor__caret": {
+    borderLeft: "1px solid #0d0d0d",
+    borderRight: "1px solid #0d0d0d",
+    marginLeft: "-1px",
+    marginRight: "-1px",
+    pointerEvents: "none",
+    position: "relative",
+    wordBreak: "normal",
+  },
+  // The name above the caret.
+  "& .collaboration-cursor__label": {
+    borderRadius: "sm",
+    borderBottomLeftRadius: 0,
+    color: "#000000aa",
+    fontSize: "xs",
+    left: "-1px",
+    lineHeight: "normal",
+    paddingInline: "1",
+    paddingBlock: "0.5",
+    position: "absolute",
+    top: "-1.4em",
+    userSelect: "none",
+    whiteSpace: "nowrap",
+  },
+} as const;
+
+function flag(value: unknown) {
+  return value ? "" : undefined;
 }
 
 export function Editor(props: EditorProps) {
@@ -48,76 +202,70 @@ export function Editor(props: EditorProps) {
     secrets,
     Toolbar,
     saving,
+    saveFailed,
     minHeight = 300,
-    contentPx,
+    inset,
     fill,
     label,
   } = props;
 
   const { t } = useTranslation();
 
-  const isMobile = useIsMobile();
+  // Saving is automatic, so screen readers hear only about trouble: a failed
+  // save, then that it saved once a later save works. A routine save is
+  // shown but not announced.
+  const [announced, setAnnounced] = useState<"failed" | "saved" | null>(null);
+  if (saveFailed && !saving && announced !== "failed") setAnnounced("failed");
+  else if (!saveFailed && !saving && announced === "failed")
+    setAnnounced("saved");
+  const notSavedYet = t("notes.not-saved-yet", "Not saved yet");
+  let announcement = "";
+  if (announced === "failed") announcement = notSavedYet;
+  else if (announced === "saved") announcement = t("notes.saved", "Saved");
+  // Drawn only while saving, or while a failed save stands.
+  let saveStatus = "";
+  if (saving) saveStatus = t("common.saving", "Saving");
+  else if (saveFailed) saveStatus = notSavedYet;
+  const showSaveStatus = saveStatus !== "";
+
   const toolbar = editor && (
     <Toolbar editor={toolbarEditor ?? editor} secrets={secrets} />
   );
 
-  // What a phone toolbar covers at the bottom of the window while it shows.
-  // It reports a settled value, once per keyboard open or close.
+  // What a phone toolbar covers at the top of what scrolls the text, while
+  // the toolbar shows.
   const [clearance, setClearance] = useState(0);
-  // Scrolling the caret into view keeps it above the toolbar, in the note and
+  // Scrolling the caret into view keeps it below the toolbar, in the note and
   // in a secret block holding the caret. Always set, even at 0: ProseMirror
   // merges new props over old ones, so a prop left out would keep the last
   // clearance.
   useEffect(() => {
+    const bottom = clearance > 0 ? PHONE_CARET_ROOM : 0;
     for (const target of [editor, toolbarEditor]) {
       if (!target || target.isDestroyed) continue;
       target.setOptions({
         editorProps: {
           ...target.options.editorProps,
-          scrollThreshold: { top: 0, right: 0, left: 0, bottom: clearance },
+          scrollThreshold: { top: clearance, right: 0, left: 0, bottom },
           scrollMargin: {
-            top: DEFAULT_SCROLL_MARGIN,
+            top: clearance + DEFAULT_SCROLL_MARGIN,
             right: DEFAULT_SCROLL_MARGIN,
             left: DEFAULT_SCROLL_MARGIN,
-            bottom: clearance + DEFAULT_SCROLL_MARGIN,
+            bottom: bottom + DEFAULT_SCROLL_MARGIN,
           },
         },
       });
     }
-    // New margins only apply to the next scroll, and the browser lifts the
-    // caret above the keyboard but not above the toolbar, so scroll now.
-    const caretEditor = toolbarEditor ?? editor;
-    if (clearance > 0 && caretEditor?.isFocused && !caretEditor.isDestroyed) {
-      caretEditor.commands.scrollIntoView();
-    }
   }, [editor, toolbarEditor, clearance]);
 
   const skipToText = editor && label && editable && (
-    <Button
-      variant={"contained"}
-      onClick={() => editor.chain().focus().run()}
-      sx={{
-        position: "absolute",
-        zIndex: 1,
-        m: 1,
-        // Hidden until focused, like Skip to Content.
-        "&:not(:focus)": {
-          width: "1px",
-          height: "1px",
-          p: 0,
-          m: "-1px",
-          overflow: "hidden",
-          clip: "rect(0, 0, 0, 0)",
-          clipPath: "inset(50%)",
-          whiteSpace: "nowrap",
-          border: 0,
-        },
-      }}
-    >
-      {t("notes.skip-to-text", "Skip to {{label}}", {
-        label: label.toLocaleLowerCase(),
-      })}
-    </Button>
+    <Box css={skipLinkStyles}>
+      <Button variant="primary" onClick={() => editor.chain().focus().run()}>
+        {t("notes.skip-to-text", "Skip to {{label}}", {
+          label: label.toLocaleLowerCase(),
+        })}
+      </Button>
+    </Box>
   );
 
   return (
@@ -126,152 +274,45 @@ export function Editor(props: EditorProps) {
       {!outlined && toolbar}
 
       <Box
-        sx={(theme) =>
+        display="flex"
+        flexDirection="column"
+        css={
           outlined
             ? {
                 height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                borderWidth: editable ? 1 : 0,
-                borderStyle: "solid",
-                borderColor: theme.palette.divider,
-                borderRadius: `${theme.shape.borderRadius}px`,
+                borderRadius: "md",
+                border: editable
+                  ? "1px solid token(colors.border.default)"
+                  : "none",
               }
-            : {
-                flexGrow: 1,
-                display: "flex",
-                flexDirection: "column",
-                overflow: "hidden",
-              }
+            : { flexGrow: 1, overflow: "hidden" }
         }
       >
         {outlined && skipToText}
         {outlined && toolbar}
-        <Box position={"relative"}>
-          <Fade in={saving}>
-            <Box
-              position={"absolute"}
-              top={(theme) => theme.spacing(1)}
-              right={(theme) => theme.spacing(1)}
-              bgcolor={(theme) => theme.palette.grey[600]}
-              color={"white"}
-              borderRadius={(theme) => `${theme.shape.borderRadius}px`}
-              px={0.5}
-            >
-              Saving...
-            </Box>
-          </Fade>
+        <Box position="relative">
+          {editable && (
+            <VisuallyHidden role="status">{announcement}</VisuallyHidden>
+          )}
+          <Box
+            aria-hidden
+            data-shown={flag(showSaveStatus)}
+            data-failed={flag(!saving && saveFailed)}
+            css={savingStyles}
+            style={{ visibility: showSaveStatus ? "visible" : "hidden" }}
+          >
+            {saveStatus}
+          </Box>
         </Box>
         <Box
-          flexGrow={1}
-          sx={(theme) => ({
-            overflowY: "auto",
-            ...(fill ? { display: "flex", flexDirection: "column" } : {}),
-            ">div": {
-              height: "100%",
-              overflowX: "hidden",
-              ...(fill
-                ? { flexGrow: 1, display: "flex", flexDirection: "column" }
-                : {}),
-              ...(outlined
-                ? {
-                    minHeight: editable ? `${minHeight}px` : 0,
-                    display: "flex",
-                    flexDirection: "column",
-                  }
-                : {}),
-            },
-            ".ProseMirror": {
-              minHeight: "100%",
-              borderWidth: 1,
-              borderStyle: "solid",
-              borderColor: "transparent",
-              wordBreak: "break-word",
-              maxWidth: "100%",
-              flexGrow: 1,
-
-              py: editable || !outlined ? 2 : 0,
-              ...(contentPx !== undefined
-                ? { px: contentPx }
-                : { pr: isMobile ? 0 : 2 }),
-              // The text is the last thing in whatever scrolls it (this box,
-              // the Notes tab or the window), so room under it lets its end
-              // scroll clear of a phone toolbar. Without one, phones keep the
-              // extra room they have always had.
-              pb:
-                clearance > 0
-                  ? `calc(${theme.spacing(editable || !outlined ? 2 : 0)} + ${clearance}px)`
-                  : isMobile
-                    ? 6
-                    : undefined,
-
-              mx: !outlined ? "auto" : undefined,
-              // Flex items shrink to their content around auto margins.
-              ...(fill
-                ? { width: "100%", minHeight: editable ? minHeight : 0 }
-                : {}),
-
-              "&:focus": {
-                outline: "none",
-              },
-              "&>.is-empty::before": {
-                content: "attr(data-placeholder)",
-                float: "left",
-                color: theme.palette.action.disabled,
-                pointerEvents: "none",
-                height: 0,
-              },
-              "&.ProseMirror>:first-of-type": {
-                marginTop: 0,
-              },
-              "& > *": {
-                maxWidth: "65ch",
-              },
-              "&.ProseMirror>p:last-child": {
-                marginBottom: 0,
-              },
-            },
-            blockquote: {
-              borderLeft: `3px solid ${theme.palette.divider}`,
-              paddingLeft: 0.5,
-              marginX: 2,
-            },
-            hr: {
-              color: theme.palette.divider,
-            },
-            // Tiptap draws it black, which disappears in dark mode.
-            ".ProseMirror-gapcursor:after": {
-              borderTopColor: "currentColor",
-            },
-            p: {
-              marginBottom: 0,
-            },
-            ".collaboration-cursor__caret": {
-              borderLeft: "1px solid #0d0d0d",
-              borderRight: "1px solid #0d0d0d",
-              marginLeft: "-1px",
-              marginRight: "-1px",
-              pointerEvents: "none",
-              position: "relative",
-              wordBreak: "normal",
-            },
-
-            /* Render the username above the caret */
-            ".collaboration-cursor__label": {
-              borderRadius: `${theme.shape.borderRadius}px`,
-              borderBottomLeftRadius: 0,
-              color: "#000000aa",
-              ...theme.typography.caption,
-              left: "-1px",
-              lineHeight: "normal",
-              px: 0.5,
-              py: 0.25,
-              position: "absolute",
-              top: "-1.4em",
-              userSelect: "none",
-              whiteSpace: "nowrap",
-            },
-          })}
+          data-outlined={flag(outlined)}
+          data-editable={flag(editable)}
+          data-fill={flag(fill)}
+          data-inset={flag(inset)}
+          {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }}
+          tabIndex={editable ? -1 : undefined}
+          css={textStyles}
+          style={{ "--editor-min-height": `${minHeight}px` } as CSSProperties}
         >
           <EditorContent editor={editor} />
         </Box>

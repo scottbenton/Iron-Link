@@ -1,35 +1,25 @@
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
-import { Box, IconButton, Stack, Tooltip } from "@mui/material";
-import type { PropsWithChildren } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-export function WorldSortableFieldRule({
-  id,
-  index,
-  readOnly,
-  disabled,
-  onRemove,
-  children,
-}: PropsWithChildren<{
+import { IconButton } from "ui/components/IconButton";
+import { SortableHandle, useSortableItem } from "ui/components/Sortable";
+import { TrashIcon } from "ui/icons";
+import { Box, HStack } from "ui/primitives";
+
+export interface WorldSortableFieldRuleProps {
   id: string;
   index: number;
   readOnly: boolean;
   disabled: boolean;
   onRemove: () => void;
-}>) {
+  children: ReactNode;
+}
+
+/** One rule in the sortable list: its move handle, editor and remove button. */
+export function WorldSortableFieldRule(props: WorldSortableFieldRuleProps) {
+  const { id, index, readOnly, disabled, onRemove, children } = props;
   const { t } = useTranslation();
-  const {
-    setNodeRef,
-    setActivatorNodeRef,
-    attributes,
-    listeners,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id, disabled });
+  const item = useSortableItem({ id, disabled });
   const label = t("worlds.fields.reorder-rule", "Reorder rule {{number}}", {
     number: index + 1,
   });
@@ -41,48 +31,40 @@ export function WorldSortableFieldRule({
     },
   );
   return (
-    <Stack
-      ref={setNodeRef}
-      direction="row"
+    <HStack
+      ref={item.setNodeRef}
       alignItems="flex-start"
-      spacing={0.5}
+      gap="1"
+      position="relative"
       role="group"
       aria-label={t("worlds.fields.rule-number", "Rule {{number}}", {
         number: index + 1,
       })}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      sx={{ position: "relative", zIndex: isDragging ? 1 : undefined }}
+      style={item.style}
     >
       {!readOnly && (
-        <IconButton
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          size="small"
-          aria-label={label}
-          title={label}
+        <SortableHandle
+          item={item}
+          label={label}
           disabled={disabled}
-          sx={{ cursor: "grab", touchAction: "none", mt: 1.25 }}
+          // Centred on the rule's title row.
+          css={{ mt: "2", _touch: { mt: "0" } }}
+        />
+      )}
+      <Box flex="1" minWidth="0">
+        {children}
+      </Box>
+      {!readOnly && (
+        <IconButton
+          size="sm"
+          label={removeLabel}
+          disabled={disabled}
+          onClick={onRemove}
+          css={{ mt: "2", _touch: { mt: "0" } }}
         >
-          <DragIndicatorIcon fontSize="small" />
+          <TrashIcon />
         </IconButton>
       )}
-      <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
-      {!readOnly && (
-        <Tooltip title={removeLabel}>
-          <span>
-            <IconButton
-              size="small"
-              aria-label={removeLabel}
-              disabled={disabled}
-              onClick={onRemove}
-              sx={{ mt: 1.25 }}
-            >
-              <DeleteOutlineIcon fontSize="small" />
-            </IconButton>
-          </span>
-        </Tooltip>
-      )}
-    </Stack>
+    </HStack>
   );
 }

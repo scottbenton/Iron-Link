@@ -1,118 +1,32 @@
-import { Button, Checkbox, FormControlLabel } from "@mui/material";
-import { Box } from "@mui/material";
-import { useCallback, useState } from "react";
+import { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useSnackbar } from "providers/SnackbarProvider";
-
-import { AssetCardDialog } from "components/datasworn/AssetCardDialog/AssetCardDialog";
-
-import { useAssetsStore } from "stores/assets.store";
-
-import { IAsset } from "services/asset.service";
+import { Checkbox } from "ui/components/Checkbox";
+import { HStack } from "ui/primitives";
 
 export interface AssetsSectionHeaderProps {
-  gameId: string;
-  characterId: string | undefined;
   showAllAbilities: boolean;
   setShowAllAbilities: (showAllAbilities: boolean) => void;
-  lastSharedAssetOrder: number;
-  lastCharacterAssetOrder: number;
-  canEditCharacter: boolean;
+  /** Add Assets, for a reader who may add any. */
+  addButton?: ReactNode;
 }
 
 export function AssetSectionHeader(props: AssetsSectionHeaderProps) {
-  const {
-    gameId,
-    characterId,
-    showAllAbilities,
-    setShowAllAbilities,
-    lastSharedAssetOrder,
-    lastCharacterAssetOrder,
-    canEditCharacter,
-  } = props;
+  const { showAllAbilities, setShowAllAbilities, addButton } = props;
   const { t } = useTranslation();
 
-  const [isAssetDialogOpen, setIsAssetDialogOpen] = useState(false);
-
-  const addAsset = useAssetsStore((store) => store.addAsset);
-
-  const { error } = useSnackbar();
-  const handleAssetSelection = useCallback(
-    (
-      assetDocument: Omit<IAsset, "order" | "id" | "gameId" | "characterId">,
-      shared: boolean,
-    ) => {
-      if (!shared && !characterId) {
-        error(
-          t(
-            "character.character-sidebar.shared-asset-error",
-            "Assets that are not shared can only be added to characters",
-          ),
-        );
-        setIsAssetDialogOpen(false);
-        return;
-      }
-      setIsAssetDialogOpen(false);
-      addAsset({
-        ...assetDocument,
-        gameId: shared ? gameId : null,
-        characterId: !shared && characterId ? characterId : null,
-        order: shared ? lastSharedAssetOrder + 1 : lastCharacterAssetOrder + 1,
-      });
-    },
-    [
-      characterId,
-      gameId,
-      lastCharacterAssetOrder,
-      lastSharedAssetOrder,
-      addAsset,
-      error,
-      t,
-    ],
-  );
-
   return (
-    <Box
-      mx={-2}
-      mt={-2}
-      px={2}
-      py={1}
-      bgcolor={(theme) =>
-        theme.palette.mode === "light" ? "grey.300" : "grey.700"
-      }
-      display="flex"
-      alignItems="center"
-      justifyContent="space-between"
-    >
-      <FormControlLabel
+    <HStack justifyContent="space-between" flexWrap="wrap" gap="2">
+      <Checkbox
+        size="sm"
         label={t(
           "character.character-sidebar.expand-assets",
           "Show all abilities",
         )}
-        control={
-          <Checkbox
-            checked={showAllAbilities}
-            onChange={(_, checked) => setShowAllAbilities(checked)}
-          />
-        }
+        checked={showAllAbilities}
+        onCheckedChange={setShowAllAbilities}
       />
-      {canEditCharacter && (
-        <>
-          <Button
-            variant="outlined"
-            color="inherit"
-            onClick={() => setIsAssetDialogOpen(true)}
-          >
-            {t("character.character-sidebar.add-assets", "Add Assets")}
-          </Button>
-          <AssetCardDialog
-            open={isAssetDialogOpen}
-            handleClose={() => setIsAssetDialogOpen(false)}
-            handleAssetSelection={handleAssetSelection}
-          />
-        </>
-      )}
-    </Box>
+      {addButton}
+    </HStack>
   );
 }

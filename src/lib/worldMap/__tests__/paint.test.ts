@@ -6,6 +6,7 @@ import { Cell, cellKey } from "../grid";
 import {
   PATH,
   PaintSettings,
+  cutPathCorner,
   getStrokeCells,
   getTapSettings,
   paintCell,
@@ -242,5 +243,68 @@ describe("paintPath", () => {
         { p: true },
       ),
     ).toBe(false);
+  });
+});
+
+describe("cutPathCorner", () => {
+  const from = { x: 0, y: 0 };
+  const side = { x: 1, y: 0 };
+  const to = { x: 1, y: 1 };
+  const read = (cells: Record<string, WorldMapCell>) => (cell: Cell) =>
+    cells[cellKey(cell)];
+  // The stroke has laid a path from `from` into `side`.
+  const drawn = (sideBefore?: WorldMapCell) =>
+    paintPath(
+      "square",
+      [from, side],
+      read(sideBefore ? { "1,0": sideBefore } : {}),
+    );
+
+  it("joins a road across the corner it clipped, and gives the side cell back", () => {
+    const cells = drawn({ c: "grass" });
+    const cut = cutPathCorner(
+      "square",
+      [from, side, to],
+      read(cells),
+      (cell) => (cellKey(cell) === "1,0" ? { c: "grass" } : undefined),
+    );
+    expect(cut?.["1,0"]).toEqual({ c: "grass" });
+    expect(
+      pathsJoin(
+        "square",
+        from,
+        cut?.["0,0"] ?? undefined,
+        to,
+        cut?.["1,1"] ?? undefined,
+      ),
+    ).toBe(true);
+    expect(
+      pathsJoin("square", from, cut?.["0,0"] ?? undefined, side, cells["1,0"]),
+    ).toBe(false);
+  });
+
+  it("leaves a side cell that held a path before the stroke", () => {
+    const cells = drawn({ p: PATH });
+    expect(
+      cutPathCorner("square", [from, side, to], read(cells), (cell) =>
+        cellKey(cell) === "1,0" ? { p: PATH } : undefined,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("only cuts a side step followed by a turn on squares", () => {
+    const cells = drawn();
+    const before = () => undefined;
+    expect(
+      cutPathCorner(
+        "square",
+        [from, side, { x: 2, y: 0 }],
+        read(cells),
+        before,
+      ),
+    ).toBeUndefined();
+    expect(
+      cutPathCorner("hex_pointy", [from, side, to], read(cells), before),
+    ).toBeUndefined();
   });
 });

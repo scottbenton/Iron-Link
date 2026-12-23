@@ -1,6 +1,9 @@
-import AddLocationAltIcon from "@mui/icons-material/AddLocationAlt";
-import { Box, Button, Paper, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { Button } from "ui/components/Button";
+import { Text } from "ui/components/Text";
+import { Icon, MapPinPlusIcon, TrashIcon } from "ui/icons";
+import { Box } from "ui/primitives";
 
 import { useWorldStore } from "stores/world.store";
 
@@ -9,27 +12,23 @@ import { getLocationTypeIcon } from "lib/worldMap/locationTypeIcons";
 import { IWorldEntry } from "services/worldEntries.service";
 
 import { WorldCategoryIcon } from "../categories/WorldCategoryIcon";
+import { WorldMapFloatingPanel } from "./WorldMapFloatingPanel";
 import { WorldMapPinIcon } from "./WorldMapPinIcon";
 import { WorldMapPlaceOption } from "./useWorldMapPins";
 import { WorldMapPinTarget } from "./worldMapTools";
 
 // Over the map, top left, while the pin tool is in hand: what a tap puts
 // down, and a way to take it off the map when it is already there.
-export function WorldMapPinStatus({
-  mapName,
-  places,
-  target,
-  onRemove,
-  busy,
-  touch = false,
-}: {
+export interface WorldMapPinStatusProps {
   mapName: string;
   places: WorldMapPlaceOption[];
   target: WorldMapPinTarget;
   onRemove: (entry: IWorldEntry) => void;
   busy: boolean;
-  touch?: boolean;
-}) {
+}
+
+export function WorldMapPinStatus(props: WorldMapPinStatusProps) {
+  const { mapName, places, target, onRemove, busy } = props;
   const { t } = useTranslation();
   // The map is always inside the loaded world.
   const settingKey = useWorldStore((store) => store.world?.settingKey);
@@ -68,53 +67,36 @@ export function WorldMapPinStatus({
             );
 
   return (
-    <Paper
-      role="status"
-      elevation={2}
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 1,
-        pl: 1.5,
-        pr: place?.where === "pinned" ? 0.5 : 1.5,
-        py: 0.5,
-        minHeight: touch ? 44 : 36,
-        maxWidth: "100%",
-      }}
-    >
-      <Box sx={{ display: "flex", flexShrink: 0 }}>
+    <WorldMapFloatingPanel role="status">
+      <Box display="flex" flex="none" color="fg.muted">
         {place ? (
           <WorldMapPinIcon entry={place.entry} />
         ) : typeIcon ? (
           <WorldCategoryIcon icon={typeIcon} size="small" />
         ) : (
-          <AddLocationAltIcon fontSize="small" />
+          <Icon icon={MapPinPlusIcon} size="md" />
         )}
       </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" noWrap fontWeight="medium">
+      <Box minWidth="0">
+        <Text variant="bodySm" weight="medium" truncate>
           {name}
-        </Typography>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          noWrap
-          component="p"
-        >
+        </Text>
+        <Text variant="caption" color="muted" as="p" truncate>
           {hint}
-        </Typography>
+        </Text>
       </Box>
       {place?.where === "pinned" && (
         <Button
-          size="small"
-          color="error"
+          size="sm"
+          variant="ghost"
+          startIcon={<TrashIcon />}
           disabled={busy}
           onClick={() => onRemove(place.entry)}
-          sx={{ flexShrink: 0, minHeight: touch ? 44 : undefined }}
+          css={{ flex: "none", marginInlineEnd: "-2" }}
         >
           {t("worlds.maps.pins.remove", "Remove from map")}
         </Button>
       )}
-    </Paper>
+    </WorldMapFloatingPanel>
   );
 }

@@ -7,9 +7,10 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ConfirmProvider } from "material-ui-confirm";
-import { enqueueSnackbar } from "notistack";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ConfirmProvider } from "ui/components/ConfirmDialog";
+import { toast } from "ui/components/Toast";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { GamePermission, useGameStore } from "stores/game.store";
@@ -32,10 +33,19 @@ import { WorldEntryBonds } from "../WorldEntryBonds";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 vi.mock("stores/auth.store", () => ({ useUID: () => "me" }));
-vi.mock("notistack", () => ({
-  enqueueSnackbar: vi.fn(),
-  closeSnackbar: vi.fn(),
-}));
+vi.mock("ui/components/Toast", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("ui/components/Toast")>();
+  return {
+    ...actual,
+    toast: {
+      ...actual.toast,
+      info: vi.fn(),
+      success: vi.fn(),
+      warning: vi.fn(),
+      error: vi.fn(),
+    },
+  };
+});
 const roll = vi.fn();
 let routeGameId: string | undefined;
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
@@ -174,7 +184,7 @@ afterEach(() => {
   // real repository.
   cleanup();
   vi.restoreAllMocks();
-  vi.mocked(enqueueSnackbar).mockClear();
+  vi.mocked(toast.info).mockClear();
   roll.mockClear();
   useWorldEntryBondsStore.setState({
     bonds: {},
@@ -198,7 +208,7 @@ describe("world entry bonds", () => {
     ).toBeInTheDocument();
   });
 
-  it("checks an Ironlands bond and marks the Bonds track, with Undo", async () => {
+  it("checks an Ironlands bond, marks the Bonds track and says so", async () => {
     useDataswornTreeStore.setState({ specialTrackRules: rules("bonds") });
     loaded = [bond("vex")];
     const add = vi
@@ -211,7 +221,7 @@ describe("world entry bonds", () => {
     // Someone else's character shows its state but cannot be changed.
     const vex = within(section).getByRole("checkbox", { name: "Vex" });
     expect(vex).toBeChecked();
-    expect(vex).toBeDisabled();
+    expect(vex).toHaveAttribute("aria-disabled", "true");
 
     const kira = within(section).getByRole("checkbox", { name: "Kira" });
     expect(kira).not.toBeChecked();
@@ -228,9 +238,9 @@ describe("world entry bonds", () => {
       useGameCharactersStore.getState().characters.kira.specialTracks.bonds
         .value,
     ).toBe(4);
-    expect(enqueueSnackbar).toHaveBeenCalledWith(
+    expect(toast.info).toHaveBeenCalledWith(
       "Marked a tick on Kira's Bonds track",
-      expect.objectContaining({ action: expect.any(Function) }),
+      expect.anything(),
     );
     await waitFor(() =>
       expect(screen.getByRole("checkbox", { name: "Kira" })).toBeChecked(),
@@ -259,10 +269,14 @@ describe("world entry bonds", () => {
       screen.getByRole("heading", { name: "Connections" }),
     ).toBeInTheDocument();
     // + marks progress by the rank.
-    await user.click(screen.getByRole("button", { name: "Increment Kira" }));
+    await user.click(
+      screen.getByRole("button", { name: "Mark progress on Kira" }),
+    );
     expect(update).toHaveBeenCalledWith("a", { ticks: 12 });
 
-    await user.click(screen.getByRole("button", { name: "Forge a Bond" }));
+    await user.click(
+      screen.getByRole("button", { name: "Forge a Bond for Kira" }),
+    );
     expect(roll).toHaveBeenCalledWith(
       "bondProgress",
       "Kira and Captain",
@@ -273,7 +287,7 @@ describe("world entry bonds", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Bonded" }));
     await waitFor(() =>
-      expect(enqueueSnackbar).toHaveBeenCalledWith(
+      expect(toast.info).toHaveBeenCalledWith(
         "Marked 2 ticks on Kira's Bonds track.",
         expect.anything(),
       ),
@@ -296,16 +310,14 @@ describe("world entry bonds", () => {
     const user = userEvent.setup();
     renderBonds();
 
-    await user.click(
-      screen.getByRole("button", { name: "Connection options: Kira" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Options for Kira" }));
     await user.click(
       screen.getByRole("menuitem", { name: "Share with the party" }),
     );
     expect(update).toHaveBeenCalledWith("a", { characterId: null });
     expect(
       await screen.findByRole("button", {
-        name: "Connection options: The Party",
+        name: "Options for The Party",
       }),
     ).toBeInTheDocument();
     // The party shares it, so no one makes another.
@@ -315,7 +327,7 @@ describe("world entry bonds", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Bonded" }));
     await waitFor(() =>
-      expect(enqueueSnackbar).toHaveBeenCalledWith(
+      expect(toast.info).toHaveBeenCalledWith(
         expect.stringContaining("Vex should mark"),
         expect.anything(),
       ),
@@ -341,11 +353,9 @@ describe("world entry bonds", () => {
 
     // Vex's connection is read only here.
     expect(
-      screen.queryByRole("button", { name: "Connection options: Vex" }),
+      screen.queryByRole("button", { name: "Options for Vex" }),
     ).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: "Connection options: Kira" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Options for Kira" }));
     expect(
       screen.getByRole("menuitem", { name: /Share with the party/ }),
     ).toHaveAttribute("aria-disabled", "true");
@@ -362,12 +372,15 @@ describe("world entry bonds", () => {
     await user.click(
       screen.getByRole("button", { name: "Create a connection" }),
     );
+    const kira = await screen.findByRole("menuitem", { name: "For Kira" });
     // Vex isn't this player's, so only the party and Kira are offered.
     expect(
       screen.queryByRole("menuitem", { name: "For Vex" }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("menuitem", { name: "For Kira" }));
-    await user.click(screen.getByRole("menuitem", { name: "Formidable" }));
+    await user.click(kira);
+    // The submenu takes keyboard choices; jsdom can't hover into it.
+    (await screen.findByRole("menuitem", { name: "Formidable" })).focus();
+    await user.keyboard("{Enter}");
     expect(add).toHaveBeenCalledWith({
       entryId: "captain",
       gameId: "game",
@@ -375,7 +388,7 @@ describe("world entry bonds", () => {
       rank: Difficulty.Formidable,
     });
     expect(
-      await screen.findByRole("button", { name: "Forge a Bond" }),
+      await screen.findByRole("button", { name: "Forge a Bond for Kira" }),
     ).toBeInTheDocument();
   });
 
@@ -390,8 +403,12 @@ describe("world entry bonds", () => {
     await user.click(
       screen.getByRole("button", { name: "Create a connection" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: "For the party" }));
-    await user.click(screen.getByRole("menuitem", { name: "Dangerous" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "For the party" }),
+    );
+    // The submenu takes keyboard choices; jsdom can't hover into it.
+    (await screen.findByRole("menuitem", { name: "Dangerous" })).focus();
+    await user.keyboard("{Enter}");
     expect(add).toHaveBeenCalledWith({
       entryId: "captain",
       gameId: "game",
@@ -414,12 +431,43 @@ describe("world entry bonds", () => {
     await user.click(
       screen.getByRole("button", { name: "Create a connection" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: "Extreme" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Extreme" }));
     expect(add).toHaveBeenCalledWith(
       expect.objectContaining({
         characterId: "kira",
         rank: Difficulty.Extreme,
       }),
     );
+  });
+
+  it("changes a connection's rank, and asks before removing one with progress", async () => {
+    useConnectionRules();
+    loadedConnections = [connection("a", { ticks: 4 })];
+    const update = vi
+      .spyOn(WorldEntryBondsService, "updateConnection")
+      .mockImplementation(async (id, changes) => ({
+        ...connection(id, { ticks: 4 }),
+        ...changes,
+      }));
+    const remove = vi
+      .spyOn(WorldEntryBondsService, "removeConnection")
+      .mockResolvedValue();
+    const user = userEvent.setup();
+    renderBonds();
+
+    await user.click(screen.getByRole("button", { name: "Options for Kira" }));
+    await user.click(screen.getByRole("menuitemradio", { name: "Epic" }));
+    expect(update).toHaveBeenCalledWith("a", { rank: Difficulty.Epic });
+
+    await user.click(screen.getByRole("button", { name: "Options for Kira" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Remove connection" }),
+    );
+    const confirm = await screen.findByRole("alertdialog");
+    expect(confirm).toHaveTextContent(
+      "This removes the connection with Captain and its progress.",
+    );
+    await user.click(within(confirm).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("a"));
   });
 });

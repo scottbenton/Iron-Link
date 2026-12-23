@@ -24,14 +24,18 @@ export type WorldMapInsertDTO = TablesInsert<"world_maps">;
 export type WorldMapUpdateDTO = TablesUpdate<"world_maps">;
 export type WorldMapChunkDTO = Tables<"world_map_chunks">;
 export type WorldMapPinDTO = Tables<"world_map_pins">;
+export type WorldMapIconDTO = Tables<"world_map_icons">;
+export type WorldMapIconInsertDTO = TablesInsert<"world_map_icons">;
+export type WorldMapIconUpdateDTO = TablesUpdate<"world_map_icons">;
 
-// A map, its painted chunks and its pins each have their own realtime
+// A map, its painted chunks, its pins and its icons each have their own realtime
 // subscription, filtered to the one entry. RLS filters every initial read and
 // every event, so a reader never receives a pin for an entry they cannot see.
 export class WorldMapsRepository {
   private static maps = () => supabase.from("world_maps");
   private static chunks = () => supabase.from("world_map_chunks");
   private static pins = () => supabase.from("world_map_pins");
+  private static icons = () => supabase.from("world_map_icons");
 
   public static listenToWorldMap(
     entryId: string,
@@ -161,6 +165,52 @@ export class WorldMapsRepository {
         } else {
           // Moved to another map.
           onPins([], [payload.new.pinned_entry_id], false);
+        }
+      },
+      { loadBeforeJoin: true },
+    );
+  }
+
+  public static listenToWorldMapIcons(
+    entryId: string,
+    onIcons: (
+      changed: WorldMapIconDTO[],
+      removedIds: string[],
+      replaceState: boolean,
+    ) => void,
+    onError: (error: RepositoryError) => void,
+  ): () => void {
+    return createSubscription<WorldMapIconDTO>(
+      `world_map_icons:entry_id=eq.${entryId}`,
+      "world_map_icons",
+      `entry_id=eq.${entryId}`,
+      (isCurrent) => {
+        this.icons()
+          .select()
+          .eq("entry_id", entryId)
+          .then(({ data, error, status }) => {
+            if (!isCurrent()) return;
+            if (error) {
+              console.error(error);
+              onError(
+                getRepositoryError(
+                  error,
+                  ErrorVerb.Read,
+                  ErrorNoun.WorldMapIcon,
+                  true,
+                  status,
+                ),
+              );
+            } else {
+              onIcons(data, [], true);
+            }
+          });
+      },
+      (payload: RealtimePostgresChangesPayload<WorldMapIconDTO>) => {
+        if (payload.eventType === "DELETE") {
+          if (payload.old.id) onIcons([], [payload.old.id], false);
+        } else if (payload.new.entry_id === entryId) {
+          onIcons([payload.new], [], false);
         }
       },
       { loadBeforeJoin: true },
@@ -320,6 +370,91 @@ export class WorldMapsRepository {
                 error,
                 ErrorVerb.Delete,
                 ErrorNoun.WorldMapPin,
+                false,
+                status,
+              ),
+            );
+          } else {
+            resolve();
+          }
+        });
+    });
+  }
+
+  public static createIcon(icon: WorldMapIconInsertDTO): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.icons()
+        .insert(icon)
+        .then(({ error, status }) => {
+          if (error) {
+            console.error(error);
+            reject(
+              getRepositoryError(
+                error,
+                ErrorVerb.Create,
+                ErrorNoun.WorldMapIcon,
+                false,
+                status,
+              ),
+            );
+          } else {
+            resolve();
+          }
+        });
+    });
+  }
+
+  public static updateIcon(
+    id: string,
+    icon: WorldMapIconUpdateDTO,
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.icons()
+        .update(icon)
+        .eq("id", id)
+        .select("id")
+        .then(({ data, error, status }) => {
+          if (error) {
+            console.error(error);
+            reject(
+              getRepositoryError(
+                error,
+                ErrorVerb.Update,
+                ErrorNoun.WorldMapIcon,
+                false,
+                status,
+              ),
+            );
+          } else if (data.length === 0) {
+            // RLS filters a refused update instead of raising.
+            reject(
+              createRepositoryError(
+                ErrorReason.Forbidden,
+                ErrorVerb.Update,
+                ErrorNoun.WorldMapIcon,
+                false,
+              ),
+            );
+          } else {
+            resolve();
+          }
+        });
+    });
+  }
+
+  public static removeIcon(id: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.icons()
+        .delete()
+        .eq("id", id)
+        .then(({ error, status }) => {
+          if (error) {
+            console.error(error);
+            reject(
+              getRepositoryError(
+                error,
+                ErrorVerb.Delete,
+                ErrorNoun.WorldMapIcon,
                 false,
                 status,
               ),

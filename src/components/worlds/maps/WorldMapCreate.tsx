@@ -1,9 +1,12 @@
-import MapIcon from "@mui/icons-material/Map";
-import { Box, Button, Stack, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyState } from "components/Layout/EmptyState";
+import { Button } from "ui/components/Button";
+import { useHeadingComponent } from "ui/components/HeadingOffset";
+import { Text } from "ui/components/Text";
+import { MapTrifoldIcon } from "ui/icons";
+import { EmptyState } from "ui/layout/EmptyState";
+import { Box, Stack } from "ui/primitives";
 
 import { useWorldMapsStore } from "stores/worldMaps.store";
 
@@ -13,53 +16,62 @@ import { IWorldEntry } from "services/worldEntries.service";
 
 import { WorldMapGridPicker } from "./WorldMapGridPicker";
 
-// An entry without a map yet. Editors pick its grid and make it; the grid
-// can only change later while nothing is painted.
-export function WorldMapCreate({
-  entry,
-  canEdit,
-  onError,
-}: {
+export interface WorldMapCreateProps {
   entry: Pick<IWorldEntry, "id" | "worldId" | "name">;
   canEdit: boolean;
   onError: (cause: unknown) => void;
-}) {
+}
+
+// An entry without a map yet. Editors pick its grid and make it; the grid
+// can only change later while nothing is painted.
+export function WorldMapCreate(props: WorldMapCreateProps) {
+  const { entry, canEdit, onError } = props;
   const { t } = useTranslation();
+  const headingComponent = useHeadingComponent(2);
   const createMap = useWorldMapsStore((store) => store.createMap);
   const [grid, setGrid] = useState<WorldMapGrid>("hex_pointy");
   const [busy, setBusy] = useState(false);
+
   if (!canEdit)
     return (
       <EmptyState
+        size="sm"
+        icon={<MapTrifoldIcon />}
         message={t("worlds.maps.none", "{{name}} has no map yet.", {
           name: entry.name,
         })}
-        sx={{ py: 4 }}
       />
     );
+
+  const title = t("worlds.maps.create-title", "Make a map");
   return (
     <Box
-      component="section"
-      aria-label={t("worlds.maps.create-title", "Make a map")}
-      sx={{ border: 1, borderColor: "divider", borderRadius: 1, p: 3 }}
+      as="section"
+      aria-label={title}
+      borderWidth="1px"
+      borderStyle="solid"
+      borderColor="border.default"
+      borderRadius="lg"
+      padding={{ base: "4", sm: "5" }}
     >
-      <Stack spacing={2} alignItems="flex-start">
+      <Stack gap="4" alignItems="flex-start">
         <Box>
-          <Typography variant="h6" component="h2">
-            {t("worlds.maps.create-title", "Make a map")}
-          </Typography>
-          <Typography color="text.secondary">
+          <Text variant="h3" as={headingComponent}>
+            {title}
+          </Text>
+          <Text color="muted">
             {t(
               "worlds.maps.create-help",
               "Maps go on forever in every direction. Choose a grid; it can only change while nothing is painted.",
             )}
-          </Typography>
+          </Text>
         </Box>
         <WorldMapGridPicker value={grid} onChange={setGrid} disabled={busy} />
         <Button
-          variant="contained"
-          startIcon={<MapIcon />}
-          disabled={busy}
+          variant="primary"
+          startIcon={<MapTrifoldIcon />}
+          loading={busy}
+          loadingLabel={t("worlds.maps.creating", "Making map")}
           onClick={() => {
             setBusy(true);
             createMap(entry.worldId, entry.id, grid)
@@ -67,9 +79,7 @@ export function WorldMapCreate({
               .finally(() => setBusy(false));
           }}
         >
-          {busy
-            ? t("worlds.maps.creating", "Making map")
-            : t("worlds.maps.create", "Make map")}
+          {t("worlds.maps.create", "Make map")}
         </Button>
       </Stack>
     </Box>

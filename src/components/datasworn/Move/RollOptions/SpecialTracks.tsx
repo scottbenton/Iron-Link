@@ -1,12 +1,12 @@
-import { Box, Button, Stack, capitalize } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { ProgressTrack } from "components/datasworn/ProgressTrack";
+import { capitalize } from "ui/game/shared";
 
 import { useRollCompleteSpecialTrack } from "pages/games/hooks/useRollCompleteSpecialTrack";
 
 import { useSpecialTrackRules } from "stores/dataswornTree.store";
 
+import { TrackRollPicker } from "./TrackRollPicker";
 import { CharacterRollOptionState } from "./common.types";
 
 export interface SpecialTracksProps {
@@ -16,44 +16,27 @@ export interface SpecialTracksProps {
   characterData: CharacterRollOptionState;
 }
 
+// The legacy tracks a move rolls for one character, picked from a select
+// when the move offers more than one (Continue a Legacy offers three).
 export function SpecialTracks(props: SpecialTracksProps) {
   const { moveId, moveName, tracks, characterData } = props;
-
   const { t } = useTranslation();
-
   const specialTracks = useSpecialTrackRules();
-
   const rollTrackProgress = useRollCompleteSpecialTrack();
 
-  if (tracks.length === 0) return null;
-
   return (
-    <Stack spacing={2}>
-      {tracks.map((trackId) => (
-        <Box key={trackId}>
-          <ProgressTrack
-            label={specialTracks[trackId].label}
-            value={characterData.specialTracks?.[trackId]?.value ?? 0}
-          />
-          <Button
-            variant={"outlined"}
-            color="inherit"
-            sx={{ mt: 1 }}
-            onClick={() => {
-              rollTrackProgress(
-                trackId,
-                capitalize(specialTracks[trackId].label),
-                characterData.specialTracks?.[trackId]?.value ?? 0,
-                moveId,
-              );
-            }}
-          >
-            {t("datasworn.move.roll-track-progress", "Roll {{moveName}}", {
-              moveName,
-            })}
-          </Button>
-        </Box>
-      ))}
-    </Stack>
+    <TrackRollPicker
+      moveName={moveName}
+      label={t("datasworn.move.legacy-track", "Legacy track")}
+      hideSelectForOne
+      choices={tracks.map((trackId) => ({
+        id: trackId,
+        label: capitalize(specialTracks[trackId].label),
+        ticks: characterData.specialTracks?.[trackId]?.value ?? 0,
+      }))}
+      onRoll={(choice) =>
+        rollTrackProgress(choice.id, choice.label, choice.ticks, moveId)
+      }
+    />
   );
 }

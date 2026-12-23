@@ -1,18 +1,18 @@
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  TextField,
-} from "@mui/material";
-import { ChangeEventHandler, FormEvent, useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useSnackbar } from "providers/SnackbarProvider";
-
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
 import { ImageCropper } from "components/ImageCropper";
+
+import { Button } from "ui/components/Button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { TextField } from "ui/components/TextField";
+import { ImageSquareIcon, TrashIcon } from "ui/icons";
+import { HStack, Stack } from "ui/primitives";
 
 import { useCharacterPortrait } from "stores/character.store";
 import {
@@ -20,13 +20,9 @@ import {
   useGameCharactersStore,
 } from "stores/gameCharacters.store";
 
-import { getDialogFormSlotProps } from "lib/dialogForm.lib";
+import { DEFAULT_IMAGE_CROP, ImageCrop } from "lib/imageCrop.lib";
 
-import {
-  MAX_FILE_SIZE,
-  MAX_FILE_SIZE_LABEL,
-} from "repositories/storage.repository";
-
+import { readPortraitFile } from "../../../create/components/readPortraitFile";
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
 
 export interface CharacterDetailsDialogProps {
@@ -34,12 +30,21 @@ export interface CharacterDetailsDialogProps {
   onClose: () => void;
 }
 
+function sameCrop(a: ImageCrop, b: ImageCrop) {
+  return (
+    a.scale === b.scale &&
+    a.position.x === b.position.x &&
+    a.position.y === b.position.y
+  );
+}
+
+// Renames the character and changes, re-crops or removes its portrait. It
+// saves only what changed, and closes once that is saved.
 export function CharacterDetailsDialog(props: CharacterDetailsDialogProps) {
   const { open, onClose } = props;
 
   const { t } = useTranslation();
-
-  const { error } = useSnackbar();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const characterId = useCharacterIdOptional();
 
@@ -59,6 +64,12 @@ export function CharacterDetailsDialog(props: CharacterDetailsDialogProps) {
   );
 
   const initialFileUrl = useCharacterPortrait(characterId ?? "").url;
+  const initialCrop: ImageCrop = initialPortraitSettings
+    ? {
+        scale: initialPortraitSettings.scale,
+        position: initialPortraitSettings.position,
+      }
+    : DEFAULT_IMAGE_CROP;
 
   const [isLoading, setIsLoading] = useState(false);
 
@@ -67,19 +78,18 @@ export function CharacterDetailsDialog(props: CharacterDetailsDialogProps) {
     setName(initialName);
   }, [initialName]);
 
+  // A string is the saved portrait's URL; a File is a new image.
   const [file, setFile] = useState<File | string | undefined>(initialFileUrl);
-  const [scale, setScale] = useState<number>(
-    initialPortraitSettings?.scale ?? 1,
-  );
-  const [position, setPosition] = useState<{ x: number; y: number }>(
-    initialPortraitSettings?.position ?? {
-      x: 0.5,
-      y: 0.5,
-    },
-  );
+  const [crop, setCrop] = useState<ImageCrop>(initialCrop);
   useEffect(() => {
-    setScale(initialPortraitSettings?.scale ?? 1);
-    setPosition(initialPortraitSettings?.position ?? { x: 0.5, y: 0.5 });
+    setCrop(
+      initialPortraitSettings
+        ? {
+            scale: initialPortraitSettings.scale,
+            position: initialPortraitSettings.position,
+          }
+        : DEFAULT_IMAGE_CROP,
+    );
   }, [initialPortraitSettings]);
 
   useEffect(() => {
@@ -88,137 +98,104 @@ export function CharacterDetailsDialog(props: CharacterDetailsDialogProps) {
     );
   }, [initialFileUrl]);
 
-  const handleFileInputChange: ChangeEventHandler<HTMLInputElement> = (evt) => {
-    handleClearFile();
-    const files = evt.currentTarget.files;
-
-    if (files && files.length > 0) {
-      if (files[0].size > MAX_FILE_SIZE) {
-        error(
-          t(
-            "common.file-size-error",
-            "File is too large. The max file size is {{maxFileSize}}",
-            {
-              maxFileSize: MAX_FILE_SIZE_LABEL,
-            },
-          ),
-        );
-        evt.target.value = "";
-        return;
-      }
-      setFile(files[0]);
-    }
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const chosen = readPortraitFile(event, t);
+    if (!chosen) return;
+    setFile(chosen);
+    setCrop(DEFAULT_IMAGE_CROP);
   };
   const handleClearFile = () => {
     setFile(undefined);
-    setPosition({ x: 0.5, y: 0.5 });
-    setScale(1);
+    setCrop(DEFAULT_IMAGE_CROP);
   };
 
-  const handleSave = (evt: FormEvent) => {
-    evt.preventDefault();
-    if (isLoading) return;
-    if (characterId) {
-      setIsLoading(true);
+  const handleSave = () => {
+    if (isLoading || !characterId) return;
+    setIsLoading(true);
 
-      const promises: Promise<unknown>[] = [];
-      if (name && name !== initialName) {
-        promises.push(updateCharacterName(characterId, name));
-      }
-      if (
-        file !== initialFileUrl ||
-        scale !== initialPortraitSettings?.scale ||
-        position !== initialPortraitSettings?.position
-      ) {
-        promises.push(
-          updateCharacterPortrait(
-            characterId,
-            scale,
-            position,
-            typeof file === "string" ? undefined : file,
-          ),
-        );
-      } else if (!file && initialPortraitSettings) {
+    const promises: Promise<unknown>[] = [];
+    if (name && name !== initialName) {
+      promises.push(updateCharacterName(characterId, name));
+    }
+    if (!file) {
+      if (initialPortraitSettings || initialFileUrl) {
         promises.push(removeCharacterPortrait(characterId));
       }
-
-      Promise.all(promises)
-        .then(() => {
-          onClose();
-        })
-        .catch(() => {})
-        .finally(() => {
-          setIsLoading(false);
-        });
+    } else if (typeof file !== "string" || !sameCrop(crop, initialCrop)) {
+      promises.push(
+        updateCharacterPortrait(
+          characterId,
+          crop.scale,
+          crop.position,
+          typeof file === "string" ? undefined : file,
+        ),
+      );
     }
+
+    Promise.all(promises)
+      .then(() => {
+        onClose();
+      })
+      .catch(() => {})
+      .finally(() => {
+        setIsLoading(false);
+      });
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      slotProps={getDialogFormSlotProps(handleSave)}
-    >
-      <DialogTitleWithCloseButton onClose={onClose}>
-        {t(
+    <Dialog open={open} onClose={onClose} onSubmit={handleSave}>
+      <DialogHeader
+        title={t(
           "character.character-sidebar.change-character-name-portrait",
           "Change Character Name and Portrait",
         )}
-      </DialogTitleWithCloseButton>
-      <DialogContent>
-        <TextField
-          sx={{ mt: 1 }}
-          label={t("character.name", "Name")}
-          value={name}
-          onChange={(evt) => setName(evt.currentTarget.value)}
-        />
-        <Box mt={2}>
-          <Button variant="outlined" component="label" color={"inherit"}>
-            {file
-              ? t("character.character-sidebar.change-image", "Change Image")
-              : t("character.character-sidebar.upload-image", "Upload Image")}
-            <input
-              hidden
-              accept="image/*"
-              multiple
-              type="file"
-              onChange={handleFileInputChange}
-            />
-          </Button>
-          {file && (
+      />
+      <DialogBody>
+        <Stack gap="4">
+          <TextField
+            label={t("character.name", "Name")}
+            value={name}
+            onValueChange={setName}
+          />
+          <input
+            ref={inputRef}
+            hidden
+            accept="image/*"
+            type="file"
+            onChange={handleFileChange}
+          />
+          <HStack gap="2" flexWrap="wrap">
             <Button
-              variant={"outlined"}
-              color={"error"}
-              sx={{ ml: 1 }}
-              onClick={handleClearFile}
+              startIcon={<ImageSquareIcon />}
+              onClick={() => inputRef.current?.click()}
             >
-              {t("character.character-sidebar.remove-image", "Remove Image")}
+              {file
+                ? t("character.character-sidebar.change-image", "Change Image")
+                : t("character.character-sidebar.upload-image", "Upload Image")}
             </Button>
-          )}
+            {file && (
+              <Button startIcon={<TrashIcon />} onClick={handleClearFile}>
+                {t("character.character-sidebar.remove-image", "Remove Image")}
+              </Button>
+            )}
+          </HStack>
           {file && (
-            <Box
-              display={"flex"}
-              flexDirection={"column"}
-              alignItems={"center"}
-              mt={1}
-            >
-              <ImageCropper
-                image={file}
-                crop={{ position, scale }}
-                onChange={(crop) => {
-                  setPosition(crop.position);
-                  setScale(crop.scale);
-                }}
-              />
-            </Box>
+            <Stack alignItems="center">
+              <ImageCropper image={file} crop={crop} onChange={setCrop} />
+            </Stack>
           )}
-        </Box>
-      </DialogContent>
+        </Stack>
+      </DialogBody>
       <DialogActions>
-        <Button color={"inherit"} onClick={onClose} disabled={isLoading}>
+        <Button variant="ghost" onClick={onClose} disabled={isLoading}>
           {t("common.cancel", "Cancel")}
         </Button>
-        <Button type={"submit"} variant={"contained"} disabled={isLoading}>
+        <Button
+          variant="primary"
+          type="submit"
+          loading={isLoading}
+          loadingLabel={t("common.saving", "Saving")}
+        >
           {t("common.save-changes", "Save Changes")}
         </Button>
       </DialogActions>

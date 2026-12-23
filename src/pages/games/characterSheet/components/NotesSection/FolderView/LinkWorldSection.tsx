@@ -1,9 +1,8 @@
-import PublicIcon from "@mui/icons-material/Public";
-import { Box, Typography } from "@mui/material";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
-import { GridLayout } from "components/Layout";
+import { Text } from "ui/components/Text";
+import { GlobeIcon } from "ui/icons";
+import { Box, Grid, HStack, Stack } from "ui/primitives";
 
 import { WorldItem } from "./WorldItem";
 
@@ -12,28 +11,24 @@ import { WorldItem } from "./WorldItem";
 // one. GameWorldSection takes its place once a world is linked.
 export function LinkWorldSection() {
   const { t } = useTranslation();
-  const headingId = useId();
+  const worldLabel = t("worlds.tab.world", "World");
 
   return (
-    <Box component="section" aria-labelledby={headingId} sx={{ mb: 2 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1 }}>
-        <PublicIcon fontSize="small" color="action" />
-        <Typography
-          component="h3"
-          variant="overline"
-          id={headingId}
-          sx={{ fontSize: "0.875rem" }}
-        >
-          {t("worlds.tab.world", "World")}
-        </Typography>
-      </Box>
-      <GridLayout
-        sx={{ mb: 1 }}
-        gap={1}
-        items={["world"]}
-        minWidth={200}
-        renderItem={() => <WorldItem key="world" />}
-      />
-    </Box>
+    <Stack as="section" gap="2" aria-label={worldLabel}>
+      <HStack gap="2" paddingInline="1">
+        <Box as="span" display="flex" color="fg.muted" aria-hidden>
+          <GlobeIcon />
+        </Box>
+        <Text variant="label" as="h3">
+          {worldLabel}
+        </Text>
+      </HStack>
+      <Grid
+        gap="2"
+        gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 200px), 1fr))"
+      >
+        <WorldItem />
+      </Grid>
+    </Stack>
   );
 }

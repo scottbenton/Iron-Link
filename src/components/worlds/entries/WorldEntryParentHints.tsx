@@ -1,6 +1,8 @@
-import { Alert, Stack } from "@mui/material";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "ui/components/Alert";
+import { Stack } from "ui/primitives";
 
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 
@@ -56,7 +58,7 @@ export function WorldEntryParentHints({
   }
   if (groups.size === 0) return null;
   return (
-    <Stack spacing={1}>
+    <Stack gap="2">
       {[...groups.entries()].map(([key, { requirement, fields }]) => {
         const parentField =
           definitions[requirement.fieldId]?.label ??
@@ -68,7 +70,7 @@ export function WorldEntryParentHints({
           values: joinList(t, requirement.values, "or"),
         };
         return (
-          <Alert key={key} severity="info">
+          <Alert key={key} tone="info">
             {requirement.values.length
               ? t(
                   "worlds.entries.parent-requirement",

@@ -1,4 +1,4 @@
-import { Box } from "@mui/material";
+import { Box } from "ui/primitives";
 
 import { IWorldCategory } from "services/worldCategories.service";
 import { IWorldEntry } from "services/worldEntries.service";
@@ -6,20 +6,9 @@ import { IWorldEntry } from "services/worldEntries.service";
 import type { WorldNavigation } from "../worldNavigation";
 import type { WorldEntryCardRow } from "./WorldEntryCards";
 import { WorldEntryListRow } from "./WorldEntryListRow";
+import { hasWorldEntryBranches } from "./worldEntryBranch";
 
-// Entries as one list of rows, like a file tree: in a category that nests,
-// an entry holding others opens in place to show them. Which branches are
-// open is remembered per category on this device.
-export function WorldEntryList({
-  rows,
-  tree = {},
-  subtitleOf,
-  category,
-  guided,
-  navigation,
-  onDeleted,
-  onError,
-}: {
+export interface WorldEntryListProps {
   rows: Pick<WorldEntryCardRow, "entry" | "subtitle">[];
   // The entries inside each entry; leave out for a flat list.
   tree?: Record<string, IWorldEntry[]>;
@@ -29,22 +18,38 @@ export function WorldEntryList({
   navigation: Pick<WorldNavigation, "getLinkProps">;
   onDeleted: () => void;
   onError: (cause: unknown) => void;
-}) {
-  // A flat list keeps no gap for the open and close buttons.
-  const nested = Object.keys(tree).length > 0;
+}
+
+// Entries as one list of rows, like a file tree: in a category that nests,
+// an entry holding others opens in place to show them. Which branches are
+// open is remembered per category on this device.
+export function WorldEntryList(props: WorldEntryListProps) {
+  const {
+    rows,
+    tree = {},
+    subtitleOf,
+    category,
+    guided,
+    navigation,
+    onDeleted,
+    onError,
+  } = props;
+  // The top level keeps a column for open and close buttons only when one
+  // of its entries holds others.
+  const entries = rows.map((row) => row.entry);
+  const gutters = hasWorldEntryBranches(tree, entries, []) ? 1 : 0;
   return (
     <Box
-      component="ul"
-      sx={{
-        listStyle: "none",
-        m: 0,
-        py: 0.5,
-        px: 0,
-        border: 1,
-        borderColor: "divider",
-        borderRadius: 1,
-        bgcolor: "background.paper",
-      }}
+      as="ul"
+      listStyle="none"
+      margin="0"
+      // Rows are inset and rounded, so a lit row stays inside the card.
+      padding="1"
+      borderWidth="1px"
+      borderStyle="solid"
+      borderColor="border.default"
+      borderRadius="lg"
+      bg="bg.surface"
     >
       {rows.map(({ entry, subtitle }) => (
         <WorldEntryListRow
@@ -53,7 +58,7 @@ export function WorldEntryList({
           subtitle={subtitle}
           depth={0}
           ancestorIds={[]}
-          nested={nested}
+          gutters={gutters}
           tree={tree}
           subtitleOf={subtitleOf}
           category={category}

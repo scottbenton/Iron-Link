@@ -2,15 +2,22 @@ import { Outlet } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
 
-import { NavBar } from "./NavBar";
-import { useNavRoutes } from "./useNavRoutes";
+import { AuthStatus, useAuthStatus } from "stores/auth.store";
 
+import { AppNavBar } from "./AppNavBar";
+import { SignedOutNavBar } from "./SignedOutNav";
+
+/**
+ * A page under the app's navigation: the phone's nav bar for someone signed
+ * in (wide screens show the rail), and the signed-out bar for everyone
+ * else.
+ */
 export function DefaultLayout() {
-  const navRoutes = useNavRoutes();
+  const signedIn = useAuthStatus() === AuthStatus.Authenticated;
 
   return (
     <>
-      <NavBar topLevelRoutes={navRoutes} />
+      {signedIn ? <AppNavBar /> : <SignedOutNavBar />}
       <ErrorBoundary>
         <Outlet />
       </ErrorBoundary>

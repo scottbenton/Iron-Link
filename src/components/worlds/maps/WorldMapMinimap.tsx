@@ -1,6 +1,7 @@
-import { Box } from "@mui/material";
 import { PointerEvent, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Box } from "ui/primitives";
 
 import { Camera, ViewSize, visibleBounds } from "lib/worldMap/camera";
 import { WorldMapChunk } from "lib/worldMap/chunks";
@@ -105,34 +106,34 @@ export function WorldMapMinimap({
       onPointerMove={(event) => {
         if (event.buttons) centerOn(event);
       }}
-      sx={{
-        position: "relative",
-        width: WIDTH,
-        height: HEIGHT,
-        borderRadius: 1,
-        overflow: "hidden",
-        border: 1,
-        borderColor: "grey.700",
-        boxShadow: 3,
-        cursor: "pointer",
-        touchAction: "none",
-      }}
+      position="relative"
+      width="132px"
+      height="88px"
+      borderRadius="md"
+      overflow="hidden"
+      borderWidth="1px"
+      borderStyle="solid"
+      borderColor="border.control"
+      boxShadow="popover"
+      cursor="pointer"
+      touchAction="none"
     >
       <canvas
         ref={canvasRef}
         style={{ width: WIDTH, height: HEIGHT, display: "block" }}
       />
       <Box
-        sx={{
-          position: "absolute",
+        position="absolute"
+        borderWidth="2px"
+        borderStyle="solid"
+        borderColor="white"
+        borderRadius="sm"
+        pointerEvents="none"
+        style={{
           left: visible.minX * scale + offsetX,
           top: visible.minY * scale + offsetY,
           width: (visible.maxX - visible.minX) * scale,
           height: (visible.maxY - visible.minY) * scale,
-          border: 2,
-          borderColor: "common.white",
-          borderRadius: 0.5,
-          pointerEvents: "none",
         }}
       />
     </Box>

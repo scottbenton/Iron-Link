@@ -11,6 +11,7 @@ import {
 import { useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
+import { useWorldEntryLayoutStore } from "stores/worldEntryLayout.store";
 import { useWorldOraclesStore } from "stores/worldOracles.store";
 
 import { catalogOf, oracle } from "lib/__tests__/worldOracleFixtures";
@@ -43,10 +44,8 @@ import {
   optionList,
   translate,
 } from "../../categories/__tests__/fixtures";
-import {
-  WorldEntryFields,
-  isWorldEntryFieldFullRow,
-} from "../WorldEntryFields";
+import { WorldEntryFields } from "../WorldEntryFields";
+import { isWorldEntryFieldFullRow } from "../worldEntryFieldLayout";
 import { worldEntry } from "./fixtures";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
@@ -66,6 +65,9 @@ const navigation: WorldNavigation = {
 
 let setValue: ReturnType<typeof vi.fn>;
 let deleteValue: ReturnType<typeof vi.fn>;
+let deliverValues: Parameters<
+  typeof WorldEntryFieldValuesService.listenToWorldFieldValues
+>[1];
 
 // Text and option fields save a moment after their last change, and typed
 // text waits a moment of its own before that. These tests run on fake timers
@@ -87,6 +89,7 @@ afterEach(() => {
 beforeEach(() => {
   vi.restoreAllMocks();
   useWorldEntriesStore.getState().reset();
+  useWorldEntryLayoutStore.setState({ closedCards: {} });
   useWorldCategoriesStore.setState({
     worldId: category.worldId,
     fieldDefinitions: {},
@@ -105,6 +108,14 @@ beforeEach(() => {
     WorldEntryFieldValuesService,
     "deleteWorldEntryFieldValue",
   ).mockImplementation(deleteValue);
+  vi.spyOn(
+    WorldEntryFieldValuesService,
+    "listenToWorldFieldValues",
+  ).mockImplementation((_worldId, onValueChanges) => {
+    deliverValues = onValueChanges;
+    return () => {};
+  });
+  useWorldEntriesStore.getState().listenToWorldFieldValues(category.worldId);
 });
 
 function defineFields(...definitions: IWorldFieldDefinition[]) {
@@ -129,17 +140,21 @@ function storeValue(
   fieldDefinitionId: string,
   value: WorldFieldValue | null,
 ) {
+  // Arrives as the world's values listener delivers a stored value.
   act(() => {
-    useWorldEntriesStore.setState((store) => {
-      store.fieldValueState.valuesByEntry[entryId] ??= {};
-      store.fieldValueState.valuesByEntry[entryId][fieldDefinitionId] = {
-        entryId,
-        fieldDefinitionId,
-        worldId: category.worldId,
-        gmOnly: false,
-        value,
-      };
-    });
+    deliverValues(
+      [
+        {
+          entryId,
+          fieldDefinitionId,
+          worldId: category.worldId,
+          gmOnly: false,
+          value,
+        },
+      ],
+      [],
+      false,
+    );
   });
 }
 
@@ -348,8 +363,7 @@ describe("WorldEntryFields", () => {
       storeValue("entry-1", "tags", ["Coastal", "Haunted"]);
       renderFields();
 
-      const coastal = screen.getByRole("button", { name: "Coastal" });
-      await user.click(within(coastal).getByTestId("CancelIcon"));
+      await user.click(screen.getByRole("button", { name: "Remove Coastal" }));
       await passSaveDelay();
       expect(setValue).toHaveBeenCalledWith(
         "entry-1",
@@ -359,8 +373,7 @@ describe("WorldEntryFields", () => {
       );
 
       storeValue("entry-1", "tags", ["Haunted"]);
-      const haunted = screen.getByRole("button", { name: "Haunted" });
-      await user.click(within(haunted).getByTestId("CancelIcon"));
+      await user.click(screen.getByRole("button", { name: "Remove Haunted" }));
       await passSaveDelay();
       expect(deleteValue).toHaveBeenCalledWith("entry-1", "tags");
     });
@@ -391,28 +404,28 @@ describe("WorldEntryFields", () => {
           entryId: "kell",
         }),
       );
-      await user.click(
-        within(screen.getByRole("link", { name: "Kell" })).getByTestId(
-          "CancelIcon",
-        ),
-      );
+      await user.click(screen.getByRole("button", { name: "Remove Kell" }));
       expect(setValue).toHaveBeenCalledWith(
         "entry-1",
         category.worldId,
         "residents",
         ["unreadable"],
       );
+      // The removal shows before its save lands.
+      expect(
+        screen.queryByRole("link", { name: "Kell" }),
+      ).not.toBeInTheDocument();
 
       await user.click(screen.getByRole("combobox", { name: "Residents" }));
       expect(
         screen.getAllByRole("option").map((option) => option.textContent),
-      ).toEqual(["Ash"]);
+      ).toEqual(["Ash", "Kell"]);
       await user.click(screen.getByRole("option", { name: "Ash" }));
       expect(setValue).toHaveBeenCalledWith(
         "entry-1",
         category.worldId,
         "residents",
-        ["kell", "ash", "unreadable"],
+        ["ash", "unreadable"],
       );
     });
 
@@ -678,6 +691,28 @@ describe("WorldEntryFields", () => {
       expect(setValue).not.toHaveBeenCalled();
     });
 
+    it("follows a changed value at once, before it saves", async () => {
+      const user = setupUserWithFakeTimers();
+      defineFields(kind, population);
+      loadEntries(worldEntry());
+      renderFields();
+
+      await user.click(screen.getByRole("combobox", { name: "Kind" }));
+      await user.click(screen.getByRole("option", { name: "Ruin" }));
+      expect(
+        screen.queryByRole("textbox", { name: "Population" }),
+      ).not.toBeInTheDocument();
+      expect(setValue).not.toHaveBeenCalled();
+
+      await passSaveDelay();
+      expect(setValue).toHaveBeenCalledWith(
+        "entry-1",
+        category.worldId,
+        "kind",
+        "Ruin",
+      );
+    });
+
     it("follows the entry's new parent after a move", () => {
       defineFields(kind, population, climate);
       loadEntries(
@@ -777,11 +812,12 @@ describe("WorldEntryFields", () => {
       expect(fieldLabels()).toEqual(["Known as", "Look", "Secret"]);
     });
 
-    it("collapses each well from its heading", async () => {
+    it("collapses each well from its heading, and keeps it closed for that entry", async () => {
       const user = userEvent.setup();
+      const other = worldEntry({ id: "entry-2", name: "Ashfall" });
       defineFields(...fields());
-      loadEntries(worldEntry());
-      renderFields();
+      loadEntries(worldEntry(), other);
+      const view = renderFields();
       const toggle = screen.getByRole("button", { name: /^Guide only/ });
       expect(toggle).toHaveAttribute("aria-expanded", "true");
       await user.click(toggle);
@@ -794,6 +830,20 @@ describe("WorldEntryFields", () => {
       expect(
         screen.getByRole("textbox", { name: "Known as" }),
       ).toBeInTheDocument();
+      view.unmount();
+      const again = renderFields();
+      expect(
+        screen.getByRole("button", { name: /^Guide only/ }),
+      ).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByRole("button", { name: /^Details/ })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      again.unmount();
+      renderFields({ entry: other });
+      expect(
+        screen.getByRole("button", { name: /^Guide only/ }),
+      ).toHaveAttribute("aria-expanded", "true");
     });
 
     it("keeps them in order in the Details well when the world is not guided", () => {

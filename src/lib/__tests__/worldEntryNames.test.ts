@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  canRollWorldEntryNameAfterFields,
   getWorldEntryNameGenerator,
   rollWorldEntryName,
 } from "lib/worldEntryNames";
@@ -81,5 +82,83 @@ describe("world entry names", () => {
     expect(
       rollName(["locationType"], { locationType: "Settlement" }, lookup),
     ).toBe("Altura");
+  });
+});
+
+describe("canRollWorldEntryNameAfterFields", () => {
+  const planetFields = new Set(["locationType", "planetClass"]);
+  const classes = ["Desert World", "Ice World"];
+  const outcomes =
+    (byKey: Record<string, string[]>) =>
+    (key: string): string[] | undefined =>
+      byKey[key];
+  const planets = (...names: string[]) =>
+    createWorldOracleLookup(
+      catalogOf(
+        ...names.map((name) => oracle(`starforged/planet/${name}/name`, ["X"])),
+      ),
+    );
+
+  it("allows an entry that already has a name to roll", () => {
+    expect(
+      canRollWorldEntryNameAfterFields(
+        new Set(["locationType"]),
+        { locationType: "Settlement" },
+        outcomes({}),
+        starforged,
+      ),
+    ).toBe(true);
+  });
+
+  it("allows a planet whose every class has names", () => {
+    expect(
+      canRollWorldEntryNameAfterFields(
+        planetFields,
+        { locationType: "Planet" },
+        outcomes({ planetClass: classes }),
+        planets("desert", "ice"),
+      ),
+    ).toBe(true);
+  });
+
+  it("refuses a planet when one class has no names", () => {
+    expect(
+      canRollWorldEntryNameAfterFields(
+        planetFields,
+        { locationType: "Planet" },
+        outcomes({ planetClass: classes }),
+        planets("desert"),
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses when the field a name needs cannot roll", () => {
+    expect(
+      canRollWorldEntryNameAfterFields(
+        planetFields,
+        { locationType: "Planet" },
+        outcomes({}),
+        planets("desert", "ice"),
+      ),
+    ).toBe(false);
+    expect(
+      canRollWorldEntryNameAfterFields(
+        new Set(["locationType"]),
+        { locationType: "Planet" },
+        outcomes({ planetClass: classes }),
+        planets("desert", "ice"),
+      ),
+    ).toBe(false);
+  });
+
+  it("follows a roll through to the fields it needs", () => {
+    expect(
+      canRollWorldEntryNameAfterFields(
+        planetFields,
+        {},
+        outcomes({ locationType: ["Planet"], planetClass: classes }),
+        planets("desert", "ice"),
+      ),
+    ).toBe(true);
   });
 });

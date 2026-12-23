@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 
 import { useSnackbar } from "providers/SnackbarProvider";
 
+import { useSetAnnouncement } from "stores/appState.store";
 import { useUID } from "stores/auth.store";
 
 import type { RichTextContentStore } from "services/richTextContent.service";
@@ -17,6 +18,7 @@ import { RichTextSecretsService } from "services/richTextSecrets.service";
 import type { RoomKeySource } from "services/roomKeys.service";
 
 import { Editor, EditorProps } from "./Editor";
+import { useEmptyNoteTip } from "./emptyNoteTip";
 import type {
   RichTextToolbarProps,
   SecretsToolbarState,
@@ -34,7 +36,10 @@ import {
   guideImageNeedsCopy,
   toGuideImageSrc,
 } from "./secrets/guideImages";
-import { SecretsController } from "./secrets/secretsController";
+import {
+  SecretsAnnouncement,
+  SecretsController,
+} from "./secrets/secretsController";
 import {
   SecretsConfig,
   useSecretsCompanion,
@@ -56,16 +61,22 @@ export interface RtcRichTextEditorProps {
   // Guide-only secret blocks, for a Guide of this surface. Players' editors
   // get none, and nothing about secrets reaches them.
   secrets?: SecretsConfig | null;
+  // The text's accessible name, such as the note's title. "Note text" by
+  // default.
+  label?: string;
   // Bordered, with the toolbar inside, for an editor among other inputs.
   outlined?: boolean;
   minHeight?: number;
   // Side padding for the text, so the editor can scroll at its column's edge.
-  contentPx?: EditorProps["contentPx"];
+  inset?: EditorProps["inset"];
   fill?: EditorProps["fill"];
   // Stores an image where everyone who reads this text can load it. An
   // image from a secret pasted into the text is copied there; without one
   // it is left out.
   uploadImage?: (file: File) => Promise<string>;
+  // Rolls copied from a game log can be pasted here, so an empty note may
+  // suggest it.
+  rollTip?: boolean;
 }
 
 export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
@@ -79,15 +90,18 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     Toolbar,
     outlined,
     minHeight,
-    contentPx,
+    inset,
     fill,
     uploadImage,
     secrets,
+    rollTip = false,
   } = props;
 
   const { t } = useTranslation();
   const noteTextLabel = t("notes.note-text", "Note text");
+  const label = props.label || noteTextLabel;
   const { error } = useSnackbar();
+  const setAnnouncement = useSetAnnouncement();
   const uid = useUID();
 
   const readOnly = !contentStore;
@@ -121,6 +135,17 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
   );
   const copyFailedMessageRef = useRef(copyFailedMessage);
   copyFailedMessageRef.current = copyFailedMessage;
+  const secretLabel = t("notes.secrets.text-label", "Secret text");
+  const secretAnnouncements: Record<SecretsAnnouncement, string> = {
+    entered: t("notes.secrets.entered", "Secret"),
+    left: t("notes.secrets.left", "Back in note"),
+    deleted: t("notes.secrets.deleted", "Secret deleted"),
+  };
+  const announceSecretRef = useRef<(event: SecretsAnnouncement) => void>(
+    () => {},
+  );
+  announceSecretRef.current = (event) =>
+    setAnnouncement(secretAnnouncements[event]);
 
   const controller = useMemo(
     () =>
@@ -130,6 +155,8 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
             userId: uid,
             blockExtensions: secretBlockExtensions,
             readOnly,
+            label: secretLabel,
+            announce: (event) => announceSecretRef.current(event),
             // A note image or another surface's secret image that lands in
             // a block is copied into this surface's private storage.
             images: {
@@ -166,7 +193,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     [hasSecrets],
   );
 
-  const { editor, saving } = useAutoSaveRtcEditor({
+  const { editor, saving, saveFailed } = useAutoSaveRtcEditor({
     documentId: id,
     roomName: `${roomPrefix}-${id}`,
     roomKey,
@@ -174,7 +201,13 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     contentStore,
     onSaveError,
     extensions,
-    label: noteTextLabel,
+    label,
+  });
+
+  useEmptyNoteTip(editor, {
+    noteId: id,
+    rolls: rollTip,
+    secrets: !!secrets?.canInsert,
   });
 
   // An image from a secret pasted into the text gets a public copy, since
@@ -278,10 +311,11 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
         toolbarEditor={activeBlockEditor}
         secrets={secretsToolbar}
         saving={saving || companion.saving}
+        saveFailed={saveFailed || companion.saveFailed}
         Toolbar={Toolbar}
         outlined={outlined}
         minHeight={minHeight}
-        contentPx={contentPx}
+        inset={inset}
         fill={fill}
         label={noteTextLabel}
       />

@@ -50,6 +50,8 @@ const LOAD = { timeout: 10000 };
 
 describe("ReferencePage", () => {
   beforeAll(() => {
+    // jsdom has no layout, so the page tabs can't scroll the current one into view.
+    Element.prototype.scrollBy ??= () => {};
     // jsdom has no ResizeObserver; the oracle list's quick roll measures its
     // button with one.
     globalThis.ResizeObserver ??= class {
@@ -81,11 +83,16 @@ describe("ReferencePage", () => {
       LOAD,
     );
     expect(category).toHaveAttribute("aria-expanded", "false");
+    expect(document.title).toBe("Moves | Starforged | Iron Link");
     await userEvent.click(category);
-    expect(screen.getByRole("link", { name: "Face Danger" })).toHaveAttribute(
+    const link = screen.getByRole("link", { name: "Face Danger" });
+    expect(link).toHaveAttribute(
       "href",
       "/reference/starforged/moves/adventure/face_danger",
     );
+
+    await userEvent.click(link);
+    expect(document.title).toBe("Face Danger | Starforged | Iron Link");
   });
 
   it("opens a move from its link, with its rolls and a way to share it", async () => {
@@ -105,10 +112,10 @@ describe("ReferencePage", () => {
     ).toBeInTheDocument();
     // The game's stat boxes: − and + set a value, pressing the box rolls.
     await userEvent.click(
-      screen.getByRole("button", { name: "add 1 to wits" }),
+      screen.getByRole("button", { name: "Add 1 to Wits" }),
     );
     expect(
-      screen.getByRole("button", { name: "subtract 1 from wits" }),
+      screen.getByRole("button", { name: "Subtract 1 from Wits" }),
     ).toBeEnabled();
     expect(screen.getByRole("link", { name: "Face Danger" })).toHaveAttribute(
       "aria-current",
@@ -153,7 +160,12 @@ describe("ReferencePage", () => {
       LOAD,
     );
 
-    await user.click(screen.getByRole("tab", { name: "Starforged" }));
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Rules" })).getByRole(
+        "link",
+        { name: "Starforged" },
+      ),
+    );
     expect(await screen.findByTestId("location")).toHaveTextContent(
       /^\/reference\/starforged\/moves$/,
     );
@@ -178,10 +190,12 @@ describe("ReferencePage", () => {
         LOAD,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Sundered Isles" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(
+      within(screen.getByRole("navigation", { name: "Rules" })).getByRole(
+        "link",
+        { name: "Sundered Isles" },
+      ),
+    ).toHaveAttribute("aria-current", "page");
     expect(screen.queryByText(/for this link/)).not.toBeInTheDocument();
   });
 
@@ -274,7 +288,12 @@ describe("ReferencePage", () => {
     expect(
       screen.queryByRole("region", { name: "Ready to play?" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Starforged" })).toHaveFocus();
+    expect(
+      within(screen.getByRole("navigation", { name: "Rules" })).getByRole(
+        "link",
+        { name: "Starforged" },
+      ),
+    ).toHaveFocus();
     expect(useReferenceBanner.getState().dismissed).toBe(true);
   });
 

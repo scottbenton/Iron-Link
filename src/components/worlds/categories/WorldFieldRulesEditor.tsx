@@ -1,7 +1,10 @@
-import AddIcon from "@mui/icons-material/Add";
-import { Alert, Button, Stack, Typography } from "@mui/material";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "ui/components/Alert";
+import { Button } from "ui/components/Button";
+import { PlusIcon } from "ui/icons";
+import { Stack } from "ui/primitives";
 
 import type { WorldFieldRule } from "lib/worldFieldRules";
 
@@ -12,27 +15,34 @@ import { WorldEditorSection } from "./WorldEditorSection";
 import { WorldFieldRuleEditor } from "./WorldFieldRuleEditor";
 import { WorldSortableFieldRule } from "./WorldSortableFieldRule";
 
-export function WorldFieldRulesEditor({
-  worldId,
-  rules,
-  fields,
-  disabled,
-  readOnly,
-  allowOracleBinding,
-  invalidCondition,
-  invalidRuleLabel,
-  onChange,
-}: {
+export interface WorldFieldRulesEditorProps {
   worldId: string;
   rules: WorldFieldRule[];
   fields: IWorldFieldDefinition[];
+  /** Whether conditions may read Guide-only fields; otherwise they are listed but disabled. */
+  allowGuideOnlySources: boolean;
   disabled: boolean;
   readOnly: boolean;
   allowOracleBinding: boolean;
   invalidCondition: boolean;
   invalidRuleLabel: boolean;
   onChange: (rules: WorldFieldRule[]) => void;
-}) {
+}
+
+/** A field's conditional rules: an ordered, sortable list of rule editors. */
+export function WorldFieldRulesEditor(props: WorldFieldRulesEditorProps) {
+  const {
+    worldId,
+    rules,
+    fields,
+    allowGuideOnlySources,
+    disabled,
+    readOnly,
+    allowOracleBinding,
+    invalidCondition,
+    invalidRuleLabel,
+    onChange,
+  } = props;
   const { t } = useTranslation();
   // UI identities survive edits/reorders but never become part of persisted rules.
   const nextId = useRef(rules.length);
@@ -42,15 +52,22 @@ export function WorldFieldRulesEditor({
   return (
     <WorldEditorSection
       title={t("worlds.fields.rules", "Conditional rules")}
-      description={t(
-        "worlds.fields.rule-order",
-        "Rules are checked from top to bottom. The first matching rule wins.",
-      )}
+      description={
+        rules.length === 0
+          ? t(
+              "worlds.fields.rules-empty",
+              "Change this field on entries that match conditions.",
+            )
+          : t(
+              "worlds.fields.rules-order",
+              "Checked from top to bottom. The first rule that matches overrides the settings above.",
+            )
+      }
       action={
         !readOnly && (
           <Button
-            size="small"
-            startIcon={<AddIcon />}
+            size="sm"
+            startIcon={<PlusIcon />}
             disabled={disabled || rules.length >= 64}
             onClick={() => {
               onChange([...rules, { conditions: [] }]);
@@ -63,7 +80,7 @@ export function WorldFieldRulesEditor({
       }
     >
       {invalidRuleLabel && (
-        <Alert severity="warning">
+        <Alert role="alert" tone="warning">
           {t(
             "worlds.fields.invalid-rule-label",
             "Enter a label for every enabled label override, or turn off the override.",
@@ -71,27 +88,20 @@ export function WorldFieldRulesEditor({
         </Alert>
       )}
       {invalidCondition && (
-        <Alert severity="warning">
+        <Alert role="alert" tone="warning">
           {t(
             "worlds.fields.invalid-conditions",
             "Every rule needs at least one valid condition. Choose the missing source, ancestor selector, or value before saving.",
           )}
         </Alert>
       )}
-      {rules.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">
-          {t(
-            "worlds.fields.no-rules",
-            "No rules. This field always uses its default behavior.",
-          )}
-        </Typography>
-      ) : (
-        <Stack spacing={1}>
+      {rules.length > 0 && (
+        <Stack gap="2">
           <WorldConfigurationSortList
             items={rules.map((rule, index) => ({ id: ids[index], rule }))}
-            getLabel={({ id }) =>
+            getLabel={(_rule, index) =>
               t("worlds.fields.rule-number", "Rule {{number}}", {
-                number: ids.indexOf(id) + 1,
+                number: index + 1,
               })
             }
             onReorder={(next) => {
@@ -115,6 +125,7 @@ export function WorldFieldRulesEditor({
                   worldId={worldId}
                   rule={rule}
                   fields={fields}
+                  allowGuideOnlySources={allowGuideOnlySources}
                   index={index}
                   disabled={disabled}
                   allowOracleBinding={allowOracleBinding}

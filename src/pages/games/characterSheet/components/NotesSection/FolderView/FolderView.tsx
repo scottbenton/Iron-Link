@@ -1,24 +1,11 @@
-import {
-  DndContext,
-  DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { Divider, Typography } from "@mui/material";
+import { arrayMove } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { GridLayout } from "components/Layout";
-import { EmptyState } from "components/Layout/EmptyState";
+import { SortableList } from "ui/components/Sortable";
+import { Text } from "ui/components/Text";
+import { EmptyState } from "ui/layout/EmptyState";
+import { Box, Grid, Stack } from "ui/primitives";
 
 import { useUID } from "stores/auth.store";
 import { getPlayerNotesFolder, useNotesStore } from "stores/notes.store";
@@ -36,7 +23,6 @@ import { NoteItem } from "./NoteItem";
 import { SortableNoteItem } from "./SortableNoteItem";
 import { YourNotesEmptyState } from "./YourNotesEmptyState";
 import { getItemName } from "./getFolderName";
-import { getNoteSortAccessibility } from "./noteSortAnnouncements";
 import { useFolderPermission } from "./useFolderPermissions";
 
 export interface FolderViewProps {
@@ -123,21 +109,13 @@ export function FolderView(props: FolderViewProps) {
   }, [sortedNoteIds]);
 
   const updateNoteOrder = useNotesStore((state) => state.updateNoteOrder);
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
-      const activeId = event.active.id as string;
-      const overId = event.over?.id as string;
-
-      if (!overId) {
-        return;
-      }
-
-      if (activeId !== overId) {
-        // Find the index of the new position
-        const overIndex = localSortedNodes.indexOf(overId);
+  const handleMove = useCallback(
+    (activeId: string, overIndex: number) => {
+      const overId = localSortedNodes[overIndex];
+      if (overId && activeId !== overId) {
         const activeIndex = localSortedNodes.indexOf(activeId);
 
-        if (overIndex < 0 || activeIndex < 0) {
+        if (activeIndex < 0) {
           return;
         }
 
@@ -169,100 +147,97 @@ export function FolderView(props: FolderViewProps) {
     [noteMap, localSortedNodes, updateNoteOrder],
   );
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
+  const getNoteName = useCallback(
+    (noteId: string) => noteMap[noteId]?.title ?? "",
+    [noteMap],
   );
 
   const isEmpty = subFolders.length === 0 && sortedNoteIds.length === 0;
 
+  // Shared with you (no folderId) renders inside the root folder, so it adds
+  // nothing when empty and no bottom padding of its own.
+  if (folderId === undefined && isEmpty) return null;
+
   return (
-    <>
+    <Stack gap="2" paddingBlockEnd={folderId === undefined ? undefined : "4"}>
       {isRootPlayerFolder && (
-        <Typography variant="overline" px={1} component="h3">
+        <Text variant="label" as="h3">
           {t("notes.your-notes", "Your notes")}
-        </Typography>
+        </Text>
       )}
       {folderId === undefined &&
         (subFolders.length > 0 || sortedNoteIds.length > 0) && (
-          <>
-            <Divider sx={{ mt: 4, mb: 1 }} />
-            <Typography variant="overline" px={1} component="h3">
-              {t("notes.shared-with-me", "Shared with you")}
-            </Typography>
-          </>
+          <Text variant="label" as="h3" css={{ marginBlockStart: SECTION_GAP }}>
+            {t("notes.shared-with-me", "Shared with you")}
+          </Text>
         )}
       {subFolders.length > 0 && (
-        <GridLayout
-          sx={{ mb: 1 }}
-          gap={1}
-          items={subFolders}
-          minWidth={200}
-          renderItem={([subFolderId, subFolder]) => (
+        <Grid gap="2" gridTemplateColumns={FOLDER_GRID_COLUMNS}>
+          {subFolders.map(([subFolderId, subFolder]) => (
             <FolderItem
               key={subFolderId}
               folderId={subFolderId}
               folder={subFolder}
             />
-          )}
-        />
+          ))}
+        </Grid>
       )}
       {isEmpty && isRootPlayerFolder && folderId && (
         <YourNotesEmptyState folderId={folderId} canEdit={canEdit} />
       )}
       {isEmpty && folderId && !isRootPlayerFolder && (
         <EmptyState
+          size="sm"
           title={t("notes.empty-folder", "Empty Folder")}
           message={t(
             "notes.empty-folder-description",
             "This folder has no contents yet.",
           )}
-          sx={{ py: 2 }}
         />
       )}
-      {folderId && canEdit ? (
-        <DndContext
-          collisionDetection={closestCenter}
-          sensors={sensors}
-          onDragEnd={handleDragEnd}
-          accessibility={getNoteSortAccessibility(
-            t,
-            sortedNoteIds,
-            (noteId) => noteMap[noteId]?.title,
-          )}
-        >
-          <SortableContext
-            items={sortedNoteIds}
-            strategy={verticalListSortingStrategy}
+      {sortedNoteIds.length > 0 &&
+        (folderId && canEdit ? (
+          <SortableList
+            ids={localSortedNodes}
+            getName={getNoteName}
+            onMove={handleMove}
           >
+            <Stack gap="2">
+              {localSortedNodes.map(
+                (noteId) =>
+                  noteMap[noteId] && (
+                    <SortableNoteItem
+                      key={noteId}
+                      id={noteId}
+                      note={noteMap[noteId]}
+                    />
+                  ),
+              )}
+            </Stack>
+          </SortableList>
+        ) : (
+          <Stack gap="2">
             {sortedNoteIds.map((noteId) => (
-              <SortableNoteItem
-                key={noteId}
-                id={noteId}
-                note={noteMap[noteId]}
-              />
+              <NoteItem key={noteId} id={noteId} note={noteMap[noteId]} />
             ))}
-          </SortableContext>
-        </DndContext>
-      ) : (
-        <>
-          {sortedNoteIds.map((noteId) => (
-            <NoteItem key={noteId} id={noteId} note={noteMap[noteId]} />
-          ))}
-        </>
-      )}
+          </Stack>
+        ))}
       {isRootPlayerFolder && <FolderView folderId={undefined} />}
       {showWorldSection && (
-        <>
-          <Divider sx={{ mt: 4, mb: 1 }} />
+        <Box marginBlockStart={SECTION_GAP}>
           {worldId ? <GameWorldSection /> : <LinkWorldSection />}
-        </>
+        </Box>
       )}
-    </>
+    </Stack>
   );
 }
+
+// Space, on top of the Stack gap, that sets Shared with you and World apart
+// from the section before them.
+const SECTION_GAP = "8";
+
+// Folder cards fill the row at 200px or more each, one per row on a phone.
+const FOLDER_GRID_COLUMNS = "repeat(auto-fill, minmax(min(100%, 200px), 1fr))";
 
 function sortFolders(aArr: [string, INoteFolder], bArr: [string, INoteFolder]) {
   const a = aArr[1];

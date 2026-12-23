@@ -1,36 +1,46 @@
-import { TextField } from "@mui/material";
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
-import { SectionHeading } from "components/SectionHeading";
+import { Checkbox } from "ui/components/Checkbox";
+import { TextField } from "ui/components/TextField";
+import { SectionHeading } from "ui/layout";
+import { Stack } from "ui/primitives";
 
 import { useCreateGameStore } from "stores/createGame.store";
+
+import { GameType } from "repositories/game.repository";
 
 export function GameDetails() {
   const { t } = useTranslation();
 
   const gameName = useCreateGameStore((store) => store.gameName);
   const setGameName = useCreateGameStore((store) => store.setGameName);
-
-  const handleSetGameName = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setGameName(e.target.value);
-    },
-    [setGameName],
+  const gameType = useCreateGameStore((store) => store.gameType);
+  const creatorIsGuide = useCreateGameStore((store) => store.creatorIsGuide);
+  const setCreatorIsGuide = useCreateGameStore(
+    (store) => store.setCreatorIsGuide,
   );
 
   return (
-    <>
-      <SectionHeading
-        label={t("game.create.game-details", "Game Details")}
-        breakContainer
-      />
+    <Stack gap="4">
+      <SectionHeading title={t("game.create.game-details", "Game Details")} />
       <TextField
-        sx={{ mt: 2 }}
         label={t("game.create.game-name", "Game Name")}
         value={gameName}
-        onChange={handleSetGameName}
+        onValueChange={setGameName}
+        autoComplete="off"
+        css={{ maxWidth: "400px" }}
       />
-    </>
+      {gameType === GameType.Guided && (
+        <Checkbox
+          label={t("game.create.creator-is-guide", "I'm the Guide")}
+          description={t(
+            "game.create.creator-is-guide-description",
+            "Untick this if another player will guide. They can take the role once they join.",
+          )}
+          checked={creatorIsGuide}
+          onCheckedChange={setCreatorIsGuide}
+        />
+      )}
+    </Stack>
   );
 }

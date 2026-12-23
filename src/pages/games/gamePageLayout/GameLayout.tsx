@@ -1,30 +1,45 @@
-import { LinearProgress, useMediaQuery, useTheme } from "@mui/material";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Outlet, useLocation } from "react-router";
+import { Navigate, Outlet } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
-import { PageContent, PageHeader } from "components/Layout";
-import { EmptyState } from "components/Layout/EmptyState";
+import { useFillShell } from "components/Layout/useFillShell";
+
+import { Progress } from "ui/components/Progress";
+import { EmptyState, GameBanner, GamePageFrame, PageContent } from "ui/layout";
 
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
-import { GameNavBar } from "pages/games/gamePageLayout/GameNavBar";
-import { MobileTabs } from "pages/games/gamePageLayout/MobileTabs";
-import { SidebarLayout } from "pages/games/gamePageLayout/SidebarLayout";
+import { GameSettings } from "pages/games/gamePageLayout/GameSettings";
+import { FirstOpenLayoutPrompt } from "pages/games/gamePageLayout/components/FirstOpenLayoutPrompt";
+import { GamePageNavBar } from "pages/games/gamePageLayout/components/GamePageNavBar";
 import { GameTabs } from "pages/games/gamePageLayout/components/GameTabs";
+import { NotesFirstColumns } from "pages/games/gamePageLayout/components/NotesFirstColumns";
+import { PhoneGamePage } from "pages/games/gamePageLayout/components/PhoneGamePage";
+import { SheetFirstColumns } from "pages/games/gamePageLayout/components/SheetFirstColumns";
 import { UnknownRulesPackagesAlert } from "pages/games/gamePageLayout/components/UnknownRulesPackagesAlert";
 import { useSyncGame } from "pages/games/gamePageLayout/hooks/useSyncGame";
 import { useSyncColorScheme } from "pages/games/hooks/useSyncColorScheme";
+import { pathConfig } from "pages/pathConfig";
 
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
 import { useDocumentTitle } from "hooks/useDocumentTitle";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameStore, useGameUnknownRulesPackages } from "stores/game.store";
-import { useGameCharacter } from "stores/gameCharacters.store";
-import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
+import {
+  useGameCharacter,
+  useGameCharactersStore,
+} from "stores/gameCharacters.store";
 import { useSyncSecondScreenSettingsIfActive } from "stores/secondScreen.store";
 
+import { getUnknownRulesPackageIds } from "data/rulesPackageRegistry";
+
+import { useGameId } from "./hooks/useGameId";
 import { useGameKeybinds } from "./hooks/useGameKeybinds";
+import { useGamePageTier } from "./hooks/useGamePageTier";
+import { useHasGameOverview } from "./hooks/useHasGameOverview";
+import { useIsBlockLayoutPage } from "./hooks/useIsBlockLayoutPage";
+import { useIsOnCharacterCreatePage } from "./hooks/useIsOnCharacterCreatePage";
+import { useSortedGameCharacters } from "./hooks/useSortedGameCharacters";
 import { useSyncOpenNoteItem } from "./hooks/useSyncOpenNoteItem";
 
 export default function GameLayout() {
@@ -37,6 +52,14 @@ export default function GameLayout() {
   useSyncOpenNoteItem();
 
   const characterId = useCharacterIdOptional();
+  const isOnCreatePage = useIsOnCharacterCreatePage();
+  const gameId = useGameId();
+  const hasOverview = useHasGameOverview();
+  const areCharactersLoading = useGameCharactersStore((store) => store.loading);
+  const firstCharacterId = useSortedGameCharacters()[0]?.id;
+  const tier = useGamePageTier();
+  const phone = tier === "phone";
+  const blockLayoutPage = useIsBlockLayoutPage();
 
   const hasGame = useGameStore((state) => !!state.game);
   const error = useGameStore((state) => state.error);
@@ -44,25 +67,17 @@ export default function GameLayout() {
     (store) => store.rulesError,
   );
   const registry = useRulesPackageRegistry();
-  const unknownActiveRulesetIds =
-    useGameUnknownRulesPackages().rulesetIds.join(", ");
+  const unknownPackages = useGameUnknownRulesPackages();
   const hasKnownActiveRuleset = useGameStore((state) =>
     Object.entries(state.game?.rulesets ?? {}).some(
       ([rulesetId, isActive]) => isActive && !!registry.rulesets[rulesetId],
     ),
   );
 
-  const { pathname } = useLocation();
-
-  const isOnCharacterCreatePage =
-    pathname.match(/\/games\/[^/]*\/create[/]?$/i) !== null;
-
-  const isOnOverviewPage = !isOnCharacterCreatePage && !characterId;
-
   const gameName = useGameStore((state) => state.game?.name);
   const characterName = useGameCharacter((character) => character?.name);
   let documentTitle: string | undefined = gameName;
-  if (gameName && isOnCharacterCreatePage) {
+  if (gameName && isOnCreatePage) {
     documentTitle = t(
       "game.document-title.add-character",
       "Add Character | {{gameName}}",
@@ -78,105 +93,120 @@ export default function GameLayout() {
   }
   useDocumentTitle(documentTitle);
 
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-
-  const [openMobileTab, setOpenMobileTab] = useState(MobileTabs.Outlet);
-
-  useEffect(() => {
-    setOpenMobileTab(MobileTabs.Outlet);
-  }, [isOnOverviewPage, characterId]);
+  const ready = hasGame && !error && !rulesPackageLoadError;
+  // Character creation is a page that scrolls; the rest keeps its columns
+  // (or a phone's sections) in view, each scrolling on its own.
+  useFillShell(ready && !isOnCreatePage);
 
   if (!hasGame && !error && !rulesPackageLoadError) {
-    return <LinearProgress />;
+    return <Progress />;
   }
 
   if (error) {
     return (
-      <EmptyState message={t("game.load-failure", "Failed to load game.")} />
+      <EmptyState
+        title={t("game.load-failure", "Failed to load game.")}
+        titleAs="h1"
+      />
     );
   }
 
   if (rulesPackageLoadError) {
     return (
       <EmptyState
-        message={t("game.rules-load-failure", "Failed to load rules package.")}
+        title={t("game.rules-load-failure", "Failed to load rules package.")}
+        titleAs="h1"
       />
     );
   }
 
   // A game whose only rulesets come from a newer build has no rules to show.
-  if (hasGame && !hasKnownActiveRuleset && unknownActiveRulesetIds) {
+  if (!hasKnownActiveRuleset && unknownPackages.rulesetIds.length > 0) {
     return (
       <EmptyState
-        message={t(
+        title={t(
           "game.unknown-ruleset",
           "This game uses a ruleset this version of Iron Link doesn't support: {{rulesets}}.",
-          { rulesets: unknownActiveRulesetIds },
+          { rulesets: unknownPackages.rulesetIds.join(", ") },
         )}
+        titleAs="h1"
       />
     );
   }
 
-  if (isOnCharacterCreatePage) {
+  const unknownPackageIds = getUnknownRulesPackageIds(unknownPackages);
+  const unknownPackagesAlert = unknownPackageIds.length > 0 && (
+    <UnknownRulesPackagesAlert packageIds={unknownPackageIds} />
+  );
+
+  // A solo game has no overview: the game's own address opens its first
+  // character, or Add Character when it has none. Game cards, the back
+  // button and deleting a character all lead here.
+  if (!hasOverview && !characterId && !isOnCreatePage) {
+    if (areCharactersLoading) {
+      return <Progress />;
+    }
+    return (
+      <Navigate
+        replace
+        to={
+          firstCharacterId
+            ? pathConfig.gameCharacter(gameId, firstCharacterId)
+            : pathConfig.gameCharacterCreate(gameId)
+        }
+      />
+    );
+  }
+
+  if (isOnCreatePage) {
     return (
       <>
-        <GameNavBar
-          tab={openMobileTab}
-          setTab={setOpenMobileTab}
-          isOnCreatePage
-          isOnOverviewPage={false}
-        />
-        {!isMobile && (
-          <PageHeader
-            maxWidth={"md"}
-            disablePadding
-            sx={(theme) => ({
-              borderBottom: `1px solid ${theme.palette.divider}`,
-            })}
-          >
-            <GameTabs />
-          </PageHeader>
+        <GamePageNavBar phone={phone} />
+        <GameSettings />
+        {unknownPackagesAlert && (
+          <GameBanner>{unknownPackagesAlert}</GameBanner>
         )}
-        <UnknownRulesPackagesAlert />
-        <PageContent viewHeight={"min-full"} maxWidth={"md"}>
-          <ErrorBoundary>
-            <Outlet />
-          </ErrorBoundary>
-        </PageContent>
+        <GamePageFrame tabs={!phone && <GameTabs />}>
+          <PageContent maxWidth="md">
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
+          </PageContent>
+        </GamePageFrame>
       </>
     );
   }
 
   return (
     <>
-      <GameNavBar
-        tab={openMobileTab}
-        setTab={setOpenMobileTab}
-        isOnOverviewPage={isOnOverviewPage}
-        isOnCreatePage={isOnCharacterCreatePage}
-      />
-      {!isMobile && (
-        <PageHeader
-          maxWidth={isOnCharacterCreatePage ? "md" : undefined}
-          disablePadding
-          sx={(theme) => ({
-            borderBottom: `1px solid ${theme.palette.divider}`,
-          })}
-        >
-          <GameTabs />
-        </PageHeader>
+      <GamePageNavBar phone={phone} />
+      <GameSettings />
+      {phone ? (
+        <PhoneGamePage
+          onCharacter={!!characterId}
+          pageKey={characterId ?? "overview"}
+          banner={
+            unknownPackagesAlert && (
+              <GameBanner>{unknownPackagesAlert}</GameBanner>
+            )
+          }
+        />
+      ) : blockLayoutPage ? (
+        <NotesFirstColumns
+          tier={tier}
+          onCharacter={!!characterId}
+          tabs={<GameTabs />}
+          banner={unknownPackagesAlert || undefined}
+        />
+      ) : (
+        <SheetFirstColumns
+          tier={tier}
+          onCharacter={!!characterId}
+          tabs={<GameTabs />}
+          banner={unknownPackagesAlert || undefined}
+        />
       )}
-      <UnknownRulesPackagesAlert />
-      <PageContent
-        disablePadding={!isOnCharacterCreatePage || isMobile}
-        viewHeight={isOnCharacterCreatePage ? "min-full" : "max-full"}
-        maxWidth={isOnCharacterCreatePage ? "md" : undefined}
-      >
-        <ErrorBoundary>
-          <SidebarLayout currentOpenTab={openMobileTab} />
-        </ErrorBoundary>
-      </PageContent>
+      {!phone && <FirstOpenLayoutPrompt />}
     </>
   );
 }

@@ -1,7 +1,9 @@
-import { Box, Card, CardActionArea, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { LinkComponent } from "components/LinkComponent";
+
+import { Card, CardHeader, CardLinkOverlay } from "ui/components/Card";
+import { Box } from "ui/primitives";
 
 import { pathConfig } from "pages/pathConfig";
 
@@ -16,55 +18,45 @@ export interface WorldCardProps {
 
 export function WorldCard(props: WorldCardProps) {
   const { worldId, world } = props;
-
   const { t } = useTranslation();
-
   const rules = useWorldRulesetNames(worldId, world.settingKey);
 
+  const rulesLabel = !rules
+    ? t("worlds.list.loading-rules", "Loading rules…")
+    : rules.error
+      ? t("worlds.list.rules-error", "Rules unavailable")
+      : rules.names.length
+        ? rules.source === "games"
+          ? t("worlds.list.game-rules", "Game rules: {{names}}", {
+              names: rules.names.join(" · "),
+            })
+          : t("worlds.list.setting-rules", "Setting rules: {{names}}", {
+              names: rules.names.join(" · "),
+            })
+        : rules.source === "games"
+          ? t("worlds.list.no-game-rules", "No game rules")
+          : t("worlds.list.no-setting-rules", "No setting rules");
+
   return (
-    <Card variant="outlined" sx={{ height: "100%" }}>
-      <CardActionArea
-        LinkComponent={LinkComponent}
-        href={pathConfig.world(worldId)}
-        sx={{
-          p: 2,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-start",
-          justifyContent: "center",
-          height: "100%",
-        }}
-      >
-        <Box>
-          <Typography
-            variant="h5"
-            component="h2"
-            fontFamily={(theme) => theme.typography.fontFamilyTitle}
-            textTransform="uppercase"
+    <Card render={<li />}>
+      <CardHeader
+        titleAs="h2"
+        title={
+          <CardLinkOverlay
+            render={<LinkComponent href={pathConfig.world(worldId)} />}
           >
-            {world.name}
-          </Typography>
-          <Typography color="text.secondary" variant="body2">
-            {rules
-              ? rules.error
-                ? t("worlds.list.rules-error", "Rules unavailable")
-                : rules.names.length
-                  ? t(
-                      rules.source === "games"
-                        ? "worlds.list.game-rules"
-                        : "worlds.list.setting-rules",
-                      rules.source === "games"
-                        ? "Game rules: {{names}}"
-                        : "Setting rules: {{names}}",
-                      { names: rules.names.join(" · ") },
-                    )
-                  : rules.source === "games"
-                    ? t("worlds.list.no-game-rules", "No game rules")
-                    : t("worlds.list.no-setting-rules", "No setting rules")
-              : t("worlds.list.loading-rules", "Loading rules…")}
-          </Typography>
-        </Box>
-      </CardActionArea>
+            <Box
+              as="span"
+              fontFamily="heading"
+              textTransform="uppercase"
+              letterSpacing="label"
+            >
+              {world.name}
+            </Box>
+          </CardLinkOverlay>
+        }
+        subtitle={rulesLabel}
+      />
     </Card>
   );
 }

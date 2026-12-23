@@ -39,7 +39,19 @@ interface WorldTruthsStoreActions {
 
 export type WorldTruthsStore = WorldTruthsStoreState & WorldTruthsStoreActions;
 
-const subscriptions: Record<string, { count: number; stop: () => void }> = {};
+// How long a world's choices stay listened to after its last view closes,
+// so moving between a world's pages shows them at once rather than loading
+// them again.
+export const WORLD_TRUTHS_LINGER_MS = 60_000;
+
+const subscriptions: Record<
+  string,
+  {
+    count: number;
+    stop: () => void;
+    linger?: ReturnType<typeof setTimeout>;
+  }
+> = {};
 
 export const useWorldTruthsStore = createWithEqualityFn<WorldTruthsStore>()(
   immer((set, get) => {
@@ -85,6 +97,8 @@ export const useWorldTruthsStore = createWithEqualityFn<WorldTruthsStore>()(
         const existing = subscriptions[worldId];
         if (existing) {
           existing.count++;
+          clearTimeout(existing.linger);
+          existing.linger = undefined;
         } else {
           set((store) => {
             store.loading[worldId] = true;
@@ -130,19 +144,25 @@ export const useWorldTruthsStore = createWithEqualityFn<WorldTruthsStore>()(
             },
           };
         }
+        let released = false;
         return () => {
           const subscription = subscriptions[worldId];
-          if (!subscription) return;
+          if (released || !subscription) return;
+          released = true;
           subscription.count--;
           if (subscription.count > 0) return;
-          delete subscriptions[worldId];
-          subscription.stop();
-          set((store) => {
-            delete store.truths[worldId];
-            delete store.questStarters[worldId];
-            delete store.loading[worldId];
-            delete store.errors[worldId];
-          });
+          subscription.linger = setTimeout(() => {
+            if (subscriptions[worldId] !== subscription) return;
+            if (subscription.count > 0) return;
+            delete subscriptions[worldId];
+            subscription.stop();
+            set((store) => {
+              delete store.truths[worldId];
+              delete store.questStarters[worldId];
+              delete store.loading[worldId];
+              delete store.errors[worldId];
+            });
+          }, WORLD_TRUTHS_LINGER_MS);
         };
       },
 

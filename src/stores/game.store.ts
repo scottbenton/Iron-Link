@@ -5,6 +5,8 @@ import { createWithEqualityFn } from "zustand/traditional";
 
 import { useSyncActiveRulesPackages } from "pages/games/create/hooks/useSyncActiveRulesPackages";
 
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
+
 import {
   UnknownRulesPackages,
   getUnknownRulesPackages,
@@ -29,7 +31,6 @@ import {
 
 import { useAuthStore, useUID } from "./auth.store";
 import { useGameLogStore } from "./gameLog.store";
-import { useRulesPackageRegistry } from "./rulesPackageRegistry";
 
 export enum GamePermission {
   Guide = "guide",
@@ -187,10 +188,7 @@ export const useGameStore = createWithEqualityFn<
       return GameService.changeName(gameId, newName);
     },
     updateGameColorScheme: (gameId, colorScheme) => {
-      return GameService.updateColorScheme(
-        gameId,
-        colorScheme ?? ColorScheme.Default,
-      );
+      return GameService.updateColorScheme(gameId, colorScheme);
     },
     updateGameRulesPackages: (gameId, rulesets, expansions, playset) => {
       return GameService.updateRules(gameId, rulesets, expansions, playset);

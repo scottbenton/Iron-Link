@@ -1,52 +1,36 @@
-import CharacterSettingsIcon from "@mui/icons-material/ManageAccounts";
-import { IconButton, Menu } from "@mui/material";
-import { useCallback, useId, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { CharacterSettingsMenu as LibraryCharacterSettingsMenu } from "ui/layout";
 
-import { focusFirstMenuItem } from "lib/menuFocus.lib";
+import { ContributedSettingsAction } from "stores/appSettingsMenu.store";
 
-import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
-import { CharacterMenuDialogs } from "./CharacterMenuDialogs";
-import { CharacterMenuItems } from "./CharacterMenuItems";
+import { useGameSettingsContribution } from "../../../gamePageLayout/GameSettings/useGameSettingsContribution";
+import { useHasGameOverview } from "../../../gamePageLayout/hooks/useHasGameOverview";
 
+/**
+ * The gear beside the character's name: that character's own settings and,
+ * in a game with no overview page to hold them, the game's. Its dialogs,
+ * the Theme dialog included, are mounted once for the game page by
+ * `GameSettings`.
+ */
 export function CharacterSettingsMenu() {
-  const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
-  const closeMenu = useCallback(() => setIsSettingsMenuOpen(false), []);
+  const settings = useGameSettingsContribution();
+  const hasOverview = useHasGameOverview();
 
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuId = useId();
-  const { t } = useTranslation();
-  const canEditCharacter = useCanEditCharacter();
-
-  if (!canEditCharacter) {
+  if (!settings?.character) {
     return null;
   }
 
   return (
-    <>
-      <IconButton
-        ref={buttonRef}
-        aria-label={t("character.settings-menu", "Character Settings")}
-        aria-haspopup="menu"
-        aria-expanded={isSettingsMenuOpen ? "true" : undefined}
-        aria-controls={isSettingsMenuOpen ? menuId : undefined}
-        sx={{ mt: -1, mr: -1 }}
-        onClick={() => setIsSettingsMenuOpen(true)}
-      >
-        <CharacterSettingsIcon />
-      </IconButton>
-      <Menu
-        open={isSettingsMenuOpen}
-        anchorEl={buttonRef.current}
-        onClose={closeMenu}
-        slotProps={{
-          list: { id: menuId },
-          transition: { onEntering: focusFirstMenuItem },
-        }}
-      >
-        <CharacterMenuItems closeMenu={closeMenu} />
-      </Menu>
-      <CharacterMenuDialogs />
-    </>
+    <LibraryCharacterSettingsMenu
+      character={settings.character}
+      game={settings.game}
+      showGameSettings={!hasOverview}
+      logSound={settings.logSound}
+      onLogSoundChange={settings.onLogSoundChange}
+      onSelect={(action) =>
+        settings.onSelect(action as ContributedSettingsAction)
+      }
+      onDeleteCharacter={settings.onDeleteCharacter}
+      onDeleteGame={settings.onDeleteGame}
+    />
   );
 }

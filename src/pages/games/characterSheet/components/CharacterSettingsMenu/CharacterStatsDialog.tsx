@@ -1,9 +1,16 @@
-import { Button, Dialog, DialogActions, DialogContent } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
-import { ConditionMeter } from "components/datasworn/ConditonMeter";
+import { Button } from "ui/components/Button";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { ConditionMeter } from "ui/game/ConditionMeter";
+import { capitalize } from "ui/game/shared";
+import { Box } from "ui/primitives";
 
 import { useStatRules } from "stores/dataswornTree.store";
 import {
@@ -43,34 +50,34 @@ export function CharacterStatsDialog(props: CharacterStatsDialogProps) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose}>
-      <DialogTitleWithCloseButton onClose={onClose}>
-        {t("character.character-sidebar.update-stats", "Update Stats")}
-      </DialogTitleWithCloseButton>
-      <DialogContent sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-        {Object.entries(statRules).map(([statKey, statRule]) => (
-          <ConditionMeter
-            key={statKey}
-            label={statRule.label}
-            defaultValue={0}
-            value={localStatValues[statKey]}
-            onChange={(value) => {
-              setLocalStatValues((prev) => ({
-                ...prev,
-                [statKey]: value,
-              }));
-            }}
-            min={-9}
-            max={9}
-          />
-        ))}
-        {/* Add your stat updating components here */}
-      </DialogContent>
+    <Dialog open={open} onClose={onClose} onSubmit={handleSave}>
+      <DialogHeader
+        title={t("character.character-sidebar.update-stats", "Update Stats")}
+      />
+      <DialogBody>
+        <Box display="flex" flexWrap="wrap" gap="2">
+          {Object.entries(statRules).map(([statKey, statRule]) => (
+            <ConditionMeter
+              key={statKey}
+              label={capitalize(statRule.label)}
+              value={localStatValues[statKey] ?? 0}
+              onChange={(value) => {
+                setLocalStatValues((prev) => ({
+                  ...prev,
+                  [statKey]: value,
+                }));
+              }}
+              min={-9}
+              max={9}
+            />
+          ))}
+        </Box>
+      </DialogBody>
       <DialogActions>
-        <Button color="inherit" onClick={onClose}>
+        <Button variant="ghost" onClick={onClose}>
           {t("common.cancel", "Cancel")}
         </Button>
-        <Button variant="contained" onClick={handleSave}>
+        <Button variant="primary" type="submit">
           {t("common.save-changes", "Save Changes")}
         </Button>
       </DialogActions>

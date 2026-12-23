@@ -15,6 +15,24 @@ create function pg_temp.category_id(p_key text,p_category text default 'location
  select extensions.uuid_generate_v5(pg_temp.world_id(p_key),'category:'||p_category)$$;
 create function pg_temp.field_id(p_key text,p_field text,p_category text default 'locations') returns uuid language sql as $$
  select extensions.uuid_generate_v5(pg_temp.world_id(p_key),'field:'||p_category||':'||p_field)$$;
+-- Deletes a world's categories one at a time, each only once no remaining
+-- category has a select field targeting it, since the delete guard refuses a
+-- category another one still targets. Stops when none is left or none can go.
+create function pg_temp.delete_world_categories(p_world uuid) returns void language plpgsql as $$
+declare
+  next_id uuid;
+begin
+  loop
+    select c.id into next_id from public.world_categories c
+    where c.world_id = p_world and not exists (
+      select 1 from public.world_field_definitions d
+      where d.world_id = p_world and d.category_id <> c.id and d.type = 'select'
+        and (d.configuration->>'targetCategoryId')::uuid = c.id)
+    order by c.id limit 1;
+    exit when next_id is null;
+    perform public.mutate_world_configuration(p_world, jsonb_build_object('type','delete_category','id',next_id));
+  end loop;
+end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true);
 insert into inherited_worlds values ('main',public.create_world('Static world','world:classic/ironlands')),
@@ -96,7 +114,7 @@ select is((select configuration_customized from public.worlds where id=pg_temp.w
 select lives_ok($$select public.mutate_world_configuration(pg_temp.world_id('blank'),jsonb_build_object('type','update_category','id',pg_temp.category_id('blank'),'changes',jsonb_build_object('name','Guide places')))$$,
  'guide can customize via allowed edit');
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000001',true);
-select lives_ok($$select public.mutate_world_configuration(pg_temp.world_id('blank'),jsonb_build_object('type','delete_category','id',id)) from public.world_categories where world_id=pg_temp.world_id('blank')$$,
+select lives_ok($$select pg_temp.delete_world_categories(pg_temp.world_id('blank'))$$,
  'owner can delete all empty customized categories');
 select is((select count(*) from public.world_categories where world_id=pg_temp.world_id('blank')),0::bigint,'empty custom configuration persists');
 select is((select configuration_customized from public.worlds where id=pg_temp.world_id('blank')),true,'deleting all categories never reapplies defaults');

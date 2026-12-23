@@ -1,22 +1,9 @@
-import {
-  blue,
-  brown,
-  green,
-  grey,
-  orange,
-  pink,
-  purple,
-  red,
-  yellow,
-} from "@mui/material/colors";
-
-import { IconColors } from "types/Icon.type";
-
 import { BUNDLED_GAME_ICONS } from "./bundledGameIcons";
 import { RENAMED_GAME_ICON_KEYS, getGameIconKey } from "./gameIconKeys";
 
-// Keep Material icons curated and namespaced so stored keys never collide
-// with game-icons keys. Import individual modules to avoid bundling the set.
+// A few curated icons sit ahead of the Game Icons. Their keys are namespaced
+// ("mui:", from the set they first came from) so stored keys never collide
+// with game-icons keys.
 export const GROUPS_CATEGORY_ICON_KEY = "mui:Groups2";
 export const MAP_CATEGORY_ICON_KEY = "mui:Map";
 const MATERIAL_CATEGORY_ICON_NAMES: Record<string, string> = {
@@ -84,28 +71,4 @@ export function categoryIconName(key: string) {
   return getCanonicalCategoryIconKey(key)
     .replace(/^Gi/, "")
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2");
-}
-
-const categoryIconPalettes = {
-  pink,
-  red,
-  orange,
-  yellow,
-  green,
-  blue,
-  purple,
-  brown,
-};
-
-// Shades readable on the current background. "White" is the high-contrast
-// default (dark on light themes) and grey is a muted mid-tone, so the two
-// stay distinguishable in both modes.
-export function getCategoryIconColor(
-  color: IconColors | null | undefined,
-  mode: "light" | "dark",
-) {
-  const dark = mode === "dark";
-  if (color === IconColors.White) return dark ? grey[50] : grey[900];
-  if (!color || color === IconColors.Grey) return dark ? grey[400] : grey[600];
-  return (categoryIconPalettes[color] ?? grey)[dark ? 200 : 800];
 }

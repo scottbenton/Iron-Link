@@ -1,7 +1,4 @@
-import { Button } from "@mui/material";
-import { closeSnackbar, enqueueSnackbar } from "notistack";
 import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 
 import { useUID } from "stores/auth.store";
 import { useWorldIsGuided, useWorldPermission } from "stores/world.store";
@@ -18,7 +15,10 @@ import { IWorldEntry } from "services/worldEntries.service";
 import { IWorldMapPin } from "services/worldMaps.service";
 
 import { getLinkedWorldEntryPermissions } from "../entries/worldEntryPermissions";
-import { WorldMapNewPlaceDialog } from "./WorldMapNewPlaceDialog";
+import {
+  WorldMapNewPlaceDialog,
+  WorldMapNewPlaceValue,
+} from "./WorldMapNewPlaceDialog";
 import { WorldMapPointerEvent } from "./WorldMapViewport";
 import { useWorldMapLocationTypes } from "./useWorldMapLocationTypes";
 import { WorldMapPinTarget } from "./worldMapTools";
@@ -47,7 +47,6 @@ export function useWorldMapPins(
   onError: (cause: unknown) => void,
   onPlaced?: () => void,
 ) {
-  const { t } = useTranslation();
   const uid = useUID();
   const permission = useWorldPermission();
   const guided = useWorldIsGuided();
@@ -111,40 +110,25 @@ export function useWorldMapPins(
     }
   };
 
-  // Moves pinned places to a new spot, all at once, and offers to put them
-  // back, so a drop in the wrong place costs nothing.
-  const movePins = async (entryIds: string[], point: Point) => {
+  // Moves pinned places to a new spot, all at once. Returns how to put them
+  // back, or undefined when nothing moved.
+  const movePins = async (
+    entryIds: string[],
+    point: Point,
+  ): Promise<(() => void) | undefined> => {
     const before = entryIds.flatMap((entryId) =>
       pins[entryId]
         ? [{ entryId, x: pins[entryId].x, y: pins[entryId].y }]
         : [],
     );
     const moved = snapToGrid(grid, point);
-    if (before.every((pin) => pin.x === moved.x && pin.y === moved.y)) return;
+    if (before.every((pin) => pin.x === moved.x && pin.y === moved.y))
+      return undefined;
     await Promise.all(entryIds.map((entryId) => pinAt(entryId, point)));
-    const name =
-      entryIds.length === 1
-        ? (entries[entryIds[0]]?.name ?? "")
-        : t("worlds.maps.pin-group", "{{count}} places", {
-            count: entryIds.length,
-          });
-    enqueueSnackbar(t("worlds.maps.pins.moved", "Moved {{name}}", { name }), {
-      variant: "info",
-      action: (id) => (
-        <Button
-          color="inherit"
-          size="small"
-          onClick={() => {
-            closeSnackbar(id);
-            before.forEach((pin) =>
-              setPin({ ...pin, mapEntryId: entry.id }).catch(onError),
-            );
-          }}
-        >
-          {t("worlds.maps.pins.undo", "Undo")}
-        </Button>
-      ),
-    });
+    return () =>
+      before.forEach((pin) =>
+        setPin({ ...pin, mapEntryId: entry.id }).catch(onError),
+      );
   };
 
   const onToolPointer = (event: WorldMapPointerEvent) => {
@@ -155,7 +139,11 @@ export function useWorldMapPins(
     } else setNewPlaceAt(event.point);
   };
 
-  const createPlace = async (name: string, point: Point) => {
+  const createPlace = async (
+    name: string,
+    values: WorldMapNewPlaceValue[],
+    point: Point,
+  ) => {
     if (!uid || target.type !== "new") return;
     const { readPermissions, editPermissions } = getLinkedWorldEntryPermissions(
       entry,
@@ -184,6 +172,9 @@ export function useWorldMapPins(
               target.locationType,
             )
           : undefined,
+        ...values.map(({ fieldId: valueFieldId, value }) =>
+          setFieldValue(createdId, entry.worldId, valueFieldId, value),
+        ),
         setPin({
           entryId: createdId,
           mapEntryId: entry.id,
@@ -209,7 +200,9 @@ export function useWorldMapPins(
       worldId={entry.worldId}
       categoryId={entry.categoryId}
       locationType={target.locationType}
-      onCreate={(name) => createPlace(name, newPlaceAt)}
+      locationTypeFieldId={fieldId ?? null}
+      parentEntryId={entry.id}
+      onCreate={(name, values) => createPlace(name, values, newPlaceAt)}
       onClose={() => setNewPlaceAt(undefined)}
     />
   );

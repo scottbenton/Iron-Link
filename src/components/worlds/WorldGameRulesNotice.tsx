@@ -1,5 +1,6 @@
-import { Alert } from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { Alert } from "ui/components/Alert";
 
 import { useGameIdOptional } from "pages/games/gamePageLayout/hooks/useGameId";
 
@@ -35,7 +36,7 @@ export function WorldGameRulesNotice(props: { worldId: string }) {
 
   if (!differs) return null;
   return (
-    <Alert severity="info">
+    <Alert tone="info">
       {t(
         "worlds.game-rules-notice",
         "This world is shared with games that use other rules, so some of its fields roll different oracles in this game than in those games.",

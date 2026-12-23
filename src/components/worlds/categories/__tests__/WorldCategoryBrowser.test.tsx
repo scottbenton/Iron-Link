@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ConfirmProvider } from "ui/components/ConfirmDialog";
+
 import { useWorldStore } from "stores/world.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import { useWorldEntryLayoutStore } from "stores/worldEntryLayout.store";
@@ -23,6 +25,15 @@ import { WorldEntryFieldValuesService } from "services/worldEntryFieldValues.ser
 import { WorldBrowserRouteFixture } from "./WorldBrowserRouteFixture";
 import { WorldEntriesOwnerFixture } from "./WorldEntriesOwnerFixture";
 import { category, translate } from "./fixtures";
+
+// The breadcrumbs as one line, each crumb's text separated by a slash (the
+// separators are drawn, not text).
+function breadcrumbTrail(navigation: HTMLElement) {
+  return within(navigation)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent)
+    .join("/");
+}
 
 const state = vi.hoisted(() => ({
   categories: {} as Record<string, IWorldCategory>,
@@ -49,7 +60,11 @@ vi.mock("react-i18next", async (importOriginal) => ({
 }));
 beforeEach(() => {
   vi.restoreAllMocks();
-  useWorldEntryLayoutStore.setState({ layouts: {}, expanded: {} });
+  useWorldEntryLayoutStore.setState({
+    layouts: {},
+    expanded: {},
+    closedCards: {},
+  });
   state.oracle.loading = false;
   vi.spyOn(
     WorldEntryFieldValuesService,
@@ -73,16 +88,18 @@ function renderBrowser(
     categories.map((item) => [item.id, item]),
   );
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <WorldEntriesOwnerFixture worldId={category.worldId}>
-        <Routes>
-          <Route
-            path="/worlds/:worldId/*"
-            element={<WorldBrowserRouteFixture {...fixtureProps} />}
-          />
-        </Routes>
-      </WorldEntriesOwnerFixture>
-    </MemoryRouter>,
+    <ConfirmProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <WorldEntriesOwnerFixture worldId={category.worldId}>
+          <Routes>
+            <Route
+              path="/worlds/:worldId/*"
+              element={<WorldBrowserRouteFixture {...fixtureProps} />}
+            />
+          </Routes>
+        </WorldEntriesOwnerFixture>
+      </MemoryRouter>
+    </ConfirmProvider>,
   );
 }
 
@@ -101,8 +118,8 @@ describe("WorldCategoryBrowser routes", () => {
     );
     await user.click(folder);
     expect(
-      screen.getByRole("navigation", { name: "Breadcrumbs" }),
-    ).toHaveTextContent("Worlds/Ironlands/Locations");
+      breadcrumbTrail(screen.getByRole("navigation", { name: "Breadcrumbs" })),
+    ).toBe("Worlds/Ironlands/Locations");
     expect(
       screen.getByRole("heading", { name: "Locations" }),
     ).toBeInTheDocument();
@@ -141,7 +158,7 @@ describe("WorldCategoryBrowser routes", () => {
       screen.queryByRole("button", { name: "Frosthaven" }),
     ).not.toBeInTheDocument();
     await user.type(
-      screen.getByRole("textbox", { name: "Filter Locations" }),
+      screen.getByRole("searchbox", { name: "Filter Locations" }),
       "FROST",
     );
     expect(screen.getByText("Frosthaven")).toBeInTheDocument();
@@ -172,7 +189,7 @@ describe("WorldCategoryBrowser routes", () => {
       `/worlds/${category.worldId}`,
     );
     expect(
-      screen.queryByRole("textbox", { name: "Filter Locations" }),
+      screen.queryByRole("searchbox", { name: "Filter Locations" }),
     ).not.toBeInTheDocument();
   });
   it("keeps add disabled during unavailable editor configuration and hides it for readers", () => {
@@ -180,7 +197,11 @@ describe("WorldCategoryBrowser routes", () => {
     const view = renderBrowser(undefined, {
       permission: WorldPermission.Owner,
     });
-    expect(screen.getByRole("button", { name: "Add category" })).toBeDisabled();
+    // A toolbar button stays focusable while unavailable, so it is
+    // aria-disabled rather than disabled.
+    expect(
+      screen.getByRole("button", { name: "Add category" }),
+    ).toHaveAttribute("aria-disabled", "true");
     view.unmount();
     renderBrowser();
     expect(
@@ -210,7 +231,7 @@ describe("WorldCategoryBrowser routes", () => {
     );
     await user.click(screen.getByRole("link", { name: "Frosthaven" }));
     const breadcrumbs = screen.getByRole("navigation", { name: "Breadcrumbs" });
-    expect(breadcrumbs).toHaveTextContent(
+    expect(breadcrumbTrail(breadcrumbs)).toBe(
       "Worlds/Ironlands/Locations/Frosthaven",
     );
     expect(
@@ -270,15 +291,17 @@ describe("WorldCategoryBrowser routes", () => {
       `/worlds/${category.worldId}/categories/${category.id}/entries/gone`,
     );
     const breadcrumbs = screen.getByRole("navigation", { name: "Breadcrumbs" });
-    expect(breadcrumbs).toHaveTextContent(
+    expect(breadcrumbTrail(breadcrumbs)).toBe(
       "Worlds/Ironlands/Locations/Loading entry…",
     );
     act(() => listen.mock.calls[0][3]({}, [], true));
-    expect(breadcrumbs).toHaveTextContent(
+    expect(breadcrumbTrail(breadcrumbs)).toBe(
       "Worlds/Ironlands/Locations/Entry unavailable",
     );
     expect(
-      screen.getByText("Entry unavailable", { selector: "p.MuiTypography-h6" }),
+      screen.getByText(
+        "This entry was deleted, or you do not have access to it.",
+      ),
     ).toBeInTheDocument();
   });
   it("creates an entry straight away and opens it with its name selected, never as unavailable", async () => {
@@ -310,8 +333,8 @@ describe("WorldCategoryBrowser routes", () => {
       await screen.findByRole("progressbar", { name: "Loading entry…" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("navigation", { name: "Breadcrumbs" }),
-    ).toHaveTextContent("Worlds/Ironlands/Locations/Loading entry");
+      breadcrumbTrail(screen.getByRole("navigation", { name: "Breadcrumbs" })),
+    ).toBe("Worlds/Ironlands/Locations/Loading entry…");
     expect(screen.queryByText("Entry unavailable")).not.toBeInTheDocument();
     act(() =>
       listen.mock.calls[0][3](
@@ -363,23 +386,25 @@ describe("WorldCategoryBrowser routes", () => {
     );
     await user.click(screen.getByRole("link", { name: /^The Hinterlands/ }));
     await user.click(screen.getByRole("link", { name: /^Kingsmark/ }));
-    expect(screen.getByRole("tab", { name: "Places 1" })).toHaveAttribute(
-      "aria-selected",
-      "true",
+    expect(screen.getByRole("link", { name: "Places 1" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
     await user.click(screen.getByRole("link", { name: "Kingsmark Keep" }));
     const breadcrumbs = screen.getByRole("navigation", { name: "Breadcrumbs" });
-    expect(breadcrumbs).toHaveTextContent(
+    expect(breadcrumbTrail(breadcrumbs)).toBe(
       "Worlds/Ironlands/Locations/The Hinterlands/Kingsmark/Kingsmark Keep",
     );
     await user.click(
       within(breadcrumbs).getByRole("link", { name: "The Hinterlands" }),
     );
-    expect(
-      screen.getByRole("region", { name: "Places in The Hinterlands" }),
-    ).toBeInTheDocument();
+    // The entry's page has no strip of actions; Places carry their own.
+    expect(screen.queryByRole("toolbar", { name: "World actions" })).toBeNull();
+    const places = screen.getByRole("region", {
+      name: "Places in The Hinterlands",
+    });
     await user.click(
-      screen.getByRole("button", { name: "Create a place here" }),
+      within(places).getByRole("button", { name: "Create a place here" }),
     );
     expect(create).toHaveBeenCalledWith(
       "reader",

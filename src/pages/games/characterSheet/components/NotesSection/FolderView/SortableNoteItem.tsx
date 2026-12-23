@@ -1,75 +1,45 @@
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import DragOrderIcon from "@mui/icons-material/DragIndicator";
-import { Box, Card } from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { SortableHandle, useSortableItem } from "ui/components/Sortable";
+import { NoteCard } from "ui/game/NoteCard";
+import { FileTextIcon } from "ui/icons";
 
 import { INote } from "services/notes.service";
 
-import { NoteItemContent } from "./NoteItem";
+import { NoteItemCardMenu } from "../NoteItemActions";
+import { useNotesItemLink } from "../hooks/useNotesItemLink";
+import { useNoteSharedMarker } from "./useNoteSharedMarker";
 
 export interface SortableNoteItemProps {
   id: string;
   note: INote;
 }
 
+/** A note's card with a handle that drags it or opens its Move menu. */
 export function SortableNoteItem(props: SortableNoteItemProps) {
   const { id, note } = props;
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: id });
   const { t } = useTranslation();
+  const getLink = useNotesItemLink();
+  const sharedMarker = useNoteSharedMarker(note.readPermissions);
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+  const item = useSortableItem({ id });
 
   return (
-    <Card
-      variant={"outlined"}
-      key={id}
-      sx={{
-        mt: 1,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "flex-start",
-        position: "relative",
-      }}
-      style={style}
-    >
-      <Box
-        ref={setNodeRef}
-        {...listeners}
-        {...attributes}
-        aria-label={t("notes.sort.handle", "Move {{name}}", {
-          name: note.title,
-        })}
-        sx={(theme) => ({
-          pl: 1,
-          pr: 0.5,
-          display: "flex",
-          alignSelf: "stretch",
-          alignItems: "center",
-          cursor: isDragging ? "grabbing" : "grab",
-          "&:hover": {
-            backgroundColor: theme.palette.action.hover,
-          },
-        })}
-      >
-        <DragOrderIcon />
-      </Box>
-      <NoteItemContent
-        id={id}
-        note={note}
-        sx={{ pl: 0.5, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 }}
-      />
-    </Card>
+    <NoteCard
+      ref={item.setNodeRef}
+      style={item.style}
+      icon={<FileTextIcon />}
+      title={note.title}
+      marker={sharedMarker}
+      subtitle={t("notes.folder-view.note", "Note")}
+      link={getLink({ type: "note", itemId: id })}
+      start={
+        <SortableHandle
+          item={item}
+          label={t("notes.sort.handle", "Move {{name}}", { name: note.title })}
+        />
+      }
+      action={<NoteItemCardMenu item={{ type: "note", id }} />}
+    />
   );
 }

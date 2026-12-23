@@ -1,6 +1,5 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ConfirmProvider } from "material-ui-confirm";
 import {
   MemoryRouter,
   RouterProvider,
@@ -15,6 +14,8 @@ import {
   type WorldView,
   getWorldViewPath,
 } from "components/worlds/worldNavigation";
+
+import { ConfirmProvider } from "ui/components/ConfirmDialog";
 
 import { WorldPermission } from "repositories/shared.types";
 
@@ -90,9 +91,10 @@ const props = {
 };
 
 const settingsLink = (name: string) =>
-  within(
-    screen.getByRole("navigation", { name: "World settings navigation" }),
-  ).getByRole("link", { name });
+  within(screen.getByRole("navigation", { name: "World settings" })).getByRole(
+    "link",
+    { name },
+  );
 
 const categoryName = () =>
   screen.getByRole("textbox", { name: /Category name/ });
@@ -202,7 +204,11 @@ describe("WorldCategoryManager", () => {
         ],
       },
     );
-    render(<RouterProvider router={router} />);
+    render(
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>,
+    );
     expect(categoryName()).toHaveValue("Locations");
     expect(
       screen.queryByRole("heading", { name: "General world settings" }),
@@ -305,15 +311,15 @@ describe("WorldCategoryManager", () => {
     render(managerView(WorldPermission.Owner, { type: "settings" }, true));
     await openCategorySettings(user);
     const sidebar = screen.getByRole("navigation", {
-      name: "World settings navigation",
+      name: "World settings",
     });
 
     await openCategorySettings(user, "NPCs");
 
     expect(settingsLink("NPCs")).toHaveAttribute("aria-current", "page");
-    expect(
-      screen.getByRole("navigation", { name: "World settings navigation" }),
-    ).toBe(sidebar);
+    expect(screen.getByRole("navigation", { name: "World settings" })).toBe(
+      sidebar,
+    );
   });
 
   it("shows ordered categories, excludes other worlds, and atomically reorders without losing selection", async () => {
@@ -333,7 +339,7 @@ describe("WorldCategoryManager", () => {
     render(managerView());
     await openCategorySettings(user, "NPCs");
     const navigation = screen.getByRole("navigation", {
-      name: "World settings navigation",
+      name: "World settings",
     });
     expect(
       within(navigation)
@@ -380,7 +386,7 @@ describe("WorldCategoryManager", () => {
     await user.click(screen.getByRole("button", { name: "Delete Locations" }));
     expect(await screen.findByText(/contains 2 entries/)).toBeInTheDocument();
     expect(
-      screen.queryByRole("dialog", { name: "Delete category" }),
+      screen.queryByRole("alertdialog", { name: "Delete category" }),
     ).not.toBeInTheDocument();
     expect(state.deleteCategory).not.toHaveBeenCalled();
   });
@@ -400,7 +406,7 @@ describe("WorldCategoryManager", () => {
     render(managerView());
     await openCategorySettings(user);
     await user.click(screen.getByRole("button", { name: "Delete Locations" }));
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("permanently deleted: Region");
     expect(state.deleteCategory).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
@@ -482,6 +488,9 @@ describe("WorldCategoryManager", () => {
       screen.queryByRole("button", { name: "Reorder Locations" }),
     ).not.toBeInTheDocument();
     expect(categoryName()).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "Nesting" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Nesting" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 });

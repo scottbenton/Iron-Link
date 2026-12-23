@@ -1,15 +1,15 @@
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  Typography,
-} from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
-import { MarkdownRenderer } from "components/MarkdownRenderer";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogDoneButton,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { Text } from "ui/components/Text";
+import { RulesText } from "ui/game/RulesText";
+import { Stack } from "ui/primitives";
 
 import { useUnseenReleaseNotes } from "./useUnseenReleaseNotes";
 
@@ -21,33 +21,27 @@ export default function ReleaseNotesDialog() {
   const { notes, markSeen } = useUnseenReleaseNotes();
 
   return (
-    <Dialog open={notes.length > 0} onClose={markSeen} maxWidth="sm" fullWidth>
-      <DialogTitleWithCloseButton onClose={markSeen}>
-        {t("release-notes.title", "What's New")}
-      </DialogTitleWithCloseButton>
-      <DialogContent>
-        {notes.map((note) => (
-          <Box key={note.version} component="section" mb={3}>
-            <Typography variant="h6" component="h3">
-              {note.title}
-            </Typography>
-            <Typography variant="overline" color="textSecondary">
-              {t("release-notes.version", "Version {{version}}", {
-                version: note.version,
-              })}
-            </Typography>
-            <MarkdownRenderer
-              markdown={note.body}
-              typographyVariant="body1"
-              openLinksInNewTab
-            />
-          </Box>
-        ))}
-      </DialogContent>
+    <Dialog open={notes.length > 0} onClose={markSeen} size="md">
+      <DialogHeader title={t("release-notes.title", "What's New")} />
+      <DialogBody>
+        <Stack gap="6">
+          {notes.map((note) => (
+            <Stack key={note.version} as="section" gap="2">
+              <Stack gap="0.5">
+                <Text variant="h3">{note.title}</Text>
+                <Text variant="caption" color="muted">
+                  {t("release-notes.version", "Version {{version}}", {
+                    version: note.version,
+                  })}
+                </Text>
+              </Stack>
+              <RulesText markdown={note.body} openWebLinksInNewTab />
+            </Stack>
+          ))}
+        </Stack>
+      </DialogBody>
       <DialogActions>
-        <Button variant="contained" onClick={markSeen}>
-          {t("common.done", "Done")}
-        </Button>
+        <DialogDoneButton />
       </DialogActions>
     </Dialog>
   );

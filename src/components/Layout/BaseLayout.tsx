@@ -1,70 +1,75 @@
-import { Box, LinearProgress } from "@mui/material";
+import { useCallback, useState } from "react";
 import { Outlet } from "react-router";
 
 import { ErrorBoundary } from "components/ErrorBoundary";
+import { LinkComponent } from "components/LinkComponent";
 import { ReleaseNotes } from "components/ReleaseNotes";
-import { RollSnackbarSection } from "components/characters/rolls/RollSnackbarSection";
+import { RecentRolls } from "components/characters/rolls/RecentRolls";
 import { DataswornDialog } from "components/datasworn/DataswornDialog";
+
+import { LiveRegion } from "ui/components/Announcer";
+import { Progress } from "ui/components/Progress";
+import { AppShell, LinkComponentProvider, MAIN_CONTENT_ID } from "ui/layout";
 
 import { AuthStatus, useAuthStatus } from "stores/auth.store";
 
+import { AppNavRail } from "./AppNavRail";
 import { LayoutPathListener } from "./LayoutPathListener";
-import { LiveRegion } from "./LiveRegion";
-import { NavRail } from "./NavRail";
-import { MAIN_CONTENT_ID, SkipToContentButton } from "./SkipToContentButton";
-import { DialogExtrasContext } from "./dialogExtrasContext";
-import { useFocusPageOnNavigate } from "./useFocusPageOnNavigate";
-import { useNavRoutes } from "./useNavRoutes";
+import { ShellFillContext } from "./shellFillContext";
+import {
+  focusPageStart,
+  useFocusPageOnNavigate,
+} from "./useFocusPageOnNavigate";
 
 export function BaseLayout() {
   const authStatus = useAuthStatus();
-  const routes = useNavRoutes();
   useFocusPageOnNavigate(MAIN_CONTENT_ID);
 
+  // How many mounted pages want the shell to fill the screen.
+  const [fillRequests, setFillRequests] = useState(0);
+  const requestFill = useCallback(() => {
+    setFillRequests((count) => count + 1);
+    return () => setFillRequests((count) => count - 1);
+  }, []);
+
   if (authStatus === AuthStatus.Loading) {
-    return <LinearProgress />;
+    return <Progress />;
   }
 
   return (
-    <DialogExtrasContext.Provider value={RollSnackbarSection}>
-      <Box
-        minHeight={"100vh"}
-        display={"flex"}
-        flexDirection={"column"}
-        bgcolor="grey.950"
-      >
-        <Box
-          display={"flex"}
-          flexDirection={{ xs: "column", md: "row" }}
-          flexGrow={1}
-          position="relative"
-        >
+    <>
+      <LinkComponentProvider linkComponent={LinkComponent}>
+        <RecentRolls>
           <LiveRegion id={"live-region"} />
-          <SkipToContentButton />
           <LayoutPathListener />
-          <NavRail routes={routes} />
-          <Box
-            sx={{
-              display: "flex",
-              flexDirection: "column",
-              flexGrow: 1,
-              minWidth: 0,
-              "&:focus": { outline: "none" },
-            }}
-            component={"main"}
-            id={MAIN_CONTENT_ID}
-            // Lets Skip to Content move focus here, not just scroll, in Safari.
-            tabIndex={-1}
-          >
-            <ErrorBoundary>
-              <Outlet />
-            </ErrorBoundary>
-          </Box>
-        </Box>
-        <RollSnackbarSection isPage />
-        <DataswornDialog />
-        {authStatus === AuthStatus.Authenticated && <ReleaseNotes />}
-      </Box>
-    </DialogExtrasContext.Provider>
+          <ShellFillContext.Provider value={requestFill}>
+            <AppShell
+              // The rail is for people who are signed in. Everyone else
+              // navigates from the top bar their page shows.
+              rail={
+                authStatus === AuthStatus.Authenticated ? (
+                  <AppNavRail />
+                ) : undefined
+              }
+              fill={fillRequests > 0}
+              // The page's heading, as after navigation, so the skip link
+              // also passes a top bar drawn inside main.
+              onSkip={(main) => {
+                focusPageStart(main);
+                (
+                  document.activeElement as HTMLElement | null
+                )?.scrollIntoView?.({ block: "start" });
+              }}
+            >
+              <ErrorBoundary>
+                <Outlet />
+              </ErrorBoundary>
+            </AppShell>
+          </ShellFillContext.Provider>
+          <DataswornDialog />
+          {authStatus === AuthStatus.Authenticated && <ReleaseNotes />}
+        </RecentRolls>
+      </LinkComponentProvider>
+    </>
   );
 }

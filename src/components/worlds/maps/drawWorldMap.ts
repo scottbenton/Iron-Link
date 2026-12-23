@@ -46,6 +46,9 @@ export interface WorldMapScene {
   chunks: Map<string, WorldMapChunk>;
   hexFlowers: boolean;
   background: WorldMapBackgroundImage | null;
+  // Leaves the ground clear for a backdrop drawn beneath the map, such as
+  // generated space.
+  clearGround?: boolean;
   // Cells outlined under the pointer: the brush, or the cell a pin will land.
   highlight?: Cell[];
   // Cells outlined in the accent colour: the selected pin's.
@@ -232,8 +235,12 @@ export function drawWorldMap(
   cache: ChunkCache,
 ) {
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  ctx.fillStyle = WORLD_MAP_BACKGROUND;
-  ctx.fillRect(0, 0, view.width, view.height);
+  if (scene.clearGround) {
+    ctx.clearRect(0, 0, view.width, view.height);
+  } else {
+    ctx.fillStyle = WORLD_MAP_BACKGROUND;
+    ctx.fillRect(0, 0, view.width, view.height);
+  }
   // From here on, draw in map units.
   ctx.setTransform(
     pixelRatio * camera.scale,

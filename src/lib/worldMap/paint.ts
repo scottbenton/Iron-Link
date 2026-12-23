@@ -194,3 +194,48 @@ export function paintPath(
   });
   return changes;
 }
+
+// A stroke on squares passes through one of the two side cells between a
+// cell and its diagonal neighbour, because the pointer crosses a side before
+// it reaches the corner. When this stroke laid the road into that side cell
+// and nothing else, the road is drawn as a diagonal instead: the side cell
+// goes back to what it held before the stroke, and the cells either side join
+// across the corner. `before` reads cells as they were when the stroke began.
+// Returns undefined when the three cells are not such a corner.
+export function cutPathCorner(
+  grid: PaintableGrid,
+  corner: [from: Cell, side: Cell, to: Cell],
+  read: (cell: Cell) => WorldMapCell | undefined,
+  before: (cell: Cell) => WorldMapCell | undefined,
+): Record<string, WorldMapCell | null> | undefined {
+  const [from, side, to] = corner;
+  if (grid !== "square") return undefined;
+  const fromSide = directionIndex(grid, from, side);
+  const sideTo = directionIndex(grid, side, to);
+  const fromTo = directionIndex(grid, from, to);
+  // Sides are the first four directions, corners the last four.
+  if (fromSide < 0 || fromSide > 3 || sideTo < 0 || sideTo > 3)
+    return undefined;
+  if (fromTo < 4) return undefined;
+  const sideBefore = before(side);
+  if (sideBefore?.p !== undefined) return undefined;
+  if (pathLinks(grid, read(side)?.p) !== 1 << directionIndex(grid, side, from))
+    return undefined;
+
+  const fromValue = read(from);
+  let fromLinks = pathLinks(grid, fromValue?.p);
+  if (!(pathLinks(grid, before(from)?.p) & (1 << fromSide)))
+    fromLinks &= ~(1 << fromSide);
+  const toValue = read(to);
+  return {
+    [cellKey(side)]: sideBefore ?? null,
+    [cellKey(from)]: { ...fromValue, p: PATH | fromLinks | (1 << fromTo) },
+    [cellKey(to)]: {
+      ...toValue,
+      p:
+        PATH |
+        pathLinks(grid, toValue?.p) |
+        (1 << directionIndex(grid, to, from)),
+    },
+  };
+}

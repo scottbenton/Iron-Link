@@ -1,23 +1,17 @@
-import FolderIcon from "@mui/icons-material/CreateNewFolder";
-import MoveIcon from "@mui/icons-material/DriveFileMove";
-import RenameIcon from "@mui/icons-material/DriveFileRenameOutline";
-import DocumentIcon from "@mui/icons-material/NoteAdd";
-import ShareIcon from "@mui/icons-material/Share";
-import { Box, Button, IconButton, Tooltip } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
+import { FilePlusIcon, FolderPlusIcon } from "ui/icons";
+import {
+  ActionToolbarButton,
+  ActionToolbarIconButton,
+} from "ui/layout/ActionToolbar";
+import { Box } from "ui/primitives";
 
 import { useNotesStore } from "stores/notes.store";
 
-import { GameType } from "repositories/game.repository";
-
 import { NoteToolbar } from "../Layout";
-import { MoveDialog } from "../MoveDialog";
-import { ShareDialog } from "../ShareDialog";
-import { FolderDeleteButton } from "./FolderDeleteButton";
-import { NameItemDialog } from "./NameItemDialog";
+import { NameItemDialog, useNoteItemActions } from "../NoteItemActions";
 import { useCreateFolderItems } from "./useCreateFolderItems";
 import { useFolderPermission } from "./useFolderPermissions";
 
@@ -29,145 +23,80 @@ export function FolderViewToolbar(props: FolderViewToolbarProps) {
   const { folderId } = props;
   const { t } = useTranslation();
 
-  const { gameType } = useGamePermissions();
-
   const folder = useNotesStore((store) => store.folderState.folders[folderId]);
-  const parentFolderId = folder?.parentFolderId;
 
-  const parentFolder = useNotesStore((store) =>
-    parentFolderId ? store.folderState.folders[parentFolderId] : undefined,
-  );
-
-  const isImmutableFolder = !folder?.parentFolderId;
-
-  const [nameItemDialogSettings, setNameItemDialogSettings] = useState<{
-    open: boolean;
-    type: "folder" | "note";
-    renamingCurrent?: boolean;
-  }>({ open: false, type: "folder" });
-
-  const { canEdit, canDelete } = useFolderPermission(folderId);
+  const { canEdit } = useFolderPermission(folderId);
+  const { actions, dialogs } = useNoteItemActions({
+    type: "folder",
+    id: folderId,
+  });
 
   const { createFolder, createNote } = useCreateFolderItems(folderId);
-  const updateNoteFolderName = useNotesStore((store) => store.updateFolderName);
 
-  const [shareDialogOpen, setShareDialogOpen] = useState(false);
-  const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const [creating, setCreating] = useState<"folder" | "note" | null>(null);
 
   // Something's gone wrong, lets stop before we break things
   if (!folder) return null;
 
-  const renameCurrentFolder = (name: string) => {
-    updateNoteFolderName(folderId, name).catch(() => {});
+  const create = (name: string) => {
+    if (creating === "folder") {
+      createFolder(name);
+    } else {
+      createNote(name);
+    }
   };
 
-  return (
-    <NoteToolbar>
-      {canEdit && (
-        <>
-          {!isImmutableFolder && (
-            <Tooltip title={t("notes.toolbar.rename-folder", "Rename Folder")}>
-              <IconButton
-                onClick={() =>
-                  setNameItemDialogSettings({
-                    open: true,
-                    type: "folder",
-                    renamingCurrent: true,
-                  })
-                }
-              >
-                <RenameIcon />
-              </IconButton>
-            </Tooltip>
-          )}
-          {!isImmutableFolder && parentFolder && parentFolderId && (
-            <Tooltip title={t("notes.toolbar.move-folder", "Move Folder")}>
-              <IconButton onClick={() => setMoveDialogOpen(true)}>
-                <MoveIcon />
-              </IconButton>
-            </Tooltip>
-          )}
-          {parentFolderId && (
-            <MoveDialog
-              open={moveDialogOpen}
-              onClose={() => setMoveDialogOpen(false)}
-              item={{ type: "folder", id: folderId, parentFolderId }}
-            />
-          )}
-          {!isImmutableFolder &&
-            parentFolder &&
-            parentFolderId &&
-            gameType !== GameType.Solo && (
-              <Tooltip title={t("notes.toolbar.share-folder", "Share Folder")}>
-                <IconButton onClick={() => setShareDialogOpen(true)}>
-                  <ShareIcon />
-                </IconButton>
-              </Tooltip>
-            )}
-          <ShareDialog
-            open={shareDialogOpen}
-            onClose={() => setShareDialogOpen(false)}
-            item={{ type: "folder", id: folderId }}
-          />
-          {!isImmutableFolder && canDelete && folder.parentFolderId && (
-            <FolderDeleteButton folderId={folderId} />
-          )}
+  const hasActions = actions.length > 0 || canEdit;
 
-          <Box flexGrow={1} display="flex" justifyContent="flex-end" gap={1}>
-            <Tooltip title={t("notes.toolbar.create-folder", "Create Folder")}>
-              <IconButton
-                onClick={() =>
-                  setNameItemDialogSettings({
-                    open: true,
-                    type: "folder",
-                  })
-                }
+  return (
+    <>
+      <NoteToolbar label={t("notes.toolbar.folder-actions", "Folder actions")}>
+        {hasActions ? (
+          <>
+            {actions.map((action) => (
+              <ActionToolbarIconButton
+                key={action.id}
+                label={action.label}
+                danger={action.danger}
+                onClick={action.onSelect}
               >
-                <FolderIcon />
-              </IconButton>
-            </Tooltip>
-            <Button
-              sx={{ justifySelf: "end" }}
-              variant="contained"
-              endIcon={<DocumentIcon />}
-              onClick={() =>
-                setNameItemDialogSettings({
-                  open: true,
-                  type: "note",
-                })
-              }
-            >
-              {t("notes.toolbar.create-note", "Create Note")}
-            </Button>
-          </Box>
-          <NameItemDialog
-            open={nameItemDialogSettings.open}
-            itemLabel={
-              nameItemDialogSettings.type === "folder"
-                ? t("notes.folder", "Folder")
-                : t("notes.note", "Note")
-            }
-            name={
-              nameItemDialogSettings.renamingCurrent ? (folder.name ?? "") : ""
-            }
-            onSave={(name) => {
-              if (nameItemDialogSettings.renamingCurrent) {
-                renameCurrentFolder(name);
-              } else if (nameItemDialogSettings.type === "folder") {
-                createFolder(name);
-              } else {
-                createNote(name);
-              }
-            }}
-            onClose={() =>
-              setNameItemDialogSettings({
-                ...nameItemDialogSettings,
-                open: false,
-              })
-            }
-          />
-        </>
+                {action.icon}
+              </ActionToolbarIconButton>
+            ))}
+            {canEdit && (
+              <>
+                <Box flex="1" aria-hidden />
+                <ActionToolbarIconButton
+                  label={t("notes.toolbar.create-folder", "Create Folder")}
+                  onClick={() => setCreating("folder")}
+                >
+                  <FolderPlusIcon />
+                </ActionToolbarIconButton>
+                <ActionToolbarButton
+                  icon={<FilePlusIcon />}
+                  onClick={() => setCreating("note")}
+                >
+                  {t("notes.toolbar.create-note", "Create Note")}
+                </ActionToolbarButton>
+              </>
+            )}
+          </>
+        ) : undefined}
+      </NoteToolbar>
+      {dialogs}
+      {creating && (
+        <NameItemDialog
+          open
+          itemLabel={
+            creating === "folder"
+              ? t("notes.folder", "Folder")
+              : t("notes.note", "Note")
+          }
+          name=""
+          onSave={create}
+          onClose={() => setCreating(null)}
+        />
       )}
-    </NoteToolbar>
+    </>
   );
 }

@@ -1,40 +1,40 @@
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  List,
-} from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-import { DialogTitleWithCloseButton } from "components/DialogTitleWithCloseButton";
+import {
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogDoneButton,
+  DialogHeader,
+} from "ui/components/Dialog";
+import { List } from "ui/components/List";
 
 import type { IWorldCategory } from "services/worldCategories.service";
 
 import { WorldConfigurationSortList } from "./WorldConfigurationSortList";
 import { WorldSettingsCategoryItem } from "./WorldSettingsCategoryItem";
 
-// Narrow settings have no sidebar, so category order is edited here. Each
-// drop saves immediately, like the sidebar.
-export function WorldCategoryReorderDialog({
-  categories,
-  disabled,
-  onReorder,
-  onClose,
-}: {
+export interface WorldCategoryReorderDialogProps {
   categories: IWorldCategory[];
   disabled: boolean;
   onReorder: (ids: string[]) => Promise<void>;
   onClose: () => void;
-}) {
+}
+
+// Narrow settings have no sidebar, so category order is edited here. Each
+// drop saves immediately, like the sidebar.
+export function WorldCategoryReorderDialog(
+  props: WorldCategoryReorderDialogProps,
+) {
+  const { categories, disabled, onReorder, onClose } = props;
   const { t } = useTranslation();
   return (
-    <Dialog open fullWidth maxWidth="xs" onClose={onClose}>
-      <DialogTitleWithCloseButton onClose={onClose}>
-        {t("worlds.categories.reorder", "Reorder categories")}
-      </DialogTitleWithCloseButton>
-      <DialogContent sx={{ px: 1 }}>
-        <List disablePadding>
+    <Dialog open size="xs" onClose={onClose}>
+      <DialogHeader
+        title={t("worlds.categories.reorder", "Reorder categories")}
+      />
+      <DialogBody>
+        <List inset>
           <WorldConfigurationSortList
             items={categories}
             getLabel={(category) => category.name}
@@ -50,11 +50,9 @@ export function WorldCategoryReorderDialog({
             )}
           />
         </List>
-      </DialogContent>
+      </DialogBody>
       <DialogActions>
-        <Button variant="contained" onClick={onClose}>
-          {t("common.done", "Done")}
-        </Button>
+        <DialogDoneButton label={t("common.done", "Done")} />
       </DialogActions>
     </Dialog>
   );

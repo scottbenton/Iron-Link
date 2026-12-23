@@ -1,5 +1,7 @@
-import { Checkbox, FormControlLabel, FormGroup } from "@mui/material";
 import { useTranslation } from "react-i18next";
+
+import { Checkbox } from "ui/components/Checkbox";
+import { Stack } from "ui/primitives";
 
 import { IWorldEntry } from "services/worldEntries.service";
 import { getWorldEntryBondKey } from "services/worldEntryBonds.service";
@@ -43,26 +45,22 @@ export function WorldEntryBondList({
             )
       }
     >
-      <FormGroup sx={{ alignItems: "flex-start" }}>
+      <Stack gap="1" alignItems="flex-start">
         {characters.map((character) => (
-          <FormControlLabel
+          <Checkbox
             key={character.id}
-            disabled={!character.canEdit}
-            control={
-              <Checkbox
-                checked={bonded.has(
-                  getWorldEntryBondKey({
-                    entryId: entry.id,
-                    characterId: character.id,
-                  }),
-                )}
-                onChange={(_, checked) => onToggle(character.id, checked)}
-              />
-            }
             label={character.name}
+            disabled={!character.canEdit}
+            checked={bonded.has(
+              getWorldEntryBondKey({
+                entryId: entry.id,
+                characterId: character.id,
+              }),
+            )}
+            onCheckedChange={(checked) => onToggle(character.id, checked)}
           />
         ))}
-      </FormGroup>
+      </Stack>
     </WorldBondSection>
   );
 }

@@ -1,12 +1,11 @@
-import FolderIcon from "@mui/icons-material/CreateNewFolder";
-import DocumentIcon from "@mui/icons-material/NoteAdd";
-import { Box, Button } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EmptyState } from "components/Layout/EmptyState";
+import { Button } from "ui/components/Button";
+import { FilePlusIcon, FolderPlusIcon } from "ui/icons";
+import { EmptyState } from "ui/layout/EmptyState";
 
-import { NameItemDialog } from "./NameItemDialog";
+import { NameItemDialog } from "../NoteItemActions";
 import { useCreateFolderItems } from "./useCreateFolderItems";
 
 export interface YourNotesEmptyStateProps {
@@ -22,11 +21,12 @@ export function YourNotesEmptyState(props: YourNotesEmptyStateProps) {
   const { t } = useTranslation();
 
   const { createFolder, createNote } = useCreateFolderItems(folderId);
-  const [creating, setCreating] = useState<"note" | "folder">();
+  const [creating, setCreating] = useState<"note" | "folder" | null>(null);
 
   return (
     <>
       <EmptyState
+        size="sm"
         title={t("notes.your-notes-empty", "No notes yet")}
         message={t(
           "notes.your-notes-empty-description",
@@ -34,43 +34,40 @@ export function YourNotesEmptyState(props: YourNotesEmptyStateProps) {
         )}
         action={
           canEdit && (
-            <Box display="flex" flexWrap="wrap" justifyContent="center" gap={1}>
-              <Button
-                variant="contained"
-                endIcon={<DocumentIcon />}
-                onClick={() => setCreating("note")}
-              >
-                {t("notes.toolbar.create-note", "Create Note")}
-              </Button>
-              <Button
-                variant="outlined"
-                endIcon={<FolderIcon />}
-                onClick={() => setCreating("folder")}
-              >
-                {t("notes.toolbar.create-folder", "Create Folder")}
-              </Button>
-            </Box>
+            <Button
+              variant="primary"
+              startIcon={<FilePlusIcon />}
+              onClick={() => setCreating("note")}
+            >
+              {t("notes.toolbar.create-note", "Create Note")}
+            </Button>
           )
         }
-        sx={{ py: 2 }}
+        secondaryAction={
+          canEdit && (
+            <Button
+              variant="outline"
+              startIcon={<FolderPlusIcon />}
+              onClick={() => setCreating("folder")}
+            >
+              {t("notes.toolbar.create-folder", "Create Folder")}
+            </Button>
+          )
+        }
       />
-      {canEdit && (
+      {creating && (
         <NameItemDialog
-          open={!!creating}
+          open
           itemLabel={
             creating === "folder"
               ? t("notes.folder", "Folder")
               : t("notes.note", "Note")
           }
           name=""
-          onSave={(name) => {
-            if (creating === "folder") {
-              createFolder(name);
-            } else {
-              createNote(name);
-            }
-          }}
-          onClose={() => setCreating(undefined)}
+          onSave={(name) =>
+            creating === "folder" ? createFolder(name) : createNote(name)
+          }
+          onClose={() => setCreating(null)}
         />
       )}
     </>

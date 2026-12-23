@@ -1,7 +1,6 @@
 import { Datasworn } from "@datasworn-community/core";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ConfirmProvider } from "material-ui-confirm";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,17 +10,22 @@ import {
 } from "components/worlds/categories/__tests__/fixtures";
 import { worldEntry } from "components/worlds/entries/__tests__/fixtures";
 
+import { ConfirmProvider } from "ui/components/ConfirmDialog";
+
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
+import { useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import { useWorldEntryBondsStore } from "stores/worldEntryBonds.store";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
+import { WorldPermission } from "repositories/shared.types";
 import { Difficulty } from "repositories/tracks.repository";
 
 import { ICharacter } from "services/character.service";
+import { WorldEntriesService } from "services/worldEntries.service";
 import {
   IWorldEntryConnection,
   WorldEntryBondsService,
@@ -31,10 +35,19 @@ import { CharacterConnections } from "../CharacterConnections";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 vi.mock("stores/auth.store", () => ({ useUID: () => "me" }));
-vi.mock("notistack", () => ({
-  enqueueSnackbar: vi.fn(),
-  closeSnackbar: vi.fn(),
-}));
+vi.mock("ui/components/Toast", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("ui/components/Toast")>();
+  return {
+    ...actual,
+    toast: {
+      ...actual.toast,
+      info: vi.fn(),
+      success: vi.fn(),
+      warning: vi.fn(),
+      error: vi.fn(),
+    },
+  };
+});
 vi.mock("pages/games/hooks/useRollCompleteProgressTrack", () => ({
   useRollCompleteProgressTrack: () => vi.fn(),
 }));
@@ -163,10 +176,9 @@ describe("character connections on the Tracks tab", () => {
       );
     });
     renderConnections();
-    expect(screen.getByRole("button", { name: "Connections" })).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Connections/ }),
+    ).toHaveAttribute("aria-expanded", "false");
   });
 
   it("starts open with a few, and hides bonded ones until asked", async () => {
@@ -177,10 +189,9 @@ describe("character connections on the Tracks tab", () => {
     const user = userEvent.setup();
     renderConnections();
 
-    expect(screen.getByRole("button", { name: "Connections" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: /^Connections/ }),
+    ).toHaveAttribute("aria-expanded", "true");
 
     expect(screen.getByText("Captain")).toBeInTheDocument();
     expect(screen.queryByText("Pilot")).not.toBeInTheDocument();
@@ -197,20 +208,21 @@ describe("character connections on the Tracks tab", () => {
     const user = userEvent.setup();
     renderConnections();
 
-    await user.click(screen.getByRole("button", { name: "Add connection" }));
+    await user.click(screen.getByRole("button", { name: "Add Connection" }));
     const dialog = screen.getByRole("dialog");
 
     await user.click(within(dialog).getByRole("combobox", { name: "For" }));
-    await user.click(screen.getByRole("option", { name: "The party" }));
+    await user.click(await screen.findByRole("option", { name: "The party" }));
     await user.click(within(dialog).getByRole("combobox", { name: "NPC" }));
+    const pilotOption = await screen.findByRole("option", { name: "Pilot" });
     // Kira already has a connection with the Captain, so only the Pilot can
     // be the party's.
     expect(
       screen.queryByRole("option", { name: "Captain" }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("option", { name: "Pilot" }));
+    await user.click(pilotOption);
     await user.click(within(dialog).getByRole("combobox", { name: /Rank/ }));
-    await user.click(screen.getByRole("option", { name: "Formidable" }));
+    await user.click(await screen.findByRole("option", { name: "Formidable" }));
     await user.click(
       within(dialog).getByRole("button", { name: "Create Connection" }),
     );
@@ -221,5 +233,80 @@ describe("character connections on the Tracks tab", () => {
       characterId: null,
       rank: Difficulty.Formidable,
     });
+  });
+
+  it("creates a connection with a new NPC named in the dialog", async () => {
+    loaded = [];
+    useWorldStore.setState({ worldPermission: WorldPermission.Editor });
+    const addEntry = vi
+      .spyOn(WorldEntriesService, "addWorldEntry")
+      .mockResolvedValue("new-npc");
+    const add = vi
+      .spyOn(WorldEntryBondsService, "addConnection")
+      .mockResolvedValue(connection("new", { entryId: "new-npc" }));
+    const user = userEvent.setup();
+    renderConnections();
+
+    await user.click(screen.getByRole("button", { name: "Add Connection" }));
+    const dialog = screen.getByRole("dialog");
+    await user.type(
+      within(dialog).getByRole("combobox", { name: "NPC" }),
+      "Navigator",
+    );
+    await user.click(
+      await screen.findByRole("option", { name: 'Create "Navigator"' }),
+    );
+    await user.click(within(dialog).getByRole("combobox", { name: /Rank/ }));
+    await user.click(
+      await screen.findByRole("option", { name: "Troublesome" }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Create Connection" }),
+    );
+
+    expect(addEntry).toHaveBeenCalledWith(
+      "me",
+      category.worldId,
+      category.id,
+      "Navigator",
+      expect.anything(),
+      expect.anything(),
+      undefined,
+    );
+    expect(add).toHaveBeenCalledWith({
+      entryId: "new-npc",
+      gameId: "game",
+      characterId: "kira",
+      rank: Difficulty.Troublesome,
+    });
+  });
+
+  it("changes a connection's rank and removes it from its menu", async () => {
+    loaded = [connection("a")];
+    const update = vi
+      .spyOn(WorldEntryBondsService, "updateConnection")
+      .mockImplementation(async (id, changes) => ({
+        ...connection(id),
+        ...changes,
+      }));
+    const remove = vi
+      .spyOn(WorldEntryBondsService, "removeConnection")
+      .mockResolvedValue();
+    const user = userEvent.setup();
+    renderConnections();
+
+    await user.click(
+      screen.getByRole("button", { name: "Options for Captain" }),
+    );
+    await user.click(screen.getByRole("menuitemradio", { name: "Formidable" }));
+    expect(update).toHaveBeenCalledWith("a", { rank: Difficulty.Formidable });
+
+    await user.click(
+      screen.getByRole("button", { name: "Options for Captain" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Remove connection" }),
+    );
+    expect(remove).toHaveBeenCalledWith("a");
   });
 });

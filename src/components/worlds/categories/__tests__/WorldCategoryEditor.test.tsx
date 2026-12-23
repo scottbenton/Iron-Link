@@ -93,7 +93,9 @@ describe("WorldCategoryDetails", () => {
     await user.click(
       screen.getByRole("combobox", { name: "Entry subtitle field" }),
     );
-    await user.click(screen.getByRole("option", { name: "Type (Text, 2)" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Type (Text, 2)" }),
+    );
     expect(actions.updateCategory).toHaveBeenCalledWith(category.id, {
       subtitleFieldDefinitionId: second.id,
     });
@@ -179,7 +181,9 @@ describe("WorldCategoryDetails", () => {
     const nesting = screen.getByRole("checkbox", {
       name: "Nesting",
     });
-    await waitFor(() => expect(nesting).toBeDisabled());
+    await waitFor(() =>
+      expect(nesting).toHaveAttribute("aria-disabled", "true"),
+    );
     expect(nesting).toHaveAccessibleDescription(
       "Entries can sit inside other entries, like a settlement on a planet. Move 3 entries out of their parent entries first.",
     );
@@ -234,7 +238,10 @@ describe("WorldCategoryDetails", () => {
     expect(
       screen.getByRole("textbox", { name: /Category name/ }),
     ).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "Nesting" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "Nesting" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(
       screen.getByRole("button", { name: "Choose category icon" }),
     ).toBeDisabled();

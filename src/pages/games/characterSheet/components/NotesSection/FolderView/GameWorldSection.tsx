@@ -1,43 +1,37 @@
-import PublicIcon from "@mui/icons-material/Public";
-import SettingsIcon from "@mui/icons-material/Settings";
-import {
-  Box,
-  IconButton,
-  LinearProgress,
-  Link,
-  Tooltip,
-  Typography,
-} from "@mui/material";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 
-import { GridLayout } from "components/Layout";
-import { LinkComponent } from "components/LinkComponent";
-import { WorldCategoryFolder } from "components/worlds/categories/WorldCategoryFolder";
-import { WorldTruthsFolder } from "components/worlds/truths/WorldTruthsFolder";
+import { WorldCategoryIcon } from "components/worlds/categories/WorldCategoryIcon";
+import { useCategoryEntryCountLabel } from "components/worlds/categories/useCategoryEntryCountLabel";
 import { useWorldTruthsCard } from "components/worlds/truths/useWorldTruthsCard";
 import type { WorldView } from "components/worlds/worldNavigation";
+
+import { IconButton } from "ui/components/IconButton";
+import { Link } from "ui/components/Link";
+import { Progress } from "ui/components/Progress";
+import { Text } from "ui/components/Text";
+import { NoteCard } from "ui/game/NoteCard";
+import { BookOpenTextIcon, FolderIcon, GearIcon, GlobeIcon } from "ui/icons";
+import { EmptyState } from "ui/layout/EmptyState";
+import { Box, Grid, HStack, Stack } from "ui/primitives";
 
 import { getNotesItemLinkProps } from "pages/games/gamePageLayout/hooks/notesDestination";
 
 import { useNotesStore } from "stores/notes.store";
 import { useWorldPermission, useWorldStore } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
-import { useWorldEntriesStore } from "stores/worldEntries.store";
 
 import { isGuideEquivalent } from "repositories/shared.types";
 
 import { useGameWorldId } from "../hooks/useGameWorld";
 
-// The linked world after the viewer's own notes in their root Notes folder:
-// its name (an h3 linking to the world home, so heading navigation finds
-// it), a cog for people who manage it, and its Truths card and its
-// categories as folder cards, so players reach them in one click.
+// The linked world after the notes in the viewer's root Notes folder: its name
+// (which opens the world home), a cog for people who manage it, and its
+// Truths card and its categories as folder cards, so players reach them in
+// one click.
 export function GameWorldSection() {
   const { t } = useTranslation();
   const location = useLocation();
-  const headingId = useId();
   const worldId = useGameWorldId();
   const openItemTab = useNotesStore((store) => store.openItemTab);
 
@@ -58,16 +52,7 @@ export function GameWorldSection() {
       .filter((category) => category.worldId === worldId)
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id)),
   );
-  const entriesLoading = useWorldEntriesStore(
-    (store) => store.entryState.loading,
-  );
-  const entryCounts = useWorldEntriesStore((store) => {
-    const counts: Record<string, number> = {};
-    Object.values(store.entryState.entries).forEach((entry) => {
-      counts[entry.categoryId] = (counts[entry.categoryId] ?? 0) + 1;
-    });
-    return counts;
-  });
+  const entryCountLabel = useCategoryEntryCountLabel();
 
   if (!worldId || worldUnavailable) return null;
 
@@ -89,89 +74,84 @@ export function GameWorldSection() {
 
   const settingsLabel = t("worlds.settings.title", "World settings");
 
+  const worldLabel = world?.name ?? t("worlds.tab.world", "World");
+  const cards = truthsCard ? [truthsCard, ...categories] : categories;
+
   return (
-    <Box component="section" aria-labelledby={headingId} sx={{ mb: 2 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1 }}>
-        <PublicIcon fontSize="small" color="action" />
-        {world ? (
-          <Typography component="h3" variant="inherit" id={headingId}>
-            <Link
-              component={LinkComponent}
-              {...linkProps({ type: "world" })}
-              variant="overline"
-              color="inherit"
-              underline="hover"
-              sx={{ fontSize: "0.875rem", lineHeight: 2.5 }}
-            >
+    <Stack as="section" gap="2" aria-label={worldLabel}>
+      <HStack gap="2" paddingInline="1">
+        <Box as="span" display="flex" color="fg.muted" aria-hidden>
+          <GlobeIcon />
+        </Box>
+        <Text variant="label" as="h3">
+          {world ? (
+            <Link {...linkProps({ type: "world" })} color="inherit">
               {world.name}
             </Link>
-          </Typography>
-        ) : (
-          <Typography
-            component="h3"
-            variant="overline"
-            id={headingId}
-            sx={{ fontSize: "0.875rem" }}
-          >
-            {t("worlds.tab.world", "World")}
-          </Typography>
-        )}
+          ) : (
+            worldLabel
+          )}
+        </Text>
         {world && canManage && (
-          <Tooltip title={settingsLabel}>
-            <IconButton
-              size="small"
-              LinkComponent={LinkComponent}
-              // World settings open beside the root, so the folder stays put.
-              {...linkProps({ type: "settings" }, true)}
-              aria-label={settingsLabel}
-            >
-              <SettingsIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
+          <IconButton
+            label={settingsLabel}
+            size="sm"
+            // World settings open beside the root, so the folder stays put.
+            render={<a {...linkProps({ type: "settings" }, true)} />}
+            nativeButton={false}
+            // Overhangs the heading row so the row stays one line of text tall,
+            // like the other section headings.
+            css={{ marginBlock: "-2" }}
+          >
+            <GearIcon />
+          </IconButton>
         )}
-      </Box>
+      </HStack>
       {!world || categoriesLoading ? (
-        <LinearProgress
-          aria-label={t("worlds.game.loading-world", "Loading world")}
-          sx={{ mx: 1, my: 2 }}
+        <Progress
+          label={t("worlds.game.loading-world", "Loading world")}
+          css={{ marginBlock: "4", marginInline: "1" }}
         />
-      ) : (
-        <GridLayout
-          items={truthsCard ? [truthsCard, ...categories] : categories}
-          minWidth={200}
-          gap={1}
-          renderItem={(category) =>
-            "truths" in category ? (
-              <WorldTruthsFolder
-                key="truths"
-                linkProps={linkProps({ type: "truths" })}
-                subtitle={category.subtitle}
-              />
-            ) : (
-              <WorldCategoryFolder
-                key={category.id}
-                category={category}
-                linkProps={linkProps({
-                  type: "category",
-                  categoryId: category.id,
-                })}
-                subtitle={
-                  entriesLoading
-                    ? undefined
-                    : t("worlds.categories.entry-count", "{{count}} entries", {
-                        count: entryCounts[category.id] ?? 0,
-                        defaultValue_one: "{{count}} entry",
-                      })
-                }
-              />
-            )
-          }
-          emptyStateMessage={t(
+      ) : cards.length === 0 ? (
+        <EmptyState
+          size="sm"
+          message={t(
             "worlds.categories.empty-state",
             "This world has no categories yet.",
           )}
         />
+      ) : (
+        <Grid
+          gap="2"
+          gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 200px), 1fr))"
+        >
+          {cards.map((card) =>
+            "truths" in card ? (
+              <NoteCard
+                key="truths"
+                icon={<BookOpenTextIcon />}
+                title={t("worlds.truths.title", "Truths")}
+                subtitle={card.subtitle}
+                link={linkProps({ type: "truths" })}
+              />
+            ) : (
+              <NoteCard
+                key={card.id}
+                icon={
+                  card.icon?.key ? (
+                    <WorldCategoryIcon icon={card.icon} size="small" />
+                  ) : (
+                    <FolderIcon />
+                  )
+                }
+                title={card.name}
+                subtitle={entryCountLabel(card.id)}
+                link={linkProps({ type: "category", categoryId: card.id })}
+              />
+            ),
+          )}
+        </Grid>
       )}
-    </Box>
+    </Stack>
   );
 }

@@ -1,152 +1,57 @@
-import { Badge, Box, Typography } from "@mui/material";
-import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ScreenReaderOnly } from "components/ScreenReaderOnly";
-import { StyledTab, StyledTabs } from "components/StyledTabs";
-import { MoveTree } from "components/datasworn/MoveTree";
-import { OracleTree } from "components/datasworn/OracleTree";
+import { fills } from "pages/games/gamePageLayout/blocks/blockFills";
+import {
+  BlockContext,
+  ColumnTabPanel,
+  ColumnTabs,
+  useOpenReferenceBlock,
+  useSheetFirstBlocks,
+} from "pages/games/gamePageLayout/columns";
+import { BlockBody } from "pages/games/gamePageLayout/components/BlockBody";
 
-import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
-
-import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
-import { useIsMobile } from "hooks/useIsMobile";
-
-import { ReferenceTabs, useAppState } from "stores/appState.store";
-
-import { GameType } from "repositories/game.repository";
-
-import { GameLog } from "./GameLog";
-import { SecondScreenSectionSettings } from "./SecondScreenSection";
-
-function tabProps(tab: ReferenceTabs) {
-  return {
-    value: tab,
-    id: `tab-${tab}`,
-    "aria-controls": `tabpanel-${tab}`,
-  };
+export interface ReferenceSidebarContentsProps {
+  context: BlockContext;
 }
 
-function tabPanelProps(
-  tab: ReferenceTabs,
-  value: ReferenceTabs,
-  reversed?: boolean,
-) {
-  return {
-    hidden: tab !== value,
-    role: "tabpanel",
-    id: `tabpanel-${tab}`,
-    "aria-labelledby": `tab-${tab}`,
-    pb: reversed ? 0 : 2,
-    sx: {
-      display: tab !== value ? "none" : "flex",
-      flexDirection: reversed ? "column-reverse" : "column",
-      overflow: "auto",
-      maxHeight: "100%",
-      flexGrow: 1,
-      position: "relative",
-    },
-  };
-}
-
-export function ReferenceSidebarContents() {
+// Sheet First's reference column: the blocks its layout keeps there, by
+// default Moves, Oracles, the Game Log and, with the second screen on, its
+// settings. Each panel scrolls on its own under the tabs; a block that
+// fills also leaves out the panel's padding.
+export function ReferenceSidebarContents(props: ReferenceSidebarContentsProps) {
+  const { context } = props;
   const { t } = useTranslation();
 
-  const isMobile = useIsMobile();
-
-  const currentTab = useAppState((state) => state.currentReferenceTab);
-  const setCurrentTab = useAppState((state) => state.setCurrentReferenceTab);
-  const { gameType } = useGamePermissions();
-  const gameLogNotificationCount = useAppState(
-    (state) => state.gameLogNotificationCount,
-  );
-
-  const secondScreenToggleIsActive = useSecondScreenFeature();
-
-  useEffect(() => {
-    if (
-      !secondScreenToggleIsActive &&
-      currentTab === ReferenceTabs.SecondScreen
-    ) {
-      setCurrentTab(ReferenceTabs.Moves);
-    }
-  }, [secondScreenToggleIsActive, currentTab, setCurrentTab]);
-
-  // On phones the column is a tab panel with no visible heading, so its
-  // heading is read by screen readers only.
-  const heading = (
-    <Typography
-      component={"h2"}
-      fontFamily={"fontFamilyTitle"}
-      textTransform={"uppercase"}
-    >
-      {t("character.reference-sidebar-title", "Reference")}
-    </Typography>
-  );
+  const [currentTab, setCurrentTab] = useOpenReferenceBlock(context);
+  const blocks = useSheetFirstBlocks("reference", context);
 
   return (
-    <>
-      {isMobile ? (
-        <ScreenReaderOnly>{heading}</ScreenReaderOnly>
-      ) : (
-        <Box display="flex" justifyContent="space-between" px={2} pt={2}>
-          {heading}
-        </Box>
-      )}
-      <StyledTabs
-        centered
-        value={currentTab}
-        onChange={(_, value) =>
-          setCurrentTab(value as unknown as ReferenceTabs)
-        }
-      >
-        <StyledTab
-          label={t("character.reference-sidebar-moves", "Moves")}
-          {...tabProps(ReferenceTabs.Moves)}
-        />
-        <StyledTab
-          label={t("character.reference-sidebar-oracles", "Oracles")}
-          {...tabProps(ReferenceTabs.Oracles)}
-        />
-        <StyledTab
-          label={t("character.reference-sidebar-game-log", "Game Log")}
-          icon={
-            gameLogNotificationCount > 0 && gameType !== GameType.Solo ? (
-              <Badge badgeContent={gameLogNotificationCount} color="primary">
-                <Box ml={1} />
-              </Badge>
-            ) : undefined
-          }
-          iconPosition="end"
-          {...tabProps(ReferenceTabs.GameLog)}
-        />
-        {secondScreenToggleIsActive && (
-          <StyledTab
-            label={t("character.reference-sidebar-second-screen-tab", "Screen")}
-            {...tabProps(ReferenceTabs.SecondScreen)}
+    <ColumnTabs
+      label={t("character.reference-sidebar-sections", "Reference Sections")}
+      sections={blocks.map((block) => ({
+        id: block.id,
+        title: block.title,
+        icon: block.icon,
+        unread: block.unread,
+      }))}
+      value={currentTab}
+      onValueChange={setCurrentTab}
+      fill
+    >
+      {blocks.map((block) => (
+        <ColumnTabPanel
+          key={block.id}
+          value={block.id}
+          fill
+          flush={fills(block.id)}
+        >
+          <BlockBody
+            block={block}
+            context={context}
+            open={currentTab === block.id}
           />
-        )}
-      </StyledTabs>
-      {/* <Box flexGrow={1}> */}
-      <Box {...tabPanelProps(ReferenceTabs.Moves, currentTab)}>
-        <MoveTree />
-      </Box>
-      <Box {...tabPanelProps(ReferenceTabs.Oracles, currentTab)}>
-        <OracleTree />
-      </Box>
-      <Box
-        {...tabPanelProps(ReferenceTabs.GameLog, currentTab, true)}
-        style={{ overflowAnchor: "none" }}
-      >
-        <GameLog open={currentTab === ReferenceTabs.GameLog} />
-      </Box>
-      {secondScreenToggleIsActive && (
-        <Box {...tabPanelProps(ReferenceTabs.SecondScreen, currentTab)}>
-          <SecondScreenSectionSettings
-            open={currentTab === ReferenceTabs.SecondScreen}
-          />
-        </Box>
-      )}
-    </>
+        </ColumnTabPanel>
+      ))}
+    </ColumnTabs>
   );
 }

@@ -1,8 +1,9 @@
 import { Datasworn } from "@datasworn-community/core";
 import { useEffect, useState } from "react";
 
+import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry";
+
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
-import { useRulesPackageRegistry } from "stores/rulesPackageRegistry";
 
 import { enforceExpansionDependencies } from "data/package.config";
 

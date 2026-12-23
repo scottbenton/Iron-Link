@@ -1,8 +1,12 @@
-import { Alert, Box, MenuItem, Stack, TextField } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { WorldSettingsSection } from "components/worlds/WorldSettingsSection";
+
+import { Alert } from "ui/components/Alert";
+import { Select } from "ui/components/Select";
+import { TextField } from "ui/components/TextField";
+import { HStack, Stack } from "ui/primitives";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
 
@@ -22,17 +26,15 @@ type CategoryChanges = Partial<Omit<IWorldCategory, "id" | "worldId">>;
 
 // Category details save as they change, like the world name. Toggles show
 // their new value right away and fall back if the save fails.
-export function WorldCategoryDetails({
-  category,
-  fields,
-  readOnly,
-  disabled,
-}: {
+export interface WorldCategoryDetailsProps {
   category: IWorldCategory;
   fields: IWorldFieldDefinition[];
   readOnly: boolean;
   disabled: boolean;
-}) {
+}
+
+export function WorldCategoryDetails(props: WorldCategoryDetailsProps) {
+  const { category, fields, readOnly, disabled } = props;
   const { t } = useTranslation();
   const updateCategory = useWorldCategoriesStore(
     (store) => store.updateCategory,
@@ -99,13 +101,13 @@ export function WorldCategoryDetails({
 
   return (
     <WorldSettingsSection title={t("worlds.categories.details", "Details")}>
-      <Stack spacing={3} useFlexGap>
+      <Stack gap="6">
         {error && (
-          <Alert severity="error" onClose={() => setError(undefined)}>
+          <Alert role="alert" tone="danger" onClose={() => setError(undefined)}>
             {error}
           </Alert>
         )}
-        <Box sx={{ display: "flex", alignItems: "flex-start", gap: 2 }}>
+        <HStack alignItems="flex-start" gap="4">
           <WorldCategoryIconPicker
             value={current.icon}
             category={current}
@@ -116,12 +118,11 @@ export function WorldCategoryDetails({
           />
           <TextField
             required
-            fullWidth
             label={t("worlds.categories.name", "Category name")}
             value={name}
             disabled={inactive}
-            error={!inactive && !name.trim()}
-            helperText={
+            invalid={!inactive && !name.trim()}
+            description={
               inactive
                 ? undefined
                 : t(
@@ -129,36 +130,35 @@ export function WorldCategoryDetails({
                     "Changes save automatically.",
                   )
             }
-            onChange={(event) => setName(event.target.value)}
+            onValueChange={setName}
+            css={{ flex: "1 1 auto" }}
           />
-        </Box>
-        <TextField
-          select
-          fullWidth
+        </HStack>
+        <Select
           label={t("worlds.categories.subtitle", "Entry subtitle field")}
-          helperText={t(
+          description={t(
             "worlds.categories.subtitle-help",
             "Shown under each entry's name in lists.",
           )}
+          options={[
+            { value: "", label: t("common.none", "None") },
+            ...fields.map((field) => ({
+              value: field.id,
+              label: fieldChoiceLabel(field, fields, t),
+            })),
+          ]}
           value={
             fields.some(
               (field) => field.id === current.subtitleFieldDefinitionId,
             )
-              ? current.subtitleFieldDefinitionId
+              ? (current.subtitleFieldDefinitionId ?? "")
               : ""
           }
           disabled={inactive}
-          onChange={(event) =>
-            save({ subtitleFieldDefinitionId: event.target.value || null })
+          onValueChange={(value) =>
+            save({ subtitleFieldDefinitionId: value || null })
           }
-        >
-          <MenuItem value="">{t("common.none", "None")}</MenuItem>
-          {fields.map((field) => (
-            <MenuItem key={field.id} value={field.id}>
-              {fieldChoiceLabel(field, fields, t)}
-            </MenuItem>
-          ))}
-        </TextField>
+        />
         <WorldCategoryCapabilities
           value={current}
           disabled={inactive}

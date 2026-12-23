@@ -1,8 +1,12 @@
-import { Autocomplete, Box, Chip, TextField } from "@mui/material";
-import { type Key, type SyntheticEvent, useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { LinkComponent } from "components/LinkComponent";
+
+import { Chip } from "ui/components/Chip";
+import { Combobox } from "ui/components/Combobox";
+import { Link } from "ui/components/Link";
+import { Flex } from "ui/primitives";
 
 import { useUID } from "stores/auth.store";
 import { useWorldIsGuided, useWorldPermission } from "stores/world.store";
@@ -19,31 +23,16 @@ import type { IWorldEntry } from "services/worldEntries.service";
 import type { WorldFieldValue } from "services/worldEntryFieldValues.service";
 
 import type { WorldNavigation } from "../worldNavigation";
-import {
-  WorldEntryFieldShell,
-  getWorldEntryFieldHelpId,
-  useEmptyFieldText,
-  worldEntryValueInputSx,
-} from "./WorldEntryFieldShell";
+import { WorldEntryFieldShell } from "./WorldEntryFieldShell";
+import { useEmptyFieldText } from "./worldEntryFieldStrings";
 import { getWorldFieldValueList } from "./worldEntryFieldValue";
 import { getLinkedWorldEntryPermissions } from "./worldEntryPermissions";
-
-// Never an entry ID, so it cannot collide with a real option.
-const CREATE_OPTION = "create-entry";
 
 // Links entries from the field's target category, shown as chips that open
 // them. Links to entries this person cannot read stay hidden and are kept
 // whenever the field saves. Anyone who can add entries can also create one
 // by name and link it without leaving this entry.
-export function WorldEntryLinkedEntryField({
-  entry,
-  field,
-  value,
-  canEdit,
-  navigation,
-  onSave,
-  onError,
-}: {
+export function WorldEntryLinkedEntryField(props: {
   entry: IWorldEntry;
   field: ResolvedWorldFieldDefinition;
   value: WorldFieldValue | null | undefined;
@@ -52,6 +41,7 @@ export function WorldEntryLinkedEntryField({
   onSave: (value: WorldFieldValue | null) => void;
   onError: (cause: unknown) => void;
 }) {
+  const { entry, field, value, canEdit, navigation, onSave, onError } = props;
   const { t } = useTranslation();
   const uid = useUID();
   const permission = useWorldPermission();
@@ -64,13 +54,10 @@ export function WorldEntryLinkedEntryField({
       .map((target) => ({ id: target.id, name: target.name }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   );
-  const inputId = useId();
   const emptyText = useEmptyFieldText();
   const [inputValue, setInputValue] = useState("");
   const [creating, setCreating] = useState(false);
 
-  // Stable between renders: the autocomplete clears typed text whenever its
-  // value changes identity.
   const { names, shown, unseen } = useMemo(() => {
     const names: Record<string, string> = Object.fromEntries(
       targets.map((target) => [target.id, target.name]),
@@ -89,41 +76,27 @@ export function WorldEntryLinkedEntryField({
     permission !== WorldPermission.None &&
     permission !== WorldPermission.Viewer;
 
-  const renderChip = (
-    id: string,
-    key: Key,
-    onDelete?: (event: SyntheticEvent) => void,
-    props?: object,
-  ) => (
-    <Chip
-      key={key}
-      size="small"
-      label={names[id]}
-      clickable
-      component={LinkComponent}
-      {...navigation.getLinkProps({
-        type: "entry",
-        categoryId: targetCategoryId,
-        entryId: id,
-      })}
-      {...props}
-      // The chip is a link; removing it must not also follow it.
-      onDelete={
-        onDelete &&
-        ((event: SyntheticEvent) => {
-          event.preventDefault();
-          onDelete(event);
-        })
-      }
-    />
-  );
+  const linkProps = (id: string) =>
+    navigation.getLinkProps({
+      type: "entry",
+      categoryId: targetCategoryId,
+      entryId: id,
+    });
 
   if (!canEdit) {
     return (
       <WorldEntryFieldShell label={field.label}>
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, mt: 0.25 }}>
-          {shown.map((id) => renderChip(id, id))}
-        </Box>
+        <Flex wrap="wrap" gap="1">
+          {shown.map((id) => (
+            <Chip
+              key={id}
+              size="sm"
+              render={<LinkComponent {...linkProps(id)} />}
+            >
+              {names[id]}
+            </Chip>
+          ))}
+        </Flex>
       </WorldEntryFieldShell>
     );
   }
@@ -163,77 +136,38 @@ export function WorldEntryLinkedEntryField({
     }
   };
 
-  const query = inputValue.trim();
   return (
-    <WorldEntryFieldShell
+    <Combobox
       label={field.label}
-      helpText={field.helpText || undefined}
-      inputId={inputId}
-    >
-      <Autocomplete
-        id={inputId}
-        multiple
-        filterSelectedOptions
-        disabled={creating}
-        options={targets.map((target) => target.id)}
-        value={shown}
-        inputValue={inputValue}
-        onInputChange={(_, next) => setInputValue(next)}
-        getOptionLabel={(id) =>
-          id === CREATE_OPTION
-            ? t("worlds.entries.create-linked", 'Create "{{name}}"', {
-                name: query,
-              })
-            : (names[id] ?? "")
-        }
-        filterOptions={(options) => {
-          const search = query.toLowerCase();
-          const matches = options.filter((id) =>
-            names[id]?.toLowerCase().includes(search),
-          );
-          const exists = targets.some(
-            (target) => target.name.toLowerCase() === search,
-          );
-          return canCreate && search && !exists
-            ? [...matches, CREATE_OPTION]
-            : matches;
-        }}
-        onChange={(_, next) => {
-          if (next.includes(CREATE_OPTION)) {
-            create(query);
-          } else {
-            link(next);
-          }
-        }}
-        // No chips must render nothing, or the placeholder never shows.
-        renderValue={(values, getItemProps) =>
-          values.length === 0
-            ? null
-            : values.map((id, index) => {
-                const { key, onDelete, ...itemProps } = getItemProps({ index });
-                return renderChip(id, key, onDelete, itemProps);
-              })
-        }
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            variant="standard"
-            placeholder={shown.length ? undefined : emptyText}
-            inputProps={{
-              ...params.inputProps,
-              maxLength: WORLD_FIELD_VALUE_MAX_LENGTH,
-              "aria-describedby": field.helpText
-                ? getWorldEntryFieldHelpId(inputId)
-                : undefined,
-            }}
-            InputProps={{
-              ...params.InputProps,
-              disableUnderline: true,
-              sx: worldEntryValueInputSx,
-            }}
-          />
-        )}
-      />
-    </WorldEntryFieldShell>
+      description={field.helpText || undefined}
+      size="sm"
+      variant="quiet"
+      multiple
+      hideSelected
+      disabled={creating}
+      options={targets.map((target) => ({
+        value: target.id,
+        label: target.name,
+      }))}
+      value={shown}
+      onValueChange={link}
+      inputValue={inputValue}
+      onInputValueChange={setInputValue}
+      placeholder={emptyText}
+      maxLength={WORLD_FIELD_VALUE_MAX_LENGTH}
+      onCreate={canCreate ? (name) => void create(name) : undefined}
+      createLabel={(name) =>
+        t("worlds.entries.create-linked", 'Create "{{name}}"', { name })
+      }
+      renderChipLabel={(id, label) => (
+        <Link
+          color="inherit"
+          underline="hover"
+          render={<LinkComponent {...linkProps(id)} />}
+        >
+          {label}
+        </Link>
+      )}
+    />
   );
 }

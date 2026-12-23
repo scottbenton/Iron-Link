@@ -1,10 +1,14 @@
-import { useTheme } from "@mui/material";
 import { useEffect } from "react";
 
-export function useSyncFavIconWithColorScheme() {
-  const theme = useTheme();
+import { uiSchemeNames } from "providers/ThemeProvider/uiSchemeNames";
 
-  const colors = theme.palette.gradients.icon;
+import { schemes } from "ui/theme";
+
+import { useEffectiveColorScheme } from "stores/appTheme.store";
+
+/** Draws the favicon in the colour scheme in effect. */
+export function useSyncFavIconWithColorScheme() {
+  const colors = schemes[uiSchemeNames[useEffectiveColorScheme()]].icon;
   useEffect(() => {
     const stops = colors
       .map(

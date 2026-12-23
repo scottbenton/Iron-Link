@@ -45,6 +45,12 @@ interface WorldStoreActions {
   getWorldNotesContentStore: (worldId: string) => RichTextContentStore;
   uploadWorldNotesImage: (worldId: string, image: File) => Promise<string>;
   deleteWorld: (worldId: string) => Promise<void>;
+  countGamesLinkedToWorld: (worldId: string) => Promise<number>;
+  linkGameToWorld: (
+    gameId: string,
+    worldId: string,
+  ) => ReturnType<typeof WorldsService.linkGameToWorld>;
+  unlinkGameFromWorld: (gameId: string) => Promise<void>;
 
   addWorldPlayer: (
     worldId: string,
@@ -205,6 +211,15 @@ export const useWorldStore = createWithEqualityFn<
     },
     deleteWorld: (worldId) => {
       return WorldsService.deleteWorld(worldId);
+    },
+    countGamesLinkedToWorld: (worldId) => {
+      return WorldsService.countGamesLinkedToWorld(worldId);
+    },
+    linkGameToWorld: (gameId, worldId) => {
+      return WorldsService.linkGameToWorld(gameId, worldId);
+    },
+    unlinkGameFromWorld: (gameId) => {
+      return WorldsService.unlinkGameFromWorld(gameId);
     },
 
     addWorldPlayer: (worldId, userId, role) => {

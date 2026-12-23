@@ -5,27 +5,24 @@ import { createWithEqualityFn } from "zustand/traditional";
 interface MenuStateState {
   isCharacterDetailsDialogOpen: boolean;
   isCharacterStatsDialogOpen: boolean;
-  isColorSchemeDialogOpen: boolean;
   isCharacterEditAccessDialogOpen: boolean;
+  /** The one Theme dialog: this character, this game and Everywhere. */
+  isThemeDialogOpen: boolean;
 
   isGameNameDialogOpen: boolean;
   isRulesetDialogOpen: boolean;
-  isGameThemeDialogOpen: boolean;
-
-  isNotificationSettingsDialogOpen: boolean;
+  isSecondScreenDialogOpen: boolean;
 }
 
 interface MenuStateActions {
   setIsCharacterDetailsDialogOpen: (open: boolean) => void;
   setIsCharacterStatsDialogOpen: (open: boolean) => void;
-  setIsColorSchemeDialogOpen: (open: boolean) => void;
   setIsCharacterEditAccessDialogOpen: (open: boolean) => void;
+  setIsThemeDialogOpen: (open: boolean) => void;
 
   setIsGameNameDialogOpen: (open: boolean) => void;
   setIsRulesetDialogOpen: (open: boolean) => void;
-  setIsGameThemeDialogOpen: (open: boolean) => void;
-
-  setIsNotificationSettingsDialogOpen: (open: boolean) => void;
+  setIsSecondScreenDialogOpen: (open: boolean) => void;
 }
 
 export const useMenuState = createWithEqualityFn<
@@ -34,10 +31,8 @@ export const useMenuState = createWithEqualityFn<
   immer((set) => ({
     isCharacterDetailsDialogOpen: false,
     isCharacterStatsDialogOpen: false,
-    isColorSchemeDialogOpen: false,
     isCharacterEditAccessDialogOpen: false,
-
-    isNotificationSettingsDialogOpen: false,
+    isThemeDialogOpen: false,
 
     setIsCharacterDetailsDialogOpen: (open) => {
       set((state) => {
@@ -49,9 +44,9 @@ export const useMenuState = createWithEqualityFn<
         state.isCharacterStatsDialogOpen = open;
       });
     },
-    setIsColorSchemeDialogOpen: (open) => {
+    setIsThemeDialogOpen: (open) => {
       set((state) => {
-        state.isColorSchemeDialogOpen = open;
+        state.isThemeDialogOpen = open;
       });
     },
     setIsCharacterEditAccessDialogOpen: (open) => {
@@ -62,7 +57,7 @@ export const useMenuState = createWithEqualityFn<
 
     isGameNameDialogOpen: false,
     isRulesetDialogOpen: false,
-    isGameThemeDialogOpen: false,
+    isSecondScreenDialogOpen: false,
 
     setIsGameNameDialogOpen: (open) => {
       set((state) => {
@@ -74,15 +69,9 @@ export const useMenuState = createWithEqualityFn<
         state.isRulesetDialogOpen = open;
       });
     },
-    setIsGameThemeDialogOpen: (open) => {
+    setIsSecondScreenDialogOpen: (open) => {
       set((state) => {
-        state.isGameThemeDialogOpen = open;
-      });
-    },
-
-    setIsNotificationSettingsDialogOpen: (open) => {
-      set((state) => {
-        state.isNotificationSettingsDialogOpen = open;
+        state.isSecondScreenDialogOpen = open;
       });
     },
   })),

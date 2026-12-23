@@ -2,10 +2,10 @@ import { useTranslation } from "react-i18next";
 
 import { IWorldEntryConnection } from "services/worldEntryBonds.service";
 
-import type { WorldConnectionMenuAction } from "./WorldConnectionRow";
 import { useRemoveConnection } from "./useRemoveConnection";
 import { useWorldBondActions } from "./useWorldBondActions";
 import type { WorldBondCharacter } from "./useWorldBondCharacters";
+import type { WorldConnectionMenuAction } from "./worldConnectionMenuAction";
 
 // Who shares a connection: its character, or every character of the game.
 export function getConnectionMembers(

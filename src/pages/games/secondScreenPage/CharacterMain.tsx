@@ -1,4 +1,5 @@
-import { Box, Card, Typography } from "@mui/material";
+import { Text } from "ui/components/Text";
+import { Center } from "ui/primitives";
 
 import {
   useCharacterPortrait,
@@ -6,10 +7,13 @@ import {
 } from "stores/character.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 
+import { NoteImageMain } from "./NoteImageMain";
+
 interface CharacterMainProps {
   characterId: string;
 }
 
+/** A character on the second screen's main area: the portrait and the name. */
 export function CharacterMain(props: CharacterMainProps) {
   const { characterId } = props;
 
@@ -23,54 +27,15 @@ export function CharacterMain(props: CharacterMainProps) {
   useLoadCharacterPortrait(characterId, filename);
   const portraitUrl = useCharacterPortrait(characterId).url;
 
-  return (
-    <>
-      <Box
-        flexGrow={1}
-        position="relative"
-        overflow="hidden"
-        bgcolor="grey.950"
-      >
-        {filename ? (
-          <>
-            <Box
-              component="img"
-              sx={{
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-                objectPosition: "top",
-              }}
-              src={portraitUrl}
-              // The name is the heading below, so the portrait doesn't
-              // repeat it.
-              alt=""
-            />
-            <Card
-              sx={{
-                px: 2,
-                position: "absolute",
-                bottom: 8,
-                left: "50%",
-                transform: "translate(-50%, 0)",
-              }}
-            >
-              <Typography
-                variant="h2"
-                component="h1"
-                fontFamily="fontFamilyTitle"
-                whiteSpace={"nowrap"}
-              >
-                {characterName}
-              </Typography>
-            </Card>
-          </>
-        ) : (
-          <Typography variant="h1" component="h1" fontFamily="fontFamilyTitle">
-            {characterName}
-          </Typography>
-        )}
-      </Box>
-    </>
-  );
+  if (!filename) {
+    return (
+      <Center flex="1 1 auto" padding="6">
+        <Text variant="display" as="h1" align="center">
+          {characterName}
+        </Text>
+      </Center>
+    );
+  }
+
+  return <NoteImageMain url={portraitUrl} label={characterName} />;
 }

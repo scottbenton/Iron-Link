@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { HeadingOffset } from "components/HeadingLevel";
+import { HeadingOffset } from "ui/components/HeadingOffset";
 
 import { TestWrapper } from "tests/TestWrapper";
 
@@ -27,5 +27,33 @@ describe("WorldViewLayout", () => {
     expect(
       screen.getByRole("heading", { level: 3, name: "Ironlands" }),
     ).toBeInTheDocument();
+  });
+
+  it("puts the breadcrumbs, then the actions, above the content", () => {
+    render(
+      <WorldViewLayout
+        breadcrumbs={<nav aria-label="Breadcrumbs">Ironlands</nav>}
+        title="Ironlands"
+        actions={{
+          start: <button type="button">World settings</button>,
+          end: <button type="button">Add category</button>,
+        }}
+      >
+        <p>Content</p>
+      </WorldViewLayout>,
+      { wrapper: TestWrapper },
+    );
+    const order = [
+      screen.getByRole("navigation", { name: "Breadcrumbs" }),
+      screen.getByRole("button", { name: "World settings" }),
+      screen.getByRole("button", { name: "Add category" }),
+      screen.getByText("Content"),
+    ];
+    order.slice(1).forEach((element, index) => {
+      expect(
+        order[index].compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
   });
 });

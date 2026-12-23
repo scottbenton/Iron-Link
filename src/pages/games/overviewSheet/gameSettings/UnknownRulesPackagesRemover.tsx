@@ -1,10 +1,16 @@
-import { Alert, Box, Button, Typography } from "@mui/material";
 import { RefObject, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
+import { Alert } from "ui/components/Alert";
+import { Button } from "ui/components/Button";
+import { Box, Flex } from "ui/primitives";
+
 import { useSetAnnouncement } from "stores/appState.store";
 
-import { UnknownRulesPackages } from "data/rulesPackageRegistry";
+import {
+  UnknownRulesPackages,
+  getUnknownRulesPackageIds,
+} from "data/rulesPackageRegistry";
 
 export interface UnknownRulesPackageRef {
   rulesetId: string;
@@ -29,7 +35,7 @@ export function UnknownRulesPackagesRemover(
   const { unknownPackages, onRemove, fallbackFocusRef } = props;
   const { t } = useTranslation();
   const announce = useSetAnnouncement();
-  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const buttonRefs = useRef<(HTMLElement | null)[]>([]);
 
   const rows: (UnknownRulesPackageRef & { id: string })[] = [
     ...unknownPackages.rulesetIds.map((rulesetId) => ({
@@ -65,37 +71,45 @@ export function UnknownRulesPackagesRemover(
   };
 
   return (
-    <Alert severity="warning" sx={{ mb: 2 }}>
-      {t(
-        "game.unknown-packages.dialog",
-        "This game also uses rules packages this version of Iron Link doesn't have. Saving keeps them, so remove any that no longer exist.",
-        {
-          count: rows.length,
-          defaultValue_one:
-            "This game also uses a rules package this version of Iron Link doesn't have. Saving keeps it, so remove it if it no longer exists.",
-        },
-      )}
-      <Box component="ul" sx={{ listStyle: "none", p: 0, m: 0, mt: 1 }}>
+    <Alert tone="warning">
+      <p>
+        {t(
+          "game.unknown-packages.dialog",
+          "This game also uses rules packages this version of Iron Link doesn't have. Saving keeps them, so remove any that no longer exist.",
+          {
+            count: getUnknownRulesPackageIds(unknownPackages).length,
+            defaultValue_one:
+              "This game also uses a rules package this version of Iron Link doesn't have. Saving keeps it, so remove it if it no longer exists.",
+          },
+        )}
+      </p>
+      <Box
+        as="ul"
+        listStyle="none"
+        margin="0"
+        padding="0"
+        marginBlockStart="2"
+        display="grid"
+        gap="1"
+      >
         {rows.map((row, index) => (
-          <Box
-            component="li"
+          <Flex
+            as="li"
             key={`${row.rulesetId}/${row.expansionId ?? ""}`}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 1,
-            }}
+            alignItems="center"
+            justifyContent="space-between"
+            gap="2"
+            minWidth="0"
           >
-            <Typography variant="body2" component="span">
+            <Box as="span" minWidth="0" overflowWrap="anywhere">
               {row.id}
-            </Typography>
+            </Box>
             <Button
               ref={(element) => {
                 buttonRefs.current[index] = element;
               }}
-              size="small"
-              color="inherit"
+              variant="ghost"
+              size="sm"
               onClick={() => handleRemove(index)}
               aria-label={t(
                 "game.unknown-packages.remove-label",
@@ -105,7 +119,7 @@ export function UnknownRulesPackagesRemover(
             >
               {t("game.unknown-packages.remove", "Remove")}
             </Button>
-          </Box>
+          </Flex>
         ))}
       </Box>
     </Alert>

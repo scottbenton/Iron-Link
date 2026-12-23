@@ -1,10 +1,11 @@
-import DeleteIcon from "@mui/icons-material/Delete";
-import { IconButton, Tooltip } from "@mui/material";
-import { useConfirm } from "material-ui-confirm";
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AssetCard } from "components/datasworn/AssetCard";
+
+import { useConfirm } from "ui/components/ConfirmDialog";
+import { IconButton } from "ui/components/IconButton";
+import { TrashIcon } from "ui/icons";
 
 import { useAsset } from "hooks/datasworn/useAsset";
 
@@ -17,11 +18,22 @@ export interface AssetsSectionCardProps {
   assetId: string;
   assetDocument: IAsset;
   showUnavailableAbilities: boolean;
+  /** Whether a shared asset is marked and warned about as one. */
+  markShared: boolean;
+  /** The card's heading level, one below its group's. */
+  headingAs: "h3" | "h4";
 }
 
 function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
-  const { canEditCharacter, assetId, assetDocument, showUnavailableAbilities } =
-    props;
+  const {
+    canEditCharacter,
+    assetId,
+    assetDocument,
+    showUnavailableAbilities,
+    markShared,
+    headingAs,
+  } = props;
+  const isShared = markShared && !!assetDocument.gameId;
   const { t } = useTranslation();
   const assetName = useAsset(assetDocument.dataswornAssetId)?.name;
 
@@ -61,10 +73,16 @@ function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
         "character.character-sidebar.delete-asset-dialog-title",
         "Delete Asset",
       ),
-      description: t(
-        "character.character-sidebar.delete-asset-dialog-description",
-        "Are you sure you want to delete this asset?",
-      ),
+      // A shared asset is one record for the whole game.
+      description: isShared
+        ? t(
+            "character.character-sidebar.delete-shared-asset-dialog-description",
+            "This shared asset will be removed for every character in the game.",
+          )
+        : t(
+            "character.character-sidebar.delete-asset-dialog-description",
+            "Are you sure you want to delete this asset?",
+          ),
       confirmationText: t("common.delete", "Delete"),
     })
       .then(({ confirmed }) => {
@@ -72,27 +90,21 @@ function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
         deleteAsset(assetId).catch(() => {});
       })
       .catch(() => {});
-  }, [confirm, t, assetId, deleteAsset]);
+  }, [confirm, t, isShared, assetId, deleteAsset]);
 
   return (
     <AssetCard
-      showSharedIcon
+      headingAs={headingAs}
       headerActions={
-        <Tooltip
-          title={t(
-            "character.character-sidebar.delete-asset-dialog-title",
-            "Delete Asset",
-          )}
-        >
+        canEditCharacter && (
           <IconButton
-            aria-label={
+            size="sm"
+            label={
               assetName
                 ? t(
                     "character.character-sidebar.delete-named-asset",
                     "Delete {{name}}",
-                    {
-                      name: assetName,
-                    },
+                    { name: assetName },
                   )
                 : t(
                     "character.character-sidebar.delete-asset-dialog-title",
@@ -100,11 +112,10 @@ function AssetsSectionCardUnMemoized(props: AssetsSectionCardProps) {
                   )
             }
             onClick={handleDeleteAsset}
-            color="inherit"
           >
-            <DeleteIcon />
+            <TrashIcon />
           </IconButton>
-        </Tooltip>
+        )
       }
       assetId={assetDocument.dataswornAssetId}
       assetDocument={assetDocument}

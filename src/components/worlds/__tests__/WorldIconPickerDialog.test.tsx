@@ -36,8 +36,8 @@ describe("WorldIconPickerDialog", () => {
     });
     // Far down the full set, but it leads the grid so it is in view.
     expect(
-      await screen.findByRole("button", { name: "Viking Longhouse" }),
-    ).toHaveAttribute("aria-pressed", "true");
+      await screen.findByRole("radio", { name: "Viking Longhouse" }),
+    ).toBeChecked();
     expect(screen.getByRole("button", { name: "Blue" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -54,9 +54,7 @@ describe("WorldIconPickerDialog", () => {
     const user = userEvent.setup();
     const inherited = { key: "GiCompass", color: IconColors.Green };
     const unchanged = renderDialog({ inherited });
-    expect(
-      await screen.findByRole("button", { name: "Compass" }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("radio", { name: "Compass" })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(unchanged).toHaveBeenCalledWith(null);
   });
@@ -66,7 +64,7 @@ describe("WorldIconPickerDialog", () => {
     const save = renderDialog({
       inherited: { key: "GiCompass", color: IconColors.Green },
     });
-    await screen.findByRole("button", { name: "Compass" });
+    await screen.findByRole("radio", { name: "Compass" });
     await user.click(screen.getByRole("button", { name: "Purple" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(save).toHaveBeenCalledWith({
@@ -81,7 +79,7 @@ describe("WorldIconPickerDialog", () => {
     });
     const people = await screen.findByRole("group", { name: "People" });
     expect(
-      within(people).getByRole("button", { name: "Groups" }),
+      within(people).getByRole("radio", { name: "Groups" }),
     ).toBeInTheDocument();
     const sections = screen
       .getAllByRole("group")
@@ -93,6 +91,27 @@ describe("WorldIconPickerDialog", () => {
     expect(
       screen.getByRole("group", { name: "All icons" }),
     ).toBeInTheDocument();
+  });
+
+  it("chooses icons with arrow keys from one Tab stop", async () => {
+    const user = userEvent.setup();
+    const save = renderDialog({
+      value: { key: "GiCompass", color: IconColors.Green },
+    });
+    const compass = await screen.findByRole("radio", { name: "Compass" });
+    const radios = within(
+      screen.getByRole("radiogroup", { name: "Icons" }),
+    ).getAllByRole("radio");
+    expect(radios.filter((radio) => radio.tabIndex === 0)).toEqual([compass]);
+    await user.click(compass);
+    await user.keyboard("{ArrowRight}");
+    expect(radios[1]).toHaveFocus();
+    expect(radios[1]).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith({
+      key: radios[1].dataset.value,
+      color: IconColors.Green,
+    });
   });
 
   it("offers an Image tab only when asked, leaving it open", async () => {
@@ -134,5 +153,61 @@ describe("WorldIconPickerDialog", () => {
     });
     expect(close).not.toHaveBeenCalled();
     expect(upload).toHaveBeenCalledWith(file);
+  });
+
+  it("opens a generated planet on the Space tab and saves it with no icon key", async () => {
+    const user = userEvent.setup();
+    const planet = {
+      kind: "planet",
+      version: 1,
+      type: "terran-wet",
+      seed: 40,
+      palette: "earth",
+      clouds: true,
+      ring: false,
+      animate: true,
+    } as const;
+    const save = renderDialog({
+      value: { key: null, color: null, generated: planet },
+      allowGenerated: true,
+    });
+    expect(screen.getByRole("tab", { name: "Space" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("radio", { name: "Variation 1" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Variation 3" }));
+    await user.click(screen.getByRole("checkbox", { name: "Clouds" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith({
+      key: null,
+      color: null,
+      generated: { ...planet, seed: 42, clouds: false },
+    });
+  });
+
+  it("opens on the planet it inherits and keeps inheriting it when saved unchanged", async () => {
+    const user = userEvent.setup();
+    const planet = {
+      kind: "planet",
+      version: 1,
+      type: "ice-world",
+      seed: 7,
+      palette: "teal-ice",
+      clouds: true,
+      ring: false,
+      animate: true,
+    } as const;
+    const save = renderDialog({
+      value: null,
+      inherited: { key: "GiWorld", color: null, generated: planet },
+      allowGenerated: true,
+    });
+    expect(screen.getByRole("tab", { name: "Space" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith(null);
   });
 });
