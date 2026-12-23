@@ -814,6 +814,8 @@
   "reference.title": "Reference",
   "release-notes.0-3-0.body": "Create your setting, set your truths, and start building your world. Track your character's connections, create maps, and see it all alongside your notes. [Read the full release notes for Beta 0.3](https://scottbenton.dev/blog/iron-link-beta-0-3).",
   "release-notes.0-3-0.title": "Worlds are here!",
+  "release-notes.0-4-0.body": "Iron Link has been redesigned with a new design system and app-wide themes. Try the new Sheet First layout, collapse either sidebar, give your Starforged locations animated planets, and play comfortably on your phone. [Read the full release notes for Beta 0.4](https://scottbenton.dev/blog/iron-link-beta-0-4).",
+  "release-notes.0-4-0.title": "Iron Link has a new look!",
   "release-notes.title": "What's New",
   "release-notes.version": "Version {{version}}",
   "rules-package-load-failure": "Failed to load rulesets",
