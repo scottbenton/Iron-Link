@@ -1,0 +1,104 @@
+name: Sync Tauri branch
+
+# Merges every push to main into the long-running Tauri branch, so the app
+# keeps up with the web app.
+#
+# When the merge conflicts, or GitHub refuses the push, it opens a pull
+# request from main into the Tauri branch for a person to finish. GitHub
+# refuses a push made with the workflow's own token when the merge changes a
+# file under .github/workflows; a TAURI_SYNC_TOKEN secret (a fine-grained
+# token with Contents and Workflows write access to this repository) avoids
+# that, and its pushes also start the branch's PR checks, which pushes made
+# with the workflow's own token don't.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: sync-tauri
+  cancel-in-progress: false
+
+env:
+  TAURI_BRANCH: 489/tauri
+
+jobs:
+  sync:
+    name: Merge main into the Tauri branch
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+
+    env:
+      GH_TOKEN: ${{ secrets.TAURI_SYNC_TOKEN || github.token }}
+      HAS_SYNC_TOKEN: ${{ secrets.TAURI_SYNC_TOKEN != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.TAURI_SYNC_TOKEN || github.token }}
+
+      - name: Merge and push
+        id: merge
+        run: |
+          if ! git ls-remote --exit-code --heads origin "$TAURI_BRANCH" > /dev/null; then
+            echo "No $TAURI_BRANCH branch; nothing to sync."
+            echo "result=none" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B tauri-sync "origin/$TAURI_BRANCH"
+
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo "$TAURI_BRANCH already has main's commits."
+            echo "result=current" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git merge --no-edit origin/main && git push origin "HEAD:$TAURI_BRANCH"; then
+            echo "result=merged" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort 2> /dev/null || true
+            echo "result=needs-help" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Pushes made with the workflow's own token start no workflows, so the
+      # APK is built here instead.
+      - name: Build the Android APK
+        if: steps.merge.outputs.result == 'merged' && env.HAS_SYNC_TOKEN != 'true'
+        run: |
+          gh workflow run android.yaml --ref "$TAURI_BRANCH" \
+            || echo "::warning::Couldn't start the Android build for $TAURI_BRANCH."
+
+      - name: Open a pull request to finish the merge
+        if: steps.merge.outputs.result == 'needs-help'
+        run: |
+          existing=$(gh pr list --base "$TAURI_BRANCH" --head main --state open --json url --jq '.[0].url')
+          if [ -n "$existing" ]; then
+            echo "Already open: $existing"
+            exit 0
+          fi
+          gh pr create --base "$TAURI_BRANCH" --head main \
+            --title "Merge main into $TAURI_BRANCH" \
+            --body "The sync workflow couldn't merge main into \`$TAURI_BRANCH\` on its own: the merge conflicts, or it changes a workflow file, which the workflow's token may not push.
+
+          If GitHub shows no conflicts, merge this pull request with a merge commit.
+
+          If it shows conflicts, resolve them locally rather than in GitHub's editor, which would commit the resolution to main:
+
+          \`\`\`
+          git fetch origin
+          git checkout $TAURI_BRANCH
+          git merge origin/main
+          # resolve, commit, then
+          git push
+          \`\`\`
+
+          This pull request closes itself once \`$TAURI_BRANCH\` has main's commits."
