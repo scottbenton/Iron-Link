@@ -16,6 +16,14 @@ export interface ReleaseNote {
 export function getReleaseNotes(t: TFunction): ReleaseNote[] {
   return [
     {
+      version: "0.4.0",
+      title: t("release-notes.0-4-0.title", "Iron Link has a new look!"),
+      body: t(
+        "release-notes.0-4-0.body",
+        "Iron Link has been redesigned with a new design system and app-wide themes. Try the new Sheet First layout, collapse either sidebar, give your Starforged locations animated planets, and play comfortably on your phone. [Read the full release notes for Beta 0.4](https://scottbenton.dev/blog/iron-link-beta-0-4).",
+      ),
+    },
+    {
       version: "0.3.0",
       title: t("release-notes.0-3-0.title", "Worlds are here!"),
       body: t(
