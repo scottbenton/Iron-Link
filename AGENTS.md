@@ -36,7 +36,7 @@ the file under 150 lines; to add one past that, cut a weaker one.
   Cloudflare Pages; Cloudflare's Git builds are off and build variables live
   in GitHub environments.
 - `src/i18n/locales/en` is generated: the Translations workflow
-  regenerates and commits it after a merge to `redesign`, so PRs leave it
+  regenerates and merges it after a merge to `main`, so PRs leave it
   alone. CI's `npm run check:i18n` fails when two `t()` calls give one key
   different English.
 - After changing a world template migration, run
