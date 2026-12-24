@@ -77,6 +77,18 @@ const cardRaw = css.raw({
   "&[data-width=content]": { width: "fit-content" },
   "&[data-elevated]": { boxShadow: "popover" },
   "&[data-elevated]:not([data-cursed])": { borderColor: "border.control" },
+  // A practice roll: outlined in the accent, as the practice setting is. The
+  // border is 1px wider and the padding 1px less, so the card keeps its size.
+  "&[data-practice]": {
+    borderWidth: "2px",
+    paddingBlock: "calc(token(spacing.3) - 1px)",
+    paddingInline: "calc(token(spacing.4) - 1px)",
+  },
+  // The attribute twice outranks a toast's border colour (`data-elevated`).
+  // A cursed oracle keeps its own.
+  "&[data-practice][data-practice]:not([data-cursed])": {
+    borderColor: "accent.fg",
+  },
   "&[data-variant=compact]": {
     gap: "1.5",
     paddingBlock: "2",
@@ -471,6 +483,11 @@ export interface RollCardProps extends Omit<CssProp, "width"> {
   width?: "fill" | "content";
   /** A floating shadow, for a toast. */
   elevated?: boolean;
+  /**
+   * An accent outline for a practice roll, one that was never saved. For
+   * full cards; say so in words too, with `eyebrow` and `summaryPrefix`.
+   */
+  practice?: boolean;
   /** Rises in on mount (a roll result appearing on the page). */
   animateIn?: boolean;
   /** Read before the summary, such as who rolled it and when. */
@@ -535,6 +552,7 @@ export function RollCard(props: RollCardProps) {
     challengeDieNames,
     width = "fill",
     elevated,
+    practice,
     animateIn,
     summaryPrefix,
     text: textProp,
@@ -695,6 +713,7 @@ export function RollCard(props: RollCardProps) {
     "data-variant": variant,
     "data-width": width,
     "data-elevated": elevated || undefined,
+    "data-practice": practice || undefined,
     "data-animate": animateIn || undefined,
     "data-dismissable": onDismiss ? "" : undefined,
     "data-cursed": cursed || undefined,
