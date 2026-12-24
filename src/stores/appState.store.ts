@@ -8,7 +8,12 @@ import { ColorScheme } from "repositories/shared.types";
 
 import { IGameLogRoll } from "services/gameLog.service";
 
-export type VisibleRoll = { id?: string; roll: IGameLogRoll };
+export type VisibleRoll = {
+  id?: string;
+  roll: IGameLogRoll;
+  /** Rolled while practice was on, so never saved. */
+  practice?: boolean;
+};
 
 interface AppStateState {
   announcement: string | null;
@@ -55,7 +60,11 @@ interface AppStateActions {
 
   setColorScheme: (colorScheme: ColorScheme | null) => void;
 
-  addRoll: (rollId: string | undefined, roll: IGameLogRoll) => void;
+  addRoll: (
+    rollId: string | undefined,
+    roll: IGameLogRoll,
+    options?: { practice?: boolean },
+  ) => void;
   updateRollIfPresent: (rollId: string, roll: IGameLogRoll) => void;
   /** Takes a deleted log's roll off the recent roll cards, if it is there. */
   removeRollIfPresent: (rollId: string) => void;
@@ -129,9 +138,13 @@ export const useAppState = createWithEqualityFn<
         state.colorScheme = colorScheme;
       });
     },
-    addRoll: (rollId, roll) => {
+    addRoll: (rollId, roll, options) => {
       set((state) => {
-        state.visibleRolls.push({ id: rollId, roll });
+        state.visibleRolls.push({
+          id: rollId,
+          roll,
+          practice: options?.practice,
+        });
         if (state.visibleRolls.length > 3) {
           state.visibleRolls.splice(0, 1);
         }
