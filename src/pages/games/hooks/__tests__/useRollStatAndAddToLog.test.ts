@@ -34,14 +34,17 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useAppState.setState({ practiceRolls: false });
   vi.clearAllMocks();
   useGameLogStore.setState(initialLog, true);
   useGameCharactersStore.setState(initialCharacters, true);
   useAppState.getState().clearAllRolls();
 });
 
-function rollEdge(adds = 0) {
+function rollEdge(adds = 0, practice = false) {
   const { result } = renderHook(() => useRollStatAndAddToLog());
+  // Practice goes on after the hook has mounted, as the checkbox does.
+  if (practice) act(() => useAppState.setState({ practiceRolls: true }));
   let roll!: IStatRoll;
   act(() => {
     roll = result.current({
@@ -82,5 +85,29 @@ describe("rolling a stat", () => {
     expect(useAppState.getState().visibleRolls).toEqual([
       { id: roll.id, roll },
     ]);
+  });
+});
+
+describe("rolling a stat while practice is on", () => {
+  it("saves nothing, shows a practice card with no id and leaves Adds alone", () => {
+    const roll = rollEdge(2, true);
+
+    expect(createLog).not.toHaveBeenCalled();
+    expect(useAppState.getState().visibleRolls).toEqual([
+      { id: undefined, roll, practice: true },
+    ]);
+    expect(updateCharacterAdds).not.toHaveBeenCalled();
+    expect(useAppState.getState().announcement).toMatch(/^Practice roll: Edge/);
+  });
+
+  it("rolls as usual off a game", () => {
+    session.gameId = undefined;
+    const roll = rollEdge(2, true);
+
+    expect(useAppState.getState().visibleRolls).toEqual([
+      { id: roll.id, roll },
+    ]);
+    expect(updateCharacterAdds).toHaveBeenCalledWith("kira", 0);
+    expect(useAppState.getState().announcement).toMatch(/^Rolled Edge/);
   });
 });

@@ -54,13 +54,16 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useAppState.setState({ practiceRolls: false });
   vi.clearAllMocks();
   useGameLogStore.setState(initialLog, true);
   useAppState.getState().clearAllRolls();
 });
 
-function rollAction(options?: { announce?: boolean }) {
+function rollAction(options?: { announce?: boolean }, practice = false) {
   const { result } = renderHook(() => useRollOracleAndAddToLog());
+  // Practice goes on after the hook has mounted, as the checkbox does.
+  if (practice) act(() => useAppState.setState({ practiceRolls: true }));
   let rolled!: ReturnType<typeof result.current>;
   act(() => {
     rolled = result.current(
@@ -100,5 +103,20 @@ describe("rolling an oracle", () => {
     expect(useAppState.getState().visibleRolls).toEqual([
       { id: undefined, roll: result },
     ]);
+  });
+});
+
+describe("rolling an oracle while practice is on", () => {
+  it("saves nothing, returns no id and shows a practice card", () => {
+    const { id, result } = rollAction({}, true);
+
+    expect(id).toBeUndefined();
+    expect(createLog).not.toHaveBeenCalled();
+    expect(useAppState.getState().visibleRolls).toEqual([
+      { id: undefined, roll: result, practice: true },
+    ]);
+    expect(useAppState.getState().announcement).toMatch(
+      /^Practice roll: .*Defend/,
+    );
   });
 });

@@ -26,6 +26,7 @@ vi.mock("pages/games/characterSheet/hooks/useCanEditCharacter", () => ({
 }));
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
   useGameId: () => "game",
+  useGameIdOptional: () => "game",
 }));
 
 const createLog = vi.fn<(id: string, log: IGameLog) => Promise<string>>(() =>
@@ -39,18 +40,25 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useAppState.setState({ practiceRolls: false });
   vi.clearAllMocks();
   useGameLogStore.setState(initialLog, true);
   useAppState.getState().clearAllRolls();
 });
+
+// Practice goes on after the hook has mounted, as the checkbox does.
+function turnOnPractice() {
+  act(() => useAppState.setState({ practiceRolls: true }));
+}
 
 const tracks = [
   {
     kind: "a progress track",
     label: "Find the Hollow Crown",
     progress: 7,
-    roll: () => {
+    roll: (practice = false) => {
       const { result } = renderHook(() => useRollCompleteProgressTrack());
+      if (practice) turnOnPractice();
       act(() => {
         result.current(
           TrackTypes.Vow,
@@ -65,8 +73,9 @@ const tracks = [
     kind: "a legacy track",
     label: "Quests",
     progress: 3,
-    roll: () => {
+    roll: (practice = false) => {
       const { result } = renderHook(() => useRollCompleteSpecialTrack());
+      if (practice) turnOnPractice();
       act(() => {
         result.current(
           "quests",
@@ -92,6 +101,22 @@ describe.each(tracks)("rolling $kind", ({ label, progress, roll }) => {
     expect(useAppState.getState().visibleRolls).toEqual([{ id, roll: saved }]);
     expect(useAppState.getState().announcement).toMatch(
       new RegExp(`^Rolled .*${label}`),
+    );
+  });
+
+  it("saves nothing while practice is on, and shows a practice card", () => {
+    roll(true);
+
+    expect(createLog).not.toHaveBeenCalled();
+    expect(useAppState.getState().visibleRolls).toEqual([
+      {
+        id: undefined,
+        roll: expect.objectContaining({ trackProgress: progress }),
+        practice: true,
+      },
+    ]);
+    expect(useAppState.getState().announcement).toMatch(
+      new RegExp(`^Practice roll: .*${label}`),
     );
   });
 });

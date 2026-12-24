@@ -18,6 +18,9 @@ vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 vi.mock("pages/games/hooks/useRollOracleAndAddToLog", () => ({
   useRollOracleAndAddToLog: () => rollOracle,
 }));
+vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
+  useGameIdOptional: () => "game",
+}));
 
 const yes: IOracleTableRoll = {
   id: "ask",
@@ -59,16 +62,19 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useAppState.setState({ practiceRolls: false });
   vi.clearAllMocks();
   useTracksStore.setState(initialTracks, true);
 });
 
 // TracksSection.test.tsx covers a no, which leaves the clock.
-function rollDoomYes() {
+function rollDoomYes(practice = false) {
   rollOracle.mockReturnValue({ id: "ask", result: yes });
   const { result: hook } = renderHook(() =>
     useRollClockProgress((_id, saved) => saved, advance),
   );
+  // Practice goes on after the hook has mounted, as the checkbox does.
+  if (practice) act(() => useAppState.setState({ practiceRolls: true }));
   act(() => hook.current("doom"));
 }
 
@@ -80,5 +86,14 @@ describe("rolling a clock's progress", () => {
     expect(useAppState.getState().announcement).toMatch(
       /^Rolled .* Clock Doom progressed by 1 segment\(s\) for a total of 3 of 6 segments$/,
     );
+  });
+
+  it("leaves the clock on a practice yes, and says only what was rolled", () => {
+    rollDoomYes(true);
+
+    expect(advance).not.toHaveBeenCalled();
+    const announcement = useAppState.getState().announcement;
+    expect(announcement).toMatch(/^Practice roll: /);
+    expect(announcement).not.toMatch(/Clock/);
   });
 });
