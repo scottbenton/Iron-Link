@@ -38,6 +38,12 @@ interface AppStateState {
   // An id for each Game Log that is open, from useGameLogOpen. The unread
   // count stays at 0 while there is any.
   openGameLogs: string[];
+  /**
+   * Whether the game page's rolls are practice: shown only on their cards
+   * and never saved. Kept in memory only, and `useSyncGame` turns it off
+   * whenever a game page opens or closes.
+   */
+  practiceRolls: boolean;
 }
 
 interface AppStateActions {
@@ -62,6 +68,7 @@ interface AppStateActions {
   removeOpenGameLog: (logId: string) => void;
   /** Clears the unread count, for a game page that is just opening. */
   resetGameLogNotificationCount: () => void;
+  setPracticeRolls: (practiceRolls: boolean) => void;
 }
 
 const defaultAppState: AppStateState = {
@@ -76,6 +83,7 @@ const defaultAppState: AppStateState = {
   colorScheme: null,
   gameLogNotificationCount: 0,
   openGameLogs: [],
+  practiceRolls: false,
 };
 
 export const useAppState = createWithEqualityFn<
@@ -194,6 +202,11 @@ export const useAppState = createWithEqualityFn<
           defaultAppState.gameLogNotificationCount;
       });
     },
+    setPracticeRolls: (practiceRolls) => {
+      set((state) => {
+        state.practiceRolls = practiceRolls;
+      });
+    },
   })),
   deepEqual,
 );
@@ -256,6 +269,10 @@ export function useGameLogOpen(open: boolean) {
 
 export function useAddRollSnackbar() {
   return useAppState((state) => state.addRoll);
+}
+
+export function usePracticeRolls() {
+  return useAppState((state) => state.practiceRolls);
 }
 
 export function getDefaultColorScheme() {
