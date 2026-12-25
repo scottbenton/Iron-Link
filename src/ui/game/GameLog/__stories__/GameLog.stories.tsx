@@ -283,6 +283,34 @@ export const PlainText: Story = {
   },
 };
 
+/** Filters above the entries: everything, chat only, or Kira's own. */
+export const Filters: Story = {
+  render: function Render(args) {
+    const [filter, setFilter] = useState("all");
+    const entries = args.entries.filter((entry) =>
+      filter === "chat"
+        ? entry.kind === "message"
+        : filter === "mine"
+          ? entry.author.isYou
+          : true,
+    );
+    return (
+      <GameLog
+        {...args}
+        entries={entries}
+        filters={[
+          { value: "all", label: "All" },
+          { value: "chat", label: "Chat" },
+          { value: "mine", label: "Mine" },
+        ]}
+        filter={filter}
+        onFilterChange={setFilter}
+        onSend={fn()}
+      />
+    );
+  },
+};
+
 export const Empty: Story = {
   args: { entries: [], onSend: fn() },
 };

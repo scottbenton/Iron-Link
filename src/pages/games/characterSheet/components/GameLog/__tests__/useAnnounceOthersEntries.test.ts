@@ -57,6 +57,35 @@ describe("useAnnounceOthersEntries", () => {
     expect(announced()).toBe("Robin: b");
   });
 
+  it("starts over on a switch of filter, dropping an entry still waiting, so neither list is read as new", () => {
+    const first = entry("first", 1);
+    const { rerender } = renderHook(
+      (props: { entries: GameLogEntry[]; loaded: boolean; filter: string }) =>
+        useAnnounceOthersEntries(props.entries, {
+          open: true,
+          loaded: props.loaded,
+          filter: props.filter,
+          describe: (item) => `${item.author.name}: ${item.id}`,
+        }),
+      { initialProps: { entries: [first], loaded: true, filter: "chat" } },
+    );
+
+    // Someone else's entry arrives and waits to be read, then a switch.
+    rerender({
+      entries: [first, entry("waiting", 2)],
+      loaded: true,
+      filter: "chat",
+    });
+    rerender({ entries: [], loaded: false, filter: "all" });
+    rerender({
+      entries: [first, entry("roll", 2)],
+      loaded: true,
+      filter: "all",
+    });
+    act(() => vi.advanceTimersByTime(OTHERS_ENTRY_ANNOUNCE_DELAY_MS));
+    expect(announced()).toBe("");
+  });
+
   it("leaves out the person's own entries, earlier ones and a hidden log", () => {
     const first = entry("first", 5);
     const { rerender } = renderLog([first]);

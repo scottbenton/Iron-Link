@@ -13,16 +13,23 @@ import { getRollSummary } from "ui/game/RollCard";
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
+import { useAnnounceSearchResults } from "hooks/useAnnounceSearchResults";
+
 import { useGameLogOpen } from "stores/appState.store";
 import { useUID } from "stores/auth.store";
 import { GamePermission } from "stores/game.store";
-import { useGameLogStore } from "stores/gameLog.store";
+import { useGameLogFilter, useGameLogStore } from "stores/gameLog.store";
 
 import { createId } from "lib/id.lib";
 
 import { IMessage, LogType } from "services/gameLog.service";
 
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
+import {
+  getGameLogFilterAnnouncement,
+  getGameLogFilterEmptyStrings,
+  getGameLogFilters,
+} from "./gameLogFilterText";
 import { messageHtmlToText } from "./messageHtmlToText";
 import { plainTextToMessageHtml } from "./plainTextToMessageHtml";
 import { useAnnounceOthersEntries } from "./useAnnounceOthersEntries";
@@ -56,8 +63,33 @@ export function GameLog(props: GameLogProps) {
   const characterId = useCharacterIdOptional();
   const entries = useGameLogEntries();
   const logs = useGameLogStore((state) => state.logs);
+  const filter = useGameLogFilter(gameId);
+  const setFilter = useGameLogStore((state) => state.setFilter);
+  const filterSwitch = useGameLogStore((state) => state.filterSwitch);
+  const forgetFilterSwitch = useGameLogStore(
+    (state) => state.forgetFilterSwitch,
+  );
 
   useGameLogOpen(open);
+
+  // A switch reads its count once, through the hook filters use. The count
+  // is the switch's first read, so later entries never read it again, and
+  // closing the log forgets it, so opening the log again reads nothing.
+  useEffect(() => {
+    if (open) return () => forgetFilterSwitch();
+  }, [open, forgetFilterSwitch]);
+  const switchFound =
+    open && filterSwitch?.count !== undefined ? filterSwitch : undefined;
+  useAnnounceSearchResults(
+    switchFound?.filter ?? "",
+    switchFound
+      ? getGameLogFilterAnnouncement(
+          t,
+          switchFound.filter,
+          switchFound.count ?? 0,
+        )
+      : "",
+  );
 
   // Who wrote a new entry and what it says, as the log reads it.
   const describeEntry = (entry: GameLogEntry) => {
@@ -85,6 +117,7 @@ export function GameLog(props: GameLogProps) {
     open,
     loaded: !loading,
     describe: describeEntry,
+    filter,
   });
 
   useEffect(() => {
@@ -135,6 +168,10 @@ export function GameLog(props: GameLogProps) {
   return (
     <GameLogView
       entries={entries}
+      filters={getGameLogFilters(t)}
+      filter={filter}
+      onFilterChange={(next) => setFilter(gameId, next)}
+      strings={getGameLogFilterEmptyStrings(t, filter)}
       loading={loading}
       hasMore={!hasHitEndOfList}
       onLoadMore={loadMoreLogs}

@@ -173,6 +173,22 @@ export interface MessageJSONData {
   message: string;
 }
 
+/** Which of a game's rows a read takes in: all of them unless narrowed. */
+export interface GameLogRows {
+  /** Only chat messages. */
+  messagesOnly?: boolean;
+  /** Only the rows this person wrote. */
+  userId?: string;
+}
+
+/** Rows a caller shows outside the log, such as roll cards, kept current. */
+export interface GameLogRowsShownElsewhere {
+  /** Their ids, asked for after each read. */
+  ids: () => string[];
+  /** The ones a read left out, read again by id. */
+  onRows: (rows: Record<string, GameLogDTO>) => void;
+}
+
 export class GameLogRepository {
   private static gameLogs = () => supabase.from("game_logs");
 
@@ -201,10 +217,16 @@ export class GameLogRepository {
     });
   }
 
+  /**
+   * Reads the newest `nLogs` of the rows asked for, then passes on every
+   * change to the game's logs, rows outside `rows` included, so a caller can
+   * keep a roll it shows elsewhere current.
+   */
   public static listenToGameLogs(
     gameId: string,
     isGuide: boolean,
     nLogs: number,
+    rows: GameLogRows,
     onLogs: (
       addedLogs: Record<string, GameLogDTO>,
       updatedLogs: Record<string, GameLogDTO>,
@@ -212,8 +234,44 @@ export class GameLogRepository {
       replaceState: boolean,
     ) => void,
     onError: (error: RepositoryError) => void,
+    shownElsewhere: GameLogRowsShownElsewhere,
   ): () => void {
-    const startInitialLoad = () => {
+    // How many events each row has had, so a row read again is handed back
+    // only if no event for it arrived while the read was on its way: the
+    // event's copy is the newer one.
+    const eventCounts = new Map<string, number>();
+    const eventsFor = (id: string) => eventCounts.get(id) ?? 0;
+
+    // A change made while the channel was not joined arrives in no event, and
+    // the read after each join takes in only `rows`. So the rows shown
+    // elsewhere that the read left out are read again.
+    const readAgain = (ids: string[], isCurrent: () => boolean) => {
+      if (ids.length === 0) return;
+      const eventsBefore = new Map(ids.map((id) => [id, eventsFor(id)]));
+      let query = this.gameLogs().select().eq("game_id", gameId).in("id", ids);
+      if (!isGuide) {
+        query = query.eq("guides_only", false);
+      }
+
+      query.then((result) => {
+        if (!isCurrent()) return;
+        if (result.error) {
+          // Those rows keep their last copy until an event brings a newer one.
+          console.error(result.error);
+          return;
+        }
+        const logs = Object.fromEntries(
+          result.data
+            .filter((log) => eventsFor(log.id) === eventsBefore.get(log.id))
+            .map((log) => [log.id, log as unknown as GameLogDTO]),
+        );
+        if (Object.keys(logs).length > 0) {
+          shownElsewhere.onRows(logs);
+        }
+      });
+    };
+
+    const startInitialLoad = (isCurrent: () => boolean) => {
       let query = this.gameLogs()
         .select()
         .eq("game_id", gameId)
@@ -223,8 +281,15 @@ export class GameLogRepository {
       if (!isGuide) {
         query = query.eq("guides_only", false);
       }
+      if (rows.messagesOnly) {
+        query = query.eq("type", "message");
+      }
+      if (rows.userId) {
+        query = query.eq("user_id", rows.userId);
+      }
 
       query.then((result) => {
+        if (!isCurrent()) return;
         if (result.error) {
           console.error(result.error);
           onError(
@@ -241,6 +306,10 @@ export class GameLogRepository {
             result.data.map((log) => [log.id, log as unknown as GameLogDTO]),
           );
           onLogs(logs, {}, [], true);
+          readAgain(
+            shownElsewhere.ids().filter((id) => !logs[id]),
+            isCurrent,
+          );
         }
       });
     };
@@ -259,6 +328,11 @@ export class GameLogRepository {
           ),
         );
         return;
+      }
+      const changedId =
+        payload.eventType === "DELETE" ? payload.old.id : payload.new.id;
+      if (changedId) {
+        eventCounts.set(changedId, eventsFor(changedId) + 1);
       }
       if (payload.eventType === "INSERT") {
         if (payload.new.guides_only && !isGuide) {
@@ -296,6 +370,48 @@ export class GameLogRepository {
     return () => {
       unsubscribe();
     };
+  }
+
+  /**
+   * Counts the game's rows made after `since` by anyone but `uid`, asking
+   * the database for the number alone.
+   */
+  public static countUnreadGameLogs(
+    gameId: string,
+    isGuide: boolean,
+    uid: string,
+    since: Date | null,
+  ): Promise<number> {
+    return new Promise((resolve, reject) => {
+      let query = this.gameLogs()
+        .select("id", { count: "exact", head: true })
+        .eq("game_id", gameId)
+        // A deleted person's rows have no user_id, and count as someone else's.
+        .or(`user_id.is.null,user_id.neq.${uid}`);
+      if (since) {
+        query = query.gt("created_at", since.toISOString());
+      }
+      if (!isGuide) {
+        query = query.eq("guides_only", false);
+      }
+
+      query.then((response) => {
+        if (response.error) {
+          console.error(response.error);
+          reject(
+            getRepositoryError(
+              response.error,
+              ErrorVerb.Read,
+              ErrorNoun.GameLog,
+              false,
+              response.status,
+            ),
+          );
+        } else {
+          resolve(response.count ?? 0);
+        }
+      });
+    });
   }
 
   public static async insertGameLog(
