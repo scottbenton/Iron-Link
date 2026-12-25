@@ -31,6 +31,9 @@ export interface SettingsMenuStrings {
    */
   logSound: string;
   logSoundDescription: string;
+  /** The practice rolls checkbox, and its second line saying what they are. */
+  practiceRolls: string;
+  practiceRollsDescription: string;
   secondScreen: string;
   deleteGame: string;
 
@@ -94,6 +97,11 @@ export function getDefaultSettingsMenuStrings(
     logSoundDescription: t(
       "ui.settings-menu.log-sound-description",
       "On this device only",
+    ),
+    practiceRolls: t("ui.common.practice-rolls", "Practice Rolls"),
+    practiceRollsDescription: t(
+      "ui.common.practice-rolls-help",
+      "While this is on, your rolls are not saved to the Game Log and are shown only to you.",
     ),
     secondScreen: t("ui.settings-menu.second-screen", "Second Screen"),
     deleteGame: t("ui.settings-menu.delete-game", "Delete Game"),

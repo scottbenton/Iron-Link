@@ -55,6 +55,19 @@ describe("getSettingsMenuSections", () => {
     expect(itemsOf({ game }, "game")).toEqual(["logSound", "secondScreen"]);
   });
 
+  it("offers Practice Rolls to everyone, after the log sound, where asked", () => {
+    const player = { ...archive, isGuide: false, secondScreen: true };
+    expect(itemsOf({ game: player, practiceRolls: false }, "game")).toEqual([
+      "logSound",
+      "practiceRolls",
+      "secondScreen",
+    ]);
+    const soloPlayer = { ...archive, isGuide: false, solo: true };
+    expect(itemsOf({ game: soloPlayer, practiceRolls: true }, "game")).toEqual([
+      "practiceRolls",
+    ]);
+    expect(itemsOf({ game: archive }, "game")).not.toContain("practiceRolls");
+  });
   it("leaves the log sound and Edit Access out of a solo game", () => {
     const game = { ...archive, solo: true };
     expect(itemsOf({ character: kira, game }, "game")).toEqual([
@@ -181,6 +194,26 @@ describe("SettingsMenu", () => {
     expect(onLogSoundChange).toHaveBeenCalledWith(false);
   });
 
+  it("shows Practice Rolls as a checkbox that says what it does", async () => {
+    const onPracticeRollsChange = vi.fn();
+    render(
+      <SettingsMenu
+        {...baseProps}
+        game={archive}
+        practiceRolls={false}
+        onPracticeRollsChange={onPracticeRollsChange}
+      />,
+    );
+    const item = await screen.findByRole("menuitemcheckbox", {
+      name: /Practice Rolls/,
+    });
+    expect(item).toHaveAttribute("aria-checked", "false");
+    expect(item).toHaveTextContent(
+      "While this is on, your rolls are not saved to the Game Log and are shown only to you.",
+    );
+    await userEvent.click(item);
+    expect(onPracticeRollsChange).toHaveBeenCalledWith(true);
+  });
   it("chooses the game page layout in its dialog", async () => {
     const onGamePageLayoutChange = vi.fn();
     render(

@@ -39,6 +39,8 @@ export interface SettingsMenuProps
   /** The device's log sound setting, checked when on (shared games only). */
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
+  /** Called when Practice Rolls is ticked or cleared; see `practiceRolls`. */
+  onPracticeRollsChange?: (on: boolean) => void;
   /** Called with the layout chosen in the Game Layout dialog. */
   onGamePageLayoutChange?: (layout: SettingsMenuGamePageLayout) => void;
   /** The Game Log's column, which the Game Layout dialog can move. */
@@ -81,6 +83,7 @@ function headingFor(
  * own dialog. Each Delete is the last item of
  * its section and asks first. On the rail, pass `hideColorMode` and put a
  * `ColorModeToggle` above the gear; phones keep Dark Mode in the menu.
+ * Practice Rolls joins the game's section where the page asks for it.
  */
 export function SettingsMenu(props: SettingsMenuProps) {
   const {
@@ -91,6 +94,8 @@ export function SettingsMenu(props: SettingsMenuProps) {
     hideColorMode,
     hideTheme,
     gamePageLayout,
+    practiceRolls,
+    onPracticeRollsChange,
     onGamePageLayoutChange,
     gameLog,
     colorMode,
@@ -120,6 +125,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
     hideColorMode,
     hideTheme,
     gamePageLayout,
+    practiceRolls,
   });
 
   return (
@@ -152,6 +158,8 @@ export function SettingsMenu(props: SettingsMenuProps) {
                   onColorModeChange={onColorModeChange}
                   logSound={logSound}
                   onLogSoundChange={onLogSoundChange}
+                  practiceRolls={practiceRolls}
+                  onPracticeRollsChange={onPracticeRollsChange}
                   gamePageLayout={gamePageLayout}
                   onOpenGameLayout={() => setGameLayoutOpen(true)}
                 />

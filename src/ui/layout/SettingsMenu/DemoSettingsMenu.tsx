@@ -39,6 +39,7 @@ export function DemoSettingsMenu(props: DemoSettingsMenuProps) {
   const { scenario, onSelect, onDeleted, rail, ...rest } = props;
   const [colorMode, setColorMode] = useStoryColorMode();
   const [logSound, setLogSound] = useState(true);
+  const [practiceRolls, setPracticeRolls] = useState(false);
   const [gamePageLayout, setGamePageLayout] =
     useState<SettingsMenuGamePageLayout>("notesFirst");
   const theme = useThemeDialog(scenario);
@@ -62,6 +63,8 @@ export function DemoSettingsMenu(props: DemoSettingsMenuProps) {
         onColorModeChange={setColorMode}
         logSound={logSound}
         onLogSoundChange={setLogSound}
+        practiceRolls={rail ? undefined : practiceRolls}
+        onPracticeRollsChange={setPracticeRolls}
         gamePageLayout={rail ? gamePageLayout : undefined}
         onGamePageLayoutChange={setGamePageLayout}
         onSelect={(action) => {
