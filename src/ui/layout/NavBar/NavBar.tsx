@@ -51,6 +51,7 @@ const rowStyles = css({
   display: "flex",
   alignItems: "center",
   gap: "1",
+  // SettingsMenu.tsx places its practice chip from this height.
   minHeight: "56px",
   paddingInline: "2",
   "@container shell (min-width: 600px)": {

@@ -77,6 +77,15 @@ const chipStyles = cva({
         "--chip-border": "color-mix(in oklab, var(--chip-fg) 22%, transparent)",
         "--chip-color": "var(--chip-fg)",
       },
+      // The soft fill inside the tone's full colour, for a label that has
+      // to be seen at a glance.
+      strong: {
+        "--chip-bg": "var(--chip-soft)",
+        "--chip-hover":
+          "color-mix(in oklab, var(--chip-fg) 10%, var(--chip-soft))",
+        "--chip-border": "var(--chip-fg)",
+        "--chip-color": "var(--chip-fg)",
+      },
     },
     tone: {
       neutral: {
@@ -109,6 +118,16 @@ const chipStyles = cva({
       },
     },
     size: {
+      // For labels, not controls. A chip this size that is a button or a
+      // link still grows to the small chip's height on touch.
+      xs: {
+        "--chip-remove-size": "16px",
+        "--chip-remove-icon": "10px",
+        minHeight: "20px",
+        paddingInline: "2",
+        fontSize: "xs",
+        _touch: { "&:has(> [data-chip-main])": { minHeight: "control.sm" } },
+      },
       sm: {
         "--chip-remove-size": "16px",
         "--chip-remove-icon": "10px",
@@ -152,6 +171,11 @@ const chipStyles = cva({
     // The remove button's circle sits as far from the chip's end as from
     // its top and bottom, so it follows the pill's round end:
     // (height - border - button) / 2.
+    {
+      removable: true,
+      size: "xs",
+      css: { paddingInlineEnd: "1px", _touch: { minHeight: "control.sm" } },
+    },
     { removable: true, size: "sm", css: { paddingInlineEnd: "3px" } },
     { removable: true, size: "md", css: { paddingInlineEnd: "5px" } },
   ],
@@ -231,9 +255,10 @@ const removeStyles = css({
 export interface ChipProps extends CssProp {
   /** The chip's text. */
   children: ReactNode;
-  variant?: "outline" | "soft";
+  variant?: "outline" | "soft" | "strong";
   tone?: ChipTone;
-  size?: "sm" | "md";
+  /** `xs` is 20px, for a label that is not a control. */
+  size?: "xs" | "sm" | "md";
   /** An icon before the text. */
   icon?: ReactNode;
   /**

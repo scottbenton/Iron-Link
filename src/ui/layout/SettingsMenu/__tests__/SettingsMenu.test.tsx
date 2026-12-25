@@ -214,6 +214,32 @@ describe("SettingsMenu", () => {
     await userEvent.click(item);
     expect(onPracticeRollsChange).toHaveBeenCalledWith(true);
   });
+
+  it("hangs a Practice Rolls On chip from the gear while practice is on", async () => {
+    const closed = { ...baseProps, defaultOpen: false };
+    const { rerender } = render(
+      <SettingsMenu {...closed} game={archive} practiceRolls={false} />,
+    );
+    expect(screen.getByRole("button", { name: "Settings" })).toBeVisible();
+    expect(screen.queryByText("Practice Rolls On")).not.toBeInTheDocument();
+
+    // Outside a game the menu has no practice item to stand for.
+    rerender(<SettingsMenu {...closed} practiceRolls />);
+    expect(screen.getByRole("button", { name: "Settings" })).toBeVisible();
+    expect(screen.queryByText("Practice Rolls On")).not.toBeInTheDocument();
+
+    rerender(<SettingsMenu {...closed} game={archive} practiceRolls />);
+    const gear = screen.getByRole("button", {
+      name: "Settings, Practice Rolls On",
+    });
+    // The chip is part of the gear's button, so tapping it opens the menu.
+    const chip = within(gear).getByText("Practice Rolls On");
+    await userEvent.click(chip);
+    expect(
+      await screen.findByRole("menuitemcheckbox", { name: /Practice Rolls/ }),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
   it("chooses the game page layout in its dialog", async () => {
     const onGamePageLayoutChange = vi.fn();
     render(

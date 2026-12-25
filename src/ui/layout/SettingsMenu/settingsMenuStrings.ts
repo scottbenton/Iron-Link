@@ -10,6 +10,13 @@ export type SettingsMenuColorMode = "light" | "dark";
 export interface SettingsMenuStrings {
   /** The rail and phone gear's name and tooltip. */
   triggerLabel: string;
+  /**
+   * The gear's name and tooltip while the practice rolls it offers are on,
+   * holding the words of the chip it wears then.
+   */
+  triggerPracticeLabel: string;
+  /** The chip under the gear while the practice rolls it offers are on. */
+  practiceRollsOn: string;
   /** The character column's button. */
   characterTriggerLabel: string;
   /** The game overview's button, beside the game's name. */
@@ -71,6 +78,14 @@ export function getDefaultSettingsMenuStrings(
 ): SettingsMenuStrings {
   return {
     triggerLabel: t("ui.settings-menu.trigger", "Settings"),
+    triggerPracticeLabel: t(
+      "ui.settings-menu.trigger-practice",
+      "Settings, Practice Rolls On",
+    ),
+    practiceRollsOn: t(
+      "ui.settings-menu.practice-rolls-on",
+      "Practice Rolls On",
+    ),
     characterTriggerLabel: t(
       "ui.settings-menu.character-trigger",
       "Character Settings",

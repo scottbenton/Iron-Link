@@ -32,14 +32,23 @@ export interface DemoSettingsMenuProps
    * in the menu. Leave out on phones.
    */
   rail?: boolean;
+  /** Starts with Practice Rolls on (phones only). */
+  defaultPracticeRolls?: boolean;
 }
 
 /** The combined menu over a scenario, as the rail and phone pages use it. */
 export function DemoSettingsMenu(props: DemoSettingsMenuProps) {
-  const { scenario, onSelect, onDeleted, rail, ...rest } = props;
+  const {
+    scenario,
+    onSelect,
+    onDeleted,
+    rail,
+    defaultPracticeRolls = false,
+    ...rest
+  } = props;
   const [colorMode, setColorMode] = useStoryColorMode();
   const [logSound, setLogSound] = useState(true);
-  const [practiceRolls, setPracticeRolls] = useState(false);
+  const [practiceRolls, setPracticeRolls] = useState(defaultPracticeRolls);
   const [gamePageLayout, setGamePageLayout] =
     useState<SettingsMenuGamePageLayout>("notesFirst");
   const theme = useThemeDialog(scenario);
