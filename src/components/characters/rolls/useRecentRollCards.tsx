@@ -21,6 +21,10 @@ export interface RecentRollCard {
   roll: RollData;
   actions: RollCardAction[];
   dismissLabel: string;
+  /** A practice roll, never saved: outlined, and saying so in words. */
+  practice: boolean;
+  eyebrow: string | undefined;
+  summaryPrefix: string | undefined;
 }
 
 /**
@@ -32,8 +36,11 @@ export function useRecentRollCards(): RecentRollCard[] {
   const rolls = useAppState((state) => state.visibleRolls);
   const getActions = useRollCardActions();
 
-  return rolls.map(({ id: rollId, roll }) => {
+  return rolls.map(({ id: rollId, roll, practice = false }) => {
     const names = getRollSummaryNames(roll);
+    const practiceLabel = practice
+      ? t("datasworn.roll-card.practice", "Practice, not saved")
+      : undefined;
     return {
       id: roll.id,
       rollId,
@@ -43,6 +50,9 @@ export function useRecentRollCards(): RecentRollCard[] {
       dismissLabel: t("datasworn.roll-card.dismiss", "Dismiss {{rollName}}", {
         rollName: getRollTitle(roll, names),
       }),
+      practice,
+      eyebrow: practiceLabel,
+      summaryPrefix: practiceLabel,
     };
   });
 }

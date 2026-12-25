@@ -18,6 +18,11 @@ export type DockedItem =
       actions?: RollCardAction[];
       /** Names the card's Dismiss, "Dismiss Face Danger". */
       dismissLabel?: string;
+      /** RollCard's label over the title, and its summary's first words. */
+      eyebrow?: string;
+      summaryPrefix?: string;
+      /** A practice roll's outline, as RollCard draws it. */
+      practice?: boolean;
       toast?: undefined;
     }
   | {
@@ -40,6 +45,9 @@ export function DockedCard(props: {
     <RollCard
       roll={item.roll}
       actions={item.actions}
+      eyebrow={item.eyebrow}
+      summaryPrefix={item.summaryPrefix}
+      practice={item.practice}
       dismissLabel={item.dismissLabel}
       dismissButtonRef={dismissButtonRef}
       elevated={docked}

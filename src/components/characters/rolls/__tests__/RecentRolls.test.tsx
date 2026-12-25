@@ -138,6 +138,51 @@ describe("recent rolls over the page", () => {
   });
 });
 
+describe("practice rolls", () => {
+  function addPracticeRoll(label: string) {
+    act(() => {
+      useAppState
+        .getState()
+        .addRoll(undefined, statRoll(label, label), { practice: true });
+    });
+  }
+
+  // The card around a Dismiss button, if it is a practice roll's.
+  function practiceCard(dismiss: HTMLElement) {
+    return dismiss.closest<HTMLElement>("[data-practice]");
+  }
+
+  it("marks a practice roll's toast with its outline, in words and for screen readers", async () => {
+    render(<RecentRolls />, { wrapper: TestWrapper });
+    addRolls("Edge");
+    addPracticeRoll("Heart");
+
+    const card = practiceCard(
+      await screen.findByRole("button", { name: "Dismiss Heart" }),
+    );
+    expect(card).not.toBeNull();
+    expect(within(card!).getByText("Practice, not saved")).toBeInTheDocument();
+    expect(
+      within(card!).getByText(/^Practice, not saved\. /),
+    ).toBeInTheDocument();
+    expect(
+      practiceCard(screen.getByRole("button", { name: "Dismiss Edge" })),
+    ).toBeNull();
+  });
+
+  it("marks it in a phone's dock too", () => {
+    render(<RecentRollsDock />, { wrapper: TestWrapper });
+    addPracticeRoll("Heart");
+
+    const region = screen.getByRole("region", { name: "Recent rolls" });
+    const card = practiceCard(
+      within(region).getByRole("button", { name: "Dismiss Heart" }),
+    );
+    expect(card).not.toBeNull();
+    expect(within(card!).getByText("Practice, not saved")).toBeInTheDocument();
+  });
+});
+
 describe("recent rolls on a phone's game page", () => {
   it("keeps the docked rolls in place over a library dialog", async () => {
     function Page(props: { dialogOpen: boolean }) {

@@ -10,6 +10,13 @@ export type SettingsMenuColorMode = "light" | "dark";
 export interface SettingsMenuStrings {
   /** The rail and phone gear's name and tooltip. */
   triggerLabel: string;
+  /**
+   * The gear's name and tooltip while the practice rolls it offers are on,
+   * holding the words of the chip it wears then.
+   */
+  triggerPracticeLabel: string;
+  /** The chip under the gear while the practice rolls it offers are on. */
+  practiceRollsOn: string;
   /** The character column's button. */
   characterTriggerLabel: string;
   /** The game overview's button, beside the game's name. */
@@ -31,6 +38,9 @@ export interface SettingsMenuStrings {
    */
   logSound: string;
   logSoundDescription: string;
+  /** The practice rolls checkbox, and its second line saying what they are. */
+  practiceRolls: string;
+  practiceRollsDescription: string;
   secondScreen: string;
   deleteGame: string;
 
@@ -68,6 +78,14 @@ export function getDefaultSettingsMenuStrings(
 ): SettingsMenuStrings {
   return {
     triggerLabel: t("ui.settings-menu.trigger", "Settings"),
+    triggerPracticeLabel: t(
+      "ui.settings-menu.trigger-practice",
+      "Settings, Practice Rolls On",
+    ),
+    practiceRollsOn: t(
+      "ui.settings-menu.practice-rolls-on",
+      "Practice Rolls On",
+    ),
     characterTriggerLabel: t(
       "ui.settings-menu.character-trigger",
       "Character Settings",
@@ -94,6 +112,11 @@ export function getDefaultSettingsMenuStrings(
     logSoundDescription: t(
       "ui.settings-menu.log-sound-description",
       "On this device only",
+    ),
+    practiceRolls: t("ui.common.practice-rolls", "Practice Rolls"),
+    practiceRollsDescription: t(
+      "ui.common.practice-rolls-help",
+      "While this is on, your rolls are not saved to the Game Log and are shown only to you.",
     ),
     secondScreen: t("ui.settings-menu.second-screen", "Second Screen"),
     deleteGame: t("ui.settings-menu.delete-game", "Delete Game"),

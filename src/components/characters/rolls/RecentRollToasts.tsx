@@ -48,6 +48,9 @@ export function RecentRollToasts() {
           <RollCard
             roll={card.roll}
             actions={card.actions}
+            practice={card.practice}
+            eyebrow={card.eyebrow}
+            summaryPrefix={card.summaryPrefix}
             dismissLabel={card.dismissLabel}
             onDismiss={dismiss}
             elevated

@@ -437,6 +437,45 @@ export const Dismissable: Story = {
   },
 };
 
+/**
+ * `practice` for a roll made while practice is on, which is never saved: an
+ * accent outline, the size of any other card, with the words in `eyebrow`
+ * and `summaryPrefix`. A cursed oracle keeps its own border.
+ */
+export const Practice: Story = {
+  render: () => (
+    <CardGrid>
+      <Labelled label="Saved">
+        <RollCard
+          roll={sampleRolls.faceDangerStrongHit}
+          onDismiss={fn()}
+          elevated
+        />
+      </Labelled>
+      <Labelled label="Practice">
+        <RollCard
+          roll={sampleRolls.faceDangerStrongHit}
+          practice
+          eyebrow="Practice, not saved"
+          summaryPrefix="Practice, not saved"
+          onDismiss={fn()}
+          elevated
+        />
+      </Labelled>
+      <Labelled label="Practice, cursed">
+        <RollCard
+          roll={extraRolls.islandNameCursed}
+          practice
+          eyebrow="Practice, not saved"
+          summaryPrefix="Practice, not saved"
+          onDismiss={fn()}
+          elevated
+        />
+      </Labelled>
+    </CardGrid>
+  ),
+};
+
 function ToastDemo() {
   const toast = useToast();
   const show = (roll: RollData) =>

@@ -323,6 +323,29 @@ export const Phone: Story = {
   play: openSettings,
 };
 
+/**
+ * The phone with Practice Rolls on: the gear wears a Practice Rolls On chip
+ * across the top bar's bottom edge and keeps its own size and place. The
+ * chip is part of the gear, so tapping it opens the same menu, and the gear
+ * is named "Settings, Practice Rolls On".
+ */
+export const PhonePracticeRollsOn: Story = {
+  name: "Phone, Practice Rolls on",
+  parameters: Phone.parameters,
+  globals: Phone.globals,
+  render: () => (
+    <div className={shellContainer}>
+      <NavBar
+        title={guideScenario.character?.name ?? ""}
+        backHref="#games"
+        actions={
+          <DemoSettingsMenu scenario={guideScenario} defaultPracticeRolls />
+        }
+      />
+    </div>
+  ),
+};
+
 const columnHeaderStyles = css({
   display: "flex",
   alignItems: "center",

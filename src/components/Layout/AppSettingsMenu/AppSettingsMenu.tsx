@@ -37,9 +37,10 @@ export type AppSettingsMenuProps = Pick<
  * The app's one settings menu: the library's SettingsMenu with the app's own
  * settings and the dialogs they open, plus whatever the page adds through
  * `useContributeAppSettings` (the game page's game and character sections,
- * the log sound and the Game Log's column). Game Layout is a device
- * setting, offered from 600px wherever the menu is. On the rail, pass
- * `hideColorMode`; the rail's `ColorModeToggle` sits above it.
+ * the log sound, Practice Rolls on a phone and the Game Log's column). Game
+ * Layout is a device setting, offered from 600px wherever the menu is. On
+ * the rail, pass `hideColorMode`; the rail's `ColorModeToggle` sits above
+ * it.
  */
 export function AppSettingsMenu(props: AppSettingsMenuProps) {
   const { hideColorMode, side, align, tooltipSide } = props;
@@ -97,6 +98,8 @@ export function AppSettingsMenu(props: AppSettingsMenuProps) {
         onColorModeChange={setColorMode}
         logSound={contribution?.logSound}
         onLogSoundChange={contribution?.onLogSoundChange}
+        practiceRolls={contribution?.practiceRolls}
+        onPracticeRollsChange={contribution?.onPracticeRollsChange}
         gamePageLayout={phone ? undefined : gamePageLayout}
         onGamePageLayoutChange={setGamePageLayout}
         gameLog={contribution?.gameLog}

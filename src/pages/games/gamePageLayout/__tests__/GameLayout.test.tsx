@@ -335,6 +335,48 @@ describe.each([1280, 1000])("GameLayout at %spx", (width) => {
   });
 });
 
+// The practice setting, at the end of the page tabs. A phone has no page
+// tabs, and its settings menu has the setting. Add Character saves no roll
+// to the Game Log itself.
+describe("GameLayout's practice setting", () => {
+  beforeEach(() => useAppState.setState({ practiceRolls: false }));
+
+  it("sits at the end of the page tabs, and ticking it turns practice on", async () => {
+    atWidth(1280);
+    renderGamePage(`/games/${GAME_ID}/c/c-ash`);
+    const practice = screen.getByRole("checkbox", { name: "Practice Rolls" });
+    expect(
+      screen
+        .getByRole("navigation", { name: "Game Pages" })
+        .compareDocumentPosition(practice),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    await userEvent.click(practice);
+    expect(useAppState.getState().practiceRolls).toBe(true);
+  });
+
+  it("says what practice does from its help button", async () => {
+    atWidth(1280);
+    renderGamePage(`/games/${GAME_ID}`);
+    await userEvent.click(
+      screen.getByRole("button", { name: "About Practice Rolls" }),
+    );
+    const help = await screen.findByRole("dialog", { name: "Practice Rolls" });
+    expect(help).toHaveAccessibleDescription(
+      "While this is on, your rolls are not saved to the Game Log and are shown only to you.",
+    );
+  });
+
+  it.each([
+    ["a phone's page", 375, `/games/${GAME_ID}/c/c-ash`],
+    ["Add Character", 1280, `/games/${GAME_ID}/create`],
+  ])("isn't on %s", (_where, width, path) => {
+    atWidth(width);
+    renderGamePage(path);
+    expect(screen.queryByRole("checkbox", { name: /Practice/ })).toBeNull();
+  });
+});
+
 // The Game Layout setting: a character's sheet (or the game's overview) is
 // the page, its notes a tab inside it rather than a column, the reference
 // before it.
