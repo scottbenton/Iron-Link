@@ -5,13 +5,9 @@ on:
   push:
     branches:
       - main
-      # The long-lived redesign branch deploys to its own Cloudflare Pages
-      # branch address (Preview settings), which the beta subdomain points at.
-      - redesign
   workflow_dispatch:
 
-# A newer push to a PR cancels its older run; runs on main and redesign
-# always finish.
+# A newer push to a PR cancels its older run; runs on main always finish.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -127,7 +123,7 @@ jobs:
     uses: ./.github/workflows/deploy.yaml
     secrets: inherit
 
-  # Pushes to main and redesign deploy only once every check has passed.
+  # Pushes to main deploy only once every check has passed.
   deploy:
     name: Deploy
     needs: [unit, lint, test]

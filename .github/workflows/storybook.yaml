@@ -3,9 +3,8 @@ name: Storybook
 # Every branch's push publishes the component library's Storybook to its own
 # Cloudflare Pages project, separate from the app's. Each branch gets a
 # preview address (<branch>.<project>.pages.dev) that follows its newest
-# push; the branch set as the project's production branch in Cloudflare
-# (redesign for now, main once the migration lands) publishes to the main
-# <project>.pages.dev address. Nothing is commented on PRs.
+# push; main, the project's production branch in Cloudflare, publishes to
+# the main <project>.pages.dev address. Nothing is commented on PRs.
 on:
   push:
     branches:

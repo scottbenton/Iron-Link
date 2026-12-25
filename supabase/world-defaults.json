@@ -841,7 +841,11 @@
             "type": "text"
           },
           {
-            "binding": null,
+            "binding": {
+              "oracleId": "oracle_rollable:starforged/planet/class",
+              "packageId": "starforged",
+              "resolvedOracleId": "oracle_rollable:starforged/planet/class"
+            },
             "configuration": {
               "allowOther": true,
               "helpText": "",
