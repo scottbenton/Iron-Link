@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
 
 import { ContributedSettingsAction } from "stores/appSettingsMenu.store";
+import { useAppState, usePracticeRolls } from "stores/appState.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import {
   useGameCharacter,
@@ -21,13 +22,16 @@ import { useIsOwnerOfCharacter } from "../../characterSheet/hooks/useIsOwnerOfCh
 import { useDeleteGame } from "../../overviewSheet/gameSettings/useDeleteGame";
 import { useGameIdOptional } from "../hooks/useGameId";
 import { useGameLogColumnSetting } from "../hooks/useGameLogColumnSetting";
+import { useGamePageTier } from "../hooks/useGamePageTier";
+import { useIsOnCharacterCreatePage } from "../hooks/useIsOnCharacterCreatePage";
 import { useGamePermissions } from "../hooks/usePermissions";
 
 /**
  * The game page's part of the app's settings menu: the open character's
  * settings when the person can edit it, the game's (with Second Screen when
- * it is turned on), the log sound and the Game Log's column. Change Theme
- * opens the game page's Theme dialog. Null until the game has loaded.
+ * it is turned on), the log sound, Practice Rolls on a phone and the Game
+ * Log's column. Change Theme opens the game page's Theme dialog. Null until
+ * the game has loaded.
  */
 export function useGameSettingsContribution() {
   const { t } = useTranslation();
@@ -48,6 +52,14 @@ export function useGameSettingsContribution() {
   const logSound = useGameLogStore((store) => store.playSoundOnLog);
   const setLogSound = useGameLogStore((store) => store.setPlaySoundOnLog);
   const gameLog = useGameLogColumnSetting();
+  const practiceRolls = usePracticeRolls();
+  const setPracticeRolls = useAppState((state) => state.setPracticeRolls);
+  // The page tabs carry the practice setting from 600px. A phone has none,
+  // so its menu does, except on Add Character, which saves no roll to the
+  // Game Log itself.
+  const phone = useGamePageTier() === "phone";
+  const onCreatePage = useIsOnCharacterCreatePage();
+  const practiceInMenu = phone && !onCreatePage;
 
   const menuState = useMenuState();
   const deleteCharacter = useDeleteCharacter();
@@ -113,6 +125,8 @@ export function useGameSettingsContribution() {
         : undefined,
       logSound,
       onLogSoundChange: setLogSound,
+      practiceRolls: practiceInMenu ? practiceRolls : undefined,
+      onPracticeRollsChange: setPracticeRolls,
       gameLog,
       onSelect,
       onDeleteCharacter: deleteCharacter,
@@ -132,6 +146,9 @@ export function useGameSettingsContribution() {
     isCharacterOwner,
     logSound,
     setLogSound,
+    practiceInMenu,
+    practiceRolls,
+    setPracticeRolls,
     gameLog,
     deleteCharacter,
     deleteGame,

@@ -15,9 +15,9 @@ export type ContributedSettingsAction = Exclude<
 
 /**
  * What a page adds to the one settings menu: the game page's game and
- * character sections, the log sound and the Game Log's column. With a
- * contribution, Change Theme goes to its `onSelect`, which opens the page's
- * own Theme dialog.
+ * character sections, the log sound, Practice Rolls on a phone and the Game
+ * Log's column. With a contribution, Change Theme goes to its `onSelect`,
+ * which opens the page's own Theme dialog.
  */
 export interface AppSettingsContribution {
   game?: SettingsMenuGame;
@@ -25,6 +25,9 @@ export interface AppSettingsContribution {
   character?: SettingsMenuCharacter;
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
+  /** Whether practice rolls are on, where the menu offers them. */
+  practiceRolls?: boolean;
+  onPracticeRollsChange?: (on: boolean) => void;
   /** The Game Log's column, for the Game Layout dialog. */
   gameLog?: GameLogColumnSetting;
   onSelect: (action: ContributedSettingsAction) => void;

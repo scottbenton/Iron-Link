@@ -181,6 +181,17 @@ describe("AppSettingsMenu", () => {
     expect(onLogSoundChange).toHaveBeenCalledWith(true);
   });
 
+  it("toggles Practice Rolls where the game page offers it", async () => {
+    const onPracticeRollsChange = vi.fn();
+    contribute({ practiceRolls: false, onPracticeRollsChange });
+    renderMenu();
+    const { user, menu } = await openMenu();
+    await user.click(
+      within(menu).getByRole("menuitemcheckbox", { name: /Practice Rolls/ }),
+    );
+    expect(onPracticeRollsChange).toHaveBeenCalledWith(true);
+  });
+
   it("deletes the game after its confirm", async () => {
     const onDeleteGame = vi.fn();
     contribute({ onDeleteGame });
