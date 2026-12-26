@@ -2,14 +2,25 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { RollCardAction } from "ui/game/RollCard";
-import { CopyIcon, DiceFiveIcon, FireIcon, TrashIcon } from "ui/icons";
+import {
+  CopyIcon,
+  DiceFiveIcon,
+  FireIcon,
+  NoteIcon,
+  TrashIcon,
+} from "ui/icons";
 
+import { useSendToNote } from "pages/games/characterSheet/components/NotesSection/hooks/useSendToNote";
 import { useGameIdOptional } from "pages/games/gamePageLayout/hooks/useGameId";
+
+import { getRollSummaryNames } from "hooks/useRollSummary";
 
 import { useUID } from "stores/auth.store";
 import { getCharacterAccess } from "stores/characterAccess";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
+
+import { getRollTitle } from "lib/rollSummary.lib";
 
 import { IGameLogRoll } from "services/gameLog.service";
 
@@ -19,8 +30,9 @@ import { useRollActionRunner } from "./useRollActionRunner";
 
 /**
  * The actions this person may take on a saved roll's card: Copy always,
- * Burn Momentum, Reroll and Delete where they apply, Reroll and Delete in
- * the card's ⋯ menu. A roll not saved to a game log has none.
+ * Send to Note when the open note can take the roll, Burn Momentum, Reroll
+ * and Delete where they apply, Reroll and Delete in the card's ⋯ menu. A
+ * roll not saved to a game log has none.
  */
 export function useRollCardActions(): (
   rollId: string | undefined,
@@ -33,6 +45,7 @@ export function useRollCardActions(): (
   const characters = useGameCharactersStore((state) => state.characters);
   const runner = useRollActionRunner();
   const openReroll = useOpenRollReroll();
+  const { canSend: canSendToNote, send: sendToNote } = useSendToNote();
 
   return useCallback(
     (rollId, roll) => {
@@ -62,6 +75,20 @@ export function useRollCardActions(): (
           onClick: () => runner.copy(roll),
         },
       ];
+      // Beside Copy, where it stays put as Burn Momentum comes and goes.
+      if (canSendToNote(roll)) {
+        actions.push({
+          id: "send-to-note",
+          label: t("datasworn.roll-card.send-to-note", "Send to Note"),
+          icon: <NoteIcon />,
+          onClick: () =>
+            sendToNote({
+              id: rollId,
+              guidesOnly: roll.guidesOnly,
+              name: getRollTitle(roll, getRollSummaryNames(roll)),
+            }),
+        });
+      }
       if (available.burnMomentum) {
         actions.push({
           id: "burn-momentum",
@@ -91,6 +118,16 @@ export function useRollCardActions(): (
       }
       return actions;
     },
-    [t, gameId, uid, gamePermission, characters, runner, openReroll],
+    [
+      t,
+      gameId,
+      uid,
+      gamePermission,
+      characters,
+      runner,
+      openReroll,
+      canSendToNote,
+      sendToNote,
+    ],
   );
 }

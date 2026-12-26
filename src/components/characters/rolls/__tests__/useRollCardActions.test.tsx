@@ -1,7 +1,8 @@
 /**
  * The actions a saved roll's card offers, the same in the game log and on
- * the recent roll cards: Copy first, then Burn Momentum, Reroll and Delete
- * where they apply, and nothing for a roll not saved to a game's log.
+ * the recent roll cards: Copy first, Send to Note beside it when the open
+ * note can take the roll, then Burn Momentum, Reroll and Delete where they
+ * apply, and nothing for a roll not saved to a game's log.
  */
 import { renderHook } from "@testing-library/react";
 import { PropsWithChildren } from "react";
@@ -36,6 +37,20 @@ vi.mock("pages/games/characterSheet/hooks/useCharacterId", () => ({
   useCharacterIdOptional: () => route.characterId,
   useCharacterId: () => route.characterId,
 }));
+// Which note the open note is, and adding to it, are useSendToNote's own.
+const openNote = vi.hoisted(() => ({
+  canSend: false,
+  send: vi.fn(),
+}));
+vi.mock(
+  "pages/games/characterSheet/components/NotesSection/hooks/useSendToNote",
+  () => ({
+    useSendToNote: () => ({
+      canSend: () => openNote.canSend,
+      send: openNote.send,
+    }),
+  }),
+);
 
 function statRoll(changes: Partial<IStatRoll> = {}): IStatRoll {
   return {
@@ -79,6 +94,8 @@ function renderActions(withReroll = true) {
 beforeEach(() => {
   route.gameId = "game";
   route.characterId = undefined;
+  openNote.canSend = false;
+  openNote.send.mockClear();
   useAuthStore.setState({ uid: "me" });
   useGameStore.setState({ gamePermissions: GamePermission.Player });
   useGameCharactersStore.setState({ characters: {} });
@@ -146,5 +163,30 @@ describe("useRollCardActions", () => {
       ["reroll", true],
       ["delete", true],
     ]);
+  });
+
+  it("puts Send to Note in the row right after Copy when the open note can take the roll", () => {
+    openNote.canSend = true;
+    const { result } = renderActions();
+    const actions = result.current("roll", statRoll());
+    expect(actions.map((action) => [action.id, !!action.inMenu])).toEqual([
+      ["copy", false],
+      ["send-to-note", false],
+      ["reroll", true],
+    ]);
+    expect(actions[1]).toMatchObject({ label: "Send to Note" });
+  });
+
+  it("sends the roll by its log id, whether it is Guide-only, and its name", () => {
+    openNote.canSend = true;
+    const { result } = renderActions();
+    const actions = result.current("log-1", statRoll({ guidesOnly: true }));
+    actions.find((action) => action.id === "send-to-note")?.onClick();
+
+    expect(openNote.send).toHaveBeenCalledWith({
+      id: "log-1",
+      guidesOnly: true,
+      name: "Edge",
+    });
   });
 });
