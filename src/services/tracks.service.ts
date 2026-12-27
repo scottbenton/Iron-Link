@@ -218,10 +218,11 @@ export class TracksService {
           oracleKey = AskTheOracle.FiftyFifty;
           break;
         case "unlikely":
+          oracleKey = AskTheOracle.Unlikely;
+          break;
+        case "small_chance":
           oracleKey = AskTheOracle.SmallChance;
           break;
-        default:
-          oracleKey = AskTheOracle.Unlikely;
       }
       return {
         id: trackDTO.id,
