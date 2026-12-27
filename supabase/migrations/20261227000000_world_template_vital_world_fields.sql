@@ -3,6 +3,9 @@
 -- so it is a list that gains the rolled biome each time. Both show only for a
 -- Planet whose Planet Class is Vital World, after the other planet fields.
 --
+-- Diversity's oracle is exact: Starsmith 0.3.0 marks its plant type table as
+-- Diversity's replacement, and an exact oracle keeps to the table it names.
+--
 -- Only inherited worlds read world_templates; customized worlds hold their
 -- own fields, which the next migration adds to.
 begin;
@@ -25,12 +28,15 @@ begin
   end if;
 end $$;
 
-create temporary table vital_world_template_fields(position int,key text,id uuid,label text,type text,oracle_id text,configuration jsonb) on commit drop;
+create temporary table vital_world_template_fields(position int,key text,id uuid,label text,type text,binding jsonb,configuration jsonb) on commit drop;
 insert into vital_world_template_fields values
   (1,'planetDiversity','8bad2471-742e-40e3-b007-3918a99a87b0','Diversity','text',
-    'oracle_rollable:starforged/planet/vital/diversity','{"helpText":"","suggestions":[]}'),
+    '{"packageId":"starforged","oracleId":"oracle_rollable:starforged/planet/vital/diversity",
+      "resolvedOracleId":"oracle_rollable:starforged/planet/vital/diversity","exact":true}',
+    '{"helpText":"","suggestions":[]}'),
   (2,'planetBiomes','c47d2288-2815-4ef5-bba5-e339d0abff9d','Biomes','select',
-    'oracle_rollable:starforged/planet/vital/biomes',
+    '{"packageId":"starforged","oracleId":"oracle_rollable:starforged/planet/vital/biomes",
+      "resolvedOracleId":"oracle_rollable:starforged/planet/vital/biomes"}',
     '{"helpText":"Roll once for each biome Diversity calls for. Each roll adds one.",
       "multiple":true,"allowOther":true,
       "suggestions":["Caves","Cold forest","Fungal","Glacial or snow","Grassland","Islands","Jungle",
@@ -50,8 +56,7 @@ update public.world_templates t set configuration = jsonb_set(t.configuration,'{
               'binding',null,'gm_only',true,'sort_order',0,
               'configuration',v.configuration || jsonb_build_object('version',1,'visible',false,
                 'rules',jsonb_build_array(jsonb_build_object('visible',true,
-                  'binding',jsonb_build_object('packageId','starforged',
-                    'oracleId',v.oracle_id,'resolvedOracleId',v.oracle_id),
+                  'binding',v.binding,
                   'conditions',jsonb_build_array(
                     jsonb_build_object('source','entry','operator','equals','value','Planet','fieldId',(
                       select d->'id' from jsonb_array_elements(c.value->'fields') d where d->>'key' = 'locationType')),

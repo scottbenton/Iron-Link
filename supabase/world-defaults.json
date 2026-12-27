@@ -3101,6 +3101,7 @@
               "rules": [
                 {
                   "binding": {
+                    "exact": true,
                     "oracleId": "oracle_rollable:starforged/planet/vital/diversity",
                     "packageId": "starforged",
                     "resolvedOracleId": "oracle_rollable:starforged/planet/vital/diversity"

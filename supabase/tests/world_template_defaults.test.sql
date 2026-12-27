@@ -202,13 +202,13 @@ select ok((select field->>'type'=expected.type and field->>'gm_only'='true'
  from (values ('planetDiversity','text'),('planetBiomes','select')) expected(field_key,type);
 select is((select jsonb_agg(rule) from catalog_rules where key='forge' and field->>'key'=expected.field_key),
  jsonb_build_array(jsonb_build_object('visible',true,'binding',jsonb_build_object('packageId','starforged',
- 'oracleId',expected.oracle,'resolvedOracleId',expected.oracle),'conditions',jsonb_build_array(
+ 'oracleId',expected.oracle,'resolvedOracleId',expected.oracle) || expected.extra,'conditions',jsonb_build_array(
  jsonb_build_object('source','entry','operator','equals','value','Planet','fieldId',extensions.uuid_generate_v5(w.id,'field:locations:locationType')),
  jsonb_build_object('source','entry','operator','equals','value','Vital World','fieldId',extensions.uuid_generate_v5(w.id,'field:locations:planetClass'))))),
- 'Forge '||expected.field_key||' shows and rolls only for a Vital World')
+ 'Forge '||expected.field_key||' shows and rolls its own table only for a Vital World')
  from catalog_worlds w, (values
- ('planetDiversity','oracle_rollable:starforged/planet/vital/diversity'),
- ('planetBiomes','oracle_rollable:starforged/planet/vital/biomes')) expected(field_key,oracle) where w.key='forge';
+ ('planetDiversity','oracle_rollable:starforged/planet/vital/diversity','{"exact":true}'::jsonb),
+ ('planetBiomes','oracle_rollable:starforged/planet/vital/biomes','{}')) expected(field_key,oracle,extra) where w.key='forge';
 select ok((select field->'configuration'->>'multiple'='true' and field->'configuration'->>'allowOther'='true'
  and jsonb_array_length(field->'configuration'->'suggestions')=20
  from catalog_fields where key='forge' and field->>'key'='planetBiomes'),
