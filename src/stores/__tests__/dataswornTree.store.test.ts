@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 
+import { RULESETS, loadRules } from "tests/datasworn/rulesets";
+
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
     Object.freeze(value);
@@ -43,5 +45,29 @@ describe("useDataswornTreeStore setActiveRules", () => {
         "oracle_rollable:sundered_isles/character/name/given_name"
       ],
     ).toBeDefined();
+  });
+
+  it("applies a package after the expansions it depends on", () => {
+    loadRules([...RULESETS.classic].reverse());
+
+    const { activeRules, moves, oracles } = useDataswornTreeStore.getState();
+    expect(Object.keys(activeRules).slice(-3)).toEqual([
+      "classic",
+      "delve",
+      "lodestar",
+    ]);
+    // Delve and Lodestar both add tables here, Lodestar's on top of Delve's.
+    const characterTables = Object.values(
+      oracles.oracleCollectionMap["oracle_collection:classic/character"]
+        .contents ?? {},
+    ).map((oracle) => oracle._id.split(/[:/]/)[1]);
+    expect([...new Set(characterTables)]).toEqual([
+      "classic",
+      "delve",
+      "lodestar",
+    ]);
+    expect(moves.moveMap["move:classic/adventure/face_danger"]._id).toBe(
+      "move:lodestar/adventure/face_danger",
+    );
   });
 });

@@ -21,6 +21,8 @@ export interface IRulesetConfig extends BaseConfig {
 }
 export interface IExpansionConfig extends BaseConfig {
   type: "expansion";
+  /** Ids of the expansions that must be on for this one to be. */
+  requires?: string[];
   load: () => Promise<Datasworn.Expansion>;
 }
 
@@ -57,6 +59,7 @@ export const ironswornLodestarConfig: IExpansionConfig = {
   id: "lodestar",
   name: "Lodestar",
   type: "expansion",
+  requires: [ironswornDelveConfig.id],
   load: async () => {
     const { lodestar } = await import(
       "@datasworn-community/ironsworn-classic-lodestar"
@@ -183,57 +186,6 @@ export const includedExpansions: Record<
     [starsmithConfig.id]: starsmithConfig,
   },
 };
-
-export const expansionDependencies: Record<string, Record<string, string[]>> = {
-  [ironswornRulesetConfig.id]: {
-    [ironswornLodestarConfig.id]: [ironswornDelveConfig.id],
-  },
-};
-
-export function getExpansionDependencies(
-  rulesetId: string,
-  expansionId: string,
-): string[] {
-  return expansionDependencies[rulesetId]?.[expansionId] ?? [];
-}
-
-export function getExpansionDependents(
-  rulesetId: string,
-  expansionId: string,
-): string[] {
-  return Object.entries(expansionDependencies[rulesetId] ?? {})
-    .filter(([, dependencyIds]) => dependencyIds.includes(expansionId))
-    .map(([dependentId]) => dependentId);
-}
-
-export function enforceExpansionDependencies<
-  T extends Record<string, Record<string, boolean>>,
->(expansions: T): T {
-  const next: Record<string, Record<string, boolean>> = { ...expansions };
-
-  Object.entries(expansionDependencies).forEach(
-    ([rulesetId, dependentRules]) => {
-      const rulesetExpansions = next[rulesetId];
-      if (!rulesetExpansions) return;
-
-      Object.entries(dependentRules).forEach(([dependentId, dependencyIds]) => {
-        const isDependentActive = rulesetExpansions[dependentId] ?? false;
-        const areDependenciesActive = dependencyIds.every(
-          (dependencyId) => rulesetExpansions[dependencyId] ?? false,
-        );
-
-        if (isDependentActive && !areDependenciesActive) {
-          next[rulesetId] = {
-            ...rulesetExpansions,
-            [dependentId]: false,
-          };
-        }
-      });
-    },
-  );
-
-  return next as T;
-}
 
 export const allDefaultPackages: Record<string, IPackageConfig> = {
   ...includedRulesets,
