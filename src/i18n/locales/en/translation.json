@@ -1061,6 +1061,7 @@
   "ui.roll.oracle-with-category": "{{name}} ({{category}})",
   "ui.roll.plus": " plus {{value}}",
   "ui.roll.progress": "Progress {{score}} against challenge dice {{first}} and {{second}}.",
+  "ui.roll.rerolled": "Rerolled",
   "ui.roll.strong-hit": "Strong Hit",
   "ui.roll.total": ", total {{value}}",
   "ui.roll.weak-hit": "Weak Hit",
