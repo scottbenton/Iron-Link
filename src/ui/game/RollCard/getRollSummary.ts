@@ -11,6 +11,8 @@ import {
 export interface RollText {
   outcomes: Record<RollOutcome, string>;
   match: string;
+  /** "Rerolled", for a roll whose dice were rolled again. */
+  rerolled: string;
   /** "Face Danger, Edge" */
   moveAndLabel: (moveName: string, label: string) => string;
   /** "Likely (Ask the Oracle)" */
@@ -56,6 +58,7 @@ export function getDefaultRollText(t: TFunction): RollText {
       miss: t("ui.roll.miss", "Miss"),
     },
     match: t("ui.roll.match", "Match"),
+    rerolled: t("ui.roll.rerolled", "Rerolled"),
     moveAndLabel: (move, label) =>
       t("ui.roll.move-and-label", "{{move}}, {{label}}", { move, label }),
     oracleWithCategory: (name, category) =>
@@ -191,6 +194,7 @@ export function getRollSummary(
       sentences.push(
         endSentence(words.heading(name, words.outcomes[roll.outcome])),
       );
+      if (roll.rerolled) sentences.push(endSentence(words.rerolled));
       if (roll.momentumBurned) {
         sentences.push(words.momentumBurned(roll.momentumBurned));
       } else {

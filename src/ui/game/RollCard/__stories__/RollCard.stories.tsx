@@ -163,6 +163,39 @@ export const NegativeMomentumCancels: Story = {
 };
 
 /**
+ * A roll whose dice were rolled again says so beside its outcome, on every
+ * card. A closed card shows the arrows alone, and its summary has the word.
+ */
+export const Rerolled: Story = {
+  render: () => (
+    <Stack gap="6">
+      <CardGrid>
+        <Labelled label="With a match">
+          <RollCard roll={extraRolls.faceDangerRerolled} />
+        </Labelled>
+        <Labelled label="Then burned momentum">
+          <RollCard roll={extraRolls.compelRerolledAndBurned} />
+        </Labelled>
+        <Labelled label="Compact">
+          <RollCard roll={extraRolls.faceDangerRerolled} variant="compact" />
+        </Labelled>
+        <Labelled label="Closed, in a note">
+          <RollCard roll={extraRolls.faceDangerRerolled} collapsible />
+        </Labelled>
+      </CardGrid>
+      <Stack maxWidth="280px">
+        <Labelled label="In a narrow column">
+          <RollCard
+            roll={{ ...extraRolls.withstandDamageMissMatch, rerolled: true }}
+            variant="compact"
+          />
+        </Labelled>
+      </Stack>
+    </Stack>
+  ),
+};
+
+/**
  * A 1 on the action die gets a red ring on the d6. Datasworn doesn't say when
  * a 1 matters (only some assets and moves care), so the chip is opt-in:
  * `oneOnActionDieMatters` for when the app knows, such as an asset of the

@@ -27,6 +27,8 @@ export interface ActionRollData {
   momentumBurned?: number | null;
   /** Negative momentum matched the action die, so it counted as zero. */
   negativeMomentumCancelled?: boolean;
+  /** One or more of the dice were rolled again, replacing the first roll. */
+  rerolled?: boolean;
 }
 
 /** A progress roll: a track's progress score against two challenge dice. */
