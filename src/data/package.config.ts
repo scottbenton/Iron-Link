@@ -21,6 +21,8 @@ export interface IRulesetConfig extends BaseConfig {
 }
 export interface IExpansionConfig extends BaseConfig {
   type: "expansion";
+  /** Ids of the expansions that must be on for this one to be. */
+  requires?: string[];
   load: () => Promise<Datasworn.Expansion>;
 }
 
@@ -57,6 +59,7 @@ export const ironswornLodestarConfig: IExpansionConfig = {
   id: "lodestar",
   name: "Lodestar",
   type: "expansion",
+  requires: [ironswornDelveConfig.id],
   load: async () => {
     const { lodestar } = await import(
       "@datasworn-community/ironsworn-classic-lodestar"

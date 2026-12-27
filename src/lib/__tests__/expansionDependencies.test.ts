@@ -9,13 +9,17 @@ import {
 } from "../expansionDependencies";
 
 // Starsmith needs Sundered Isles, which needs the giveaways.
-vi.mock("data/packageDependencies", () => ({
-  packageDependencies: {
-    starsmith: { required: ["sundered_isles"] },
-    sundered_isles: { required: ["giveaways_starforged"] },
-    lodestar: { optional: ["delve"] },
-  },
-}));
+vi.mock("data/package.config", () => {
+  const starforged = {
+    giveaways_starforged: {},
+    sundered_isles: { requires: ["giveaways_starforged"] },
+    starsmith: { requires: ["sundered_isles"] },
+  };
+  return {
+    includedExpansions: { starforged },
+    allDefaultPackages: starforged,
+  };
+});
 
 describe("expansion dependencies", () => {
   it("follow requirements through other expansions, both ways", () => {
@@ -28,19 +32,12 @@ describe("expansion dependencies", () => {
     ).toEqual(["sundered_isles", "starsmith"]);
   });
 
-  it("leave out optional expansions", () => {
-    expect(getExpansionDependencies("lodestar")).toEqual([]);
-    expect(getExpansionDependents("classic", "delve")).toEqual([]);
-  });
-
   it("turn off everything that is missing a requirement", () => {
     expect(
       enforceExpansionDependencies({
-        classic: { lodestar: true },
         starforged: { starsmith: true, sundered_isles: true, homebrew: true },
       }),
     ).toEqual({
-      classic: { lodestar: true },
       starforged: { starsmith: false, sundered_isles: false, homebrew: true },
     });
   });

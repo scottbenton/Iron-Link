@@ -1,17 +1,19 @@
 import { Datasworn } from "@datasworn-community/core";
 
-import { includedExpansions } from "data/package.config";
-import { packageDependencies } from "data/packageDependencies";
+import {
+  IExpansionConfig,
+  allDefaultPackages,
+  includedExpansions,
+} from "data/package.config";
 
-// Which expansions need which others, from each Datasworn package's
-// `expansion_dependencies`. A required expansion must be on for the one that
-// needs it; an optional one only decides the order the two load in.
+const getRequires = (expansionId: string) =>
+  (allDefaultPackages[expansionId] as IExpansionConfig | undefined)?.requires;
 
 /** Every expansion this one requires, and everything those require. */
 export function getExpansionDependencies(expansionId: string): string[] {
   const found = new Set<string>();
   const visit = (id: string) => {
-    packageDependencies[id]?.required?.forEach((requiredId) => {
+    getRequires(id)?.forEach((requiredId) => {
       if (found.has(requiredId)) return;
       found.add(requiredId);
       visit(requiredId);
