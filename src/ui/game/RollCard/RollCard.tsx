@@ -1,5 +1,6 @@
 import { Collapsible as BaseCollapsible } from "@base-ui/react/collapsible";
 import {
+  ArrowsClockwise,
   CaretRight,
   DotsThree,
   Skull,
@@ -602,6 +603,14 @@ export function RollCard(props: RollCardProps) {
     );
   }
   if (roll.kind === "action") {
+    if (roll.rerolled) {
+      chips.push(
+        <span key="rerolled" className={chipStyles}>
+          <ArrowsClockwise weight="bold" />
+          {text.rerolled}
+        </span>,
+      );
+    }
     if (oneOnActionDieMatters && roll.actionDie === 1 && !roll.momentumBurned) {
       chips.push(
         <span key="one" className={chipStyles}>
@@ -869,6 +878,9 @@ function getRollPeek(roll: RollData, outcomes: Record<RollOutcome, string>) {
   if (isChallengeRoll(roll)) {
     return (
       <>
+        {roll.kind === "action" && roll.rerolled && (
+          <ArrowsClockwise weight="bold" />
+        )}
         {isRollMatch(roll) && <Sparkle weight="fill" />}
         <span className={peekOutcomeStyles} data-peek-text="">
           {outcomes[roll.outcome]}

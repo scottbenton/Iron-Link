@@ -127,6 +127,7 @@ export interface StatRollJSONData {
   adds: number;
   result: RollResult;
   momentum_burned: number | null;
+  rerolled?: boolean;
 }
 export interface OracleRollJSONData {
   roll: number | number[];

@@ -72,6 +72,7 @@ export function toRollData(
         challengeDice: [roll.challenge1, roll.challenge2],
         outcome: rollOutcomes[roll.result],
         momentumBurned: roll.momentumBurned,
+        rerolled: roll.rerolled,
         negativeMomentumCancelled: roll.matchedNegativeMomentum,
       };
     case RollType.TrackProgress:
