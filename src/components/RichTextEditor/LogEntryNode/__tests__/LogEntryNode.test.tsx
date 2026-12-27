@@ -1,5 +1,5 @@
 import { Datasworn } from "@datasworn-community/core";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NodeViewProps } from "@tiptap/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -133,29 +133,20 @@ describe("LogEntryNode", () => {
     expect(screen.getAllByText(/Action/).length).toBeGreaterThan(0);
   });
 
-  it("starts closed, its header naming the roll, and opens on a click", async () => {
-    const user = userEvent.setup();
+  it("draws a stat roll made without a move as a card with nothing to open, read by its summary", async () => {
     renderNode("log-1", () =>
       Promise.resolve({
         ...base,
-        type: RollType.Stat,
-        rollLabel: "edge",
-        statKey: "edge",
-        action: 2,
-        actionTotal: 4,
-        modifier: 2,
-        adds: 0,
-        challenge1: 3,
-        challenge2: 8,
-        matchedNegativeMomentum: false,
-        momentumBurned: null,
-        result: RollResult.WeakHit,
+        ...reactUnderFireWeakHit,
+        moveId: undefined,
       }),
     );
-    const header = await screen.findByRole("button", { name: /Weak Hit/i });
-    expect(header).toHaveAttribute("aria-expanded", "false");
-    await user.click(header);
-    expect(header).toHaveAttribute("aria-expanded", "true");
+    expect(
+      await screen.findByText(
+        "Edge: Weak Hit. Action die 2 plus 2, total 4. Challenge dice 3 and 8.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("names a move's card by the roll's summary, and opens it to the move's outcome text", async () => {
@@ -172,6 +163,36 @@ describe("LogEntryNode", () => {
     await user.click(card);
     expect(card).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText(weakHitText)).toBeInTheDocument();
+  });
+
+  it("draws a move's dice and outcome on its closed row", async () => {
+    holdReactUnderFire();
+    renderNode("log-1", () =>
+      Promise.resolve({ ...base, ...reactUnderFireWeakHit }),
+    );
+    const card = await screen.findByRole("button", { name: /Weak Hit/ });
+    expect(within(card).getByText("Weak Hit")).toBeInTheDocument();
+    for (const die of ["2", "4", "3", "8"]) {
+      expect(within(card).getAllByText(die).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("opens a move to its outcome text alone", async () => {
+    holdReactUnderFire();
+    const user = userEvent.setup();
+    renderNode("log-1", () =>
+      Promise.resolve({ ...base, ...reactUnderFireWeakHit }),
+    );
+    const card = await screen.findByRole("button", { name: /Weak Hit/ });
+    await user.click(card);
+    const panel = document.getElementById(
+      card.getAttribute("aria-controls") ?? "",
+    );
+    expect(panel).not.toBeNull();
+    const opened = within(panel as HTMLElement);
+    expect(opened.getByText(weakHitText)).toBeInTheDocument();
+    expect(opened.queryByText("Weak Hit")).toBeNull();
+    expect(opened.queryByText("8")).toBeNull();
   });
 
   it("says when the roll can't load", async () => {

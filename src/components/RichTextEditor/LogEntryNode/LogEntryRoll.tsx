@@ -60,7 +60,7 @@ export function LogEntryRoll(props: { roll: IGameLogRoll }) {
           <RulesText markdown={outcomeText} size="sm" color="muted" />
         ) : undefined
       }
-      collapsible
+      variant="note"
       // A note gives the roll its whole column.
       css={{ "--roll-card-max-width": "none" }}
     />

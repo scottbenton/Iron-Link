@@ -32,6 +32,7 @@ import { VisuallyHidden } from "../../components/VisuallyHidden";
 import { ChallengeDieColors, DiceDisplay } from "../DiceDisplay/DiceDisplay";
 import { OracleDice } from "../DiceDisplay/OracleDice";
 import { DiceDisplayStrings } from "../DiceDisplay/diceDisplayStrings";
+import { RollCardRow } from "./RollCardRow";
 import {
   RollTextOverrides,
   getRollContext,
@@ -102,29 +103,39 @@ const contentStyles = css({
 const cardStyles = css(cardRaw);
 
 /**
- * A collapsible card is its header button and a panel, each with the card's
+ * A note card is its header button and a panel, each with the card's
  * padding, so the whole closed card is the button. It is merged with
  * `cardRaw` in one `css()` call, which is what lets its zero padding replace
  * the card's.
  */
-const collapsibleCardRaw = css.raw({
+const noteCardRaw = css.raw({
   gap: 0,
   paddingBlock: 0,
   paddingInline: 0,
   overflow: "hidden",
 });
 
-const triggerStyles = css({
+/**
+ * A note card's row, with the card's own padding inside it, so the
+ * closed card is as roomy as any other card and, when it is the button,
+ * all of it is clickable.
+ */
+const rowRaw = css.raw({
   display: "flex",
   alignItems: "center",
-  gap: "2",
+  gap: "3",
   minWidth: 0,
   width: "100%",
   margin: 0,
-  // The card's own padding, inside the button, so the closed card is as
-  // roomy as any other card and all of it is clickable.
   paddingBlock: "3",
   paddingInline: "4",
+  _touch: { minHeight: "touch" },
+});
+
+/** The row of a card with nothing to open. */
+const plainRowStyles = css(rowRaw);
+
+const triggerStyles = css(rowRaw, {
   border: 0,
   background: "transparent",
   color: "inherit",
@@ -136,7 +147,6 @@ const triggerStyles = css({
   transition: "background-color token(durations.fast) linear",
   _hover: { background: "overlay.hover" },
   _focusVisible: focusRing.inset,
-  _touch: { minHeight: "touch" },
   "& [data-caret]": {
     flex: "none",
     width: "14px",
@@ -148,10 +158,19 @@ const triggerStyles = css({
   "&[data-panel-open] [data-caret]": { rotate: "90deg" },
 });
 
-const triggerTextStyles = css({
+/**
+ * A note card's title block, who rolled it over the title. It is
+ * never narrower than its longest word, so it breaks only between words,
+ * and never wider than its own text. The row wraps the roll under it when
+ * the block would be narrower than 5rem or its own width, whichever is
+ * less, so a title never runs down a thin column beside the roll.
+ */
+const rowHeadRaw = css.raw({
   display: "grid",
-  flex: "1 1 auto",
-  minWidth: 0,
+  flex: "1 1 5rem",
+  minWidth: "auto",
+  maxWidth: "max-content",
+  overflowWrap: "break-word",
 });
 
 /**
@@ -201,6 +220,17 @@ const panelBodyStyles = css({
   paddingBlockEnd: "3",
 });
 
+/** An opened card's details, under its row. */
+const panelDetailsStyles = css({
+  minWidth: 0,
+  marginInline: "4",
+  marginBlockEnd: "3",
+  paddingBlockStart: "3",
+  borderBlockStartWidth: "1px",
+  borderBlockStartStyle: "solid",
+  borderColor: "border.subtle",
+});
+
 /** Who rolled it, over the title. */
 const eyebrowStyles = css({
   display: "block",
@@ -217,8 +247,9 @@ const eyebrowStyles = css({
 });
 
 /**
- * With `details`, the card measures itself: the roll and its details sit
- * side by side where there is room for both, and stack where there isn't.
+ * The card measures itself. With `details`, the roll and its details sit
+ * side by side where there is room for both, and stack where there isn't;
+ * a note card's row lays itself out by the card's width too.
  */
 const withDetailsStyles = css({
   containerType: "inline-size",
@@ -252,7 +283,7 @@ const detailsStyles = css({
 });
 
 /** What was rolled: "Face Danger · Edge". Quieter than the outcome. */
-const headStyles = css({
+const headRaw = css.raw({
   minWidth: 0,
   margin: 0,
   fontFamily: "heading",
@@ -266,6 +297,10 @@ const headStyles = css({
   "[data-variant=compact] &": { fontSize: "sm" },
 });
 
+const headStyles = css(headRaw);
+
+const rowHeadStyles = css(headRaw, rowHeadRaw);
+
 const contextStyles = css({
   color: "fg.muted",
   fontWeight: "medium",
@@ -274,6 +309,54 @@ const contextStyles = css({
     marginInline: "1.5",
     color: "fg.subtle",
   },
+  // In a note card's row what it was rolled with moves whole to the next
+  // line when it does not fit beside the title, and wraps inside itself,
+  // in balanced lines, only when it alone is wider than the line. Its dot
+  // is drawn in the gap before it (`titleLineStyles`), so when it starts a
+  // line the dot falls before the line's start and is clipped.
+  "[data-roll-card-row] &": {
+    position: "relative",
+    maxWidth: "100%",
+    textWrap: "balance",
+    "&::before": {
+      position: "absolute",
+      insetInlineEnd: "100%",
+      width: "var(--roll-card-dot-gap)",
+      marginInline: 0,
+      textAlign: "center",
+    },
+  },
+});
+
+/**
+ * The title and its stat or category. In a note card's row they are two
+ * items of a wrapping row, the gap between them as wide as the dot and its
+ * margins, so they keep the spacing they have outside a note. Flex gaps
+ * fall only between items on one line, and the row clips across only, so
+ * a stat's or category's dot that falls before the line's start is hidden
+ * while nothing above or below is cut.
+ */
+const titleLineStyles = css({
+  "[data-roll-card-row] &": {
+    // The dot is about 0.21em wide in the heading font.
+    "--roll-card-dot-gap": "calc(token(spacing.1.5) * 2 + 0.21em)",
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: "var(--roll-card-dot-gap)",
+    overflowX: "clip",
+    overflowY: "visible",
+  },
+});
+
+/**
+ * The title itself. In a note card's row it wraps in balanced lines,
+ * whether or not anything sits beside it, which evens its lines out.
+ * Browsers without `text-wrap: balance`, such as Safari before 17.5, wrap
+ * it as any other text.
+ */
+const titleStyles = css({
+  "[data-roll-card-row] &": { textWrap: "balance" },
 });
 
 const outcomeRowStyles = css({
@@ -453,8 +536,18 @@ export interface RollCardProps extends Omit<CssProp, "width"> {
   /**
    * `compact` for the game log: smaller type and dice, and an oracle's roll
    * sits inline after its result.
+   *
+   * `note` for a roll kept among other content, a note. A move's card is
+   * one row that shows its dice and outcome. On a card 32rem wide or more
+   * they sit beside the title; narrower, the outcome sits over smaller
+   * dice. Wherever the title and the roll cannot both fit at their
+   * narrowest, the roll wraps under the title. With `details` the row is a
+   * button that opens the card to them; without, there is nothing to open.
+   * Any other roll's title is a button that opens and closes the card, and
+   * closed, it still shows the oracle's answer. Not for cards with
+   * `onDismiss`.
    */
-  variant?: "default" | "compact";
+  variant?: "default" | "compact" | "note";
   /** How much of the dice to draw. `dice` by default. */
   diceDetail?: RollCardDiceDetail;
   /**
@@ -489,13 +582,7 @@ export interface RollCardProps extends Omit<CssProp, "width"> {
    * isn't. Readable by screen readers, unlike the card's drawn parts.
    */
   details?: ReactNode;
-  /**
-   * Makes the title a button that opens and closes the card, for rolls kept
-   * among other content (a note). Closed, the header still shows the
-   * outcome or the oracle's answer. Not for cards with `onDismiss`.
-   */
-  collapsible?: boolean;
-  /** Whether a collapsible card starts open. Closed by default. */
+  /** Whether a note card starts open. Closed by default. */
   defaultOpen?: boolean;
   diceStrings?: Partial<DiceDisplayStrings>;
   /**
@@ -541,7 +628,6 @@ export function RollCard(props: RollCardProps) {
     text: textProp,
     eyebrow,
     details,
-    collapsible,
     defaultOpen = false,
     diceStrings,
     oneOnActionDieMatters,
@@ -713,8 +799,8 @@ export function RollCard(props: RollCardProps) {
   const head = (
     <>
       {eyebrow && <span className={eyebrowStyles}>{eyebrow}</span>}
-      <span>
-        <span>{title}</span>
+      <span className={titleLineStyles}>
+        <span className={titleStyles}>{title}</span>
         {context && <span className={contextStyles}>{context}</span>}
       </span>
     </>
@@ -722,7 +808,7 @@ export function RollCard(props: RollCardProps) {
 
   const content = (
     <div className={contentStyles} aria-hidden>
-      {!collapsible && <p className={headStyles}>{head}</p>}
+      {variant !== "note" && <p className={headStyles}>{head}</p>}
       {body}
     </div>
   );
@@ -804,14 +890,55 @@ export function RollCard(props: RollCardProps) {
     </div>
   );
 
-  if (collapsible) {
+  if (variant === "note" && isChallengeRoll(roll)) {
+    const noteCardClassName = cx(
+      css(cardRaw, noteCardRaw),
+      withDetailsStyles,
+      className,
+    );
+    const row = (
+      <RollCardRow
+        roll={roll}
+        head={<span className={rowHeadStyles}>{head}</span>}
+        chips={chips}
+        text={text}
+        dice={{ challengeDieColors, challengeDieNames, strings: diceStrings }}
+      />
+    );
+    if (details == null) {
+      return (
+        <div className={noteCardClassName} {...cardData}>
+          <div className={plainRowStyles}>{row}</div>
+          <div className={summaryStyles}>{summary}</div>
+        </div>
+      );
+    }
+    return (
+      <BaseCollapsible.Root
+        defaultOpen={defaultOpen}
+        className={noteCardClassName}
+        {...cardData}
+      >
+        <BaseCollapsible.Trigger className={triggerStyles}>
+          <CaretRight data-caret="" weight="bold" aria-hidden />
+          {row}
+          <VisuallyHidden>{summary}</VisuallyHidden>
+        </BaseCollapsible.Trigger>
+        <BaseCollapsible.Panel className={collapsiblePanelStyles}>
+          <div className={panelDetailsStyles}>{details}</div>
+        </BaseCollapsible.Panel>
+      </BaseCollapsible.Root>
+    );
+  }
+
+  if (variant === "note") {
     return (
       <BaseCollapsible.Root
         ref={cardRef}
         onFocus={trackActionFocus}
         defaultOpen={defaultOpen}
         className={cx(
-          css(cardRaw, collapsibleCardRaw),
+          css(cardRaw, noteCardRaw),
           details != null && withDetailsStyles,
           className,
         )}
@@ -819,7 +946,7 @@ export function RollCard(props: RollCardProps) {
       >
         <BaseCollapsible.Trigger className={triggerStyles}>
           <CaretRight data-caret="" weight="bold" aria-hidden />
-          <span className={cx(headStyles, triggerTextStyles)} aria-hidden>
+          <span className={rowHeadStyles} aria-hidden>
             {head}
           </span>
           <span className={peekStyles} aria-hidden>
