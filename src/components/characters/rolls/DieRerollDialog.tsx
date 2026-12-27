@@ -32,6 +32,8 @@ import { RollResult } from "repositories/shared.types";
 
 import { IStatRoll } from "services/gameLog.service";
 
+import { getBurnMomentumResult } from "./rollActions";
+
 export interface DieRerollDialogProps {
   open: boolean;
   handleClose: () => void;
@@ -41,7 +43,10 @@ export interface DieRerollDialogProps {
 
 type DieKey = "action" | "challenge1" | "challenge2";
 
-/** The roll as it stands with these dice. */
+/**
+ * The roll as it stands with these dice. Momentum already burned on it stays
+ * burned, and is scored against the new challenge dice.
+ */
 function getRerolledRoll(
   roll: IStatRoll,
   dice: Record<DieKey, number>,
@@ -62,14 +67,21 @@ function getRerolledRoll(
   } else if (actionTotal <= challenge1 && actionTotal <= challenge2) {
     result = RollResult.Miss;
   }
-  return {
+  const rerolled: IStatRoll = {
     ...roll,
     action,
+    actionTotal,
     challenge1,
     challenge2,
     result,
     matchedNegativeMomentum,
   };
+  return roll.momentumBurned === null
+    ? rerolled
+    : {
+        ...rerolled,
+        result: getBurnMomentumResult(rerolled, roll.momentumBurned),
+      };
 }
 
 /**

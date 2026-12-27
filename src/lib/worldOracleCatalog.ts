@@ -13,6 +13,7 @@ import {
   getBindingDivergence,
   getPackageIdFromDataswornId,
 } from "./effectivePlayset";
+import { sortRulesPackages } from "./expansionDependencies";
 import { getWorldSettingPackageIds } from "./worldSettingPackageIds";
 
 export interface WorldOracleChoice {
@@ -167,7 +168,7 @@ export async function loadWorldOracleCatalog({
       .map(async (id) => [id, await loadRulesPackage(id)] as const),
   );
   return buildWorldOracleCatalog(
-    Object.fromEntries(loaded),
+    sortRulesPackages(Object.fromEntries(loaded)),
     effectivePlayset,
     missingPackageIds,
     worldPlayset,

@@ -15,7 +15,7 @@ import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry
 import {
   getExpansionDependencies,
   getExpansionDependents,
-} from "data/package.config";
+} from "lib/expansionDependencies";
 
 import { PlaysetConfig } from "repositories/game.repository";
 
@@ -72,7 +72,7 @@ export function RulesPackageSelector(props: RulesPackageSelectorProps) {
   const handleExpansionChange = useCallback(
     (rulesetKey: string, expansionKey: string, isActive: boolean) => {
       const linked = isActive
-        ? getExpansionDependencies(rulesetKey, expansionKey)
+        ? getExpansionDependencies(expansionKey)
         : getExpansionDependents(rulesetKey, expansionKey);
       linked.forEach((linkedKey) => {
         onExpansionChange(rulesetKey, linkedKey, isActive);
