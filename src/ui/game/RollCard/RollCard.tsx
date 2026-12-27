@@ -42,7 +42,6 @@ import {
 } from "./getRollSummary";
 import {
   RollData,
-  RollOutcome,
   getRollCritical,
   isChallengeRoll,
   isRollMatch,
@@ -103,8 +102,8 @@ const contentStyles = css({
 const cardStyles = css(cardRaw);
 
 /**
- * A note card is its header button and a panel, each with the card's
- * padding, so the whole closed card is the button. It is merged with
+ * A note card is its row and, when it opens, a panel, each with the card's
+ * padding, so a closed card that opens is all button. It is merged with
  * `cardRaw` in one `css()` call, which is what lets its zero padding replace
  * the card's.
  */
@@ -163,7 +162,9 @@ const triggerStyles = css(rowRaw, {
  * never narrower than its longest word, so it breaks only between words,
  * and never wider than its own text. The row wraps the roll under it when
  * the block would be narrower than 5rem or its own width, whichever is
- * less, so a title never runs down a thin column beside the roll.
+ * less, so a title never runs down a thin column beside the roll. Beside
+ * an oracle's or clock's roll it keeps its own width up to half the row,
+ * and gives way to the result's minimum before that.
  */
 const rowHeadRaw = css.raw({
   display: "grid",
@@ -171,53 +172,6 @@ const rowHeadRaw = css.raw({
   minWidth: "auto",
   maxWidth: "max-content",
   overflowWrap: "break-word",
-});
-
-/**
- * The outcome (or an oracle's answer) at the header's end, so a closed card
- * still says how the roll went. It gives way to the body once open.
- */
-const peekStyles = css({
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "1.5",
-  flex: "0 1 auto",
-  minWidth: 0,
-  maxWidth: "50%",
-  "[data-panel-open] &": { display: "none" },
-  "& > [data-peek-text]": {
-    minWidth: 0,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
-});
-
-const peekOutcomeStyles = css({
-  fontFamily: "heading",
-  fontWeight: "bold",
-  fontSize: "sm",
-  lineHeight: "snug",
-  textTransform: "uppercase",
-  letterSpacing: "label",
-  color: "var(--outcome)",
-});
-
-const peekResultStyles = css({
-  fontSize: "sm",
-  fontWeight: "semibold",
-  lineHeight: "snug",
-  color: "fg.muted",
-  "[data-cursed-result] &": { color: "cursed.fg" },
-});
-
-const panelBodyStyles = css({
-  display: "grid",
-  gap: "2",
-  minWidth: 0,
-  paddingInline: "4",
-  paddingBlockStart: 0,
-  paddingBlockEnd: "3",
 });
 
 /** An opened card's details, under its row. */
@@ -326,6 +280,13 @@ const contextStyles = css({
       textAlign: "center",
     },
   },
+  // A note card narrower than 32rem puts an oracle's category on a line of
+  // its own, under the title, with no dot.
+  "@container roll-card (width < 32rem)": {
+    "[data-roll-card-row][data-percentile] &": {
+      "&::before": { display: "none" },
+    },
+  },
 });
 
 /**
@@ -346,6 +307,11 @@ const titleLineStyles = css({
     columnGap: "var(--roll-card-dot-gap)",
     overflowX: "clip",
     overflowY: "visible",
+  },
+  // A note card narrower than 32rem puts an oracle's category on a line of
+  // its own, under the title.
+  "@container roll-card (width < 32rem)": {
+    "[data-roll-card-row][data-percentile] &": { flexDirection: "column" },
   },
 });
 
@@ -537,15 +503,15 @@ export interface RollCardProps extends Omit<CssProp, "width"> {
    * `compact` for the game log: smaller type and dice, and an oracle's roll
    * sits inline after its result.
    *
-   * `note` for a roll kept among other content, a note. A move's card is
-   * one row that shows its dice and outcome. On a card 32rem wide or more
-   * they sit beside the title; narrower, the outcome sits over smaller
-   * dice. Wherever the title and the roll cannot both fit at their
-   * narrowest, the roll wraps under the title. With `details` the row is a
-   * button that opens the card to them; without, there is nothing to open.
-   * Any other roll's title is a button that opens and closes the card, and
-   * closed, it still shows the oracle's answer. Not for cards with
-   * `onDismiss`.
+   * `note` for a roll kept among other content, a note: the card is one row
+   * that shows the roll, a move's dice and outcome or an oracle's roll and
+   * whole result. On a card 32rem wide or more the roll sits beside the
+   * title. Narrower, a move's outcome sits over smaller dice, and an
+   * oracle's category takes a line of its own under the title. Wherever the
+   * title and the roll cannot both fit at their narrowest, the roll wraps
+   * under the title. With `details` the row is a button that opens the
+   * card to them; without, there is nothing to open. A note card draws no
+   * actions, and is not for cards with `onDismiss`.
    */
   variant?: "default" | "compact" | "note";
   /** How much of the dice to draw. `dice` by default. */
@@ -579,10 +545,11 @@ export interface RollCardProps extends Omit<CssProp, "width"> {
   /**
    * More about the roll, such as the move's outcome text. It sits beside
    * the roll where the card is wide enough for both, and under it where it
-   * isn't. Readable by screen readers, unlike the card's drawn parts.
+   * isn't; a note card opens to them, under its row. Readable by screen
+   * readers, unlike the card's drawn parts.
    */
   details?: ReactNode;
-  /** Whether a note card starts open. Closed by default. */
+  /** Whether a note card with `details` starts open. Closed by default. */
   defaultOpen?: boolean;
   diceStrings?: Partial<DiceDisplayStrings>;
   /**
@@ -808,7 +775,7 @@ export function RollCard(props: RollCardProps) {
 
   const content = (
     <div className={contentStyles} aria-hidden>
-      {variant !== "note" && <p className={headStyles}>{head}</p>}
+      <p className={headStyles}>{head}</p>
       {body}
     </div>
   );
@@ -890,7 +857,7 @@ export function RollCard(props: RollCardProps) {
     </div>
   );
 
-  if (variant === "note" && isChallengeRoll(roll)) {
+  if (variant === "note") {
     const noteCardClassName = cx(
       css(cardRaw, noteCardRaw),
       withDetailsStyles,
@@ -931,39 +898,6 @@ export function RollCard(props: RollCardProps) {
     );
   }
 
-  if (variant === "note") {
-    return (
-      <BaseCollapsible.Root
-        ref={cardRef}
-        onFocus={trackActionFocus}
-        defaultOpen={defaultOpen}
-        className={cx(
-          css(cardRaw, noteCardRaw),
-          details != null && withDetailsStyles,
-          className,
-        )}
-        {...cardData}
-      >
-        <BaseCollapsible.Trigger className={triggerStyles}>
-          <CaretRight data-caret="" weight="bold" aria-hidden />
-          <span className={rowHeadStyles} aria-hidden>
-            {head}
-          </span>
-          <span className={peekStyles} aria-hidden>
-            {getRollPeek(roll, text.outcomes)}
-          </span>
-          <VisuallyHidden>{summary}</VisuallyHidden>
-        </BaseCollapsible.Trigger>
-        <BaseCollapsible.Panel className={collapsiblePanelStyles}>
-          <div className={panelBodyStyles}>
-            {contentAndDetails}
-            {actionRow}
-          </div>
-        </BaseCollapsible.Panel>
-      </BaseCollapsible.Root>
-    );
-  }
-
   return (
     <div
       ref={cardRef}
@@ -997,34 +931,5 @@ export function RollCard(props: RollCardProps) {
         </span>
       )}
     </div>
-  );
-}
-
-/** What a closed card shows at its header's end. */
-function getRollPeek(roll: RollData, outcomes: Record<RollOutcome, string>) {
-  if (isChallengeRoll(roll)) {
-    return (
-      <>
-        {roll.kind === "action" && roll.rerolled && (
-          <ArrowsClockwise weight="bold" />
-        )}
-        {isRollMatch(roll) && <Sparkle weight="fill" />}
-        <span className={peekOutcomeStyles} data-peek-text="">
-          {outcomes[roll.outcome]}
-        </span>
-      </>
-    );
-  }
-  const result =
-    typeof roll.result === "string"
-      ? roll.result
-      : roll.result.map((part) => part.text).join(" · ");
-  return (
-    <>
-      {roll.kind === "oracle" && roll.cursed && <Skull weight="fill" />}
-      <span className={peekResultStyles} data-peek-text="">
-        {result}
-      </span>
-    </>
   );
 }

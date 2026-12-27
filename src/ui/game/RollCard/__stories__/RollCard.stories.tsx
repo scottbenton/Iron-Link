@@ -406,8 +406,10 @@ const compelStrongHitText =
  * column and with the outcome over smaller dice in the 340px one. With
  * `details` (here the move's outcome text) the card opens to them;
  * without, as for a stat roll made without a move, it has nothing to
- * open. The game's notes lift the width cap with
- * `--roll-card-max-width: none`.
+ * open. An oracle's row holds its roll and whole result, which wraps in
+ * balanced lines that end flush with the card, and a cursed roll's chip
+ * and line; oracles have nothing to open. The game's notes lift the width
+ * cap with `--roll-card-max-width: none`.
  */
 export const InANote: Story = {
   render: () => (
@@ -465,11 +467,19 @@ export const InANote: Story = {
             variant="note"
             css={{ "--roll-card-max-width": "none" }}
           />
-          <RollCard
-            roll={sampleRolls.askTheOracleLikely}
-            variant="note"
-            css={{ "--roll-card-max-width": "none" }}
-          />
+          {[
+            sampleRolls.askTheOracleLikely,
+            extraRolls.sectorTrouble,
+            extraRolls.islandNameCursed,
+            extraRolls.crewCursedAdds,
+          ].map((roll) => (
+            <RollCard
+              key={roll.oracleName}
+              roll={roll}
+              variant="note"
+              css={{ "--roll-card-max-width": "none" }}
+            />
+          ))}
         </Stack>
       ))}
     </Stack>

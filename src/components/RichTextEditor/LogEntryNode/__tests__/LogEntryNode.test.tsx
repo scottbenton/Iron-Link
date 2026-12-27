@@ -133,6 +133,27 @@ describe("LogEntryNode", () => {
     expect(screen.getAllByText(/Action/).length).toBeGreaterThan(0);
   });
 
+  it("draws an oracle roll as a card with nothing to open, read by its summary", async () => {
+    renderNode("log-1", () =>
+      Promise.resolve({
+        ...base,
+        type: RollType.OracleTable,
+        rollLabel: "Action",
+        oracleId: "",
+        roll: 42,
+        result: "Bolster",
+        match: false,
+        cursedDieRoll: null,
+        cursedDieAdditiveResult: null,
+        wasCursed: null,
+      }),
+    );
+    expect(
+      await screen.findByText("Action: Bolster. Roll 42."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("draws a stat roll made without a move as a card with nothing to open, read by its summary", async () => {
     renderNode("log-1", () =>
       Promise.resolve({

@@ -17,9 +17,9 @@ import { IGameLogRoll } from "services/gameLog.service";
 import { getMoveOutcomeText } from "./getMoveOutcomeText";
 
 /**
- * A roll in a note: closed to its title and outcome, and opened to the dice
- * with the move's outcome text beside them where the note is wide enough.
- * It is a record, so it offers no actions.
+ * A roll in a note: one row showing the roll, a move's dice and outcome or
+ * an oracle's roll and result. A move opens to its outcome text when the
+ * game holds the move. It is a record, so it offers no actions.
  */
 export function LogEntryRoll(props: { roll: IGameLogRoll }) {
   const { roll } = props;
