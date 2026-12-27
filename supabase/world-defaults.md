@@ -200,6 +200,11 @@ Supports: hierarchy, map, bonds. Subtitle: Location Type.
   - when Location Type = "Planet" and Planet Class = "Vital World" and nearest ancestor with Location Type = "Sector": Region = "Outlands" → show, oracle `oracle_rollable:starforged/planet/vital/settlements/outlands`
   - when Location Type = "Planet" and Planet Class = "Vital World" and nearest ancestor with Location Type = "Sector": Region = "Expanse" → show, oracle `oracle_rollable:starforged/planet/vital/settlements/expanse`
   - when Location Type = "Planet" → show
+- **Diversity** (`planetDiversity`): Text; Guide-only; hidden unless a rule shows it
+  - when Location Type = "Planet" and Planet Class = "Vital World" → show, oracle `oracle_rollable:starforged/planet/vital/diversity`
+- **Biomes** (`planetBiomes`): Option list, multiple, allows other values; Guide-only; hidden unless a rule shows it
+  - Options: "Caves", "Cold forest", "Fungal", "Glacial or snow", "Grassland", "Islands", "Jungle", "Mountainous", "Ocean", "Rocky desert", "Sandy desert", "Savanna", "Shallow seas", "Shrubland", "Temperate rainforest", "Temperate forest", "Tundra", "Volcanic", "Waterways", "Wetland"
+  - when Location Type = "Planet" and Planet Class = "Vital World" → show, oracle `oracle_rollable:starforged/planet/vital/biomes`
 - **Location** (`settlementLocation`): Text; Guide-only; hidden unless a rule shows it
   - when Location Type = "Settlement" → show, oracle `oracle_rollable:starforged/settlement/location`
   - when Location Type = "Vault" → show, oracle `oracle_rollable:starforged/precursor_vault/location`
