@@ -67,6 +67,18 @@ export const faceDangerNegativeMomentum: ActionRollData = {
   negativeMomentumCancelled: true,
 };
 
+/** Face Danger +edge with its dice rolled again: a strong hit with a match. */
+export const faceDangerRerolled: ActionRollData = {
+  ...sampleRolls.faceDangerStrongHit,
+  rerolled: true,
+};
+
+/** Compel +heart rerolled, then turned into a strong hit by burning momentum. */
+export const compelRerolledAndBurned: ActionRollData = {
+  ...sampleRolls.compelBurnedMomentum,
+  rerolled: true,
+};
+
 /** Continue a Legacy on the quests legacy track (a special track). */
 export const continueALegacyQuests: ProgressRollData = {
   kind: "progress",
@@ -172,6 +184,8 @@ export const extraRolls = {
   compelProtocolBot,
   secureAnAdvantageShadow,
   faceDangerNegativeMomentum,
+  faceDangerRerolled,
+  compelRerolledAndBurned,
   continueALegacyQuests,
   writeYourEpilogueBonds,
   finishAnExpeditionMiss,
@@ -193,6 +207,7 @@ export const rollsByType = {
     "Miss with a match": withstandDamageMissMatch,
     "Burned momentum": sampleRolls.compelBurnedMomentum,
     "Negative momentum cancels the action die": faceDangerNegativeMomentum,
+    Rerolled: faceDangerRerolled,
     "One on the action die": sampleRolls.endureHarmOne,
     "Score capped at 10": compelProtocolBot,
   },

@@ -14,6 +14,7 @@ import {
 import {
   clockAdvances,
   crewCursedAdds,
+  faceDangerRerolled,
   islandNameCursed,
   withstandDamageMissMatch,
 } from "../RollCard.fixtures";
@@ -37,6 +38,12 @@ describe("getRollSummary", () => {
   it("reads burned momentum in place of the action die", () => {
     expect(getRollSummary(compelBurnedMomentum, i18next.t)).toBe(
       "Compel, Heart: Strong Hit. Burned 9 momentum in place of the action die. Challenge dice 5 and 8.",
+    );
+  });
+
+  it("reads that a roll was rerolled after its outcome", () => {
+    expect(getRollSummary(faceDangerRerolled, i18next.t)).toBe(
+      "Face Danger, Edge: Strong Hit. Rerolled. Action die 4 plus 3, total 7. Challenge dice 5 and 5. Match.",
     );
   });
 

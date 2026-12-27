@@ -92,7 +92,12 @@ export function DieRerollDialog(props: DieRerollDialogProps) {
     challenge1: roll.challenge1,
     challenge2: roll.challenge2,
   });
-  const updatedRoll = getRerolledRoll(roll, dice, momentum);
+  // The roll is marked as rerolled once any die is, even if the new values
+  // match the old ones, and saving without rerolling leaves it as it was.
+  const [hasRerolled, setHasRerolled] = useState(false);
+  const updatedRoll: IStatRoll = hasRerolled
+    ? { ...getRerolledRoll(roll, dice, momentum), rerolled: true }
+    : roll;
 
   const dieRows: {
     key: DieKey;
@@ -148,6 +153,7 @@ export function DieRerollDialog(props: DieRerollDialogProps) {
     const value = getRoll(row.sides);
     const next = { ...dice, [row.key]: value };
     setDice(next);
+    setHasRerolled(true);
     const rerolled = getRerolledRoll(roll, next, momentum);
     info(row.rerolled(value), {
       announcement: t(
