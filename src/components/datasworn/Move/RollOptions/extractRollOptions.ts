@@ -2,6 +2,10 @@ import { Datasworn, IdParser, StringId } from "@datasworn-community/core";
 
 import { getAsset } from "hooks/datasworn/useAsset";
 
+import { parseSpecialTrackRules } from "stores/dataswornTreeHelpers/specialTrackRules";
+
+import { getSpecialTrackRuleKey } from "lib/specialTrack.lib";
+
 import { TrackTypes } from "repositories/tracks.repository";
 
 import { IAsset } from "services/asset.service";
@@ -43,7 +47,7 @@ export function extractRollOptions(
     gameAssets,
     tree,
   );
-  const specialTrackConditions = getSpecialTrackConditions(move);
+  const specialTrackConditions = getSpecialTrackConditions(move, tree);
 
   const characterOptions: Record<string, RollOptionGroup> = {};
   Object.entries(characterRollOptionStates).forEach(
@@ -356,12 +360,19 @@ export function getVisibleProgressTrack(
   }
 }
 
-function getSpecialTrackConditions(move: Datasworn.AnyMove): string[] {
+// The special tracks a move rolls, by their keys in the rules. A track the
+// rules don't define can't be rolled, so it isn't offered.
+function getSpecialTrackConditions(
+  move: Datasworn.AnyMove,
+  tree: Record<string, Datasworn.RulesPackage>,
+): string[] {
   if (move.roll_type === "special_track") {
+    const specialTrackRules = parseSpecialTrackRules(tree);
     const specialTracks = new Set<string>();
     move.trigger.conditions.forEach((condition) => {
       condition.roll_options.forEach((option) => {
-        specialTracks.add(option.using);
+        const key = getSpecialTrackRuleKey(option.using, specialTrackRules);
+        if (key) specialTracks.add(key);
       });
     });
 

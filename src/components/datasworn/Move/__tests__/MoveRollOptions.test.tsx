@@ -4,6 +4,7 @@
  * a picker of the active progress or special tracks for moves that roll
  * progress.
  */
+import { Datasworn } from "@datasworn-community/core";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -330,5 +331,49 @@ describe("MoveRollOptions", () => {
       12,
       "move:starforged/legacy/continue_a_legacy",
     );
+  });
+});
+
+describe("MoveRollOptions in an Ironsworn game", () => {
+  beforeAll(() => {
+    loadRules(RULESETS.classic);
+  });
+
+  it("rolls Write Your Epilogue with the character's bonds", async () => {
+    const user = userEvent.setup();
+    useGameCharactersStore.setState({
+      characters: {
+        kai: character("kai", "me", {
+          specialTracks: { bonds: { value: 22 } },
+        }),
+      },
+    });
+    renderMove("move:classic/relationship/write_your_epilogue");
+
+    await user.click(
+      screen.getByRole("button", { name: "Roll Write Your Epilogue: Bonds" }),
+    );
+    expect(rollSpecial).toHaveBeenCalledWith(
+      "bonds",
+      "Bonds",
+      22,
+      "move:classic/relationship/write_your_epilogue",
+    );
+  });
+
+  it("renders nothing for a move whose only track the rules lack", () => {
+    const move = {
+      ...getMove("move:classic/relationship/write_your_epilogue"),
+      trigger: {
+        text: "",
+        conditions: [
+          { method: "player_choice", roll_options: [{ using: "renown" }] },
+        ],
+      },
+    } as unknown as Datasworn.AnyMove;
+    render(<MoveRollOptions move={move} />, { wrapper: TestWrapper });
+
+    expect(screen.queryByText("Kai")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

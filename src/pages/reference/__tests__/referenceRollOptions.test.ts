@@ -118,6 +118,24 @@ describe("getReferenceRollOptions", () => {
     });
   });
 
+  it("names a track by its key in the rules", () => {
+    const options = getReferenceRollOptions(
+      move({
+        roll_type: "special_track",
+        trigger: {
+          conditions: [{ roll_options: [{ using: "bonds_track" }] }],
+        },
+      }),
+      statRules,
+      meterRules,
+      { bonds: { label: "bonds" } } as unknown as typeof trackRules,
+    );
+    expect(options).toEqual({
+      kind: "special_track",
+      tracks: [{ key: "bonds", label: "bonds" }],
+    });
+  });
+
   it("offers nothing for a move with no roll", () => {
     expect(
       getReferenceRollOptions(

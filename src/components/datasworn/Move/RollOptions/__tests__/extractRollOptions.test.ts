@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 
-import { RULESETS, loadRules } from "tests/datasworn/rulesets";
+import { RULESETS, RulesetName, loadRules } from "tests/datasworn/rulesets";
 
 import { TrackTypes } from "repositories/tracks.repository";
 
@@ -189,4 +189,23 @@ describe("extractRollOptions", () => {
     ]);
     expect(options.character.kai.actionRolls).toEqual([]);
   });
+});
+
+describe("special track moves", () => {
+  it.each(Object.keys(RULESETS) as RulesetName[])(
+    "roll tracks the %s rules define",
+    (ruleset) => {
+      loadRules(RULESETS[ruleset]);
+      const { moves, specialTrackRules } = useDataswornTreeStore.getState();
+      Object.values(moves.moveMap)
+        .filter((move) => move.roll_type === "special_track")
+        .forEach((move) => {
+          const tracks = extract(move._id).character.kai?.specialTracks ?? [];
+          expect(tracks, move._id).not.toHaveLength(0);
+          expect(Object.keys(specialTrackRules)).toEqual(
+            expect.arrayContaining(tracks),
+          );
+        });
+    },
+  );
 });

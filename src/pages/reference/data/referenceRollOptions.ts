@@ -2,6 +2,8 @@ import { Datasworn } from "@datasworn-community/core";
 
 import { getVisibleProgressTrack } from "components/datasworn/Move/RollOptions/extractRollOptions";
 
+import { getSpecialTrackRuleKey } from "lib/specialTrack.lib";
+
 import { TrackTypes } from "repositories/tracks.repository";
 
 export interface ReferenceActionRollOption {
@@ -86,7 +88,10 @@ export function getReferenceRollOptions(
     const keys = new Set<string>();
     move.trigger.conditions.forEach((condition) => {
       condition.roll_options.forEach((rollOption) => {
-        keys.add(rollOption.using);
+        keys.add(
+          getSpecialTrackRuleKey(rollOption.using, specialTrackRules) ??
+            rollOption.using,
+        );
       });
     });
     const tracks = Array.from(keys).map((key) => ({
