@@ -14,6 +14,8 @@ import { defaultPlaysets } from "data/playset.config";
 
 import { i18n } from "i18n/config";
 
+import { getExpansionDependencies } from "lib/expansionDependencies";
+
 import { PlaysetConfig } from "repositories/game.repository";
 
 export type ReferenceSection = "moves" | "oracles" | "assets" | "rules";
@@ -83,7 +85,7 @@ export const referenceTabs: ReferenceTab[] = [
         packageId: ironswornLodestarConfig.id,
         label: ironswornLodestarConfig.name,
         defaultVisible: true,
-        dependsOn: [ironswornDelveConfig.id],
+        dependsOn: getExpansionDependencies(ironswornLodestarConfig.id),
       },
       {
         key: ironswornGiveawaysConfig.id,

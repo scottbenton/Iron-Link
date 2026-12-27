@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
 
+import { IExpansionConfig } from "data/package.config";
+
 import {
-  IExpansionConfig,
   getExpansionDependencies,
   getExpansionDependents,
-} from "data/package.config";
+} from "lib/expansionDependencies";
 
 /**
  * What an expansion's checkbox should say beside its name: the expansions it
@@ -24,9 +25,7 @@ export function useExpansionNote(
       .filter(Boolean)
       .join(", ");
 
-  const dependencyList = namesOf(
-    getExpansionDependencies(rulesetKey, expansionKey),
-  );
+  const dependencyList = namesOf(getExpansionDependencies(expansionKey));
   if (dependencyList) {
     return t(
       "ruleset-selector.expansion-enables-dependencies",

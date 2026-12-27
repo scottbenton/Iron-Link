@@ -1,4 +1,4 @@
-import { enforceExpansionDependencies } from "data/package.config";
+import { enforceExpansionDependencies } from "lib/expansionDependencies";
 
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
 import {
