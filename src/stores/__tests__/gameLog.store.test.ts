@@ -509,6 +509,16 @@ describe("unread count", () => {
     expect(unread()).toBe(0);
   });
 
+  it("asks nothing before the game itself has loaded, since it may be solo", () => {
+    const count = inCoopGame();
+    useGameStore.setState({ game: null });
+
+    // The game's players can arrive first, with the person's last look.
+    useGameLogStore.getState().setLastViewedLogsDate(new Date(1));
+
+    expect(count).not.toHaveBeenCalled();
+  });
+
   it("asks nothing while a Game Log is open, or in a solo game", () => {
     const count = inCoopGame();
     useAppState.getState().addOpenGameLog("log");

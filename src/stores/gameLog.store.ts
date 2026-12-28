@@ -454,14 +454,16 @@ function dropUnreadCountsInFlight() {
 // looked at the log, whichever filter it shows, so it is counted by the
 // database rather than from the rows the filter loaded. Nothing is asked
 // while a log is open, which holds the count at 0, or in a solo game, which
-// hides it.
+// hides it. Until the game has loaded its type is unknown, so nothing is
+// asked then either; the log's first read waits for the game and counts.
 function countUnreadEntries(lastViewedLogsDate: Date | null) {
   const uid = useAuthStore.getState().uid;
   const { gameId, game, gamePermissions } = useGameStore.getState();
   if (
     !uid ||
     !gameId ||
-    game?.gameType === GameType.Solo ||
+    !game ||
+    game.gameType === GameType.Solo ||
     useAppState.getState().openGameLogs.length > 0
   ) {
     return;
