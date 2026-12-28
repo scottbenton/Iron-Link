@@ -9,6 +9,8 @@ import { useActiveAssetOracleCollections } from "components/datasworn/hooks/useA
 
 import { ironLinkAskTheOracleRulesPackage } from "data/askTheOracle";
 
+import { sortRulesPackages } from "lib/expansionDependencies";
+
 import { PlaysetConfig } from "repositories/game.repository";
 
 import { parseConditionMeterRules } from "./dataswornTreeHelpers/conditionMetersRules";
@@ -127,7 +129,7 @@ export const useDataswornTreeStore = createWithEqualityFn<
         store.activeRules = {
           [ironLinkAskTheOracleRulesPackage._id]:
             ironLinkAskTheOracleRulesPackage,
-          ...tree,
+          ...sortRulesPackages(tree),
         };
         store.autoRollCursedDie = !playset.disableAutomaticCursedDieRolls;
 

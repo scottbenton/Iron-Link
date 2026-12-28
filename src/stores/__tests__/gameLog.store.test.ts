@@ -222,6 +222,23 @@ it("takes a deleted log's roll off the recent roll cards", async () => {
   expect(shownRollIds()).toEqual(["c"]);
 });
 
+it("keeps a rerolled roll's mark when momentum is burned on it", async () => {
+  const setGameLog = vi
+    .spyOn(GameLogService, "setGameLog")
+    .mockResolvedValue("a");
+  useGameLogStore.setState({
+    logs: { a: { ...statRoll("a"), rerolled: true } },
+  });
+
+  await useGameLogStore
+    .getState()
+    .burnMomentumOnLog("a", 8, RollResult.StrongHit);
+  expect(setGameLog).toHaveBeenCalledWith(
+    "a",
+    expect.objectContaining({ momentumBurned: 8, rerolled: true }),
+  );
+});
+
 describe("filters", () => {
   it("keeps an arriving entry the filter hides out of the log, and still refreshes its roll card", () => {
     useAuthStore.setState({ uid: "me" });

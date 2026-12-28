@@ -46,6 +46,8 @@ export interface IStatRoll extends IBaseRoll {
   adds: number;
   result: RollResult;
   momentumBurned: number | null;
+  /** One or more of its dice were rolled again after it was logged. */
+  rerolled?: boolean;
   statKey: string;
 }
 
@@ -250,6 +252,7 @@ export class GameLogService {
           adds: dto.log_data.adds,
           result: dto.log_data.result,
           momentumBurned: dto.log_data.momentum_burned,
+          rerolled: dto.log_data.rerolled,
           rollLabel: dto.log_data.label,
           timestamp: new Date(dto.created_at),
           characterId: dto.character_id,
@@ -377,6 +380,7 @@ export class GameLogService {
               adds: log.adds,
               result: log.result,
               momentum_burned: log.momentumBurned,
+              rerolled: log.rerolled,
               label: log.rollLabel,
               stat_key: log.statKey,
             },

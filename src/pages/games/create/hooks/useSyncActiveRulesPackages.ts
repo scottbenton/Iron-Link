@@ -5,7 +5,7 @@ import { useRulesPackageRegistry } from "hooks/datasworn/useRulesPackageRegistry
 
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 
-import { enforceExpansionDependencies } from "data/package.config";
+import { enforceExpansionDependencies } from "lib/expansionDependencies";
 
 import {
   ExpansionConfig,
