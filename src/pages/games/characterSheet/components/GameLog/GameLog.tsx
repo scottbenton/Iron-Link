@@ -18,7 +18,11 @@ import { useAnnounceSearchResults } from "hooks/useAnnounceSearchResults";
 import { useGameLogOpen } from "stores/appState.store";
 import { useUID } from "stores/auth.store";
 import { GamePermission } from "stores/game.store";
-import { useGameLogFilter, useGameLogStore } from "stores/gameLog.store";
+import {
+  useGameLogFilter,
+  useGameLogFilterChoices,
+  useGameLogStore,
+} from "stores/gameLog.store";
 
 import { createId } from "lib/id.lib";
 
@@ -64,6 +68,7 @@ export function GameLog(props: GameLogProps) {
   const entries = useGameLogEntries();
   const logs = useGameLogStore((state) => state.logs);
   const filter = useGameLogFilter(gameId);
+  const filterChoices = useGameLogFilterChoices();
   const setFilter = useGameLogStore((state) => state.setFilter);
   const filterSwitch = useGameLogStore((state) => state.filterSwitch);
   const forgetFilterSwitch = useGameLogStore(
@@ -168,7 +173,7 @@ export function GameLog(props: GameLogProps) {
   return (
     <GameLogView
       entries={entries}
-      filters={getGameLogFilters(t)}
+      filters={getGameLogFilters(t, filterChoices)}
       filter={filter}
       onFilterChange={(next) => setFilter(gameId, next)}
       strings={getGameLogFilterEmptyStrings(t, filter)}

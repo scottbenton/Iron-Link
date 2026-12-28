@@ -21,6 +21,8 @@ import { useAuthStore } from "../auth.store";
 import { GamePermission, useGameStore } from "../game.store";
 import {
   gameLogFiltersLocalStorageKey,
+  useGameLogFilter,
+  useGameLogFilterChoices,
   useGameLogStore,
   useListenToGameLogs,
 } from "../gameLog.store";
@@ -332,6 +334,66 @@ describe("filters", () => {
     act(() => useGameLogStore.getState().setFilter("game", "all"));
     expect(read).toHaveBeenCalledTimes(2);
     expect(lastRead()).toEqual(["game", true, 20, "all"]);
+  });
+
+  it("offers no Mine in a solo game, and reads a Mine chosen before as All until the game is co-op again", () => {
+    useGameStore.setState({
+      loading: false,
+      gamePermissions: GamePermission.Guide,
+      game: { gameType: GameType.Solo } as IGame,
+    });
+    useGameLogStore.setState({ filters: { game: "mine" } });
+    const read = vi
+      .spyOn(GameLogService, "listenToGameLogs")
+      .mockReturnValue(() => {});
+    const choice = renderHook(() => ({
+      choices: useGameLogFilterChoices(),
+      filter: useGameLogFilter("game"),
+    }));
+    const listener = renderHook(() => useListenToGameLogs("game"));
+
+    expect(choice.result.current).toEqual({
+      choices: ["all", "chat"],
+      filter: "all",
+    });
+    expect(read.mock.lastCall?.[3]).toBe("all");
+
+    act(() =>
+      useGameStore.setState({ game: { gameType: GameType.Coop } as IGame }),
+    );
+    expect(choice.result.current).toEqual({
+      choices: ["all", "chat", "mine"],
+      filter: "mine",
+    });
+    expect(read.mock.lastCall?.[3]).toBe("mine");
+
+    // The file's afterEach clears the filters and the stubbed read before
+    // React's cleanup, which would rerun a mounted listener against Supabase.
+    listener.unmount();
+    choice.unmount();
+  });
+
+  it("leaves the list and the stored Mine alone when All, the filter a solo game shows for it, is chosen", () => {
+    useGameStore.setState({ game: { gameType: GameType.Solo } as IGame });
+    localStorage.setItem(gameLogFiltersLocalStorageKey, '{"game":"mine"}');
+    useGameLogStore.setState({
+      filters: { game: "mine" },
+      logs: { a: statRoll("a") },
+      loading: false,
+    });
+
+    useGameLogStore.getState().setFilter("game", "all");
+
+    expect(useGameLogStore.getState()).toMatchObject({
+      filters: { game: "mine" },
+      logs: { a: statRoll("a") },
+      loading: false,
+      filterSwitch: null,
+    });
+    expect(localStorage.getItem(gameLogFiltersLocalStorageKey)).toBe(
+      '{"game":"mine"}',
+    );
+    useGameStore.setState({ game: null });
   });
 });
 

@@ -17,9 +17,11 @@ import { useGameLogStore } from "stores/gameLog.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 
+import { GameType } from "repositories/game.repository";
 import { RollResult, RollType } from "repositories/shared.types";
 
 import { ICharacter } from "services/character.service";
+import { IGame } from "services/game.service";
 import { IGameLog, LogType } from "services/gameLog.service";
 
 import { GameLog } from "../GameLog";
@@ -110,7 +112,7 @@ function renderLog(open = true) {
 beforeEach(() => {
   vi.clearAllMocks();
   useAuthStore.setState({ uid: "me" });
-  useGameStore.setState({ gamePermissions: GamePermission.Player });
+  useGameStore.setState({ gamePermissions: GamePermission.Player, game: null });
   useGameCharactersStore.setState({ characters: {} });
   seed({});
 });
@@ -291,6 +293,20 @@ describe("GameLog filters", () => {
     ).toEqual(["All", "Chat", "Mine"]);
     await user.click(screen.getByRole("menuitemradio", { name: "Chat" }));
     expect(setFilter).toHaveBeenCalledWith("game", "chat");
+  });
+
+  it("offers no Mine in a solo game, where every entry is the player's own", async () => {
+    const user = userEvent.setup();
+    useGameStore.setState({ game: { gameType: GameType.Solo } as IGame });
+    seed({ logs: { message }, filters: { game: "mine" } });
+    renderLog();
+
+    await user.click(screen.getByRole("button", { name: "Show: All" }));
+    expect(
+      (await screen.findAllByRole("menuitemradio")).map(
+        (item) => item.textContent,
+      ),
+    ).toEqual(["All", "Chat"]);
   });
 
   it("says so when there are no messages yet under Chat", () => {

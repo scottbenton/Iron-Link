@@ -8,15 +8,17 @@ import {
 
 import type { GameLogFilter } from "services/gameLog.service";
 
-/** The Game Log's filters, in the order they show. */
+/** The names of the filters a game offers, in the order given. */
 export function getGameLogFilters(
   t: TFunction,
+  choices: GameLogFilter[],
 ): GameLogFilterOption<GameLogFilter>[] {
-  return [
-    { value: "all", label: t("game.log.filter-all", "All") },
-    { value: "chat", label: t("game.log.filter-chat", "Chat") },
-    { value: "mine", label: t("game.log.filter-mine", "Mine") },
-  ];
+  const labels: Record<GameLogFilter, string> = {
+    all: t("game.log.filter-all", "All"),
+    chat: t("game.log.filter-chat", "Chat"),
+    mine: t("game.log.filter-mine", "Mine"),
+  };
+  return choices.map((value) => ({ value, label: labels[value] }));
 }
 
 /** What an empty log says under each filter. All says the library's words. */

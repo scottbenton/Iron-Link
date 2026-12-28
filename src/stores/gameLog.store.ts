@@ -248,8 +248,12 @@ export const useGameLogStore = createWithEqualityFn<
       }
     },
     setFilter: (gameId, filter) => {
-      // The listener reads again only when the filter changes.
-      if ((getState().filters[gameId] ?? "all") === filter) return;
+      // The listener reads again only when the filter shown changes.
+      const shown = getShownGameLogFilter(
+        getState().filters[gameId],
+        useGameStore.getState().game?.gameType,
+      );
+      if (shown === filter) return;
       const filters = { ...getState().filters, [gameId]: filter };
       localStorage.setItem(
         gameLogFiltersLocalStorageKey,
@@ -330,11 +334,40 @@ export const useGameLogStore = createWithEqualityFn<
   deepEqual,
 );
 
-/** The game's chosen filter on this device: All until the person switches. */
+const gameLogFilters: GameLogFilter[] = ["all", "chat", "mine"];
+// Everything in a solo game is the player's own, so Mine would show All.
+const soloGameLogFilters: GameLogFilter[] = ["all", "chat"];
+
+function getGameLogFilterChoices(
+  gameType: GameType | undefined,
+): GameLogFilter[] {
+  return gameType === GameType.Solo ? soloGameLogFilters : gameLogFilters;
+}
+
+// The stored choice while the game offers it, and otherwise All.
+function getShownGameLogFilter(
+  stored: GameLogFilter | undefined,
+  gameType: GameType | undefined,
+): GameLogFilter {
+  const chosen = stored ?? "all";
+  return getGameLogFilterChoices(gameType).includes(chosen) ? chosen : "all";
+}
+
+/** The filters the game offers, in the order they show. */
+export function useGameLogFilterChoices(): GameLogFilter[] {
+  return getGameLogFilterChoices(useGameStore((state) => state.game?.gameType));
+}
+
+/**
+ * The game's chosen filter on this device: All until the person switches,
+ * or while the game does not offer the choice, as a solo game has no Mine.
+ */
 export function useGameLogFilter(gameId: string | undefined): GameLogFilter {
-  return useGameLogStore(
+  const gameType = useGameStore((state) => state.game?.gameType);
+  const chosen = useGameLogStore(
     (state) => (gameId ? state.filters[gameId] : undefined) ?? "all",
   );
+  return getShownGameLogFilter(chosen, gameType);
 }
 
 export function useListenToGameLogs(gameId: string | undefined) {
