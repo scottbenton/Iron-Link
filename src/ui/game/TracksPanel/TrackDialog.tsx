@@ -17,21 +17,15 @@ import { Select } from "../../components/Select";
 import { TextArea } from "../../components/TextArea";
 import { TextField } from "../../components/TextField";
 import { Clock } from "../Clock";
-import { ProgressRank, getRankLabels, ticksPerMark } from "../ProgressTrack";
+import { ProgressRank } from "../ProgressTrack";
 import {
   TracksPanelStrings,
   getDefaultTracksPanelStrings,
 } from "./tracksPanelStrings";
 import type { TrackItem, TrackType } from "./tracksPanelTypes";
 
-const ranks: ProgressRank[] = [
-  "troublesome",
-  "dangerous",
-  "formidable",
-  "extreme",
-  "epic",
-];
 const DEFAULT_SEGMENTS = 6;
+const DEFAULT_RANK = "dangerous";
 
 // The clock under each count, like the app's own segment picker.
 const clockPictureStyles = css({
@@ -44,7 +38,8 @@ export interface TrackDialogValues {
   label: string;
   description: string;
   /** Progress tracks. */
-  rank?: ProgressRank;
+  /** The key of the chosen rank. */
+  rank?: string;
   /** Editing a progress track whose rank changed: start it again. */
   resetProgress?: boolean;
   /** Clocks, and new hybrid tracks. */
@@ -58,11 +53,12 @@ export interface TrackDialogProps {
   type: TrackType;
   /** The track or clock to edit. Adds a new one without it. */
   track?: TrackItem;
+  /** The ranks to choose from, in order, for a track with progress boxes. */
+  ranks: ProgressRank[];
   /** Called with the form's values; close the dialog when saved. */
   onSave: (values: TrackDialogValues) => void;
   /** While saving: the main button shows a spinner. */
   saving?: boolean;
-  rankLabels?: Partial<Record<ProgressRank, string>>;
   strings?: Partial<TracksPanelStrings>;
 }
 
@@ -78,14 +74,13 @@ export function TrackDialog(props: TrackDialogProps) {
     onClose,
     type,
     track,
+    ranks,
     onSave,
     saving,
-    rankLabels: rankLabelsProp,
     strings: stringsProp,
   } = props;
   const { t } = useTranslation();
   const strings = { ...getDefaultTracksPanelStrings(t), ...stringsProp };
-  const rankLabels = { ...getRankLabels(t), ...rankLabelsProp };
   const isClock = type.kind === "clock";
   const savedSegments = track?.kind === "clock" ? track.segments : undefined;
   const segmentChoices = [
@@ -96,11 +91,16 @@ export function TrackDialog(props: TrackDialogProps) {
   ].sort((a, b) => a - b);
   const choosesSegments =
     isClock || (type.kind === "hybrid" && !track && segmentChoices.length > 1);
-  const initialRank = track && track.kind !== "clock" ? track.rank : undefined;
+  const initialRank =
+    track && track.kind !== "clock" ? track.rank.key : undefined;
 
   const [label, setLabel] = useState(track?.label ?? "");
   const [description, setDescription] = useState(track?.description ?? "");
-  const [rank, setRank] = useState<ProgressRank>(initialRank ?? "dangerous");
+  const [rank, setRank] = useState(
+    initialRank ??
+      (ranks.find(({ key }) => key === DEFAULT_RANK) ?? ranks[0])?.key ??
+      "",
+  );
   const [resetProgress, setResetProgress] = useState(false);
   const [segments, setSegments] = useState(
     String(
@@ -190,14 +190,14 @@ export function TrackDialog(props: TrackDialogProps) {
         )}
         {!isClock && (
           <>
-            <Select<ProgressRank>
+            <Select<string>
               label={strings.dialogRankField}
               value={rank}
               onValueChange={(value) => value && setRank(value)}
-              options={ranks.map((value) => ({
-                value,
-                label: rankLabels[value],
-                description: strings.dialogRankDescription(ticksPerMark[value]),
+              options={ranks.map(({ key, label, ticks }) => ({
+                value: key,
+                label,
+                description: strings.dialogRankDescription(ticks),
               }))}
             />
             {track && rank !== initialRank && (

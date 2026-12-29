@@ -11,10 +11,15 @@ import {
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 
-import { useTrackRules } from "stores/dataswornTree.store";
+import { useChallengeRanks } from "hooks/datasworn/useChallengeRanks";
+
+import {
+  useChallengeRankRules,
+  useTrackRules,
+} from "stores/dataswornTree.store";
 import { useTracksStore } from "stores/tracks.store";
 
-import { getDifficulty, toTrackItem } from "./trackMappings";
+import { toTrackItem } from "./trackMappings";
 
 export interface TrackEditDialogProps {
   open: boolean;
@@ -35,11 +40,15 @@ export function TrackEditDialog(props: TrackEditDialogProps) {
   const { t } = useTranslation();
   const gameId = useGameId();
   const trackRules = useTrackRules();
+  const rankRules = useChallengeRankRules();
+  const ranks = useChallengeRanks();
 
   const storedTrack = useTracksStore((store) =>
     trackId ? store.tracks[trackId] : undefined,
   );
-  const track = storedTrack ? toTrackItem(storedTrack, trackRules) : undefined;
+  const track = storedTrack
+    ? toTrackItem(storedTrack, trackRules, rankRules)
+    : undefined;
 
   const [saving, setSaving] = useState(false);
 
@@ -60,26 +69,20 @@ export function TrackEditDialog(props: TrackEditDialogProps) {
         : addClock(gameId, type.key, label, description, segments ?? 6);
     }
 
-    const difficulty = getDifficulty(rank ?? "dangerous");
+    if (!rank) return Promise.reject(new Error("A track needs a rank"));
     if (type.kind === "hybrid" && !trackId) {
       return addHybridTrack(
         gameId,
         type.key,
         label,
         description,
-        difficulty,
+        rank,
         segments ?? 4,
       );
     }
     return trackId
-      ? updateProgressTrack(
-          trackId,
-          label,
-          description,
-          difficulty,
-          resetProgress,
-        )
-      : addProgressTrack(gameId, type.key, label, description, difficulty);
+      ? updateProgressTrack(trackId, label, description, rank, resetProgress)
+      : addProgressTrack(gameId, type.key, label, description, rank);
   };
 
   const handleSave = (values: TrackDialogValues) => {
@@ -112,6 +115,7 @@ export function TrackEditDialog(props: TrackEditDialogProps) {
       onClose={onClose}
       type={type}
       track={track}
+      ranks={ranks}
       onSave={handleSave}
       saving={saving}
       strings={strings}

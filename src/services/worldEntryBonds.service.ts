@@ -1,5 +1,4 @@
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
-import { Difficulty } from "repositories/tracks.repository";
 import {
   WorldEntryBondDTO,
   WorldEntryBondKey,
@@ -22,7 +21,8 @@ export interface IWorldEntryConnection {
   // Null when every character of the game shares it.
   characterId: string | null;
   worldId: string;
-  rank: Difficulty;
+  /** A key of the game's `rules.challenge_ranks`. */
+  rank: string;
   // 0 to 40, four ticks a box.
   ticks: number;
   bonded: boolean;
@@ -187,7 +187,7 @@ export class WorldEntryBondsService {
       gameId: connection.game_id,
       characterId: connection.character_id,
       worldId: connection.world_id,
-      rank: connection.rank as Difficulty,
+      rank: connection.rank,
       ticks: connection.completed_ticks,
       bonded: connection.bonded,
     };

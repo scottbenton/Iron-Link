@@ -120,7 +120,7 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
     ) => {
       try {
         await updateConnectionInStore(connection.id, { bonded });
-        const reward = CONNECTION_BOND_REWARD_TICKS[connection.rank];
+        const reward = CONNECTION_BOND_REWARD_TICKS[connection.rank] ?? 0;
         const amount = formatTicks(reward, t);
         const marked: WorldBondCharacter[] = [];
         for (const member of members.filter((member) => member.canEdit)) {

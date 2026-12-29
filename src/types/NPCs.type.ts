@@ -1,7 +1,5 @@
 import { IconDefinition } from "types/Icon.type";
 
-import { Difficulty } from "repositories/tracks.repository";
-
 export enum DefaultNPCSpecies {
   Ironlander = "ironlander",
   Elf = "elf",
@@ -27,7 +25,7 @@ export interface NPC {
   characterBonds?: { [characterId: string]: boolean };
   characterBondProgress?: { [characterId: string]: number }; // Starforged only
 
-  rank?: Difficulty; // Starforged only
+  rank?: string; // Starforged only
   callsign?: string; // Starforged only
 
   updatedDate: Date;

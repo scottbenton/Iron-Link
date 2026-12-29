@@ -6,6 +6,7 @@ import { Box, HStack, Stack } from "ui/primitives";
 
 import { IconButton } from "../../../components/IconButton";
 import { sampleMoves } from "../../../docs/fixtures/datasworn";
+import { sampleRanks } from "../../../docs/fixtures/ranks";
 import { ProgressTrack } from "../../ProgressTrack";
 import { RollButton } from "../../RollButton";
 import { Clock, ClockProps } from "../Clock";
@@ -202,7 +203,7 @@ export const CardBesideTracks: Story = {
         <ProgressTrack
           label="Recover the Hollow Crown"
           typeLabel="Vow"
-          rank="formidable"
+          rank={sampleRanks.formidable}
           description="Sworn at the gates of Thornhold, before the elders."
           ticks={vow}
           onChange={setVow}
@@ -222,7 +223,7 @@ export const CardBesideTracks: Story = {
         <ProgressTrack
           label="Cross the Shattered Reach to Bleakhold"
           typeLabel="Journey"
-          rank="dangerous"
+          rank={sampleRanks.dangerous}
           ticks={journey}
           onChange={setJourney}
           headerAction={menu("Cross the Shattered Reach to Bleakhold")}

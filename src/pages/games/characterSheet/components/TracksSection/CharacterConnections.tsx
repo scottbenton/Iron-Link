@@ -18,6 +18,9 @@ import { ConnectionsSection } from "ui/game/TracksPanel";
 import { useGameIdOptional } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useRollCompleteProgressTrack } from "pages/games/hooks/useRollCompleteProgressTrack";
 
+import { useChallengeRanks } from "hooks/datasworn/useChallengeRanks";
+
+import { useChallengeRankRules } from "stores/dataswornTree.store";
 import { useGameCharacter } from "stores/gameCharacters.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import {
@@ -26,10 +29,9 @@ import {
   useWorldEntryBondsStore,
 } from "stores/worldEntryBonds.store";
 
+import { getChallengeRank } from "lib/challengeRanks.lib";
 import { CONNECTION_TRACK_TYPE } from "lib/trackTypes.lib";
 import { WorldBondMechanics } from "lib/worldBonds.lib";
-
-import { Difficulty } from "repositories/tracks.repository";
 
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
@@ -78,6 +80,8 @@ function CharacterConnectionsSection({
   const actions = useWorldBondActions(mechanics);
   const getMenuActions = useConnectionMenuActions(actions);
   const rollProgress = useRollCompleteProgressTrack();
+  const ranks = useChallengeRanks();
+  const rankRules = useChallengeRankRules();
   const getEntryLinkProps = useWorldEntryNotesLinkProps(worldId);
   const [creating, setCreating] = useState(false);
 
@@ -117,6 +121,7 @@ function CharacterConnectionsSection({
     );
     const linkProps = getEntryLinkProps(entry);
     const item = toConnectionItem(connection, {
+      rank: getChallengeRank(connection.rank, rankRules),
       label: entry.name,
       description:
         connection.characterId === null
@@ -141,9 +146,10 @@ function CharacterConnectionsSection({
           const row = rowFor(id);
           if (row) actions.setBonded(row.connection, row.members, bonded);
         }}
+        ranks={ranks}
         onRankChange={(id, rank) => {
           if (rowFor(id)?.connection.rank !== rank) {
-            actions.updateConnection(id, { rank: rank as Difficulty });
+            actions.updateConnection(id, { rank });
           }
         }}
         onAction={(id, key) =>

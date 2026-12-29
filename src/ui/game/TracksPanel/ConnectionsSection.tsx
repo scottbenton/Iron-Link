@@ -28,12 +28,13 @@ export interface ConnectionsSectionProps {
   onAdd?: () => void;
   onTicksChange?: (id: string, ticks: number) => void;
   onBondedChange?: (id: string, bonded: boolean) => void;
-  onRankChange?: (id: string, rank: ProgressRank) => void;
+  /** The ranks a connection's menu offers, with `onRankChange`. */
+  ranks?: ProgressRank[];
+  onRankChange?: (id: string, rank: string) => void;
   onAction?: (id: string, key: string) => void;
   onRoll?: (id: string, moveId: string) => void;
   /** h3 under a column's h2. */
   headingAs?: "h2" | "h3" | "h4";
-  rankLabels?: Partial<Record<ProgressRank, string>>;
   strings?: Partial<TracksPanelStrings>;
 }
 
@@ -56,11 +57,11 @@ export function ConnectionsSection(props: ConnectionsSectionProps) {
     onAdd,
     onTicksChange,
     onBondedChange,
+    ranks,
     onRankChange,
     onAction,
     onRoll,
     headingAs = "h3",
-    rankLabels,
     strings: stringsProp,
   } = props;
   const { t } = useTranslation();
@@ -150,10 +151,10 @@ export function ConnectionsSection(props: ConnectionsSectionProps) {
               moves={moves}
               onTicksChange={onTicksChange}
               onBondedChange={onBondedChange}
+              ranks={ranks}
               onRankChange={onRankChange}
               onAction={onAction}
               onRoll={onRoll}
-              rankLabels={rankLabels}
               strings={stringsProp}
             />
           ))

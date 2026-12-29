@@ -5,6 +5,7 @@ import { fn } from "storybook/test";
 import { Box, HStack, Stack } from "ui/primitives";
 
 import { Button } from "../../../components/Button";
+import { sampleRankList } from "../../../docs/fixtures/ranks";
 import { TrackDialog } from "../TrackDialog";
 import { TracksPanel } from "../TracksPanel";
 import { TracksPanelDemo } from "../TracksPanelDemo";
@@ -206,6 +207,7 @@ export const Callbacks: Story = {
     onSecondScreenChange: fn(),
     onConnectionTicksChange: fn(),
     onConnectionBondedChange: fn(),
+    ranks: sampleRankList,
     onConnectionRankChange: fn(),
     onConnectionAction: fn(),
     onRollConnection: fn(),
@@ -261,6 +263,7 @@ export const Dialogs: Story = {
               ? sampleTracks.find((track) => track.type === state.type.key)
               : undefined
           }
+          ranks={sampleRankList}
           onSave={close}
         />
       </HStack>

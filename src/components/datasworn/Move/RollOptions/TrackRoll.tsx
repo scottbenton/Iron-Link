@@ -8,7 +8,6 @@ import {
   ProgressRank,
   getDefaultProgressTrackStrings,
   getProgressValueText,
-  getRankLabels,
 } from "ui/game/ProgressTrack";
 import { RollButton } from "ui/game/RollButton";
 import { Box, Flex, Stack } from "ui/primitives";
@@ -37,7 +36,7 @@ export function TrackRoll(props: TrackRollProps) {
     ticks,
     getDefaultProgressTrackStrings(t),
   );
-  const shownCaption = caption ?? (rank ? getRankLabels(t)[rank] : undefined);
+  const shownCaption = caption ?? rank?.label;
 
   return (
     <Stack gap="2" minWidth={0}>

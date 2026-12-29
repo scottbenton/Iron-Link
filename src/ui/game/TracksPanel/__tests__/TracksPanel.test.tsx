@@ -7,6 +7,10 @@ import { TrackDialog } from "../TrackDialog";
 import { TracksPanel, TracksPanelProps } from "../TracksPanel";
 import type { ConnectionItem, TrackItem, TrackType } from "../tracksPanelTypes";
 
+const troublesome = { key: "troublesome", label: "Troublesome", ticks: 12 };
+const dangerous = { key: "dangerous", label: "Dangerous", ticks: 8 };
+const formidable = { key: "formidable", label: "Formidable", ticks: 4 };
+
 const tracks: TrackItem[] = [
   {
     id: "crown",
@@ -14,7 +18,7 @@ const tracks: TrackItem[] = [
     typeLabel: "Vow",
     kind: "progress",
     label: "Recover the Hollow Crown",
-    rank: "formidable",
+    rank: formidable,
     ticks: 12,
   },
   {
@@ -32,7 +36,7 @@ const tracks: TrackItem[] = [
     typeLabel: "Vow",
     kind: "progress",
     label: "Find the missing courier",
-    rank: "dangerous",
+    rank: dangerous,
     ticks: 40,
     completed: true,
   },
@@ -42,14 +46,14 @@ const connections: ConnectionItem[] = [
   {
     id: "sera",
     label: "Sera Kade",
-    rank: "troublesome",
+    rank: troublesome,
     ticks: 9,
     bonded: false,
   },
   {
     id: "ash",
     label: "Mother Ash",
-    rank: "formidable",
+    rank: formidable,
     ticks: 28,
     bonded: true,
   },
@@ -203,6 +207,7 @@ describe("TrackDialog", () => {
         open
         onClose={() => {}}
         type={{ key: "vow", label: "Vow", kind: "progress" }}
+        ranks={[dangerous, formidable]}
         onSave={onSave}
       />,
     );

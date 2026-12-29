@@ -1,14 +1,11 @@
 import {
   MAX_TICKS,
   PROGRESS_BOXES,
-  ProgressRank,
   getProgressScore as getLibraryProgressScore,
-  ticksPerMark,
 } from "ui/game/ProgressTrack/progress";
 import { getRollOutcome } from "ui/game/RollCard/rollTypes";
 
 import { RollResult } from "repositories/shared.types";
-import { Difficulty } from "repositories/tracks.repository";
 
 // The library owns progress maths; the app reads it from there.
 export {
@@ -54,22 +51,4 @@ export function getProgressRollResult(
   challenge2: number,
 ): RollResult {
   return rollResults[getRollOutcome(progressScore, [challenge1, challenge2])];
-}
-
-const difficultyRanks: Record<Difficulty, ProgressRank> = {
-  [Difficulty.Troublesome]: "troublesome",
-  [Difficulty.Dangerous]: "dangerous",
-  [Difficulty.Formidable]: "formidable",
-  [Difficulty.Extreme]: "extreme",
-  [Difficulty.Epic]: "epic",
-};
-
-/** Ticks one Mark Progress adds to a track of this difficulty. */
-export function getTicksPerMark(difficulty: Difficulty): number {
-  return ticksPerMark[difficultyRanks[difficulty]];
-}
-
-/** The library's name for a track's difficulty, which sets its rank label. */
-export function getProgressRank(difficulty: Difficulty): ProgressRank {
-  return difficultyRanks[difficulty];
 }

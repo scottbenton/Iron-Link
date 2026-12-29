@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { TICKS_PER_BOX } from "ui/game/ProgressTrack";
 import { RollData } from "ui/game/RollCard";
 import type { StatGridStat } from "ui/game/StatCard";
 
@@ -66,7 +67,11 @@ export function useSampleSheet() {
         "home.demo.vow-description",
         "Sworn to Asha of Hollowmere.",
       ),
-      rank: "formidable" as const,
+      rank: {
+        key: "formidable",
+        label: t("home.demo.vow-rank", "Formidable"),
+        ticks: TICKS_PER_BOX,
+      },
       ticks: vowTicks,
       setTicks: setVowTicks,
     },

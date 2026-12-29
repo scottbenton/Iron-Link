@@ -16,8 +16,6 @@ import {
   ProgressRank,
   clampTicks,
   getProgressValueText,
-  getRankLabels,
-  ticksPerMark,
 } from "./progress";
 import {
   ProgressTrackStrings,
@@ -74,7 +72,6 @@ export interface ProgressTrackProps extends CssProp {
   /** No card around it, for use inside another card. */
   plain?: boolean;
   strings?: Partial<ProgressTrackStrings>;
-  rankLabels?: Partial<Record<ProgressRank, string>>;
   className?: string;
 }
 
@@ -102,18 +99,16 @@ export function ProgressTrack(props: ProgressTrackProps) {
     titleAs: Title = "span",
     plain,
     strings: stringsProp,
-    rankLabels: rankLabelsProp,
     className,
   } = withCssProp(props);
 
   const { t } = useTranslation();
   const strings = { ...getDefaultProgressTrackStrings(t), ...stringsProp };
-  const rankLabels = { ...getRankLabels(t), ...rankLabelsProp };
   const titleId = useId();
   const announce = useAnnounce();
 
   const ticks = clampTicks(rawTicks);
-  const step = stepProp ?? (rank && !legacy ? ticksPerMark[rank] : 1);
+  const step = stepProp ?? (rank && !legacy ? rank.ticks : 1);
   const valueText = getProgressValueText(ticks, strings);
   const editable = !!onChange && !completed;
 
@@ -128,7 +123,7 @@ export function ProgressTrack(props: ProgressTrackProps) {
   const eyebrow: ReactNode[] = [];
   if (legacy) eyebrow.push(typeLabel ?? strings.legacyLabel);
   else if (typeLabel) eyebrow.push(typeLabel);
-  if (rank && !legacy) eyebrow.push(rankLabels[rank]);
+  if (rank && !legacy) eyebrow.push(rank.label);
   if (editable && !legacy && rank) eyebrow.push(strings.markDescription(step));
 
   return (

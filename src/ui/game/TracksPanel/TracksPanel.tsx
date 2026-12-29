@@ -104,7 +104,9 @@ export interface TracksPanelProps extends CssProp {
   onAddConnection?: () => void;
   onConnectionTicksChange?: (id: string, ticks: number) => void;
   onConnectionBondedChange?: (id: string, bonded: boolean) => void;
-  onConnectionRankChange?: (id: string, rank: ProgressRank) => void;
+  /** The ranks a connection's menu offers. */
+  ranks?: ProgressRank[];
+  onConnectionRankChange?: (id: string, rank: string) => void;
   onConnectionAction?: (id: string, key: string) => void;
   onRollConnection?: (id: string, moveId: string) => void;
 
@@ -114,7 +116,6 @@ export interface TracksPanelProps extends CssProp {
 
   /** The Connections and Bonds headings; h3 under a column's h2. */
   headingAs?: "h2" | "h3" | "h4";
-  rankLabels?: Partial<Record<ProgressRank, string>>;
   strings?: Partial<TracksPanelStrings>;
   className?: string;
 }
@@ -154,13 +155,13 @@ export function TracksPanel(props: TracksPanelProps) {
     onAddConnection,
     onConnectionTicksChange,
     onConnectionBondedChange,
+    ranks,
     onConnectionRankChange,
     onConnectionAction,
     onRollConnection,
     bonds,
     onClearBond,
     headingAs = "h3",
-    rankLabels,
     strings: stringsProp,
     className,
   } = withCssProp(props);
@@ -343,7 +344,6 @@ export function TracksPanel(props: TracksPanelProps) {
                     ? (moveId) => onRollMove(track.id, moveId)
                     : undefined
                 }
-                rankLabels={rankLabels}
                 onComplete={
                   !readOnly && onCompletedChange
                     ? () => completedChange(track, true)
@@ -378,11 +378,11 @@ export function TracksPanel(props: TracksPanelProps) {
               onAdd={onAddConnection}
               onTicksChange={onConnectionTicksChange}
               onBondedChange={onConnectionBondedChange}
+              ranks={ranks}
               onRankChange={onConnectionRankChange}
               onAction={onConnectionAction}
               onRoll={onRollConnection}
               headingAs={headingAs}
-              rankLabels={rankLabels}
               strings={strings}
             />
           )}

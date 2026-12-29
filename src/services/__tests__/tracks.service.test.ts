@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  Difficulty,
-  TrackDTO,
-  TracksRepository,
-} from "repositories/tracks.repository";
+import { TrackDTO, TracksRepository } from "repositories/tracks.repository";
 
 import { ITrack, TracksService } from "../tracks.service";
 
@@ -51,7 +47,7 @@ describe("reading tracks", () => {
       type: "expedition",
       kind: "progress",
       value: 9,
-      difficulty: Difficulty.Epic,
+      rank: "epic",
     });
     expect(
       read({ type: "scene_challenge", track_type: "scene_challenge" }),
@@ -81,7 +77,7 @@ describe("creating tracks", () => {
       trackType,
       "Track",
       undefined,
-      Difficulty.Epic,
+      "epic",
     );
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
