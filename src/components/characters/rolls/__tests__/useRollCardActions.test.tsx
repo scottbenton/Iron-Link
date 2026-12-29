@@ -1,12 +1,13 @@
 /**
  * The actions a saved roll's card offers, the same in the game log and on
  * the recent roll cards: Copy first, Send to Note beside it when the open
- * note can take the roll, then Burn Momentum, Reroll and Delete where they
- * apply, and nothing for a roll not saved to a game's log.
+ * note can take the roll, showing a check for a moment once it sends, then
+ * Burn Momentum, Reroll and Delete where they apply, and nothing for a roll
+ * not saved to a game's log.
  */
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { PropsWithChildren } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAuthStore } from "stores/auth.store";
 import { GamePermission, useGameStore } from "stores/game.store";
@@ -95,7 +96,7 @@ beforeEach(() => {
   route.gameId = "game";
   route.characterId = undefined;
   openNote.canSend = false;
-  openNote.send.mockClear();
+  openNote.send.mockReset();
   useAuthStore.setState({ uid: "me" });
   useGameStore.setState({ gamePermissions: GamePermission.Player });
   useGameCharactersStore.setState({ characters: {} });
@@ -187,6 +188,71 @@ describe("useRollCardActions", () => {
       id: "log-1",
       guidesOnly: true,
       name: "Edge",
+    });
+  });
+
+  describe("once a roll is sent", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      openNote.canSend = true;
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // The Send to Note action on a roll's card, as the hook gives it now.
+    const sendAction = (
+      result: { current: ReturnType<typeof useRollCardActions> },
+      rollId: string,
+    ) =>
+      result
+        .current(rollId, statRoll())
+        .find((action) => action.id === "send-to-note");
+
+    it("shows Sent to Note on that roll's button for two seconds, then Send to Note again", () => {
+      openNote.send.mockReturnValue(true);
+      const { result } = renderActions();
+      act(() => sendAction(result, "log-1")?.onClick());
+
+      expect(sendAction(result, "log-1")?.label).toBe("Sent to Note");
+      expect(sendAction(result, "log-2")?.label).toBe("Send to Note");
+
+      act(() => vi.advanceTimersByTime(1999));
+      expect(sendAction(result, "log-1")?.label).toBe("Sent to Note");
+      act(() => vi.advanceTimersByTime(1));
+      expect(sendAction(result, "log-1")?.label).toBe("Send to Note");
+    });
+
+    it("keeps Send to Note when nothing went in", () => {
+      openNote.send.mockReturnValue(false);
+      const { result } = renderActions();
+      act(() => sendAction(result, "log-1")?.onClick());
+
+      expect(sendAction(result, "log-1")?.label).toBe("Send to Note");
+    });
+
+    it("starts the two seconds again when the same roll goes in again", () => {
+      openNote.send.mockReturnValue(true);
+      const { result } = renderActions();
+      act(() => sendAction(result, "log-1")?.onClick());
+      act(() => vi.advanceTimersByTime(1500));
+      act(() => sendAction(result, "log-1")?.onClick());
+
+      act(() => vi.advanceTimersByTime(1999));
+      expect(sendAction(result, "log-1")?.label).toBe("Sent to Note");
+      act(() => vi.advanceTimersByTime(1));
+      expect(sendAction(result, "log-1")?.label).toBe("Send to Note");
+    });
+
+    it("leaves no timer running once the cards go", () => {
+      openNote.send.mockReturnValue(true);
+      const { result, unmount } = renderActions();
+      act(() => sendAction(result, "log-1")?.onClick());
+      act(() => sendAction(result, "log-2")?.onClick());
+      expect(vi.getTimerCount()).toBe(2);
+
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 });

@@ -7,6 +7,7 @@ import { appendLogEntry } from "components/RichTextEditor/LogEntryNode/appendLog
 
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
+import { useSetAnnouncement } from "stores/appState.store";
 import { useGameStore } from "stores/game.store";
 import { useNoteEditorsStore } from "stores/noteEditors.store";
 import { onlyGuidesCanReadNote, useNotesStore } from "stores/notes.store";
@@ -23,11 +24,14 @@ export interface NoteEntry {
 /**
  * Send to Note: adds a log entry's card to the end of the open note, through
  * the note's own editor, as a paste of a copied roll would. The card saves
- * with the note, so a failed save shows the note's own messages.
+ * with the note, so a failed save shows the note's own messages. A card that
+ * goes in is announced, and `send` says so, for the button to show a check;
+ * one that doesn't gets a toast saying why.
  */
 export function useSendToNote() {
   const { t } = useTranslation();
-  const { success, info, error } = useSnackbar();
+  const { info, error } = useSnackbar();
+  const announce = useSetAnnouncement();
 
   const noteId = useNotesStore((store) => {
     const item = store.openTabId ? store.noteTabItems[store.openTabId] : null;
@@ -60,8 +64,9 @@ export function useSendToNote() {
     [noteId, note, canEdit, editor, gameType, authorRole],
   );
 
+  // Whether the entry's card went into the note.
   const send = useCallback(
-    (entry: NoteEntry) => {
+    (entry: NoteEntry): boolean => {
       const names = { entry: entry.name, note: note?.title ?? "" };
       const failed = t(
         "game.log.send-to-note-failed",
@@ -76,7 +81,7 @@ export function useSendToNote() {
         : undefined;
       if (!canSend(entry) || !current || current.isDestroyed) {
         error(failed);
-        return;
+        return false;
       }
       try {
         if (appendLogEntry(current, entry.id).wasAlreadyInNote) {
@@ -87,17 +92,19 @@ export function useSendToNote() {
               names,
             ),
           );
-        } else {
-          success(
-            t("game.log.sent-to-note", "Sent {{entry}} to {{note}}", names),
-          );
+          return false;
         }
+        announce(
+          t("game.log.sent-to-note", "Sent {{entry}} to {{note}}", names),
+        );
+        return true;
       } catch (e) {
         console.error(e);
         error(failed);
+        return false;
       }
     },
-    [canSend, noteId, note, t, success, info, error],
+    [canSend, noteId, note, t, info, error, announce],
   );
 
   return { canSend, send };
