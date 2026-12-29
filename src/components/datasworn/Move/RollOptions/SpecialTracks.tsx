@@ -6,6 +6,8 @@ import { useRollCompleteSpecialTrack } from "pages/games/hooks/useRollCompleteSp
 
 import { useSpecialTrackRules } from "stores/dataswornTree.store";
 
+import { getSpecialTrackRollTicks } from "lib/specialTracks.lib";
+
 import { TrackRollPicker } from "./TrackRollPicker";
 import { CharacterRollOptionState } from "./common.types";
 
@@ -32,7 +34,10 @@ export function SpecialTracks(props: SpecialTracksProps) {
       choices={tracks.map((trackId) => ({
         id: trackId,
         label: capitalize(specialTracks[trackId].label),
-        ticks: characterData.specialTracks?.[trackId]?.value ?? 0,
+        ticks: getSpecialTrackRollTicks(
+          characterData.specialTracks?.[trackId],
+          specialTracks[trackId],
+        ),
       }))}
       onRoll={(choice) =>
         rollTrackProgress(choice.id, choice.label, choice.ticks, moveId)

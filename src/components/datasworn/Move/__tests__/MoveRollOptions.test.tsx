@@ -81,7 +81,7 @@ function character(
     conditionMeters: { health: 5, spirit: 4, supply: 3 },
     momentum: 2,
     adds: 0,
-    specialTracks: { quests_legacy: { value: 12, completed: false } },
+    specialTracks: { quests_legacy: { value: 12 } },
     editPermissions: CharacterEditPermissions.OnlyOwner,
     ...changes,
   } as unknown as ICharacter;

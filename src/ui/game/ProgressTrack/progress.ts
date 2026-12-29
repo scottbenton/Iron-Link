@@ -17,6 +17,25 @@ export function clampTicks(ticks: number): number {
   return Math.min(Math.max(Math.floor(ticks), 0), MAX_TICKS);
 }
 
+/**
+ * Keeps a legacy track's ticks between 0 and 79. A legacy counts on past 40:
+ * from there its 10 box is marked and the track starts again, and each time
+ * it fills after that it starts again too.
+ */
+export function clampLegacyTicks(ticks: number): number {
+  const whole = Math.max(Math.floor(ticks), 0);
+  return whole < MAX_TICKS ? whole : MAX_TICKS + (whole % MAX_TICKS);
+}
+
+/** Splits a legacy track's ticks into its 10 box and the ticks it shows. */
+export function getLegacyProgress(ticks: number): {
+  tenBox: boolean;
+  ticks: number;
+} {
+  const clamped = clampLegacyTicks(ticks);
+  return { tenBox: clamped >= MAX_TICKS, ticks: clamped % MAX_TICKS };
+}
+
 /** The progress score a progress roll uses: full boxes only, 0 to 10. */
 export function getProgressScore(ticks: number): number {
   return Math.floor(clampTicks(ticks) / TICKS_PER_BOX);

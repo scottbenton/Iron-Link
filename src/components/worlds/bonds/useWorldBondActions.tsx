@@ -7,10 +7,12 @@ import {
   reportCaughtError,
 } from "providers/SnackbarProvider";
 
+import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useWorldEntryBondsStore } from "stores/worldEntryBonds.store";
 
-import { MAX_TICKS, TICKS_PER_BOX } from "lib/progressTrack.lib";
+import { TICKS_PER_BOX } from "lib/progressTrack.lib";
+import { getSpecialTrackTicks, toSpecialTrack } from "lib/specialTracks.lib";
 import {
   CONNECTION_BOND_REWARD_TICKS,
   IRONLANDS_BOND_TICKS,
@@ -46,8 +48,8 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
   const removeConnectionFromStore = useWorldEntryBondsStore(
     (store) => store.removeConnection,
   );
-  const updateSpecialTrackValue = useGameCharactersStore(
-    (store) => store.updateSpecialTrackValue,
+  const updateSpecialTrack = useGameCharactersStore(
+    (store) => store.updateSpecialTrack,
   );
 
   // "bonds" reads "Bonds" inside a sentence, as the track is named.
@@ -64,13 +66,17 @@ export function useWorldBondActions(mechanics: WorldBondMechanics | null) {
       const character =
         useGameCharactersStore.getState().characters[characterId];
       if (!character) return false;
-      const before = character.specialTracks[trackKey]?.value ?? 0;
-      const after = Math.max(0, Math.min(MAX_TICKS, before + delta));
-      if (after === before) return false;
-      await updateSpecialTrackValue(characterId, trackKey, after);
+      const rule = useDataswornTreeStore.getState().specialTrackRules[trackKey];
+      const before = getSpecialTrackTicks(
+        character.specialTracks[trackKey],
+        rule,
+      );
+      const after = toSpecialTrack(before + delta, rule);
+      if (getSpecialTrackTicks(after, rule) === before) return false;
+      await updateSpecialTrack(characterId, trackKey, after);
       return true;
     },
-    [mechanics, updateSpecialTrackValue],
+    [mechanics, updateSpecialTrack],
   );
 
   // Ironlands: turns a bond on or off, with a tick on the Bonds track.

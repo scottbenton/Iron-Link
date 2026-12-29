@@ -11,20 +11,19 @@ import {
   useGameCharactersStore,
 } from "stores/gameCharacters.store";
 
+import { getSpecialTrackTicks, toSpecialTrack } from "lib/specialTracks.lib";
+
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterId } from "../../hooks/useCharacterId";
-import {
-  isLegacyTrackKey,
-  useSpecialTrackKind,
-} from "../../hooks/useSpecialTrackKind";
+import { useSpecialTrackKind } from "../../hooks/useSpecialTrackKind";
 import { SpecialTrack } from "./SpecialTrack";
 
 export interface LegacyTracksProps {
   headingVariant?: SectionHeadingProps["variant"];
 }
 
-// Starforged's legacy tracks, Ironsworn's bonds, Elegy's elegies: the
-// character's special tracks.
+// The character's special tracks: Starforged's legacy tracks, Ironsworn's
+// bonds.
 export function LegacyTracks(props: LegacyTracksProps) {
   const { headingVariant } = props;
   const { t } = useTranslation();
@@ -36,17 +35,21 @@ export function LegacyTracks(props: LegacyTracksProps) {
   );
   const specialTrackRules = useSpecialTrackRules();
   const kind = useSpecialTrackKind();
-  const updateSpecialTrackValue = useGameCharactersStore(
-    (store) => store.updateSpecialTrackValue,
+  const updateSpecialTrack = useGameCharactersStore(
+    (store) => store.updateSpecialTrack,
   );
 
   const handleChange = useCallback(
-    (key: string, value: number) => {
+    (key: string, ticks: number) => {
       if (characterId) {
-        updateSpecialTrackValue(characterId, key, value).catch(() => {});
+        updateSpecialTrack(
+          characterId,
+          key,
+          toSpecialTrack(ticks, specialTrackRules[key]),
+        ).catch(() => {});
       }
     },
-    [characterId, updateSpecialTrackValue],
+    [characterId, specialTrackRules, updateSpecialTrack],
   );
 
   const tracks = Object.entries(specialTrackRules);
@@ -68,9 +71,8 @@ export function LegacyTracks(props: LegacyTracksProps) {
           <SpecialTrack
             key={key}
             trackKey={key}
-            label={rule.label}
-            legacy={isLegacyTrackKey(key)}
-            ticks={values[key]?.value ?? 0}
+            rule={rule}
+            ticks={getSpecialTrackTicks(values[key], rule)}
             onChange={canEditCharacter ? handleChange : undefined}
           />
         ))}

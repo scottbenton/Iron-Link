@@ -82,7 +82,7 @@ beforeEach(() => {
         uid: "me",
         gameId: "game",
         name: "Kira",
-        specialTracks: { bonds: { value: 0, completed: false } },
+        specialTracks: { bonds: { value: 0 } },
         editPermissions: CharacterEditPermissions.OnlyOwner,
       } as unknown as ICharacter,
     },

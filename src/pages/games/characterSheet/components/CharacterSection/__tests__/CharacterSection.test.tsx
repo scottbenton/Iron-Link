@@ -66,7 +66,7 @@ const updates = {
   updateCharacterConditionMeterValue: vi.fn(() => Promise.resolve()),
   updateCharacterMomentum: vi.fn(() => Promise.resolve()),
   updateCharacterImpactValue: vi.fn(() => Promise.resolve()),
-  updateSpecialTrackValue: vi.fn(() => Promise.resolve()),
+  updateSpecialTrack: vi.fn(() => Promise.resolve()),
   updateExperience: vi.fn(() => Promise.resolve()),
   updateCharacterPosition: vi.fn(() => Promise.resolve()),
 };
@@ -76,6 +76,10 @@ const initialCharacters = useGameCharactersStore.getState();
 const initialGame = useGameStore.getState();
 const initialTree = useDataswornTreeStore.getState();
 const initialUsers = useUsersStore.getState();
+
+const { quests_legacy, bonds_legacy } =
+  RULESETS.starforged[0].rules!.special_tracks!;
+const { bonds } = RULESETS.classic[0].rules!.special_tracks!;
 
 function impact(label: string) {
   return { label } as unknown as Datasworn.ImpactRule;
@@ -95,7 +99,7 @@ function setCharacter(changes: Partial<ICharacter> = {}) {
         momentum: 3,
         adds: 0,
         debilities: {},
-        specialTracks: { quests_legacy: { value: 4, completed: false } },
+        specialTracks: { quests_legacy: { value: 4 } },
         unspentExperience: 2,
         position: null,
         editPermissions: CharacterEditPermissions.OnlyOwner,
@@ -136,10 +140,7 @@ beforeEach(() => {
         cursed: impact("cursed"),
       },
     };
-    state.specialTrackRules = {
-      quests_legacy: { label: "quests", optional: false },
-      bonds_legacy: { label: "bonds", optional: false },
-    } as unknown as Record<string, Datasworn.SpecialTrackRule>;
+    state.specialTrackRules = { quests_legacy, bonds_legacy };
   });
   useGameStore.setState({
     gamePermissions: GamePermission.Player,
@@ -203,10 +204,7 @@ describe("the overview's headings", () => {
       state.activeRules = {
         [ironswornRulesetConfig.id]: {} as Datasworn.RulesPackage,
       };
-      state.specialTrackRules = {
-        quests_legacy: { label: "quests", optional: false },
-        notoriety: { label: "notoriety", optional: false },
-      } as unknown as Record<string, Datasworn.SpecialTrackRule>;
+      state.specialTrackRules = { quests_legacy, bonds };
     });
     renderSection(<CharacterSection />);
 
@@ -603,19 +601,51 @@ describe("legacy tracks", () => {
       screen.getByRole("button", { name: /mark progress on quests/i }),
     );
     unmount();
-    expect(updates.updateSpecialTrackValue).toHaveBeenCalledWith(
+    expect(updates.updateSpecialTrack).toHaveBeenCalledWith(
       "kira",
       "quests_legacy",
-      5,
+      { value: 5, isLegacy: false },
     );
+  });
+
+  it("marks the 10 box and starts again when a legacy track fills", async () => {
+    const user = userEvent.setup();
+    setCharacter({ specialTracks: { quests_legacy: { value: 39 } } });
+    const { unmount } = renderSection(<LegacyTracks />);
+
+    expect(screen.getAllByText("2 XP per box")).toHaveLength(2);
+    await user.click(
+      screen.getByRole("button", { name: /mark progress on quests/i }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: "Quests 10 box" }),
+    ).toBeChecked();
+    expect(screen.getByRole("progressbar", { name: "Quests" })).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+    expect(screen.getByText("1 XP per box")).toBeInTheDocument();
+    unmount();
+    expect(updates.updateSpecialTrack).toHaveBeenCalledWith(
+      "kira",
+      "quests_legacy",
+      { value: 0, isLegacy: true },
+    );
+  });
+
+  it("gives Ironsworn's bonds no 10 box", () => {
+    useDataswornTreeStore.setState({ specialTrackRules: { bonds } });
+    renderSection(<LegacyTracks />);
+
+    expect(
+      screen.getByRole("progressbar", { name: "Bonds" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 
   it("calls them Special Tracks when any is not a legacy", () => {
     useDataswornTreeStore.setState((state) => {
-      state.specialTrackRules = {
-        quests_legacy: { label: "quests", optional: false },
-        notoriety: { label: "notoriety", optional: false },
-      } as unknown as Record<string, Datasworn.SpecialTrackRule>;
+      state.specialTrackRules = { quests_legacy, bonds };
     });
     renderSection(<LegacyTracks />);
 
