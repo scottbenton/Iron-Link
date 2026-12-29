@@ -5,8 +5,8 @@ import type { RollCardAction } from "ui/game/RollCard";
 import {
   CopyIcon,
   DiceFiveIcon,
+  FileTextIcon,
   FireIcon,
-  NoteIcon,
   TrashIcon,
 } from "ui/icons";
 
@@ -80,7 +80,7 @@ export function useRollCardActions(): (
         actions.push({
           id: "send-to-note",
           label: t("datasworn.roll-card.send-to-note", "Send to Note"),
-          icon: <NoteIcon />,
+          icon: <FileTextIcon />,
           onClick: () =>
             sendToNote({
               id: rollId,
