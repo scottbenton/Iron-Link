@@ -9,10 +9,8 @@ import { useNotesStore } from "stores/notes.store";
 
 import type { INote } from "services/notes.service";
 
-import SuggestionList, {
-  type SuggestionListProps,
-  type SuggestionListRef,
-} from "../SuggestionList";
+import type { SuggestionListRef } from "../../suggestionMenu";
+import SuggestionList, { type SuggestionListProps } from "../SuggestionList";
 import { NoteMentionExtension } from "../extension";
 import type { MentionSuggestion } from "../otherNoteOptions";
 
