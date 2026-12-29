@@ -24,9 +24,14 @@ export function useAnnounceOthersEntries(
     loaded: boolean;
     /** What is read for an entry. */
     describe: (entry: GameLogEntry) => string;
+    /**
+     * The filter the entries are for. A switch brings in a list of its own,
+     * so it starts over as if the log had just loaded.
+     */
+    filter?: string;
   },
 ) {
-  const { open, loaded, describe } = options;
+  const { open, loaded, describe, filter } = options;
   const announce = useSetAnnouncement();
 
   const seen = useRef<Set<string> | null>(null);
@@ -38,7 +43,20 @@ export function useAnnounceOthersEntries(
     describeRef.current = describe;
   });
 
+  const shownFilter = useRef(filter);
+
   useEffect(() => {
+    // A switch starts over: the next loaded list is the starting point, and
+    // an entry from the old list still waiting is not read.
+    if (shownFilter.current !== filter) {
+      shownFilter.current = filter;
+      seen.current = null;
+      oldestSeen.current = Infinity;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      pending.current = null;
+    }
+
     const remember = (entry: GameLogEntry) => {
       seen.current?.add(entry.id);
       oldestSeen.current = Math.min(
@@ -71,7 +89,7 @@ export function useAnnounceOthersEntries(
       if (pending.current) announce(pending.current);
       pending.current = null;
     }, OTHERS_ENTRY_ANNOUNCE_DELAY_MS);
-  }, [entries, open, loaded, announce]);
+  }, [entries, open, loaded, announce, filter]);
 
   // Closing the log, or leaving it, drops anything still waiting.
   useEffect(() => {
