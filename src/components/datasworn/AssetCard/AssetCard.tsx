@@ -10,13 +10,12 @@ import {
 } from "ui/game/AssetCard";
 import { CssProp } from "ui/styles/cssProp";
 
+import { useCharacterMomentum } from "pages/games/characterSheet/hooks/useCharacterMomentum";
 import { useRollStatAndAddToLog } from "pages/games/hooks/useRollStatAndAddToLog";
 
 import { useAsset } from "hooks/datasworn/useAsset";
 
 import { useGameCharacter } from "stores/gameCharacters.store";
-
-import { DEFAULT_MOMENTUM } from "data/constants";
 
 import { getAssetControlRollLabel } from "lib/assetControlRollLabel";
 
@@ -65,9 +64,7 @@ export function AssetCard(props: AssetCardProps) {
   const { t } = useTranslation();
 
   const asset = useAsset(assetId);
-  const momentum = useGameCharacter(
-    (character) => character?.momentum ?? DEFAULT_MOMENTUM,
-  );
+  const momentum = useCharacterMomentum();
   const adds = useGameCharacter((character) => character?.adds ?? 0);
   const rollStat = useRollStatAndAddToLog();
 

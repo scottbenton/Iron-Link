@@ -20,11 +20,13 @@ export interface RollText {
   /** "Face Danger, Edge: Strong Hit" */
   heading: (name: string, result: string) => string;
   /** "Burned 6 momentum in place of the action die." */
-  momentumBurned: (momentum: number) => string;
+  momentumBurned: (value: number, momentumName: string) => string;
   /** "Action die 4" */
   actionDie: (value: number) => string;
   /** ", cancelled by negative momentum" */
-  actionDieCancelled: string;
+  actionDieCancelled: (momentumName: string) => string;
+  /** "momentum", for a roll that doesn't name its game's word for it. */
+  momentumName: string;
   /** " plus 3" */
   plus: (value: number) => string;
   /** ", total 7" */
@@ -68,18 +70,21 @@ export function getDefaultRollText(t: TFunction): RollText {
       }),
     heading: (name, result) =>
       t("ui.roll.heading", "{{name}}: {{result}}", { name, result }),
-    momentumBurned: (momentum) =>
+    momentumBurned: (value, momentumName) =>
       t(
-        "ui.roll.momentum-burned",
-        "Burned {{momentum}} momentum in place of the action die.",
-        { momentum },
+        "ui.roll.burned",
+        "Burned {{value}} {{momentumName}} in place of the action die.",
+        { value, momentumName },
       ),
     actionDie: (value) =>
       t("ui.roll.action-die", "Action die {{value}}", { value }),
-    actionDieCancelled: t(
-      "ui.roll.action-die-cancelled",
-      ", cancelled by negative momentum",
-    ),
+    actionDieCancelled: (momentumName) =>
+      t(
+        "ui.roll.action-die-cancelled-by",
+        ", cancelled by negative {{momentumName}}",
+        { momentumName },
+      ),
+    momentumName: t("ui.roll.momentum-name", "momentum"),
     plus: (value) => t("ui.roll.plus", " plus {{value}}", { value }),
     total: (value) => t("ui.roll.total", ", total {{value}}", { value }),
     challengeDice: (first, second) =>
@@ -188,6 +193,7 @@ export function getRollSummary(
 
   switch (roll.kind) {
     case "action": {
+      const momentumName = roll.momentumName ?? words.momentumName;
       const name = roll.moveName
         ? words.moveAndLabel(roll.moveName, roll.statName)
         : roll.statName;
@@ -196,11 +202,11 @@ export function getRollSummary(
       );
       if (roll.rerolled) sentences.push(endSentence(words.rerolled));
       if (roll.momentumBurned) {
-        sentences.push(words.momentumBurned(roll.momentumBurned));
+        sentences.push(words.momentumBurned(roll.momentumBurned, momentumName));
       } else {
         let action = words.actionDie(roll.actionDie);
         if (roll.negativeMomentumCancelled) {
-          action += words.actionDieCancelled;
+          action += words.actionDieCancelled(momentumName);
         }
         if (roll.statValue) action += words.plus(roll.statValue);
         if (roll.adds) action += words.plus(roll.adds);

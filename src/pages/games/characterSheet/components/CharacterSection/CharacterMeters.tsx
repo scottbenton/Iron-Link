@@ -9,9 +9,9 @@ import {
   useGameCharactersStore,
 } from "stores/gameCharacters.store.ts";
 
-import { DEFAULT_MOMENTUM } from "../../../../../data/constants.ts";
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter.ts";
 import { useCharacterId } from "../../hooks/useCharacterId.ts";
+import { useCharacterMomentum } from "../../hooks/useCharacterMomentum.ts";
 import { MomentumMeterSection } from "./MomentumMeterSection.tsx";
 import { SingleConditionMeter } from "./SingleConditionMeter.tsx";
 
@@ -36,9 +36,7 @@ export function CharacterMeters() {
     (store) => store.updateCharacterConditionMeterValue,
   );
 
-  const momentum = useGameCharacter(
-    (character) => character?.momentum ?? DEFAULT_MOMENTUM,
-  );
+  const momentum = useCharacterMomentum();
   const adds = useGameCharacter((character) => character?.adds ?? 0);
 
   const conditionMeterRules = useConditionMeterRules();

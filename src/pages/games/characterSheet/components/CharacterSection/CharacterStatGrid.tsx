@@ -6,8 +6,8 @@ import { useRollStatAndAddToLog } from "pages/games/hooks/useRollStatAndAddToLog
 import { useStatRules } from "stores/dataswornTree.store.ts";
 import { useGameCharacter } from "stores/gameCharacters.store.ts";
 
-import { DEFAULT_MOMENTUM } from "../../../../../data/constants.ts";
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter.ts";
+import { useCharacterMomentum } from "../../hooks/useCharacterMomentum.ts";
 
 export interface CharacterStatGridProps {
   /** Names the list for screen readers. */
@@ -23,9 +23,7 @@ export function CharacterStatGrid(props: CharacterStatGridProps) {
 
   const stats = useGameCharacter((character) => character?.stats ?? {});
   const adds = useGameCharacter((character) => character?.adds ?? 0);
-  const momentum = useGameCharacter(
-    (character) => character?.momentum ?? DEFAULT_MOMENTUM,
-  );
+  const momentum = useCharacterMomentum();
 
   const statRules = useStatRules();
   const rollStat = useRollStatAndAddToLog();

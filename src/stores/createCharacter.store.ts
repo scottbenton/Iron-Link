@@ -2,6 +2,8 @@ import deepEqual from "fast-deep-equal";
 import { immer } from "zustand/middleware/immer";
 import { createWithEqualityFn } from "zustand/traditional";
 
+import { useDataswornTreeStore } from "stores/dataswornTree.store";
+
 import { i18n } from "i18n/config";
 
 import { AssetService, IAsset } from "services/asset.service";
@@ -173,6 +175,7 @@ export const useCreateCharacterStore = createWithEqualityFn<
         gameId,
         name: characterName,
         stats,
+        momentum: useDataswornTreeStore.getState().momentumRule?.starting_value,
         profileImage: portrait,
       });
 

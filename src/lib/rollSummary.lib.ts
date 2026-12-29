@@ -14,6 +14,8 @@ import { IGameLogRoll } from "services/gameLog.service";
 export interface RollSummaryNames {
   // The move a stat or progress roll was made for.
   moveName?: string;
+  // What the rules call momentum, for an action roll.
+  momentumName?: string;
   // The oracle's current name, which can differ from the stored label.
   oracleName?: string;
   // Whether the roll card shows "Match" for this oracle roll.
@@ -71,6 +73,7 @@ export function toRollData(
         actionScore: roll.actionTotal,
         challengeDice: [roll.challenge1, roll.challenge2],
         outcome: rollOutcomes[roll.result],
+        ...(names.momentumName ? { momentumName: names.momentumName } : {}),
         momentumBurned: roll.momentumBurned,
         rerolled: roll.rerolled,
         negativeMomentumCancelled: roll.matchedNegativeMomentum,

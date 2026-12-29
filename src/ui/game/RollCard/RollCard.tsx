@@ -602,11 +602,17 @@ export function RollCard(props: RollCardProps) {
       "ui.roll-card.one-on-action-die",
       "One on the action die",
     ),
-    cancelledLabel = t("ui.roll-card.cancelled", "Matched negative momentum"),
     className,
+    cancelledLabel: cancelledLabelProp,
   } = withCssProp(props);
 
   const text = getRollText(t, textProp);
+  const cancelledLabel =
+    cancelledLabelProp ??
+    t("ui.roll-card.cancelled-by", "Matched negative {{momentumName}}", {
+      momentumName:
+        (roll.kind === "action" && roll.momentumName) || text.momentumName,
+    });
   const title = getRollTitle(roll);
   const context = getRollContext(roll);
   const summary = getRollSummary(roll, t, {

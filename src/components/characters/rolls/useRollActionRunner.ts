@@ -3,8 +3,11 @@ import { useTranslation } from "react-i18next";
 
 import { reportCaughtError, useSnackbar } from "providers/SnackbarProvider";
 
+import { toTitleCase } from "ui/game/shared";
+
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
-import { useMomentumParameters } from "pages/games/characterSheet/hooks/useMomentumResetValue";
+import { useCharacterMomentum } from "pages/games/characterSheet/hooks/useCharacterMomentum";
+import { useMomentumParameters } from "pages/games/characterSheet/hooks/useMomentumParameters";
 
 import { getRollSummaryNames } from "hooks/useRollSummary";
 
@@ -31,12 +34,8 @@ export function useRollActionRunner() {
   const announce = useSetAnnouncement();
 
   const currentCharacterId = useCharacterIdOptional();
-  const momentum = useGameCharactersStore((store) =>
-    currentCharacterId
-      ? (store.characters[currentCharacterId]?.momentum ?? 0)
-      : 0,
-  );
-  const momentumResetValue = useMomentumParameters().resetValue;
+  const momentum = useCharacterMomentum();
+  const momentumParameters = useMomentumParameters();
 
   const burnMomentumOnLog = useGameLogStore((store) => store.burnMomentumOnLog);
   const setMomentum = useGameCharactersStore(
@@ -68,9 +67,15 @@ export function useRollActionRunner() {
 
   const burnMomentum = useCallback(
     (rollId: string, roll: IGameLogRoll) => {
-      if (!currentCharacterId || roll.type !== RollType.Stat || !momentum) {
+      if (
+        !currentCharacterId ||
+        !momentumParameters ||
+        !momentum ||
+        roll.type !== RollType.Stat
+      ) {
         return;
       }
+      const momentumName = toTitleCase(momentumParameters.label);
       const burned = {
         ...roll,
         momentumBurned: momentum,
@@ -78,15 +83,21 @@ export function useRollActionRunner() {
       };
       Promise.all([
         burnMomentumOnLog(rollId, momentum, burned.result, roll),
-        setMomentum(currentCharacterId, momentumResetValue),
+        setMomentum(currentCharacterId, momentumParameters.resetValue),
       ])
         .then(() => {
           // The roll's new outcome is read with the toast, once.
-          success(t("game.log.momentum-burned", "Burned Momentum"), {
+          const burnedText = t(
+            "game.log.burned-momentum",
+            "Burned {{momentumName}}",
+            { momentumName },
+          );
+          success(burnedText, {
             announcement: t(
-              "game.log.momentum-burned-announcement",
-              "Burned Momentum. {{summary}}",
+              "game.log.burned-momentum-announcement",
+              "{{burned}}. {{summary}}",
               {
+                burned: burnedText,
                 summary: getRollSummary(burned, getRollSummaryNames(burned), t),
               },
             ),
@@ -97,7 +108,7 @@ export function useRollActionRunner() {
     [
       currentCharacterId,
       momentum,
-      momentumResetValue,
+      momentumParameters,
       burnMomentumOnLog,
       setMomentum,
       success,
@@ -120,5 +131,12 @@ export function useRollActionRunner() {
     [deleteLog, announce, t],
   );
 
-  return { copy, burnMomentum, deleteRoll, currentCharacterId, momentum };
+  return {
+    copy,
+    burnMomentum,
+    deleteRoll,
+    currentCharacterId,
+    momentum,
+    momentumLabel: momentumParameters?.label,
+  };
 }

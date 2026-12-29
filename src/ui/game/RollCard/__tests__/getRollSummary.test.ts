@@ -35,6 +35,15 @@ describe("getRollSummary", () => {
   });
 
   // changes.md rows 27 and 29: the app's wording.
+  it("calls momentum by the game's word for it", () => {
+    expect(
+      getRollSummary(
+        { ...compelBurnedMomentum, momentumName: "focus" },
+        i18next.t,
+      ),
+    ).toContain("Burned 9 focus in place of the action die.");
+  });
+
   it("reads burned momentum in place of the action die", () => {
     expect(getRollSummary(compelBurnedMomentum, i18next.t)).toBe(
       "Compel, Heart: Strong Hit. Burned 9 momentum in place of the action die. Challenge dice 5 and 8.",

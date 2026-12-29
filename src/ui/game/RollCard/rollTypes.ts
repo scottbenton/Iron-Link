@@ -23,6 +23,11 @@ export interface ActionRollData {
   /** The two d10s. */
   challengeDice: [number, number];
   outcome: RollOutcome;
+  /**
+   * What the game calls momentum, in lower case: "focus" in Elegy. Momentum
+   * by default.
+   */
+  momentumName?: string;
   /** Momentum burned in place of the action die, if any. */
   momentumBurned?: number | null;
   /** Negative momentum matched the action die, so it counted as zero. */

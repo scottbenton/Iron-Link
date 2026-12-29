@@ -13,6 +13,7 @@ import {
   getRollCritical,
   isChallengeRoll,
 } from "../RollCard/rollTypes";
+import { toTitleCase } from "../shared";
 import { CursedDieValue } from "./CursedDieValue";
 import { Die } from "./Die";
 import { MomentumChip } from "./MomentumChip";
@@ -237,7 +238,13 @@ export function DiceDisplay(props: DiceDisplayProps) {
       <>
         {equation}
         {roll.momentumBurned ? (
-          <Term caption={s.momentumCaption}>
+          <Term
+            caption={
+              roll.momentumName
+                ? toTitleCase(roll.momentumName)
+                : s.momentumCaption
+            }
+          >
             <MomentumChip value={roll.momentumBurned} />
           </Term>
         ) : null}
