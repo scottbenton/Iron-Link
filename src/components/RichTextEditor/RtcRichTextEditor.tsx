@@ -18,6 +18,7 @@ import { RichTextSecretsService } from "services/richTextSecrets.service";
 import type { RoomKeySource } from "services/roomKeys.service";
 
 import { Editor, EditorProps } from "./Editor";
+import { type NoteRolls, SlashCommandExtension } from "./SlashCommandExtension";
 import { useEmptyNoteTip } from "./emptyNoteTip";
 import type {
   RichTextToolbarProps,
@@ -77,6 +78,9 @@ export interface RtcRichTextEditorProps {
   // Rolls copied from a game log can be pasted here, so an empty note may
   // suggest it.
   rollTip?: boolean;
+  // What typing "/" can roll. Keep it stable: a new function makes the
+  // editor again. Without one, "/" is ordinary text.
+  getRolls?: () => NoteRolls;
 }
 
 export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
@@ -95,6 +99,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     uploadImage,
     secrets,
     rollTip = false,
+    getRolls,
   } = props;
 
   const { t } = useTranslation();
@@ -153,7 +158,12 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
         ? new SecretsController({
             companion: companion.doc,
             userId: uid,
-            blockExtensions: secretBlockExtensions,
+            blockExtensions: getRolls
+              ? [
+                  ...secretBlockExtensions,
+                  SlashCommandExtension.configure({ getRolls, secret: true }),
+                ]
+              : secretBlockExtensions,
             readOnly,
             label: secretLabel,
             announce: (event) => announceSecretRef.current(event),
@@ -173,7 +183,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
         : null,
     // The user only changes on sign-out, which closes the editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [companion.doc, readOnly],
+    [companion.doc, readOnly, getRolls],
   );
   useEffect(() => () => controller?.destroy(), [controller]);
 
@@ -182,15 +192,17 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
   const hasSecrets = !!secrets;
   // Stable for the editor's life: the controller is read when needed.
   const extensions = useMemo(
-    () =>
-      hasSecrets
+    () => [
+      ...(hasSecrets
         ? [
             SecretBlocksExtension.configure({
               getController: () => controllerRef.current,
             }),
           ]
-        : undefined,
-    [hasSecrets],
+        : []),
+      ...(getRolls ? [SlashCommandExtension.configure({ getRolls })] : []),
+    ],
+    [hasSecrets, getRolls],
   );
 
   const { editor, saving, saveFailed } = useAutoSaveRtcEditor({
@@ -208,6 +220,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     noteId: id,
     rolls: rollTip,
     secrets: !!secrets?.canInsert,
+    slashCommands: !!getRolls,
   });
 
   // An image from a secret pasted into the text gets a public copy, since

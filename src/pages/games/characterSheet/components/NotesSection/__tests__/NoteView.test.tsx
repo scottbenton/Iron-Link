@@ -23,6 +23,7 @@ vi.mock("react-i18next", async (original) => ({
 }));
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
   useGameId: () => "game",
+  useGameIdOptional: () => "game",
 }));
 
 describe("NoteView", () => {

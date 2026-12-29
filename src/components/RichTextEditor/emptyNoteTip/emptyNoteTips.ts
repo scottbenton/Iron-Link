@@ -7,6 +7,8 @@ export interface EmptyNoteTipOptions {
   rolls: boolean;
   /** The reader can make secrets in this note. */
   secrets: boolean;
+  /** Typing "/" in this note rolls moves and oracles. */
+  slashCommands: boolean;
 }
 
 /** The tips an empty note can show this reader. */
@@ -34,6 +36,11 @@ export function getEmptyNoteTips(
           tab: t("note.editor-toolbar.keys.tab", "Tab"),
         },
       ),
+    );
+  }
+  if (options.slashCommands) {
+    tips.push(
+      t("notes.empty-tips.slash", "Type / to roll a move or an oracle."),
     );
   }
   if (options.rolls) {

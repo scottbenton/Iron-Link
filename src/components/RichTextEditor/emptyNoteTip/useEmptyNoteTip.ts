@@ -13,9 +13,14 @@ import { getEmptyNoteTips, pickEmptyNoteTip } from "./emptyNoteTips";
  */
 export function useEmptyNoteTip(
   editor: Editor | null,
-  options: { noteId: string; rolls: boolean; secrets: boolean },
+  options: {
+    noteId: string;
+    rolls: boolean;
+    secrets: boolean;
+    slashCommands: boolean;
+  },
 ) {
-  const { noteId, rolls, secrets } = options;
+  const { noteId, rolls, secrets, slashCommands } = options;
   const { t } = useTranslation();
   const touch = useIsTouchDevice();
 
@@ -23,9 +28,14 @@ export function useEmptyNoteTip(
     () =>
       pickEmptyNoteTip(
         noteId,
-        getEmptyNoteTips(t, { keyboard: !touch, rolls, secrets }),
+        getEmptyNoteTips(t, {
+          keyboard: !touch,
+          rolls,
+          secrets,
+          slashCommands,
+        }),
       ),
-    [noteId, t, touch, rolls, secrets],
+    [noteId, t, touch, rolls, secrets, slashCommands],
   );
 
   useEffect(() => {

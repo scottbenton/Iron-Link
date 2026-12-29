@@ -18,22 +18,26 @@ describe("getEmptyNoteTips", () => {
       keyboard: false,
       rolls: false,
       secrets: false,
+      slashCommands: false,
     });
     const keyboard = getEmptyNoteTips(t, {
       keyboard: true,
       rolls: false,
       secrets: false,
+      slashCommands: false,
     });
     expect(touch).not.toContain("Press Tab in a list to indent an item.");
     expect(keyboard).toContain("Press Tab in a list to indent an item.");
   });
 
-  it("suggests pasting rolls and making secrets only where they apply", () => {
+  it("suggests rolling, pasting rolls and making secrets where they apply", () => {
     const tips = getEmptyNoteTips(t, {
       keyboard: false,
       rolls: true,
       secrets: true,
+      slashCommands: true,
     });
+    expect(tips).toContain("Type / to roll a move or an oracle.");
     expect(tips).toContain("Copy a roll from the game log and paste it here.");
     expect(tips).toContain(
       "Select text and choose Make secret to hide it from players.",

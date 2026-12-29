@@ -17,6 +17,7 @@ import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissi
 
 import { useNotesStore } from "stores/notes.store";
 
+import { useNoteRolls } from "../hooks/useNoteRolls";
 import { NoteScroller } from "./NoteScroller";
 import { NoteToolbars } from "./NoteToolbars";
 import { getNoteSecretsConfig } from "./noteSecrets";
@@ -87,6 +88,8 @@ export function NoteView(props: NoteViewProps) {
     [getNoteContentStore, openNoteId],
   );
 
+  const getRolls = useNoteRolls(openNoteId);
+
   const isMobile = useIsMobile();
 
   const { gameType, gamePermission } = useGamePermissions();
@@ -156,6 +159,7 @@ export function NoteView(props: NoteViewProps) {
         fill={isMobile}
         uploadImage={uploadImage}
         rollTip
+        getRolls={getRolls}
         onSaveError={onSaveError}
         contentStore={
           loading || !notePermissions.canEdit ? undefined : contentStore
