@@ -11,7 +11,7 @@ import { LOG_ENTRY_NODE_NAME } from "./logEntryNodeName";
 export function appendLogEntry(
   editor: Editor,
   logId: string,
-): "added" | "already-in-note" {
+): { wasAlreadyInNote?: boolean } {
   const type = LOG_ENTRY_NODE_NAME;
   let alreadyInNote = false;
   editor.state.doc.descendants((node) => {
@@ -20,7 +20,7 @@ export function appendLogEntry(
     }
     return !alreadyInNote;
   });
-  if (alreadyInNote) return "already-in-note";
+  if (alreadyInNote) return { wasAlreadyInNote: true };
 
   // Above an empty line that already ends the note, or else with one after.
   const { doc } = editor.state;
@@ -34,5 +34,5 @@ export function appendLogEntry(
     { updateSelection: false },
   );
   if (!added) throw new Error("The log entry's card could not be added");
-  return "added";
+  return {};
 }

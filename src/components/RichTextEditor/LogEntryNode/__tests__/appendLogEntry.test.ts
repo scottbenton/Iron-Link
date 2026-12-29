@@ -38,7 +38,7 @@ describe("appendLogEntry", () => {
   it("adds the card after the note's last paragraph, with an empty line after it", () => {
     const note = openNote([paragraph("I face the storm.")]);
 
-    expect(appendLogEntry(note, "roll-1")).toBe("added");
+    expect(appendLogEntry(note, "roll-1").wasAlreadyInNote).toBeFalsy();
     expect(note.getJSON().content).toEqual([
       paragraph("I face the storm."),
       card("roll-1"),
@@ -92,7 +92,7 @@ describe("appendLogEntry", () => {
     const content = [card("roll-1"), paragraph("Pasted above.")];
     const note = openNote(content);
 
-    expect(appendLogEntry(note, "roll-1")).toBe("already-in-note");
+    expect(appendLogEntry(note, "roll-1").wasAlreadyInNote).toBe(true);
     expect(note.getJSON().content).toEqual(content);
   });
 });

@@ -79,7 +79,7 @@ export function useSendToNote() {
         return;
       }
       try {
-        if (appendLogEntry(current, entry.id) === "already-in-note") {
+        if (appendLogEntry(current, entry.id).wasAlreadyInNote) {
           info(
             t(
               "game.log.already-in-note",
