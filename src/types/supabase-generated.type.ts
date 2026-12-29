@@ -125,6 +125,7 @@ export type Database = {
           portrait_position_x: number | null;
           portrait_position_y: number | null;
           portrait_scale: number | null;
+          position_state: string | null;
           special_track_values: Json;
           stat_values: Json;
           uid: string;
@@ -146,6 +147,7 @@ export type Database = {
           portrait_position_x?: number | null;
           portrait_position_y?: number | null;
           portrait_scale?: number | null;
+          position_state?: string | null;
           special_track_values?: Json;
           stat_values?: Json;
           uid: string;
@@ -167,6 +169,7 @@ export type Database = {
           portrait_position_x?: number | null;
           portrait_position_y?: number | null;
           portrait_scale?: number | null;
+          position_state?: string | null;
           special_track_values?: Json;
           stat_values?: Json;
           uid?: string;
@@ -378,7 +381,8 @@ export type Database = {
           label: string;
           progress_track_type: Database["public"]["Enums"]["progress_track_type"];
           total_clock_segments: number;
-          track_difficulty: Database["public"]["Enums"]["progress_track_difficulty"];
+          track_difficulty: string;
+          track_type: string | null;
           type: Database["public"]["Enums"]["track_type"];
         };
         Insert: {
@@ -393,7 +397,8 @@ export type Database = {
           label: string;
           progress_track_type?: Database["public"]["Enums"]["progress_track_type"];
           total_clock_segments?: number;
-          track_difficulty: Database["public"]["Enums"]["progress_track_difficulty"];
+          track_difficulty: string;
+          track_type?: string | null;
           type: Database["public"]["Enums"]["track_type"];
         };
         Update: {
@@ -408,7 +413,8 @@ export type Database = {
           label?: string;
           progress_track_type?: Database["public"]["Enums"]["progress_track_type"];
           total_clock_segments?: number;
-          track_difficulty?: Database["public"]["Enums"]["progress_track_difficulty"];
+          track_difficulty?: string;
+          track_type?: string | null;
           type?: Database["public"]["Enums"]["track_type"];
         };
         Relationships: [
@@ -976,7 +982,7 @@ export type Database = {
           entry_id: string;
           game_id: string;
           id: string;
-          rank: Database["public"]["Enums"]["progress_track_difficulty"];
+          rank: string;
           updated_at: string;
           world_id: string;
         };
@@ -988,7 +994,7 @@ export type Database = {
           entry_id: string;
           game_id: string;
           id?: string;
-          rank: Database["public"]["Enums"]["progress_track_difficulty"];
+          rank: string;
           updated_at?: string;
           world_id?: string;
         };
@@ -1000,7 +1006,7 @@ export type Database = {
           entry_id?: string;
           game_id?: string;
           id?: string;
-          rank?: Database["public"]["Enums"]["progress_track_difficulty"];
+          rank?: string;
           updated_at?: string;
           world_id?: string;
         };
@@ -1678,12 +1684,6 @@ export type Database = {
         | "guides_and_author"
         | "public";
       player_role: "guide" | "player";
-      progress_track_difficulty:
-        | "troublesome"
-        | "dangerous"
-        | "formidable"
-        | "extreme"
-        | "epic";
       progress_track_type: "vow" | "journey" | "combat";
       second_screen_options:
         | "character"
@@ -1849,13 +1849,6 @@ export const Constants = {
         "public",
       ],
       player_role: ["guide", "player"],
-      progress_track_difficulty: [
-        "troublesome",
-        "dangerous",
-        "formidable",
-        "extreme",
-        "epic",
-      ],
       progress_track_type: ["vow", "journey", "combat"],
       second_screen_options: [
         "character",
