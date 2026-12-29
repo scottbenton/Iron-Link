@@ -58,7 +58,7 @@ export function SecondScreenCharacterCard(
           <Text variant="h3" as="p">
             {character.name}
           </Text>
-          <CharacterInitiativeChip status={character.initiativeStatus} />
+          <CharacterInitiativeChip position={character.position} />
         </Stack>
       </HStack>
       <HStack as="dl" gap="6" margin="0">

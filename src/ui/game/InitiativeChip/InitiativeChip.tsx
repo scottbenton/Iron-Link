@@ -9,12 +9,18 @@ import { quietPressable } from "ui/styles/pressable";
 
 import { css, cx } from "styled-system/css";
 
-import {
-  InitiativeOption,
-  InitiativeStatus,
-  InitiativeWording,
-  getInitiativeOptions,
-} from "./initiativeLabels";
+/**
+ * One status the chip can show. The chip reads nothing into the value: it
+ * shows the label, and draws `resting` statuses (Out of Combat) quieter than
+ * the rest. Nothing is coloured as good or bad, so statuses from rules data
+ * can be shown as they come.
+ */
+export interface InitiativeOption<T extends string = string> {
+  value: T;
+  label: string;
+  /** The status outside a fight. Drawn muted. */
+  resting?: boolean;
+}
 
 /** The chip's shape and type, shared by the plain chip and the menu trigger. */
 const chipStyles = css({
@@ -140,23 +146,16 @@ const indicatorStyles = css({
   color: "accent.fg",
 });
 
-export interface InitiativeChipProps<T extends string = InitiativeStatus>
+export interface InitiativeChipProps<T extends string = string>
   extends CssProp {
   /** The current status, one of the options' values. */
   status: T;
   /** Lets the chip open a menu to change the status. */
   onStatusChange?: (status: T) => void;
-  /**
-   * The statuses to show and offer, in menu order. Defaults to Iron Link's
-   * three in the chosen game's words; pass rules data here instead.
-   */
-  options?: InitiativeOption<T>[];
-  /** Which game's words the default options use. Starforged by default. */
-  wording?: InitiativeWording;
-  /** Overrides the default options' words. */
-  labels?: Partial<Record<InitiativeStatus, string>>;
-  /** The trigger's name before the status, "Initiative" ("Initiative: In Control"). */
-  changeLabel?: string;
+  /** The statuses to show and offer, in menu order. */
+  options: InitiativeOption<T>[];
+  /** The trigger's name before the status, "Position" ("Position: In Control"). */
+  changeLabel: string;
   className?: string;
 }
 
@@ -166,26 +165,12 @@ export interface InitiativeChipProps<T extends string = InitiativeStatus>
  * one (Out of Combat) is muted. With `onStatusChange` the chip is a menu
  * button and stands on a ledge like a Button; without it, it is flat.
  */
-export function InitiativeChip<T extends string = InitiativeStatus>(
+export function InitiativeChip<T extends string = string>(
   props: InitiativeChipProps<T>,
 ) {
   const { t } = useTranslation();
-  const {
-    status,
-    onStatusChange,
-    options: optionsProp,
-    wording = "starforged",
-    labels,
-    changeLabel = t("ui.initiative.label", "Initiative"),
-    className,
-  } = withCssProp(props);
-  const options =
-    optionsProp ??
-    (getInitiativeOptions(
-      t,
-      wording,
-      labels,
-    ) as unknown as InitiativeOption<T>[]);
+  const { status, onStatusChange, options, changeLabel, className } =
+    withCssProp(props);
   const current = options.find((option) => option.value === status);
   const label = current?.label ?? status;
   const resting = current?.resting ? "" : undefined;

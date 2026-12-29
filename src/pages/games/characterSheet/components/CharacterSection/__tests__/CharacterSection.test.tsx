@@ -27,11 +27,9 @@ import {
 } from "data/package.config";
 
 import { TestWrapper } from "tests/TestWrapper";
+import { RULESETS } from "tests/datasworn/rulesets";
 
-import {
-  CharacterEditPermissions,
-  InitiativeStatus,
-} from "repositories/character.repository";
+import { CharacterEditPermissions } from "repositories/character.repository";
 import { GameType } from "repositories/game.repository";
 
 import { ICharacter } from "services/character.service";
@@ -73,7 +71,7 @@ const updates = {
   updateCharacterImpactValue: vi.fn(() => Promise.resolve()),
   updateSpecialTrackValue: vi.fn(() => Promise.resolve()),
   updateExperience: vi.fn(() => Promise.resolve()),
-  updateCharacterInitiativeStatus: vi.fn(() => Promise.resolve()),
+  updateCharacterPosition: vi.fn(() => Promise.resolve()),
 };
 const updateGameConditionMeter = vi.fn(() => Promise.resolve());
 
@@ -102,7 +100,7 @@ function setCharacter(changes: Partial<ICharacter> = {}) {
         debilities: {},
         specialTracks: { quests_legacy: { value: 4, completed: false } },
         unspentExperience: 2,
-        initiativeStatus: InitiativeStatus.OutOfCombat,
+        position: null,
         editPermissions: CharacterEditPermissions.OnlyOwner,
         ...changes,
       } as unknown as ICharacter,
@@ -114,6 +112,7 @@ beforeEach(() => {
   session.uid = "me";
   useDataswornTreeStore.setState((state) => {
     state.activeRules = {};
+    state.positionRule = RULESETS.starforged[0].rules!.position!;
     state.statRules = {
       edge: { label: "edge" },
       heart: { label: "heart" },
@@ -222,7 +221,7 @@ describe("the overview's headings", () => {
 });
 
 describe("the character's header", () => {
-  it("names the character and changes initiative from its chip", async () => {
+  it("names the character and changes position from its chip", async () => {
     const user = userEvent.setup();
     renderSection(<CharacterDetails />);
 
@@ -231,21 +230,32 @@ describe("the character's header", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /out of combat/i }));
     await user.click(
-      await screen.findByRole("menuitemradio", { name: /has initiative/i }),
+      await screen.findByRole("menuitemradio", { name: /in control/i }),
     );
-    expect(updates.updateCharacterInitiativeStatus).toHaveBeenCalledWith(
+    expect(updates.updateCharacterPosition).toHaveBeenCalledWith(
       "kira",
-      InitiativeStatus.HasInitiative,
+      "proactive",
     );
   });
 
-  it("shows initiative without a menu to a viewer", () => {
+  it("shows position without a menu to a viewer", () => {
     asViewer();
     renderSection(<CharacterDetails />);
 
     expect(screen.getByText("Out of Combat")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /out of combat/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("has no position chip in rules without a position", () => {
+    useDataswornTreeStore.setState({ positionRule: null });
+    setCharacter({ position: "proactive" });
+    renderSection(<CharacterDetails />);
+
+    expect(screen.getByRole("heading", { name: "Kira" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /position|initiative|control/i }),
     ).not.toBeInTheDocument();
   });
 
