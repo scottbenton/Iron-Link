@@ -3101,6 +3101,108 @@
               "rules": [
                 {
                   "binding": {
+                    "exact": true,
+                    "oracleId": "oracle_rollable:starforged/planet/vital/diversity",
+                    "packageId": "starforged",
+                    "resolvedOracleId": "oracle_rollable:starforged/planet/vital/diversity"
+                  },
+                  "conditions": [
+                    {
+                      "fieldId": "89f08f4c-30cc-51e0-99bf-418e25ceabda",
+                      "operator": "equals",
+                      "source": "entry",
+                      "value": "Planet"
+                    },
+                    {
+                      "fieldId": "6607c98f-89a4-5ba7-837c-a4720a727aca",
+                      "operator": "equals",
+                      "source": "entry",
+                      "value": "Vital World"
+                    }
+                  ],
+                  "visible": true
+                }
+              ],
+              "suggestions": [],
+              "version": 1,
+              "visible": false
+            },
+            "gm_only": true,
+            "id": "8bad2471-742e-40e3-b007-3918a99a87b0",
+            "key": "planetDiversity",
+            "label": "Diversity",
+            "sort_order": 10,
+            "type": "text"
+          },
+          {
+            "binding": null,
+            "configuration": {
+              "allowOther": true,
+              "helpText": "Roll once for each biome Diversity calls for. Each roll adds one.",
+              "multiple": true,
+              "rules": [
+                {
+                  "binding": {
+                    "oracleId": "oracle_rollable:starforged/planet/vital/biomes",
+                    "packageId": "starforged",
+                    "resolvedOracleId": "oracle_rollable:starforged/planet/vital/biomes"
+                  },
+                  "conditions": [
+                    {
+                      "fieldId": "89f08f4c-30cc-51e0-99bf-418e25ceabda",
+                      "operator": "equals",
+                      "source": "entry",
+                      "value": "Planet"
+                    },
+                    {
+                      "fieldId": "6607c98f-89a4-5ba7-837c-a4720a727aca",
+                      "operator": "equals",
+                      "source": "entry",
+                      "value": "Vital World"
+                    }
+                  ],
+                  "visible": true
+                }
+              ],
+              "suggestions": [
+                "Caves",
+                "Cold forest",
+                "Fungal",
+                "Glacial or snow",
+                "Grassland",
+                "Islands",
+                "Jungle",
+                "Mountainous",
+                "Ocean",
+                "Rocky desert",
+                "Sandy desert",
+                "Savanna",
+                "Shallow seas",
+                "Shrubland",
+                "Temperate rainforest",
+                "Temperate forest",
+                "Tundra",
+                "Volcanic",
+                "Waterways",
+                "Wetland"
+              ],
+              "version": 1,
+              "visible": false
+            },
+            "gm_only": true,
+            "id": "c47d2288-2815-4ef5-bba5-e339d0abff9d",
+            "key": "planetBiomes",
+            "label": "Biomes",
+            "sort_order": 11,
+            "type": "select"
+          },
+          {
+            "binding": null,
+            "configuration": {
+              "helpText": "",
+              "rules": [
+                {
+                  "binding": {
                     "oracleId": "oracle_rollable:starforged/settlement/location",
                     "packageId": "starforged",
                     "resolvedOracleId": "oracle_rollable:starforged/settlement/location"
@@ -3140,7 +3242,7 @@
             "id": "ef7f7587-ac63-5764-bce6-6ed7cfb5acdb",
             "key": "settlementLocation",
             "label": "Location",
-            "sort_order": 10,
+            "sort_order": 12,
             "type": "text"
           },
           {
@@ -3172,7 +3274,7 @@
             "id": "f71edd38-8b96-5523-bafa-e3ec4ce9e857",
             "key": "settlementFirstLook",
             "label": "First Look",
-            "sort_order": 11,
+            "sort_order": 13,
             "type": "text"
           },
           {
@@ -3204,7 +3306,7 @@
             "id": "a28f4e19-66c9-540d-b88c-8cb5b0193a4f",
             "key": "settlementInitialContact",
             "label": "Initial Contact",
-            "sort_order": 12,
+            "sort_order": 14,
             "type": "text"
           },
           {
@@ -3236,7 +3338,7 @@
             "id": "cc85e6bd-1a2d-53f2-8d20-3219a952c669",
             "key": "settlementAuthority",
             "label": "Authority",
-            "sort_order": 13,
+            "sort_order": 15,
             "type": "text"
           },
           {
@@ -3268,7 +3370,7 @@
             "id": "b9fd5061-aefc-52d6-9380-9d82b362fd73",
             "key": "settlementProjects",
             "label": "Projects",
-            "sort_order": 14,
+            "sort_order": 16,
             "type": "text"
           },
           {
@@ -3300,7 +3402,7 @@
             "id": "6325ec33-6f2f-5e7a-8052-95948c6c8029",
             "key": "settlementTrouble",
             "label": "Trouble",
-            "sort_order": 15,
+            "sort_order": 17,
             "type": "text"
           },
           {
@@ -3406,7 +3508,7 @@
             "id": "c8729513-5f7c-5d99-a33a-d6f969c80c7b",
             "key": "settlementPopulation",
             "label": "Population",
-            "sort_order": 16,
+            "sort_order": 18,
             "type": "text"
           },
           {
@@ -3444,7 +3546,7 @@
             "id": "8f977209-6b4b-584c-8194-ef598cdc45b1",
             "key": "derelictLocation",
             "label": "Location",
-            "sort_order": 17,
+            "sort_order": 19,
             "type": "select"
           },
           {
@@ -3538,7 +3640,7 @@
             "id": "ff10d36a-5189-5dfb-8c55-559b476cf48c",
             "key": "derelictType",
             "label": "Type",
-            "sort_order": 18,
+            "sort_order": 20,
             "type": "text"
           },
           {
@@ -3570,7 +3672,7 @@
             "id": "66733bae-3928-5d0c-a931-b79ee62ca602",
             "key": "derelictCondition",
             "label": "Condition",
-            "sort_order": 19,
+            "sort_order": 21,
             "type": "text"
           },
           {
@@ -3619,7 +3721,7 @@
             "id": "7379c3e9-3361-5678-b18c-81e23831c51b",
             "key": "derelictOuterFirstLook",
             "label": "Outer First Look",
-            "sort_order": 20,
+            "sort_order": 22,
             "type": "text"
           },
           {
@@ -3651,7 +3753,7 @@
             "id": "e271b401-097b-5f6f-9fa9-bb35eaca8d0d",
             "key": "derelictInnerFirstLook",
             "label": "Inner First Look",
-            "sort_order": 21,
+            "sort_order": 23,
             "type": "text"
           },
           {
@@ -3683,7 +3785,7 @@
             "id": "00d56a75-667e-588f-a254-e1c201fd891f",
             "key": "vaultScale",
             "label": "Scale",
-            "sort_order": 22,
+            "sort_order": 24,
             "type": "text"
           },
           {
@@ -3715,7 +3817,7 @@
             "id": "58bd56df-74c6-59d9-9c4c-7153a94dff90",
             "key": "vaultForm",
             "label": "Form",
-            "sort_order": 23,
+            "sort_order": 25,
             "type": "text"
           },
           {
@@ -3747,7 +3849,7 @@
             "id": "b18dfcf1-9d55-5101-9435-2c27407d19d6",
             "key": "vaultShape",
             "label": "Shape",
-            "sort_order": 24,
+            "sort_order": 26,
             "type": "text"
           },
           {
@@ -3779,7 +3881,7 @@
             "id": "0efac1b7-149b-52a7-be2c-0199c6763e2e",
             "key": "vaultMaterial",
             "label": "Material",
-            "sort_order": 25,
+            "sort_order": 27,
             "type": "text"
           },
           {
@@ -3811,7 +3913,7 @@
             "id": "b4a43932-3f39-5f7f-b229-1247001bda4c",
             "key": "vaultInnerFirstLook",
             "label": "Interior First Look",
-            "sort_order": 26,
+            "sort_order": 28,
             "type": "text"
           },
           {
@@ -3843,7 +3945,7 @@
             "id": "17811d6e-1401-5d84-814c-16c64fde2aaa",
             "key": "vaultInnerFeature",
             "label": "Interior Feature",
-            "sort_order": 27,
+            "sort_order": 29,
             "type": "text"
           },
           {
@@ -3875,7 +3977,7 @@
             "id": "34445bc3-2a2f-50e8-86dd-53958c10df86",
             "key": "vaultInnerPeril",
             "label": "Interior Peril",
-            "sort_order": 28,
+            "sort_order": 30,
             "type": "text"
           },
           {
@@ -3907,7 +4009,7 @@
             "id": "ebb2a838-2d93-5920-8a44-1089e673594b",
             "key": "vaultInnerOpportunity",
             "label": "Interior Opportunity",
-            "sort_order": 29,
+            "sort_order": 31,
             "type": "text"
           },
           {
@@ -3939,7 +4041,7 @@
             "id": "4ed6dcba-a250-5086-86e0-83f0efbc86c7",
             "key": "vaultSanctumPurpose",
             "label": "Sanctum Purpose",
-            "sort_order": 30,
+            "sort_order": 32,
             "type": "text"
           },
           {
@@ -3971,7 +4073,7 @@
             "id": "8f5d183c-786c-5d41-b1bd-1cddaa025d41",
             "key": "vaultSanctumFeature",
             "label": "Sanctum Feature",
-            "sort_order": 31,
+            "sort_order": 33,
             "type": "text"
           },
           {
@@ -4003,7 +4105,7 @@
             "id": "5fceadad-5449-5541-840b-b24af6283792",
             "key": "vaultSanctumPeril",
             "label": "Sanctum Peril",
-            "sort_order": 32,
+            "sort_order": 34,
             "type": "text"
           },
           {
@@ -4035,7 +4137,7 @@
             "id": "60a19016-9304-5797-baa1-a0809fc821d6",
             "key": "vaultSanctumOpportunity",
             "label": "Sanctum Opportunity",
-            "sort_order": 33,
+            "sort_order": 35,
             "type": "text"
           }
         ],

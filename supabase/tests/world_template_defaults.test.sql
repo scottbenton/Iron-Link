@@ -194,6 +194,29 @@ select is((select rule->'binding'->>'oracleId' from catalog_rules r where key='f
  and exists(select 1 from jsonb_array_elements(rule->'conditions') c where c->>'value'='Desert World')
  and exists(select 1 from jsonb_array_elements(rule->'conditions') c where c->>'value'='Outlands')),
  'oracle_rollable:starforged/planet/desert/settlements/outlands','planet settlements combine class with ancestor region');
+-- Diversity says how many times to roll Biomes, whose rolls add up in one list.
+select ok((select field->>'type'=expected.type and field->>'gm_only'='true'
+ and field->'configuration'->>'visible'='false' and field->'binding'='null'::jsonb
+ from catalog_fields where key='forge' and category_key='locations' and field->>'key'=expected.field_key),
+ 'Forge '||expected.field_key||' is a Guide-only '||expected.type||' hidden until a rule shows it')
+ from (values ('planetDiversity','text'),('planetBiomes','select')) expected(field_key,type);
+select is((select jsonb_agg(rule) from catalog_rules where key='forge' and field->>'key'=expected.field_key),
+ jsonb_build_array(jsonb_build_object('visible',true,'binding',jsonb_build_object('packageId','starforged',
+ 'oracleId',expected.oracle,'resolvedOracleId',expected.oracle) || expected.extra,'conditions',jsonb_build_array(
+ jsonb_build_object('source','entry','operator','equals','value','Planet','fieldId',extensions.uuid_generate_v5(w.id,'field:locations:locationType')),
+ jsonb_build_object('source','entry','operator','equals','value','Vital World','fieldId',extensions.uuid_generate_v5(w.id,'field:locations:planetClass'))))),
+ 'Forge '||expected.field_key||' shows and rolls its own table only for a Vital World')
+ from catalog_worlds w, (values
+ ('planetDiversity','oracle_rollable:starforged/planet/vital/diversity','{"exact":true}'::jsonb),
+ ('planetBiomes','oracle_rollable:starforged/planet/vital/biomes','{}')) expected(field_key,oracle,extra) where w.key='forge';
+select ok((select field->'configuration'->>'multiple'='true' and field->'configuration'->>'allowOther'='true'
+ and jsonb_array_length(field->'configuration'->'suggestions')=20
+ from catalog_fields where key='forge' and field->>'key'='planetBiomes'),
+ 'Forge Biomes is an open list of several biomes');
+select is((select jsonb_agg(field->'key' order by (field->>'sort_order')::int) from catalog_fields
+ where key='forge' and category_key='locations' and field->>'key' like 'planet%'),
+ '["planetClass","planetFeature","planetAtmosphere","planetLife","planetObservedFromSpace","planetSettlements","planetDiversity","planetBiomes"]'::jsonb,
+ 'Forge planet fields are in order');
 select is((select rule->'binding'->>'oracleId' from catalog_rules r where key='isles' and field->>'key'='islandSize'
  and exists(select 1 from jsonb_array_elements(rule->'conditions') c where c->>'value'='Settlement')
  and exists(select 1 from jsonb_array_elements(rule->'conditions') c where c->>'value'='Reaches')),
