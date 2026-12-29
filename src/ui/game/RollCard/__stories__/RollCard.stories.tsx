@@ -26,7 +26,10 @@ const meta = {
       options: Object.keys(allRolls),
       mapping: allRolls,
     },
-    variant: { control: "inline-radio", options: ["default", "compact"] },
+    variant: {
+      control: "inline-radio",
+      options: ["default", "compact", "note"],
+    },
     diceDetail: {
       control: "inline-radio",
       options: ["dice", "captions"],
@@ -164,7 +167,7 @@ export const NegativeMomentumCancels: Story = {
 
 /**
  * A roll whose dice were rolled again says so beside its outcome, on every
- * card. A closed card shows the arrows alone, and its summary has the word.
+ * card, a note's included, and its summary has the word.
  */
 export const Rerolled: Story = {
   render: () => (
@@ -179,8 +182,8 @@ export const Rerolled: Story = {
         <Labelled label="Compact">
           <RollCard roll={extraRolls.faceDangerRerolled} variant="compact" />
         </Labelled>
-        <Labelled label="Closed, in a note">
-          <RollCard roll={extraRolls.faceDangerRerolled} collapsible />
+        <Labelled label="In a note">
+          <RollCard roll={extraRolls.faceDangerRerolled} variant="note" />
         </Labelled>
       </CardGrid>
       <Stack maxWidth="280px">
@@ -391,13 +394,22 @@ export const ContentWidth: Story = {
 
 const strikeMissText =
   "Your attack fails and you must Pay the Price. Your foe gains the upper hand.";
+// move:starforged/adventure/face_danger and move:starforged/adventure/compel
+const faceDangerStrongHitText =
+  "On a __strong hit__, you are successful. Take +1 momentum.";
+const compelStrongHitText =
+  "On a __strong hit__, they'll do what you want or agree to your conditions. Take +1 momentum.";
 
 /**
- * `collapsible` for a roll kept among other text, as a note keeps it:
- * closed to its title and outcome, opened to the dice. `details` (here the
- * move's outcome) sits beside the roll in a wide column and under it in a
- * narrow one. The game's notes lift the width cap with
- * `--roll-card-max-width: none`.
+ * `variant="note"` for a roll kept among other text, as a note keeps it. A
+ * move's row holds its dice and outcome, beside its title in the 720px
+ * column and with the outcome over smaller dice in the 340px one. With
+ * `details` (here the move's outcome text) the card opens to them;
+ * without, as for a stat roll made without a move, it has nothing to
+ * open. An oracle's row holds its roll and whole result, which wraps in
+ * balanced lines that end flush with the card, and a cursed roll's chip
+ * and line; oracles have nothing to open. The game's notes lift the width
+ * cap with `--roll-card-max-width: none`.
  */
 export const InANote: Story = {
   render: () => (
@@ -414,7 +426,7 @@ export const InANote: Story = {
           </Text>
           <RollCard
             roll={sampleRolls.strikeMiss}
-            collapsible
+            variant="note"
             defaultOpen
             eyebrow="Kira Vale"
             summaryPrefix="Kira Vale"
@@ -424,15 +436,50 @@ export const InANote: Story = {
             css={{ "--roll-card-max-width": "none" }}
           />
           <RollCard
-            roll={sampleRolls.faceDangerStrongHit}
-            collapsible
+            roll={extraRolls.faceDangerRerolled}
+            variant="note"
+            details={
+              <RulesText
+                markdown={faceDangerStrongHitText}
+                size="sm"
+                color="muted"
+              />
+            }
             css={{ "--roll-card-max-width": "none" }}
           />
           <RollCard
-            roll={sampleRolls.askTheOracleLikely}
-            collapsible
+            roll={sampleRolls.compelBurnedMomentum}
+            variant="note"
+            details={
+              <RulesText
+                markdown={compelStrongHitText}
+                size="sm"
+                color="muted"
+              />
+            }
             css={{ "--roll-card-max-width": "none" }}
           />
+          <RollCard
+            roll={{
+              ...sampleRolls.secureAnAdvantageWeakHit,
+              moveName: undefined,
+            }}
+            variant="note"
+            css={{ "--roll-card-max-width": "none" }}
+          />
+          {[
+            sampleRolls.askTheOracleLikely,
+            extraRolls.sectorTrouble,
+            extraRolls.islandNameCursed,
+            extraRolls.crewCursedAdds,
+          ].map((roll) => (
+            <RollCard
+              key={roll.oracleName}
+              roll={roll}
+              variant="note"
+              css={{ "--roll-card-max-width": "none" }}
+            />
+          ))}
         </Stack>
       ))}
     </Stack>

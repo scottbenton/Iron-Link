@@ -15,11 +15,19 @@ import { css, cx } from "styled-system/css";
 
 import { useAnnounce } from "../../components/Announcer";
 import { Button } from "../../components/Button";
+import {
+  Menu,
+  MenuContent,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuTrigger,
+} from "../../components/Menu";
 import { Spinner } from "../../components/Spinner";
 import {
   itemAtOrBefore,
   useKeepFocusOnRemoval,
 } from "../../hooks/useKeepFocusOnRemoval";
+import { CaretDownIcon, FunnelSimpleIcon } from "../../icons";
 import { RollCardAction } from "../RollCard/RollCard";
 import { RollTextOverrides } from "../RollCard/getRollSummary";
 import { RollData } from "../RollCard/rollTypes";
@@ -166,6 +174,19 @@ const emptyTextStyles = css({
   textWrap: "balance",
 });
 
+// The filter menu sits at the top end of the log, out of the way, and stays
+// put while the entries scroll.
+const headStyles = css({
+  flex: "none",
+  paddingInline: "3",
+  paddingBlock: "1",
+});
+
+const headEndStyles = css({
+  display: "flex",
+  justifyContent: "flex-end",
+});
+
 const footStyles = css({
   flex: "none",
   paddingInline: "3",
@@ -194,9 +215,24 @@ function isAtBottom(scroller: HTMLElement) {
   );
 }
 
-export interface GameLogProps extends CssProp {
+export interface GameLogFilterOption<F extends string = string> {
+  value: F;
+  /** The filter's name on the menu and its button: "Chat". */
+  label: string;
+}
+
+export interface GameLogProps<F extends string = string> extends CssProp {
   /** Entries oldest first; the newest sits at the bottom by the composer. */
   entries: GameLogEntry[];
+  /**
+   * Choices of which entries to show ("All", "Chat"), on a menu above the
+   * entries. The caller passes the entries the chosen one shows.
+   */
+  filters?: GameLogFilterOption<F>[];
+  /** The chosen filter. */
+  filter?: F;
+  /** Another filter was chosen: the log goes back to its newest entry. */
+  onFilterChange?: (filter: F) => void;
   /** Sends a message. Without it there is no composer (viewers). */
   onSend?: GameLogComposerProps["onSend"];
   /** More entries before the first; shows Load Earlier Entries. */
@@ -241,9 +277,12 @@ export interface GameLogProps extends CssProp {
  * Guide only entries marked, and a message composer at the bottom. It stays
  * scrolled to the newest entry unless the reader has scrolled up.
  */
-export function GameLog(props: GameLogProps) {
+export function GameLog<F extends string = string>(props: GameLogProps<F>) {
   const {
     entries,
+    filters,
+    filter,
+    onFilterChange,
     onSend,
     hasMore,
     onLoadMore,
@@ -260,7 +299,7 @@ export function GameLog(props: GameLogProps) {
     groupWithinMinutes = GAME_LOG_GROUP_WINDOW_MS / 60_000,
     maxContentWidth,
     className,
-  } = withCssProp<GameLogProps>(props);
+  } = withCssProp<GameLogProps<F>>(props);
   const { t } = useTranslation();
   const strings = { ...getDefaultGameLogStrings(t), ...stringsProp };
 
@@ -337,6 +376,16 @@ export function GameLog(props: GameLogProps) {
     pinnedToBottom.current = false;
     onLoadMore();
   };
+  const chosenFilterLabel =
+    filters?.find((option) => option.value === filter)?.label ?? "";
+  // Another filter's newest entries replace the list, so the log goes back
+  // to the bottom, and a Load Earlier Entries press still loading has
+  // nothing left to report.
+  const changeFilter = (next: F) => {
+    pinnedToBottom.current = true;
+    loadingEarlier.current = null;
+    onFilterChange?.(next);
+  };
   useLayoutEffect(() => {
     const pending = loadingEarlier.current;
     if (!pending || loading) return;
@@ -394,6 +443,43 @@ export function GameLog(props: GameLogProps) {
           : undefined
       }
     >
+      {filters && (
+        <div className={headStyles}>
+          <div className={cx(headEndStyles, railStyles)}>
+            <Menu>
+              <MenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    startIcon={<FunnelSimpleIcon />}
+                    endIcon={<CaretDownIcon />}
+                  />
+                }
+              >
+                {strings.filterButton(chosenFilterLabel)}
+              </MenuTrigger>
+              <MenuContent align="end">
+                <MenuRadioGroup
+                  label={strings.filterLabel}
+                  value={filter}
+                  onValueChange={(next) => changeFilter(next as F)}
+                >
+                  {filters.map((option) => (
+                    <MenuRadioItem
+                      key={option.value}
+                      value={option.value}
+                      closeOnClick
+                    >
+                      {option.label}
+                    </MenuRadioItem>
+                  ))}
+                </MenuRadioGroup>
+              </MenuContent>
+            </Menu>
+          </div>
+        </div>
+      )}
+
       <div
         ref={scrollerRef}
         className={scrollerStyles}

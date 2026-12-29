@@ -16,6 +16,10 @@ export interface GameLogStrings {
   justNow: string;
   /** The log's name for screen readers. */
   label: string;
+  /** Heads the filter menu, and names its choices. */
+  filterLabel: string;
+  /** The filter menu's button, naming the filter in force: "Show: Chat". */
+  filterButton: (filter: string) => string;
   /** Who sent a message from someone else's character: "sent by Kira". */
   sentBy: (name: string) => string;
   /** Who rolled for someone else's character: "rolled by Kira". */
@@ -48,6 +52,9 @@ export function getDefaultGameLogStrings(t: TFunction): GameLogStrings {
     yesterday: t("ui.game-log.yesterday", "Yesterday"),
     justNow: t("ui.relative-time.just-now", "Just now"),
     label: t("ui.game-log.label", "Game log"),
+    filterLabel: t("ui.game-log.filter-label", "Filter entries"),
+    filterButton: (filter) =>
+      t("ui.game-log.filter-button", "Show: {{filter}}", { filter }),
     sentBy: (name) => t("ui.game-log.sent-by", "sent by {{name}}", { name }),
     rolledBy: (name) =>
       t("ui.game-log.rolled-by", "rolled by {{name}}", { name }),
