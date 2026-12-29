@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/react";
 
-import { LogEntryNodeExtension } from "./extension";
+import { LOG_ENTRY_NODE_NAME } from "./logEntryNodeName";
 
 /**
  * Adds a log entry's card at the end of a note, the same card a paste of a
@@ -12,7 +12,7 @@ export function appendLogEntry(
   editor: Editor,
   logId: string,
 ): "added" | "already-in-note" {
-  const type = LogEntryNodeExtension.name;
+  const type = LOG_ENTRY_NODE_NAME;
   let alreadyInNote = false;
   editor.state.doc.descendants((node) => {
     if (node.type.name === type && node.attrs.logId === logId) {
