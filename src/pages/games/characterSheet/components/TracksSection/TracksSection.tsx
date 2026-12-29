@@ -2,11 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Spinner } from "ui/components/Spinner";
-import {
-  TrackKind,
-  TracksPanel,
-  TracksPanelStrings,
-} from "ui/game/TracksPanel";
+import { TrackType, TracksPanel } from "ui/game/TracksPanel";
 import { Stack } from "ui/primitives";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
@@ -15,11 +11,14 @@ import { useRollCompleteProgressTrack } from "pages/games/hooks/useRollCompleteP
 
 import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
 
+import { useTrackRules } from "stores/dataswornTree.store";
 import { GamePermission } from "stores/game.store";
 import { useSecondScreenStore } from "stores/secondScreen.store";
 import { useTracksStore } from "stores/tracks.store";
 
-import { TrackStatus, TrackTypes } from "repositories/tracks.repository";
+import { getTrackTypeKey } from "lib/trackTypes.lib";
+
+import { TrackStatus } from "repositories/tracks.repository";
 
 import { ITrack } from "services/tracks.service";
 
@@ -27,8 +26,13 @@ import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { CharacterConnections } from "./CharacterConnections";
 import { CharacterWorldBonds } from "./CharacterWorldBonds";
 import { TrackEditDialog } from "./TrackEditDialog";
-import { getTrackTypeLabel } from "./common";
-import { oracleByOdds, toTrackItem, toTrackItems } from "./trackMappings";
+import {
+  getAddableTrackTypes,
+  oracleByOdds,
+  toTrackItem,
+  toTrackItems,
+  toTrackType,
+} from "./trackMappings";
 import {
   PendingTrackField,
   usePendingTrackValues,
@@ -40,16 +44,17 @@ import { useTrackCompletionMoves } from "./useTrackCompletionMoves";
 function savedValue(track: ITrack | undefined, field: PendingTrackField) {
   if (!track) return undefined;
   if (field === "ticks") {
-    return track.type === TrackTypes.Clock ? undefined : track.value;
+    return track.kind === "clock" ? undefined : track.value;
   }
-  if (track.type === TrackTypes.Clock) return track.value;
-  if (track.type === TrackTypes.SceneChallenge) return track.segmentsFilled;
+  if (track.kind === "clock") return track.value;
+  if (track.kind === "hybrid") return track.segmentsFilled;
   return undefined;
 }
 
 interface DialogState {
   open: boolean;
-  kind: TrackKind;
+  /** Null until it first opens. */
+  type: TrackType | null;
   trackId?: string;
   /** Remounts the form each time it opens. */
   key: number;
@@ -64,6 +69,7 @@ export function TracksSection() {
   const gameId = useGameId();
 
   const tracks = useTracksStore((store) => store.tracks);
+  const trackRules = useTrackRules();
   const loading = useTracksStore((store) => store.loading);
   const showCompleted = useTracksStore((store) => store.showCompletedTracks);
   const setShowCompleted = useTracksStore(
@@ -91,7 +97,7 @@ export function TracksSection() {
     (id, field) => savedValue(tracks[id], field),
   );
   const { valueOf, change, changeNow } = pending;
-  const items = toTrackItems(tracks).map((item) => {
+  const items = toTrackItems(tracks, trackRules).map((item) => {
     if (item.kind === "clock") {
       return { ...item, value: valueOf(item.id, "segments", item.value) };
     }
@@ -122,22 +128,11 @@ export function TracksSection() {
 
   const [dialog, setDialog] = useState<DialogState>({
     open: false,
-    kind: "vow",
+    type: null,
     key: 0,
   });
-  const openDialog = (kind: TrackKind, trackId?: string) =>
-    setDialog((prev) => ({ open: true, kind, trackId, key: prev.key + 1 }));
-
-  // The app's own names for each kind ("Iron Vow", "Journey / Expedition").
-  const strings: Partial<TracksPanelStrings> = {
-    kindLabels: {
-      vow: getTrackTypeLabel(TrackTypes.Vow, t),
-      journey: getTrackTypeLabel(TrackTypes.Journey, t),
-      combat: getTrackTypeLabel(TrackTypes.Fray, t),
-      sceneChallenge: getTrackTypeLabel(TrackTypes.SceneChallenge, t),
-      clock: getTrackTypeLabel(TrackTypes.Clock, t),
-    },
-  };
+  const openDialog = (type: TrackType, trackId?: string) =>
+    setDialog((prev) => ({ open: true, type, trackId, key: prev.key + 1 }));
 
   const swallow = (promise: Promise<unknown>) => {
     promise.catch(() => {});
@@ -158,8 +153,8 @@ export function TracksSection() {
           readOnly={!canEdit}
           showCompleted={showCompleted}
           onShowCompletedChange={setShowCompleted}
-          addKinds={["vow", "combat", "journey", "sceneChallenge", "clock"]}
-          onAdd={(kind) => openDialog(kind)}
+          addTypes={getAddableTrackTypes(trackRules)}
+          onAdd={(type) => openDialog(type)}
           onTicksChange={(id, ticks) => change(id, "ticks", ticks)}
           onClockChange={(id, value) => change(id, "segments", value)}
           completionMoves={completionMoves}
@@ -169,7 +164,7 @@ export function TracksSection() {
                   const track = tracks[id];
                   if (!track) return;
                   rollCompletion(
-                    track.type,
+                    getTrackTypeKey(track.type, trackRules),
                     track.label,
                     valueOf(id, "ticks", track.value),
                     moveId,
@@ -183,8 +178,9 @@ export function TracksSection() {
           }
           onEdit={(id) => {
             const track = tracks[id];
-            const kind = track && toTrackItem(track)?.kind;
-            if (kind) openDialog(kind, id);
+            if (!track) return;
+            const { type, kind } = toTrackItem(track, trackRules);
+            openDialog(toTrackType(type, kind, trackRules), id);
           }}
           onCompletedChange={(id, completed) =>
             swallow(
@@ -207,17 +203,17 @@ export function TracksSection() {
                   )
               : undefined
           }
-          strings={strings}
         />
       )}
-      <TrackEditDialog
-        key={dialog.key}
-        open={dialog.open}
-        onClose={() => setDialog((prev) => ({ ...prev, open: false }))}
-        kind={dialog.kind}
-        trackId={dialog.trackId}
-        strings={strings}
-      />
+      {dialog.type && (
+        <TrackEditDialog
+          key={dialog.key}
+          open={dialog.open}
+          onClose={() => setDialog((prev) => ({ ...prev, open: false }))}
+          type={dialog.type}
+          trackId={dialog.trackId}
+        />
+      )}
       <CharacterWorldBonds />
       <CharacterConnections />
     </Stack>

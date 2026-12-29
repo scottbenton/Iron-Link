@@ -5,23 +5,22 @@ import { toast } from "ui/components/Toast";
 import {
   TrackDialog,
   TrackDialogValues,
-  TrackKind,
+  TrackType,
   TracksPanelStrings,
 } from "ui/game/TracksPanel";
 
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 
+import { useTrackRules } from "stores/dataswornTree.store";
 import { useTracksStore } from "stores/tracks.store";
 
-import { TrackTypes } from "repositories/tracks.repository";
-
-import { getDifficulty, toTrackItem, typeByKind } from "./trackMappings";
+import { getDifficulty, toTrackItem } from "./trackMappings";
 
 export interface TrackEditDialogProps {
   open: boolean;
   onClose: () => void;
-  /** What it adds, or the kind of the track it edits. */
-  kind: TrackKind;
+  /** What it adds, or the type of the track it edits. */
+  type: TrackType;
   /** The track to edit; adds a new one without it. */
   trackId?: string;
   strings?: Partial<TracksPanelStrings>;
@@ -32,14 +31,15 @@ export interface TrackEditDialogProps {
  * Give it a new `key` each time it opens, for a fresh form.
  */
 export function TrackEditDialog(props: TrackEditDialogProps) {
-  const { open, onClose, kind, trackId, strings } = props;
+  const { open, onClose, type, trackId, strings } = props;
   const { t } = useTranslation();
   const gameId = useGameId();
+  const trackRules = useTrackRules();
 
   const storedTrack = useTracksStore((store) =>
     trackId ? store.tracks[trackId] : undefined,
   );
-  const track = storedTrack ? toTrackItem(storedTrack) : undefined;
+  const track = storedTrack ? toTrackItem(storedTrack, trackRules) : undefined;
 
   const [saving, setSaving] = useState(false);
 
@@ -47,32 +47,29 @@ export function TrackEditDialog(props: TrackEditDialogProps) {
     const {
       addClock,
       updateClock,
-      addSceneChallenge,
-      updateSceneChallenge,
+      addHybridTrack,
       addProgressTrack,
       updateProgressTrack,
     } = useTracksStore.getState();
     const { label, description, rank, segments } = values;
     const resetProgress = values.resetProgress ?? false;
-    const type = typeByKind[kind];
 
-    if (type === TrackTypes.Clock) {
+    if (type.kind === "clock") {
       return trackId
         ? updateClock(trackId, label, description, segments ?? 6)
-        : addClock(gameId, label, description, segments ?? 6);
+        : addClock(gameId, type.key, label, description, segments ?? 6);
     }
 
     const difficulty = getDifficulty(rank ?? "dangerous");
-    if (type === TrackTypes.SceneChallenge) {
-      return trackId
-        ? updateSceneChallenge(
-            trackId,
-            label,
-            description,
-            difficulty,
-            resetProgress,
-          )
-        : addSceneChallenge(gameId, label, description, difficulty);
+    if (type.kind === "hybrid" && !trackId) {
+      return addHybridTrack(
+        gameId,
+        type.key,
+        label,
+        description,
+        difficulty,
+        segments ?? 4,
+      );
     }
     return trackId
       ? updateProgressTrack(
@@ -82,7 +79,7 @@ export function TrackEditDialog(props: TrackEditDialogProps) {
           difficulty,
           resetProgress,
         )
-      : addProgressTrack(gameId, type, label, description, difficulty);
+      : addProgressTrack(gameId, type.key, label, description, difficulty);
   };
 
   const handleSave = (values: TrackDialogValues) => {
@@ -113,7 +110,7 @@ export function TrackEditDialog(props: TrackEditDialogProps) {
     <TrackDialog
       open={open}
       onClose={onClose}
-      kind={kind}
+      type={type}
       track={track}
       onSave={handleSave}
       saving={saving}

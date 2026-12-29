@@ -6,7 +6,6 @@ import { createWithEqualityFn } from "zustand/traditional";
 import {
   AskTheOracle,
   Difficulty,
-  TrackSectionProgressTracks,
   TrackStatus,
 } from "repositories/tracks.repository";
 
@@ -25,7 +24,7 @@ interface TracksStoreActions {
 
   addProgressTrack: (
     gameId: string,
-    trackType: TrackSectionProgressTracks,
+    trackType: string,
     label: string,
     description: string | undefined,
     difficulty: Difficulty,
@@ -40,6 +39,7 @@ interface TracksStoreActions {
 
   addClock: (
     gameId: string,
+    trackType: string,
     label: string,
     description: string | undefined,
     segments: number,
@@ -51,19 +51,14 @@ interface TracksStoreActions {
     segments: number,
   ) => Promise<void>;
 
-  addSceneChallenge: (
+  addHybridTrack: (
     gameId: string,
+    trackType: string,
     label: string,
     description: string | undefined,
     difficulty: Difficulty,
+    segments: number,
   ) => Promise<string>;
-  updateSceneChallenge: (
-    trackId: string,
-    label: string,
-    description: string | undefined,
-    difficulty: Difficulty,
-    resetProgress: boolean,
-  ) => Promise<void>;
 
   updateTrackStatus: (trackId: string, status: TrackStatus) => Promise<void>;
   updateTrackValue: (trackId: string, value: number) => Promise<void>;
@@ -152,34 +147,34 @@ export const useTracksStore = createWithEqualityFn<
       );
     },
 
-    addClock: (gameId, label, description, segments) => {
-      return TracksService.createClock(gameId, label, description, segments);
+    addClock: (gameId, trackType, label, description, segments) => {
+      return TracksService.createClock(
+        gameId,
+        trackType,
+        label,
+        description,
+        segments,
+      );
     },
     updateClock: (clockId, label, description, segments) => {
       return TracksService.updateClock(clockId, label, description, segments);
     },
 
-    addSceneChallenge: (gameId, label, description, difficulty) => {
-      return TracksService.createSceneChallenge(
-        gameId,
-        label,
-        description,
-        difficulty,
-      );
-    },
-    updateSceneChallenge: (
-      trackId,
+    addHybridTrack: (
+      gameId,
+      trackType,
       label,
       description,
       difficulty,
-      resetProgress,
+      segments,
     ) => {
-      return TracksService.updateSceneChallenge(
-        trackId,
+      return TracksService.createHybridTrack(
+        gameId,
+        trackType,
         label,
         description,
         difficulty,
-        resetProgress,
+        segments,
       );
     },
 

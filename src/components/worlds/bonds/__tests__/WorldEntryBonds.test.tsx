@@ -135,7 +135,7 @@ function useConnectionRules() {
         _id: FORGE_A_BOND,
         name: "Forge a Bond",
         roll_type: "progress_roll",
-        tracks: { category: "Connection" },
+        track_type: "connection",
       } as unknown as Datasworn.AnyMove,
     };
   });
@@ -278,7 +278,7 @@ describe("world entry bonds", () => {
       screen.getByRole("button", { name: "Forge a Bond for Kira" }),
     );
     expect(roll).toHaveBeenCalledWith(
-      "bondProgress",
+      "connection",
       "Kira and Captain",
       12,
       FORGE_A_BOND,

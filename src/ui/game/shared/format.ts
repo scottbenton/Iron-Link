@@ -34,3 +34,18 @@ export function clamp(value: number, min: number, max: number): number {
 export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase() + text.slice(1);
 }
+
+const minorWords = new Set(["a", "an", "and", "in", "of", "or", "the", "to"]);
+
+/**
+ * The text as a title, for names of several words that come in lower case:
+ * "scene challenge" is "Scene Challenge", "in a bad spot" "In a Bad Spot".
+ */
+export function toTitleCase(text: string): string {
+  return text
+    .split(" ")
+    .map((word, index) =>
+      index > 0 && minorWords.has(word) ? word : capitalize(word),
+    )
+    .join(" ");
+}

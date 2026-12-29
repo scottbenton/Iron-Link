@@ -10,8 +10,6 @@ import { useTracksStore } from "stores/tracks.store";
 
 import { askTheOracleEnumMap } from "data/askTheOracle";
 
-import { TrackTypes } from "repositories/tracks.repository";
-
 import { getClockOracle } from "./trackMappings";
 
 /**
@@ -32,7 +30,7 @@ export function useRollClockProgress(
   return useCallback(
     (clockId: string) => {
       const saved = useTracksStore.getState().tracks[clockId];
-      if (!saved || saved.type !== TrackTypes.Clock) return;
+      if (!saved || saved.kind !== "clock") return;
       const clock = { ...saved, value: shownValue(clockId, saved.value) };
 
       const oracleId = askTheOracleEnumMap[getClockOracle(clock.oracleKey)]._id;

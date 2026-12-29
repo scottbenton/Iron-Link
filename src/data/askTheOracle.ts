@@ -235,7 +235,14 @@ export const ironLinkAskTheOracleRulesPackage: Datasworn.Ruleset = {
     condition_meters: {},
     impacts: {},
     special_tracks: {},
-    tracks: {},
+    // Every game can keep clocks. A ruleset's own clock rule replaces this.
+    tracks: {
+      clock: {
+        label: "clock",
+        track_kind: "clock",
+        clock: { segment_options: [4, 6, 8, 10] },
+      },
+    },
     challenge_ranks: {},
     tags: {},
   },

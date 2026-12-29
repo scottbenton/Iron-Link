@@ -5,11 +5,7 @@ import { useTracksStore } from "stores/tracks.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 
-import {
-  Difficulty,
-  TrackStatus,
-  TrackTypes,
-} from "repositories/tracks.repository";
+import { Difficulty, TrackStatus } from "repositories/tracks.repository";
 
 import { ITrack } from "services/tracks.service";
 
@@ -46,7 +42,8 @@ describe("TrackScreenMain", () => {
     renderTrack({
       ...base,
       label: "Find the lost ship",
-      type: TrackTypes.Vow,
+      type: "vow",
+      kind: "progress",
       difficulty: Difficulty.Dangerous,
       value: 14,
     });
@@ -67,7 +64,8 @@ describe("TrackScreenMain", () => {
     renderTrack({
       ...base,
       label: "The siege",
-      type: TrackTypes.Clock,
+      type: "clock",
+      kind: "clock",
       segments: 6,
       value: 2,
     });
@@ -84,7 +82,9 @@ describe("TrackScreenMain", () => {
     renderTrack({
       ...base,
       label: "Escape the hold",
-      type: TrackTypes.SceneChallenge,
+      type: "scene_challenge",
+      kind: "hybrid",
+      segments: 4,
       difficulty: Difficulty.Formidable,
       value: 8,
       segmentsFilled: 3,

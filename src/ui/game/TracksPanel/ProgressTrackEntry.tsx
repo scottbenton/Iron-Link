@@ -39,8 +39,8 @@ export interface ProgressTrackEntryProps {
 }
 
 /**
- * A vow, journey, fight or scene challenge: its card with minus and plus,
- * then under the boxes its tension clock (a scene challenge), the
+ * A track with progress boxes: its card with minus and plus, then under the
+ * boxes its tension clock (a hybrid track, such as a scene challenge), the
  * completion roll (Fulfill Your Vow and the like) and Complete.
  */
 export function ProgressTrackEntry(props: ProgressTrackEntryProps) {
@@ -66,11 +66,11 @@ export function ProgressTrackEntry(props: ProgressTrackEntryProps) {
       strings={strings}
     />
   );
-  const tension = track.kind === "sceneChallenge" && (
+  const tension = track.kind === "hybrid" && (
     <span className={tensionStyles}>
       <Clock
         label={strings.tensionLabel(track.label)}
-        segments={4}
+        segments={track.segments ?? 4}
         value={track.tension ?? 0}
         onChange={active ? onTensionChange : undefined}
         size="sm"
@@ -83,7 +83,7 @@ export function ProgressTrackEntry(props: ProgressTrackEntryProps) {
   return (
     <ProgressTrack
       label={track.label}
-      typeLabel={strings.kindLabels[track.kind]}
+      typeLabel={track.typeLabel}
       rank={track.rank}
       ticks={track.ticks}
       description={track.description}

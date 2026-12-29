@@ -2,8 +2,6 @@ import { Datasworn, IdParser, StringId } from "@datasworn-community/core";
 
 import { getAsset } from "hooks/datasworn/useAsset";
 
-import { TrackTypes } from "repositories/tracks.repository";
-
 import { IAsset } from "services/asset.service";
 
 import { CharacterRollOptionState } from "./common.types";
@@ -29,7 +27,7 @@ export function extractRollOptions(
   tree: Record<string, Datasworn.RulesPackage>,
 ): {
   sharedEnhancements: AssetEnhancements;
-  visibleProgressTrack: TrackTypes | undefined;
+  visibleProgressTrack: string | undefined;
   character: Record<string, RollOptionGroup>;
 } {
   const validSharedActionRolls = extractValidActionRollOptions(
@@ -332,28 +330,11 @@ function canUseAssetControlRoll(
   );
 }
 
+/** The type of track a progress move rolls, a key of `rules.tracks`. */
 export function getVisibleProgressTrack(
   move: Datasworn.AnyMove,
-): TrackTypes | undefined {
-  if (move.roll_type === "progress_roll") {
-    switch (move.tracks.category) {
-      case "Vow":
-        return TrackTypes.Vow;
-      case "Journey":
-      case "Expedition":
-        return TrackTypes.Journey;
-      case "Combat":
-        return TrackTypes.Fray;
-      case "Scene Challenge":
-        return TrackTypes.SceneChallenge;
-      case "Connection":
-        return TrackTypes.BondProgress;
-      default:
-        return undefined;
-    }
-  } else {
-    return undefined;
-  }
+): string | undefined {
+  return move.roll_type === "progress_roll" ? move.track_type : undefined;
 }
 
 function getSpecialTrackConditions(move: Datasworn.AnyMove): string[] {

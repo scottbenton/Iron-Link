@@ -1,67 +1,94 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  AskTheOracle,
+  Difficulty,
   TrackDTO,
   TracksRepository,
 } from "repositories/tracks.repository";
 
-import { TracksService } from "../tracks.service";
+import { ITrack, TracksService } from "../tracks.service";
 
 vi.mock("lib/supabase.lib", () => ({ supabase: {} }));
 
-const clockDTO: Partial<TrackDTO> = {
-  id: "clock",
-  type: "clock",
-  label: "Doom",
+afterEach(() => vi.restoreAllMocks());
+
+const row = {
+  id: "track",
+  game_id: "game",
+  label: "Track",
   description: null,
-  total_clock_segments: 6,
-  completed_clock_segments: 0,
+  type: "progress_track",
+  progress_track_type: "journey",
+  track_type: "expedition",
+  track_difficulty: "epic",
+  completed_ticks: 9,
+  completed_clock_segments: 1,
+  total_clock_segments: 0,
+  clock_oracle_key: "likely",
   is_completed: false,
   created_at: "2026-01-01T00:00:00Z",
-};
+} satisfies TrackDTO;
 
-const odds = [
-  ["almost_certain", AskTheOracle.AlmostCertain],
-  ["likely", AskTheOracle.Likely],
-  ["fifty_fifty", AskTheOracle.FiftyFifty],
-  ["unlikely", AskTheOracle.Unlikely],
-  ["small_chance", AskTheOracle.SmallChance],
-] as const;
+function read(changes: Partial<TrackDTO>): ITrack {
+  let track: ITrack | undefined;
+  vi.spyOn(TracksRepository, "listenToGameTracks").mockImplementation(
+    (_gameId, onTrackChanges) => {
+      onTrackChanges({ track: { ...row, ...changes } }, [], true);
+      return () => {};
+    },
+  );
+  TracksService.listenToGameTracks(
+    "game",
+    (tracks) => (track = tracks.track),
+    () => {},
+  );
+  return track!;
+}
 
-describe("clock odds", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it.each(odds)("reads a stored %s as %s", (stored, oracleKey) => {
-    vi.spyOn(TracksRepository, "listenToGameTracks").mockImplementation(
-      (_gameId, onTrackChanges) => {
-        const dto = { ...clockDTO, clock_oracle_key: stored };
-        onTrackChanges({ clock: dto as TrackDTO }, [], true);
-        return () => {};
-      },
-    );
-    const onTrackChanges = vi.fn();
-
-    TracksService.listenToGameTracks("game", onTrackChanges, vi.fn());
-
-    expect(onTrackChanges).toHaveBeenCalledWith(
-      { clock: expect.objectContaining({ oracleKey }) },
-      [],
-      true,
-    );
-  });
-
-  it.each(odds)("stores %s for %s", async (stored, oracleKey) => {
-    const updateTrack = vi
-      .spyOn(TracksRepository, "updateTrack")
-      .mockResolvedValue();
-
-    await TracksService.updateClockSelectedOracle("clock", oracleKey);
-
-    expect(updateTrack).toHaveBeenCalledWith("clock", {
-      clock_oracle_key: stored,
+describe("reading tracks", () => {
+  it("takes the type from its key and the shape from the stored kind", () => {
+    expect(read({})).toMatchObject({
+      type: "expedition",
+      kind: "progress",
+      value: 9,
+      difficulty: Difficulty.Epic,
     });
+    expect(
+      read({ type: "scene_challenge", track_type: "scene_challenge" }),
+    ).toMatchObject({ kind: "hybrid", segments: 4, segmentsFilled: 1 });
+  });
+
+  it("reads a row that names only the enums", () => {
+    expect(read({ track_type: null }).type).toBe("journey");
+    expect(read({ track_type: null, type: "clock" })).toMatchObject({
+      type: "clock",
+      kind: "clock",
+    });
+  });
+});
+
+describe("creating tracks", () => {
+  it.each([
+    ["expedition", "journey"],
+    ["combat", "combat"],
+    ["delve", "vow"],
+  ])("writes %s with the enum %s beside it", async (trackType, enumType) => {
+    const create = vi
+      .spyOn(TracksRepository, "createTrack")
+      .mockResolvedValue("track");
+    await TracksService.createProgressTrack(
+      "game",
+      trackType,
+      "Track",
+      undefined,
+      Difficulty.Epic,
+    );
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "progress_track",
+        track_type: trackType,
+        progress_track_type: enumType,
+      }),
+    );
   });
 });

@@ -15,13 +15,14 @@ import {
   sampleTracks,
   starforgedCompletionMoves,
   starforgedConnectionMoves,
+  starforgedTrackTypes,
 } from "./tracksPanelSamples";
 import type {
   BondItem,
   ConnectionItem,
   OracleOdds,
   TrackItem,
-  TrackKind,
+  TrackType,
 } from "./tracksPanelTypes";
 
 /** The chance of a Yes for each odds, as Ask the Oracle has it. */
@@ -35,7 +36,7 @@ const yesAtOrBelow: Record<OracleOdds, number> = {
 
 interface DialogState {
   open: boolean;
-  kind: TrackKind;
+  type: TrackType;
   /** The track being edited; none when adding. */
   track?: TrackItem;
   /** Bumped on each open, so the form starts fresh. */
@@ -64,7 +65,7 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
   const [secondScreen, setSecondScreen] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>({
     open: false,
-    kind: "vow",
+    type: starforgedTrackTypes[0],
     key: 0,
   });
 
@@ -81,7 +82,7 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
     );
 
   const save = (values: TrackDialogValues) => {
-    const { track, kind } = dialog;
+    const { track, type } = dialog;
     if (track) {
       update(track.id, (current) =>
         current.kind === "clock"
@@ -103,10 +104,12 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
     } else {
       const id = `track-${Date.now()}`;
       const added: TrackItem =
-        kind === "clock"
+        type.kind === "clock"
           ? {
               id,
-              kind,
+              type: type.key,
+              typeLabel: type.label,
+              kind: type.kind,
               label: values.label,
               description: values.description,
               segments: values.segments ?? 6,
@@ -115,12 +118,15 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
             }
           : {
               id,
-              kind,
+              type: type.key,
+              typeLabel: type.label,
+              kind: type.kind,
               label: values.label,
               description: values.description,
               rank: values.rank ?? "dangerous",
               ticks: 0,
-              tension: kind === "sceneChallenge" ? 0 : undefined,
+              segments: values.segments,
+              tension: type.kind === "hybrid" ? 0 : undefined,
             };
       setTracks((current) => [added, ...current]);
     }
@@ -137,10 +143,11 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
         completionMoves={starforgedCompletionMoves}
         connectionMoves={starforgedConnectionMoves}
         secondScreenTrackId={secondScreen}
-        onAdd={(kind) =>
+        addTypes={starforgedTrackTypes}
+        onAdd={(type) =>
           setDialog((current) => ({
             open: true,
-            kind,
+            type,
             key: current.key + 1,
           }))
         }
@@ -149,7 +156,14 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
           if (track) {
             setDialog((current) => ({
               open: true,
-              kind: track.kind,
+              type: {
+                key: track.type,
+                label: track.typeLabel,
+                kind: track.kind,
+                segmentOptions: starforgedTrackTypes.find(
+                  (type) => type.key === track.type,
+                )?.segmentOptions,
+              },
               track,
               key: current.key + 1,
             }));
@@ -219,7 +233,7 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
         key={dialog.key}
         open={dialog.open}
         onClose={() => setDialog((current) => ({ ...current, open: false }))}
-        kind={dialog.kind}
+        type={dialog.type}
         track={dialog.track}
         onSave={save}
       />

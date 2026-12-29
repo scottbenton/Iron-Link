@@ -1,21 +1,23 @@
 import { Enums } from "types/supabase-generated.type";
 
+import { TrackKind } from "lib/trackTypes.lib";
+
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
 import {
   AskTheOracle,
   Difficulty,
   TrackDTO,
-  TrackSectionProgressTracks,
-  TrackSectionTracks,
   TrackStatus,
-  TrackTypes,
   TracksRepository,
 } from "repositories/tracks.repository";
 
 export interface IBaseTrack {
   id: string;
   label: string;
-  type: TrackSectionTracks;
+  /** A key of the game's `rules.tracks`. */
+  type: string;
+  /** The parts the track has. Kept even when its type has no rule. */
+  kind: TrackKind;
   description?: string;
   value: number;
   status: TrackStatus;
@@ -23,23 +25,39 @@ export interface IBaseTrack {
 }
 
 export interface IProgressTrack extends IBaseTrack {
-  type: TrackSectionProgressTracks;
+  kind: "progress";
   difficulty: Difficulty;
 }
 
-export interface ISceneChallenge extends IBaseTrack {
-  type: TrackTypes.SceneChallenge;
+export interface IHybridTrack extends IBaseTrack {
+  kind: "hybrid";
+  segments: number;
   segmentsFilled: number;
   difficulty: Difficulty;
 }
 
 export interface IClock extends IBaseTrack {
-  type: TrackTypes.Clock;
+  kind: "clock";
   segments: number;
   oracleKey?: AskTheOracle;
 }
 
-export type ITrack = IProgressTrack | IClock | ISceneChallenge;
+export type ITrack = IProgressTrack | IClock | IHybridTrack;
+
+const DEFAULT_HYBRID_SEGMENTS = 4;
+
+const storedKinds: Record<TrackKind, Enums<"track_type">> = {
+  progress: "progress_track",
+  hybrid: "scene_challenge",
+  clock: "clock",
+};
+
+// A tab open on the previous build reads this instead of the track type.
+const storedProgressTypes: Record<string, Enums<"progress_track_type">> = {
+  combat: "combat",
+  journey: "journey",
+  expedition: "journey",
+};
 
 export class TracksService {
   public static listenToGameTracks(
@@ -69,26 +87,16 @@ export class TracksService {
 
   public static async createProgressTrack(
     gameId: string,
-    trackType: TrackSectionProgressTracks,
+    trackType: string,
     label: string,
     description: string | undefined,
     difficulty: Difficulty,
   ): Promise<string> {
-    let progressTrackType: Enums<"progress_track_type">;
-    switch (trackType) {
-      case TrackTypes.Fray:
-        progressTrackType = "combat";
-        break;
-      case TrackTypes.Journey:
-        progressTrackType = "journey";
-        break;
-      default:
-        progressTrackType = "vow";
-    }
     return TracksRepository.createTrack({
       game_id: gameId,
-      type: "progress_track",
-      progress_track_type: progressTrackType,
+      type: storedKinds.progress,
+      progress_track_type: storedProgressTypes[trackType] ?? "vow",
+      track_type: trackType,
       label,
       description,
       track_difficulty: difficulty,
@@ -96,32 +104,37 @@ export class TracksService {
   }
   public static async createClock(
     gameId: string,
+    trackType: string,
     label: string,
     description: string | undefined,
     segments: number,
   ) {
     return TracksRepository.createTrack({
       game_id: gameId,
-      type: "clock",
+      type: storedKinds.clock,
+      track_type: trackType,
       label,
       description,
       total_clock_segments: segments,
       track_difficulty: "troublesome",
     });
   }
-  public static async createSceneChallenge(
+  public static async createHybridTrack(
     gameId: string,
+    trackType: string,
     label: string,
     description: string | undefined,
     difficulty: Difficulty,
+    segments: number,
   ) {
     return TracksRepository.createTrack({
       game_id: gameId,
-      type: "scene_challenge",
+      type: storedKinds.hybrid,
+      track_type: trackType,
       label,
       description,
       track_difficulty: difficulty,
-      total_clock_segments: 4,
+      total_clock_segments: segments,
     });
   }
 
@@ -149,20 +162,6 @@ export class TracksService {
       label,
       description,
       total_clock_segments: segments,
-    });
-  }
-  public static async updateSceneChallenge(
-    trackId: string,
-    label: string,
-    description: string | undefined,
-    difficulty: Difficulty,
-    resetProgress: boolean,
-  ) {
-    return TracksRepository.updateTrack(trackId, {
-      label,
-      description,
-      track_difficulty: difficulty,
-      completed_ticks: resetProgress ? 0 : undefined,
     });
   }
 
@@ -205,6 +204,21 @@ export class TracksService {
   }
 
   private static convertTrackDTOToTrack(trackDTO: TrackDTO): ITrack {
+    const base = {
+      id: trackDTO.id,
+      label: trackDTO.label,
+      type:
+        trackDTO.track_type ??
+        (trackDTO.type === "progress_track"
+          ? trackDTO.progress_track_type
+          : trackDTO.type),
+      description: trackDTO.description ?? undefined,
+      status: trackDTO.is_completed
+        ? TrackStatus.Completed
+        : TrackStatus.Active,
+      createdDate: new Date(trackDTO.created_at),
+    };
+
     if (trackDTO.type === "clock") {
       let oracleKey: AskTheOracle | undefined;
       switch (trackDTO.clock_oracle_key) {
@@ -225,90 +239,35 @@ export class TracksService {
           break;
       }
       return {
-        id: trackDTO.id,
-        label: trackDTO.label,
-        type: TrackTypes.Clock,
-        description: trackDTO.description ?? undefined,
+        ...base,
+        kind: "clock",
         segments: trackDTO.total_clock_segments,
         value: trackDTO.completed_clock_segments,
-        status: trackDTO.is_completed
-          ? TrackStatus.Completed
-          : TrackStatus.Active,
-        createdDate: new Date(trackDTO.created_at),
-        oracleKey: oracleKey,
-      } satisfies IClock;
-    } else if (trackDTO.type === "scene_challenge") {
-      let difficulty: Difficulty;
-      switch (trackDTO.track_difficulty) {
-        case "dangerous":
-          difficulty = Difficulty.Dangerous;
-          break;
-        case "formidable":
-          difficulty = Difficulty.Formidable;
-          break;
-        case "extreme":
-          difficulty = Difficulty.Extreme;
-          break;
-        case "epic":
-          difficulty = Difficulty.Epic;
-          break;
-        default:
-          difficulty = Difficulty.Troublesome;
-      }
+        oracleKey,
+      };
+    }
+
+    const difficulty = Object.values(Difficulty).includes(
+      trackDTO.track_difficulty as Difficulty,
+    )
+      ? (trackDTO.track_difficulty as Difficulty)
+      : Difficulty.Troublesome;
+
+    if (trackDTO.type === "scene_challenge") {
       return {
-        id: trackDTO.id,
-        label: trackDTO.label,
-        type: TrackTypes.SceneChallenge,
-        description: trackDTO.description ?? undefined,
+        ...base,
+        kind: "hybrid",
+        segments: trackDTO.total_clock_segments || DEFAULT_HYBRID_SEGMENTS,
         segmentsFilled: trackDTO.completed_clock_segments,
         value: trackDTO.completed_ticks,
-        status: trackDTO.is_completed
-          ? TrackStatus.Completed
-          : TrackStatus.Active,
-        createdDate: new Date(trackDTO.created_at),
         difficulty,
-      } satisfies ISceneChallenge;
-    } else {
-      let difficulty: Difficulty;
-      switch (trackDTO.track_difficulty) {
-        case "dangerous":
-          difficulty = Difficulty.Dangerous;
-          break;
-        case "formidable":
-          difficulty = Difficulty.Formidable;
-          break;
-        case "extreme":
-          difficulty = Difficulty.Extreme;
-          break;
-        case "epic":
-          difficulty = Difficulty.Epic;
-          break;
-        default:
-          difficulty = Difficulty.Troublesome;
-      }
-      let progressTrackType: TrackSectionProgressTracks;
-      switch (trackDTO.progress_track_type) {
-        case "journey":
-          progressTrackType = TrackTypes.Journey;
-          break;
-        case "combat":
-          progressTrackType = TrackTypes.Fray;
-          break;
-        default:
-          progressTrackType = TrackTypes.Vow;
-      }
-      return {
-        id: trackDTO.id,
-        label: trackDTO.label,
-        type: progressTrackType,
-        description: trackDTO.description ?? undefined,
-        value: trackDTO.completed_ticks,
-        status: trackDTO.is_completed
-          ? TrackStatus.Completed
-          : TrackStatus.Active,
-        createdDate: new Date(trackDTO.created_at),
-        difficulty,
-      } satisfies IProgressTrack;
+      };
     }
+    return {
+      ...base,
+      kind: "progress",
+      value: trackDTO.completed_ticks,
+      difficulty,
+    };
   }
 }

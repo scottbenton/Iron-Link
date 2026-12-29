@@ -17,7 +17,6 @@ import { RollData } from "ui/game/RollCard/rollTypes";
 import { i18n } from "i18n/config";
 
 import { RollResult, RollType } from "repositories/shared.types";
-import { TrackTypes } from "repositories/tracks.repository";
 
 import {
   IGameLogRoll,
@@ -242,7 +241,7 @@ const rollPairCases: RollPairCase[] = [
       ...base,
       type: RollType.TrackProgress,
       rollLabel: "Recover the Hollow Crown",
-      trackType: TrackTypes.Vow,
+      trackType: "vow",
       moveId: "move",
       trackProgress: 8,
       challenge1: 3,

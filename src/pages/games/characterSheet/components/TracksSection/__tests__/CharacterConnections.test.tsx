@@ -119,7 +119,7 @@ beforeEach(() => {
         _id: "move:forge_a_bond",
         name: "Forge a Bond",
         roll_type: "progress_roll",
-        tracks: { category: "Connection" },
+        track_type: "connection",
       } as unknown as Datasworn.AnyMove,
     };
   });

@@ -3,17 +3,17 @@ import { Datasworn } from "@datasworn-community/core";
 import { Difficulty } from "repositories/tracks.repository";
 
 import { getTicksPerMark } from "./progressTrack.lib";
+import { CONNECTION_TRACK_TYPE } from "./trackTypes.lib";
 
 // Bonds follow the game's rules packages, homebrew included, so nothing is
 // configured per world:
-// - Connections when a move rolls progress on "Connection" tracks (Datasworn's
-//   `tracks.category`, as Starforged's Forge a Bond does); those moves are the
+// - Connections when a move rolls progress on the "connection" track type, as
+//   Starforged's Forge a Bond does; those moves are the
 //   connection's finishing roll. Otherwise Ironlands bonds, when the rules
 //   have a bonds track. A game with neither (Elegy) has no bonds.
 // - The special track a bond marks: Datasworn keeps the reward in the move's
 //   prose, so it is found by key ("bonds_legacy", then "bonds"), then by the
 //   label "bonds". Without one, nothing is marked and people are reminded.
-const CONNECTION_TRACK_CATEGORY = "connection";
 // Ironlands bonds, or Starforged connections.
 export type WorldBondKind = "bond" | "connection";
 
@@ -45,7 +45,7 @@ export function getWorldBondMechanics(
     .filter(
       (move) =>
         move.roll_type === "progress_roll" &&
-        move.tracks.category.toLowerCase() === CONNECTION_TRACK_CATEGORY,
+        move.track_type === CONNECTION_TRACK_TYPE,
     )
     .map((move) => ({ id: move._id, name: move.name }))
     .sort((a, b) => a.name.localeCompare(b.name));

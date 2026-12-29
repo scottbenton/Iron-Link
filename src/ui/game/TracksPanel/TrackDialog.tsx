@@ -22,7 +22,7 @@ import {
   TracksPanelStrings,
   getDefaultTracksPanelStrings,
 } from "./tracksPanelStrings";
-import type { TrackItem, TrackKind } from "./tracksPanelTypes";
+import type { TrackItem, TrackType } from "./tracksPanelTypes";
 
 const ranks: ProgressRank[] = [
   "troublesome",
@@ -31,7 +31,7 @@ const ranks: ProgressRank[] = [
   "extreme",
   "epic",
 ];
-const segmentChoices = ["4", "6", "8", "10"] as const;
+const DEFAULT_SEGMENTS = 6;
 
 // The clock under each count, like the app's own segment picker.
 const clockPictureStyles = css({
@@ -47,15 +47,15 @@ export interface TrackDialogValues {
   rank?: ProgressRank;
   /** Editing a progress track whose rank changed: start it again. */
   resetProgress?: boolean;
-  /** Clocks. */
+  /** Clocks, and new hybrid tracks. */
   segments?: number;
 }
 
 export interface TrackDialogProps {
   open: boolean;
   onClose: () => void;
-  /** What it adds, or the kind of `track` when editing. */
-  kind: TrackKind;
+  /** What it adds, or the type of `track` when editing. */
+  type: TrackType;
   /** The track or clock to edit. Adds a new one without it. */
   track?: TrackItem;
   /** Called with the form's values; close the dialog when saved. */
@@ -67,16 +67,16 @@ export interface TrackDialogProps {
 }
 
 /**
- * Adds or edits a vow, journey, fight, scene challenge or clock: a title,
- * a description, then the rank (with how much a mark adds) or the clock's
- * segments. Changing an existing track's rank offers to reset its progress.
+ * Adds or edits a track or clock: a title, a description, then the rank
+ * (with how much a mark adds), the clock's segments, or both for a new
+ * hybrid track whose clock comes in several sizes. Changing an existing track's rank offers to reset its progress.
  * Remount it (a `key`) to start a fresh form.
  */
 export function TrackDialog(props: TrackDialogProps) {
   const {
     open,
     onClose,
-    kind,
+    type,
     track,
     onSave,
     saving,
@@ -86,7 +86,16 @@ export function TrackDialog(props: TrackDialogProps) {
   const { t } = useTranslation();
   const strings = { ...getDefaultTracksPanelStrings(t), ...stringsProp };
   const rankLabels = { ...getRankLabels(t), ...rankLabelsProp };
-  const isClock = kind === "clock";
+  const isClock = type.kind === "clock";
+  const savedSegments = track?.kind === "clock" ? track.segments : undefined;
+  const segmentChoices = [
+    ...new Set([
+      ...(type.segmentOptions ?? []),
+      ...(savedSegments ? [savedSegments] : []),
+    ]),
+  ].sort((a, b) => a - b);
+  const choosesSegments =
+    isClock || (type.kind === "hybrid" && !track && segmentChoices.length > 1);
   const initialRank = track && track.kind !== "clock" ? track.rank : undefined;
 
   const [label, setLabel] = useState(track?.label ?? "");
@@ -94,7 +103,12 @@ export function TrackDialog(props: TrackDialogProps) {
   const [rank, setRank] = useState<ProgressRank>(initialRank ?? "dangerous");
   const [resetProgress, setResetProgress] = useState(false);
   const [segments, setSegments] = useState(
-    String(track?.kind === "clock" ? track.segments : 6),
+    String(
+      savedSegments ??
+        (segmentChoices.includes(DEFAULT_SEGMENTS)
+          ? DEFAULT_SEGMENTS
+          : (segmentChoices[0] ?? DEFAULT_SEGMENTS)),
+    ),
   );
   const [showErrors, setShowErrors] = useState(false);
   const titleError = showErrors && !label.trim();
@@ -116,21 +130,21 @@ export function TrackDialog(props: TrackDialogProps) {
             label: label.trim(),
             description: description.trim(),
             rank,
+            segments:
+              type.kind === "hybrid" && !track ? Number(segments) : undefined,
             resetProgress:
               !!track && rank !== initialRank ? resetProgress : undefined,
           },
     );
   };
 
-  const kindLabel = strings.kindLabels[kind];
-
   return (
     <Dialog open={open} onClose={onClose} onSubmit={handleSubmit} size="sm">
       <DialogHeader
         title={
           track
-            ? strings.dialogEditTitle(kindLabel)
-            : strings.dialogAddTitle(kindLabel)
+            ? strings.dialogEditTitle(type.label)
+            : strings.dialogAddTitle(type.label)
         }
       />
       <DialogBody>
@@ -147,7 +161,7 @@ export function TrackDialog(props: TrackDialogProps) {
           onValueChange={setDescription}
           minRows={2}
         />
-        {isClock ? (
+        {choosesSegments && (
           <RadioCardGroup<string>
             label={strings.dialogSegmentsField}
             value={segments}
@@ -155,11 +169,16 @@ export function TrackDialog(props: TrackDialogProps) {
             minCardWidth="72px"
           >
             {segmentChoices.map((choice) => (
-              <RadioCard key={choice} value={choice} title={choice} size="sm">
+              <RadioCard
+                key={choice}
+                value={String(choice)}
+                title={String(choice)}
+                size="sm"
+              >
                 <span className={clockPictureStyles} aria-hidden>
                   <Clock
-                    label={choice}
-                    segments={Number(choice)}
+                    label={String(choice)}
+                    segments={choice}
                     value={0}
                     size="sm"
                     hideLabel
@@ -168,7 +187,8 @@ export function TrackDialog(props: TrackDialogProps) {
               </RadioCard>
             ))}
           </RadioCardGroup>
-        ) : (
+        )}
+        {!isClock && (
           <>
             <Select<ProgressRank>
               label={strings.dialogRankField}
@@ -200,7 +220,7 @@ export function TrackDialog(props: TrackDialogProps) {
           }
         />
         <Button type="submit" variant="primary" loading={saving}>
-          {track ? strings.dialogSave : strings.dialogAddTitle(kindLabel)}
+          {track ? strings.dialogSave : strings.dialogAddTitle(type.label)}
         </Button>
       </DialogActions>
     </Dialog>

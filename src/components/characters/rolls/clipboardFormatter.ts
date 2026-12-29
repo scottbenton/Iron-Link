@@ -2,10 +2,13 @@ import { capitalize } from "ui/game/shared";
 
 import { getMove } from "hooks/datasworn/useMove";
 
+import { useDataswornTreeStore } from "stores/dataswornTree.store";
+
 import { getRollResultLabel } from "data/rollResultLabel";
 
+import { getTrackTypeLabel } from "lib/trackTypes.lib";
+
 import { RollType } from "repositories/shared.types";
-import { TrackTypes } from "repositories/tracks.repository";
 
 import {
   IClockProgressionRoll,
@@ -156,27 +159,14 @@ interface TrackProgressRollContents {
   result: string;
 }
 
-function getTrackTypeLabel(type: TrackTypes) {
-  switch (type) {
-    case TrackTypes.Vow:
-      return "Vow";
-    case TrackTypes.BondProgress:
-      return "Bond Progress";
-    case TrackTypes.Clock:
-      return "Clock Progress";
-    case TrackTypes.Fray:
-      return "Fray";
-    case TrackTypes.Journey:
-      return "Journey";
-    default:
-      return "";
-  }
-}
-
 export function extractTrackProgressRollContents(
   roll: ITrackProgressRoll,
 ): TrackProgressRollContents {
-  const title = `${getTrackTypeLabel(roll.trackType)}: ${roll.rollLabel}`;
+  const typeLabel = getTrackTypeLabel(
+    roll.trackType,
+    useDataswornTreeStore.getState().trackRules,
+  );
+  const title = `${typeLabel}: ${roll.rollLabel}`;
   const progress = roll.trackProgress + "";
   const challenge = `${roll.challenge1}, ${roll.challenge2}`;
   const result = getRollResultLabel(roll.result).toLocaleUpperCase();

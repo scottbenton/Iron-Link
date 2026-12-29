@@ -2,8 +2,6 @@ import { Datasworn } from "@datasworn-community/core";
 
 import { getVisibleProgressTrack } from "components/datasworn/Move/RollOptions/extractRollOptions";
 
-import { TrackTypes } from "repositories/tracks.repository";
-
 export interface ReferenceActionRollOption {
   key: string;
   statId: string;
@@ -15,7 +13,7 @@ export interface ReferenceActionRollOption {
 
 export type ReferenceRollOptions =
   | { kind: "action"; options: ReferenceActionRollOption[] }
-  | { kind: "progress"; trackType: TrackTypes | undefined }
+  | { kind: "progress"; trackType: string | undefined }
   | { kind: "special_track"; tracks: { key: string; label: string }[] }
   | { kind: "none" };
 

@@ -6,7 +6,6 @@ import {
 } from "repositories/gameLog.repository";
 import { GamePlayersRepository } from "repositories/gamePlayers.repository";
 import { RollResult, RollType } from "repositories/shared.types";
-import { TrackTypes } from "repositories/tracks.repository";
 
 export enum LogType {
   ROLL = "roll",
@@ -69,7 +68,8 @@ export interface ITrackProgressRoll extends IBaseRoll {
   challenge2: number;
   trackProgress: number;
   result: RollResult;
-  trackType: TrackTypes;
+  /** The type as it was logged; `getTrackTypeKey` reads it. */
+  trackType: string;
   moveId: string;
 }
 

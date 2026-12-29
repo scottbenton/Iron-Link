@@ -20,8 +20,7 @@ import {
 } from "stores/worldEntryBonds.store";
 
 import { getProgressRank } from "lib/progressTrack.lib";
-
-import { TrackTypes } from "repositories/tracks.repository";
+import { CONNECTION_TRACK_TYPE } from "lib/trackTypes.lib";
 
 import { TrackRollPicker } from "./TrackRollPicker";
 
@@ -70,7 +69,7 @@ export function WorldConnectionRolls(props: WorldConnectionRollsProps) {
       }))}
       onRoll={(choice) =>
         rollTrackProgress(
-          TrackTypes.BondProgress,
+          CONNECTION_TRACK_TYPE,
           choice.label,
           choice.ticks,
           moveId,

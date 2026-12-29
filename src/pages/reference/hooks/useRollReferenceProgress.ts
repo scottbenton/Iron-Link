@@ -12,7 +12,6 @@ import { createId } from "lib/id.lib";
 import { getProgressRollResult } from "lib/progressTrack.lib";
 
 import { RollType } from "repositories/shared.types";
-import { TrackTypes } from "repositories/tracks.repository";
 
 import {
   ISpecialTrackProgressRoll,
@@ -34,7 +33,7 @@ export function useRollReferenceProgress() {
       moveId: string;
       moveName: string;
       progressScore: number;
-      trackType?: TrackTypes;
+      trackType?: string;
       specialTrack?: { key: string; label: string };
     }) => {
       const { moveId, moveName, progressScore, trackType, specialTrack } =
@@ -73,7 +72,7 @@ export function useRollReferenceProgress() {
             ...base,
             type: RollType.TrackProgress,
             rollLabel: moveName,
-            trackType: trackType ?? TrackTypes.Vow,
+            trackType: trackType ?? "progress",
           };
 
       addRollSnackbar(roll.id, roll);

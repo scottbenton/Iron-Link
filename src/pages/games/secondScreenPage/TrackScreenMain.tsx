@@ -9,14 +9,12 @@ import { Box, Stack } from "ui/primitives";
 
 import { useTracksStore } from "stores/tracks.store";
 
-import { TrackTypes } from "repositories/tracks.repository";
-
 interface TrackScreenMainProps {
   trackId: string;
 }
 
 // A track on the second screen: its name, then its progress boxes, its clock,
-// or a scene challenge's boxes and four segment clock side by side. Shown to
+// or both side by side for a scene challenge. Shown to
 // the table, so nothing here changes the track.
 export function TrackScreenMain(props: TrackScreenMainProps) {
   const { trackId } = props;
@@ -30,7 +28,7 @@ export function TrackScreenMain(props: TrackScreenMainProps) {
     return null;
   }
 
-  const ticks = track.type !== TrackTypes.Clock ? track.value : 0;
+  const ticks = track.kind !== "clock" ? track.value : 0;
 
   return (
     <Stack
@@ -52,7 +50,7 @@ export function TrackScreenMain(props: TrackScreenMainProps) {
         gap="6"
         width="100%"
       >
-        {track.type !== TrackTypes.Clock && (
+        {track.kind !== "clock" && (
           <Box
             role="progressbar"
             aria-labelledby={labelId}
@@ -69,18 +67,13 @@ export function TrackScreenMain(props: TrackScreenMainProps) {
             />
           </Box>
         )}
-        {(track.type === TrackTypes.Clock ||
-          track.type === TrackTypes.SceneChallenge) && (
+        {track.kind !== "progress" && (
           <Clock
             label={track.label}
             hideLabel
-            segments={track.type === TrackTypes.Clock ? track.segments : 4}
-            value={
-              track.type === TrackTypes.Clock
-                ? track.value
-                : track.segmentsFilled
-            }
-            size={track.type === TrackTypes.Clock ? "lg" : "md"}
+            segments={track.segments}
+            value={track.kind === "clock" ? track.value : track.segmentsFilled}
+            size={track.kind === "clock" ? "lg" : "md"}
           />
         )}
       </Box>

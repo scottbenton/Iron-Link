@@ -1,11 +1,9 @@
 import type { TFunction } from "i18next";
 
 import { describeMark } from "../ProgressTrack/progress";
-import type { OracleOdds, TrackKind } from "./tracksPanelTypes";
+import type { OracleOdds } from "./tracksPanelTypes";
 
 export interface TracksPanelStrings {
-  /** The eyebrow and Add Track menu label of each kind. */
-  kindLabels: Record<TrackKind, string>;
   oddsLabels: Record<OracleOdds, string>;
   showCompleted: string;
   addTrack: string;
@@ -67,8 +65,8 @@ export interface TracksPanelStrings {
   clearBondLabel: (label: string) => string;
 
   /** TrackDialog's title and main button when adding: "Add Vow". */
-  dialogAddTitle: (kindLabel: string) => string;
-  dialogEditTitle: (kindLabel: string) => string;
+  dialogAddTitle: (typeLabel: string) => string;
+  dialogEditTitle: (typeLabel: string) => string;
   dialogSave: string;
   dialogCancel: string;
   dialogTitleField: string;
@@ -84,16 +82,6 @@ export interface TracksPanelStrings {
 
 export function getDefaultTracksPanelStrings(t: TFunction): TracksPanelStrings {
   return {
-    kindLabels: {
-      vow: t("ui.tracks-panel.kind-vow", "Vow"),
-      journey: t("ui.tracks-panel.kind-journey", "Journey"),
-      combat: t("ui.tracks-panel.kind-combat", "Combat"),
-      sceneChallenge: t(
-        "ui.tracks-panel.kind-scene-challenge",
-        "Scene Challenge",
-      ),
-      clock: t("ui.tracks-panel.kind-clock", "Clock"),
-    },
     oddsLabels: {
       almostCertain: t("ui.tracks-panel.odds-almost-certain", "Almost Certain"),
       likely: t("ui.tracks-panel.odds-likely", "Likely"),
