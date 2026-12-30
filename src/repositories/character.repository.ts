@@ -18,11 +18,6 @@ import {
 import { StorageRepository } from "./storage.repository";
 
 export type StatsMap = Record<string, number>;
-export enum InitiativeStatus {
-  HasInitiative = "initiative",
-  DoesNotHaveInitiative = "noInitiative",
-  OutOfCombat = "outOfCombat",
-}
 // Who besides the owner may edit a character sheet. Matches the
 // character_edit_permissions database enum; AllPlayers includes guides.
 export enum CharacterEditPermissions {

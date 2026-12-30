@@ -6,11 +6,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 
 import { TestWrapper } from "tests/TestWrapper";
-
-import { InitiativeStatus } from "repositories/character.repository";
+import { RULESETS } from "tests/datasworn/rulesets";
 
 import { ICharacter } from "services/character.service";
 
@@ -25,26 +25,30 @@ vi.mock("stores/character.store", async (importOriginal) => ({
 }));
 
 const initialCharacters = useGameCharactersStore.getState();
+const initialTree = useDataswornTreeStore.getState();
 
 function character(changes: Partial<ICharacter>): ICharacter {
   return {
     uid: "me",
     gameId: "game",
     conditionMeters: {},
-    initiativeStatus: InitiativeStatus.OutOfCombat,
+    position: null,
     profileImage: null,
     ...changes,
   } as unknown as ICharacter;
 }
 
 beforeEach(() => {
+  useDataswornTreeStore.setState({
+    positionRule: RULESETS.classic[0].rules!.position!,
+  });
   useGameCharactersStore.setState({
     characters: {
       kira: character({
         id: "kira",
         name: "Kira",
         conditionMeters: { health: 3, spirit: 2 },
-        initiativeStatus: InitiativeStatus.HasInitiative,
+        position: "proactive",
       }),
       bram: character({ id: "bram", name: "Bram" }),
     },
@@ -54,6 +58,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   useGameCharactersStore.setState(initialCharacters, true);
+  useDataswornTreeStore.setState(initialTree, true);
 });
 
 describe("the characters column", () => {
@@ -66,7 +71,7 @@ describe("the characters column", () => {
       .map((element) => element.textContent);
     expect(names).toEqual(["Bram", "Kira"]);
 
-    expect(screen.getByText("Has Initiative")).toBeInTheDocument();
+    expect(screen.getByText("You Have Initiative")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
   });

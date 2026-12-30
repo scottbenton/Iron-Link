@@ -5,10 +5,7 @@ import { createWithEqualityFn } from "zustand/traditional";
 
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
 
-import {
-  CharacterEditPermissions,
-  InitiativeStatus,
-} from "repositories/character.repository";
+import { CharacterEditPermissions } from "repositories/character.repository";
 import { ColorScheme } from "repositories/shared.types";
 
 import { CharacterService, ICharacter } from "services/character.service";
@@ -42,9 +39,9 @@ interface GameCharactersStoreActions {
     characterId: string,
     colorScheme: ColorScheme | null,
   ) => Promise<void>;
-  updateCharacterInitiativeStatus: (
+  updateCharacterPosition: (
     characterId: string,
-    initiativeStatus: InitiativeStatus,
+    position: string | null,
   ) => Promise<void>;
   updateCharacterEditPermissions: (
     characterId: string,
@@ -151,11 +148,8 @@ export const useGameCharactersStore = createWithEqualityFn<
         colorScheme,
       );
     },
-    updateCharacterInitiativeStatus: (characterId, initiativeStatus) => {
-      return CharacterService.updateCharacterInitiativeStatus(
-        characterId,
-        initiativeStatus,
-      );
+    updateCharacterPosition: (characterId, position) => {
+      return CharacterService.updateCharacterPosition(characterId, position);
     },
     updateCharacterEditPermissions: (characterId, editPermissions) => {
       return CharacterService.updateCharacterEditPermissions(

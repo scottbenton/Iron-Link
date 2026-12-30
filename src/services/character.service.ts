@@ -4,7 +4,6 @@ import {
   CharacterDTO,
   CharacterEditPermissions,
   CharacterRepository,
-  InitiativeStatus,
   StatsMap,
 } from "repositories/character.repository";
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
@@ -19,7 +18,8 @@ export type ICharacter = {
   stats: StatsMap;
   conditionMeters: Record<string, number>; // Health, Sprit, Supply, etc.
 
-  initiativeStatus: InitiativeStatus;
+  /** A key of the rules' position states, or null out of combat. */
+  position: string | null;
   momentum: number;
 
   specialTracks: Record<string, SpecialTrack>; // Bonds, Quests, Discoveries, etc.
@@ -41,6 +41,26 @@ export type ICharacter = {
   editPermissions: CharacterEditPermissions;
 };
 
+type StoredInitiative = Enums<"character_initiative_status">;
+
+/** The position a stored initiative stands for. */
+function getPositionStateKey(status: StoredInitiative): string | null {
+  switch (status) {
+    case "has_initiative":
+      return "proactive";
+    case "no_initiative":
+      return "reactive";
+    case "out_of_combat":
+      return null;
+  }
+}
+
+// A tab open on the previous build reads this instead of the position.
+function getInitiativeStatus(position: string | null): StoredInitiative {
+  if (position === null) return "out_of_combat";
+  return position === "proactive" ? "has_initiative" : "no_initiative";
+}
+
 export class CharacterService {
   public static async getCharacter(characterId: string): Promise<ICharacter> {
     return CharacterService.convertCharacterDTOToCharacter(
@@ -51,19 +71,6 @@ export class CharacterService {
   private static convertCharacterDTOToCharacter(
     characterDTO: CharacterDTO,
   ): ICharacter {
-    let initiativeStatus: InitiativeStatus;
-    switch (characterDTO.initiative_status) {
-      case "has_initiative":
-        initiativeStatus = InitiativeStatus.HasInitiative;
-        break;
-      case "no_initiative":
-        initiativeStatus = InitiativeStatus.DoesNotHaveInitiative;
-        break;
-      case "out_of_combat":
-        initiativeStatus = InitiativeStatus.OutOfCombat;
-        break;
-    }
-
     let colorScheme: ColorScheme | null = null;
     if (characterDTO.color_scheme) {
       if (
@@ -103,7 +110,10 @@ export class CharacterService {
         SpecialTrack
       >,
       momentum: characterDTO.momentum,
-      initiativeStatus,
+      position:
+        characterDTO.position_state === undefined
+          ? getPositionStateKey(characterDTO.initiative_status)
+          : characterDTO.position_state,
       debilities: characterDTO.impact_values as Record<string, boolean>,
       adds: characterDTO.adds,
       unspentExperience: characterDTO.unspent_experience,
@@ -298,18 +308,13 @@ export class CharacterService {
     });
   }
 
-  public static async updateCharacterInitiativeStatus(
+  public static async updateCharacterPosition(
     characterId: string,
-    initiativeStatus: InitiativeStatus,
+    position: string | null,
   ) {
-    let status: Enums<"character_initiative_status"> = "out_of_combat";
-    if (initiativeStatus === InitiativeStatus.HasInitiative) {
-      status = "has_initiative";
-    } else if (initiativeStatus === InitiativeStatus.DoesNotHaveInitiative) {
-      status = "no_initiative";
-    }
     return CharacterRepository.updateCharacter(characterId, {
-      initiative_status: status,
+      position_state: position,
+      initiative_status: getInitiativeStatus(position),
     });
   }
 

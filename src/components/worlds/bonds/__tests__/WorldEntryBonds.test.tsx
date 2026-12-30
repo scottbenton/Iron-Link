@@ -74,7 +74,7 @@ function character(
     name,
     stats: {},
     conditionMeters: {},
-    initiativeStatus: null,
+    position: null,
     momentum: 2,
     specialTracks: {
       bonds: { value: bonds, completed: false } as never,
