@@ -36,7 +36,7 @@ create function pg_temp.bond(p_entry integer,p_character integer) returns void l
   insert into public.world_entry_bonds(entry_id,character_id) values (pg_temp.e(p_entry),pg_temp.ch(p_character)) $$;
 create function pg_temp.connect(p_entry integer,p_character integer,p_rank text default 'dangerous') returns void language sql as $$
   insert into public.world_entry_connections(entry_id,game_id,character_id,rank)
-    select pg_temp.e(p_entry),game_id,id,p_rank::public.progress_track_difficulty from public.characters where id=pg_temp.ch(p_character) $$;
+    select pg_temp.e(p_entry),game_id,id,p_rank from public.characters where id=pg_temp.ch(p_character) $$;
 -- A character's own connection with an entry.
 create function pg_temp.conn(p_entry integer,p_character integer) returns uuid language sql as $$
   select id from public.world_entry_connections where entry_id=pg_temp.e(p_entry) and character_id=pg_temp.ch(p_character) $$;
