@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { RollCardAction } from "ui/game/RollCard";
+import { toTitleCase } from "ui/game/shared";
 import {
   CopyIcon,
   DiceFiveIcon,
@@ -30,9 +31,9 @@ import { useRollActionRunner } from "./useRollActionRunner";
 
 /**
  * The actions this person may take on a saved roll's card: Copy always,
- * Send to Note when the open note can take the roll, Burn Momentum, Reroll
- * and Delete where they apply, Reroll and Delete in the card's ⋯ menu. A
- * roll not saved to a game log has none.
+ * Send to Note when the open note can take the roll, Burn Momentum (Burn
+ * Focus in Elegy), Reroll and Delete where they apply, Reroll and Delete in
+ * the card's ⋯ menu. A roll not saved to a game log has none.
  */
 export function useRollCardActions(): (
   rollId: string | undefined,
@@ -91,10 +92,12 @@ export function useRollCardActions(): (
             }),
         });
       }
-      if (available.burnMomentum) {
+      if (available.burnMomentum && runner.momentumLabel) {
         actions.push({
           id: "burn-momentum",
-          label: t("datasworn.roll-card.burn-momentum", "Burn Momentum"),
+          label: t("datasworn.roll-card.burn", "Burn {{momentumName}}", {
+            momentumName: toTitleCase(runner.momentumLabel),
+          }),
           icon: <FireIcon />,
           onClick: () => runner.burnMomentum(rollId, roll),
         });

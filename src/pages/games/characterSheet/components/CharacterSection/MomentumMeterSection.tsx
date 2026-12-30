@@ -2,40 +2,29 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { MomentumMeter } from "ui/game/ConditionMeter";
+import { toTitleCase } from "ui/game/shared";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
 
-import { useDataswornTreeStore } from "stores/dataswornTree.store.ts";
-import {
-  useGameCharacter,
-  useGameCharactersStore,
-} from "stores/gameCharacters.store.ts";
+import { useGameCharactersStore } from "stores/gameCharacters.store.ts";
 
-import { momentumTrack } from "data/defaultTracks";
-import { elegyRulesetConfig } from "data/package.config.ts";
-
-import { DEFAULT_MOMENTUM } from "../../../../../data/constants.ts";
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter.ts";
 import { useCharacterId } from "../../hooks/useCharacterId.ts";
-import { useMomentumParameters } from "../../hooks/useMomentumResetValue.ts";
+import { useCharacterMomentum } from "../../hooks/useCharacterMomentum.ts";
+import { useMomentumParameters } from "../../hooks/useMomentumParameters.ts";
 
-// Momentum (Focus in Elegy). Its value opens a menu with Reset; burning
-// momentum happens from a roll.
+// Momentum (Focus in Elegy), where the rules have it. Its value opens a menu
+// with Reset; burning momentum happens from a roll.
 export function MomentumMeterSection() {
   const { t } = useTranslation();
   const characterId = useCharacterId();
   const canEditCharacter = useCanEditCharacter();
 
-  const momentum = useGameCharacter(
-    (character) => character?.momentum ?? DEFAULT_MOMENTUM,
-  );
+  const momentum = useCharacterMomentum();
   const updateCharacterMomentum = useGameCharactersStore(
     (store) => store.updateCharacterMomentum,
   );
-  const isElegyActive = useDataswornTreeStore(
-    (store) => !!store.activeRules[elegyRulesetConfig.id],
-  );
-  const { resetValue, max } = useMomentumParameters();
+  const parameters = useMomentumParameters();
 
   const persist = useCallback(
     (value: number) => {
@@ -47,21 +36,19 @@ export function MomentumMeterSection() {
   );
   const [value, setValue] = useDebouncedSync(persist, momentum);
 
+  if (!parameters) return null;
+
   return (
     <MomentumMeter
-      label={
-        isElegyActive
-          ? t("character.character-sidebar.elegy-focus-track", "Focus")
-          : t("character.character-sidebar.momentum-track", "Momentum")
-      }
+      label={toTitleCase(parameters.label)}
       resetLabel={t(
         "character.character-sidebar.momentum-track-reset",
         "Reset",
       )}
       value={value}
-      min={momentumTrack.min}
-      max={max}
-      resetValue={resetValue}
+      min={parameters.min}
+      max={parameters.max}
+      resetValue={parameters.resetValue}
       onChange={canEditCharacter ? setValue : undefined}
     />
   );

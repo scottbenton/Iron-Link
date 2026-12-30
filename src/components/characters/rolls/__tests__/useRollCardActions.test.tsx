@@ -10,10 +10,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useAppState } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
+import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 
 import { TestWrapper } from "tests/TestWrapper";
+import { RULESETS } from "tests/datasworn/rulesets";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
 import { RollResult, RollType } from "repositories/shared.types";
@@ -104,7 +106,26 @@ beforeEach(() => {
   useAuthStore.setState({ uid: "me" });
   useGameStore.setState({ gamePermissions: GamePermission.Player });
   useGameCharactersStore.setState({ characters: {} });
+  useDataswornTreeStore.setState({
+    momentumRule: RULESETS.starforged[0].rules!.momentum!,
+  });
 });
+
+/** The open sheet's character, with momentum worth burning. */
+function openSheet() {
+  route.characterId = "kai";
+  useGameCharactersStore.setState({
+    characters: {
+      kai: {
+        id: "kai",
+        uid: "me",
+        momentum: 5,
+        debilities: {},
+        editPermissions: CharacterEditPermissions.OnlyOwner,
+      } as unknown as ICharacter,
+    },
+  });
+}
 
 describe("useRollCardActions", () => {
   it("offers nothing for a roll with no log id, or off a game", () => {
@@ -147,19 +168,8 @@ describe("useRollCardActions", () => {
   });
 
   it("puts Burn Momentum after Copy on the open sheet's character, when it helps", () => {
-    route.characterId = "kai";
+    openSheet();
     useGameStore.setState({ gamePermissions: GamePermission.Guide });
-    useGameCharactersStore.setState({
-      characters: {
-        kai: {
-          id: "kai",
-          uid: "me",
-          momentum: 5,
-          debilities: {},
-          editPermissions: CharacterEditPermissions.OnlyOwner,
-        } as unknown as ICharacter,
-      },
-    });
     const { result } = renderActions();
     const actions = result.current("roll", statRoll({ characterId: "kai" }));
     expect(actions.map((action) => [action.id, !!action.inMenu])).toEqual([
@@ -168,6 +178,27 @@ describe("useRollCardActions", () => {
       ["reroll", true],
       ["delete", true],
     ]);
+  });
+
+  it.each([
+    ["starforged", "Burn Momentum"],
+    ["elegy", "Burn Focus"],
+  ] as const)("names burning momentum as %s does", (ruleset, label) => {
+    openSheet();
+    useDataswornTreeStore.setState({
+      momentumRule: RULESETS[ruleset][0].rules!.momentum!,
+    });
+    const { result } = renderActions();
+    const actions = result.current("roll", statRoll({ characterId: "kai" }));
+    expect(actions[1]).toMatchObject({ id: "burn-momentum", label });
+  });
+
+  it("has nothing to burn in rules without momentum", () => {
+    openSheet();
+    useDataswornTreeStore.setState({ momentumRule: null });
+    const { result } = renderActions();
+    const actions = result.current("roll", statRoll({ characterId: "kai" }));
+    expect(actions.map((action) => action.id)).toEqual(["copy", "reroll"]);
   });
 
   it("puts Send to Note in the row right after Copy when the open note can take the roll", () => {

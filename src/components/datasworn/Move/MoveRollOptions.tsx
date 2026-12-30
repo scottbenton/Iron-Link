@@ -10,7 +10,7 @@ import { useGameIdOptional } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useAssetsStore } from "stores/assets.store";
 import { useUID } from "stores/auth.store";
 import { getCharacterAccess } from "stores/characterAccess";
-import { useDataswornTree } from "stores/dataswornTree.store";
+import { useDataswornTree, useMomentumRule } from "stores/dataswornTree.store";
 import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 
@@ -35,6 +35,8 @@ export function MoveRollOptions(props: MoveRollOptions) {
 
   const gamePermission = useGameStore((store) => store.gamePermissions);
 
+  const hasMomentum = !!useMomentumRule();
+
   // Off a sheet, rolls are offered for your own characters. On a sheet, for
   // that character whenever you can edit it, including one shared with you.
   const characterData = useGameCharactersStore((store) => {
@@ -55,7 +57,7 @@ export function MoveRollOptions(props: MoveRollOptions) {
           stats: character?.stats,
           conditionMeters: character?.conditionMeters,
           adds: character.adds,
-          momentum: character.momentum,
+          momentum: hasMomentum ? character.momentum : 0,
           specialTracks: character?.specialTracks,
         };
       }

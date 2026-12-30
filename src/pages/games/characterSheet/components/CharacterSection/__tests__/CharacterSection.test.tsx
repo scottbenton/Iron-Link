@@ -21,10 +21,7 @@ import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useMenuState } from "stores/menuState";
 import { useUsersStore } from "stores/users.store";
 
-import {
-  elegyRulesetConfig,
-  ironswornRulesetConfig,
-} from "data/package.config";
+import { ironswornRulesetConfig } from "data/package.config";
 
 import { TestWrapper } from "tests/TestWrapper";
 import { RULESETS } from "tests/datasworn/rulesets";
@@ -113,6 +110,7 @@ beforeEach(() => {
   useDataswornTreeStore.setState((state) => {
     state.activeRules = {};
     state.positionRule = RULESETS.starforged[0].rules!.position!;
+    state.momentumRule = RULESETS.starforged[0].rules!.momentum!;
     state.statRules = {
       edge: { label: "edge" },
       heart: { label: "heart" },
@@ -465,14 +463,52 @@ describe("meters", () => {
   });
 
   it("calls momentum Focus in Elegy", () => {
-    useDataswornTreeStore.setState((state) => {
-      state.activeRules = {
-        [elegyRulesetConfig.id]: {} as Datasworn.RulesPackage,
-      };
+    useDataswornTreeStore.setState({
+      momentumRule: RULESETS.elegy[0].rules!.momentum!,
     });
     renderSection(<ConditionMeters />);
 
     expect(screen.getByRole("group", { name: "Focus" })).toBeInTheDocument();
+  });
+
+  it("takes momentum's limits and penalties from the rules", async () => {
+    const user = userEvent.setup();
+    useDataswornTreeStore.setState({
+      momentumRule: {
+        ...RULESETS.starforged[0].rules!.momentum!,
+        max: 12,
+        default_reset: 5,
+        impact_max_penalty: 2,
+        impact_reset_penalty: 2,
+      },
+    });
+    setCharacter({ momentum: 10, debilities: { wounded: true } });
+    const { unmount } = renderSection(<ConditionMeters />);
+
+    expect(
+      screen.getByRole("button", { name: /add 1 to momentum/i }),
+    ).toHaveAttribute("data-disabled");
+    await user.click(
+      screen.getByRole("button", { name: /^momentum \+10, reset/i }),
+    );
+    await user.click(await screen.findByRole("menuitem", { name: /reset/i }));
+    unmount();
+    expect(updates.updateCharacterMomentum).toHaveBeenCalledWith("kira", 3);
+  });
+
+  it("has no momentum meter in rules without momentum", async () => {
+    const user = userEvent.setup();
+    useDataswornTreeStore.setState({ momentumRule: null });
+    setCharacter({ momentum: -4 });
+    renderSection(<ConditionMeters />);
+
+    expect(
+      screen.queryByRole("group", { name: /momentum/i }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^roll health/i }));
+    expect(rollStat).toHaveBeenCalledWith(
+      expect.objectContaining({ momentum: 0 }),
+    );
   });
 
   it("offers a viewer no rolls and no steppers", () => {

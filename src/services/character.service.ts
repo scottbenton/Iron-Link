@@ -186,6 +186,8 @@ export class CharacterService {
     gameId: string;
     name: string;
     stats: Record<string, number>;
+    /** The rules' starting momentum, when they have one. */
+    momentum?: number;
     profileImage: {
       image: File | null;
       position: {
@@ -195,13 +197,14 @@ export class CharacterService {
       scale: number;
     };
   }): Promise<string> {
-    const { uid, gameId, name, stats, profileImage } = params;
+    const { uid, gameId, name, stats, momentum, profileImage } = params;
 
     const characterId = await CharacterRepository.createCharacter({
       uid,
       game_id: gameId,
       name,
       stat_values: stats,
+      momentum,
 
       portrait_filename: profileImage.image ? profileImage.image.name : null,
       portrait_position_x: profileImage.position.x,

@@ -16,15 +16,13 @@ import { Die, DieShape } from "ui/game/DiceDisplay";
 import { RollCard } from "ui/game/RollCard";
 import { Flex, Stack } from "ui/primitives";
 
+import { useCharacterMomentum } from "pages/games/characterSheet/hooks/useCharacterMomentum";
 import { getRoll } from "pages/games/hooks/useRollStatAndAddToLog";
 
 import { useMove } from "hooks/datasworn/useMove";
 import { getRollSummaryNames } from "hooks/useRollSummary";
 
-import { useGameCharacter } from "stores/gameCharacters.store";
 import { useGameLogStore } from "stores/gameLog.store";
-
-import { DEFAULT_MOMENTUM } from "data/constants";
 
 import { getRollSummary, toRollData } from "lib/rollSummary.lib";
 
@@ -92,9 +90,7 @@ export function DieRerollDialog(props: DieRerollDialogProps) {
   const { open, handleClose, roll, rollId } = props;
 
   const { t } = useTranslation();
-  const momentum = useGameCharacter(
-    (character) => character?.momentum ?? DEFAULT_MOMENTUM,
-  );
+  const momentum = useCharacterMomentum();
 
   const { info } = useSnackbar();
   const [loading, setLoading] = useState(false);

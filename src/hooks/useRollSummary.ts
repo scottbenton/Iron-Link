@@ -2,6 +2,11 @@ import { Datasworn } from "@datasworn-community/core";
 import { TFunction } from "i18next";
 
 import {
+  useDataswornTreeStore,
+  useMomentumRule,
+} from "stores/dataswornTree.store";
+
+import {
   RollSummaryNames,
   getRollSummary,
   isOracleRollMatch,
@@ -39,9 +44,11 @@ function toNames(
     | Datasworn.OracleRollable
     | Datasworn.EmbeddedOracleRollable
     | undefined,
+  momentumName: string | undefined,
 ): RollSummaryNames {
   return {
     moveName: move?.name,
+    momentumName: roll.type === RollType.Stat ? momentumName : undefined,
     oracleName: oracle?.name,
     showOracleMatch:
       roll.type === RollType.OracleTable &&
@@ -55,7 +62,8 @@ function toNames(
 export function useRollSummaryNames(roll: IGameLogRoll): RollSummaryNames {
   const move = useMove(getMoveId(roll));
   const oracle = useOracleRollable(getOracleId(roll));
-  return toNames(roll, move, oracle);
+  const momentumName = useMomentumRule()?.label;
+  return toNames(roll, move, oracle, momentumName);
 }
 
 export function getRollSummaryNames(roll: IGameLogRoll): RollSummaryNames {
@@ -65,6 +73,7 @@ export function getRollSummaryNames(roll: IGameLogRoll): RollSummaryNames {
     roll,
     moveId ? getMove(moveId) : undefined,
     oracleId ? getOracleRollable(oracleId) : undefined,
+    useDataswornTreeStore.getState().momentumRule?.label,
   );
 }
 
