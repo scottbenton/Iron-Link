@@ -6,6 +6,8 @@ import { AppUIProvider } from "providers/AppUIProvider";
 
 import { RecentRolls } from "components/characters/rolls/RecentRolls";
 
+import { AdvancedFeaturesDialog } from "components/Layout/AdvancedFeaturesDialog";
+
 import { LiveRegion } from "ui/components/Announcer";
 import { Box } from "ui/primitives";
 
@@ -54,11 +56,14 @@ function seed(options: { all: boolean; fail: boolean }) {
 
 function Trial(props: { all: boolean; fail: boolean }) {
   useState(() => seed(props));
+  const [open, setOpen] = useState(false);
   return (
     <MemoryRouter initialEntries={["/games/game"]}>
       <AppUIProvider>
           <RecentRolls>
             <LiveRegion id="live-region" />
+            <button onClick={() => setOpen(true)}>Advanced</button>
+            <AdvancedFeaturesDialog open={open} onClose={() => setOpen(false)} />
             <Box css={{ height: "100dvh", display: "flex", flexDirection: "column", maxWidth: "760px", marginInline: "auto" }}>
               <Routes>
                 <Route path="/games/:gameId" element={<NoteView openNoteId="note" />} />
