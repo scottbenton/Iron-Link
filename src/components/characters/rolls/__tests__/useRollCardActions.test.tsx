@@ -1,14 +1,14 @@
 /**
  * The actions a saved roll's card offers, the same in the game log and on
  * the recent roll cards: Copy first, Send to Note beside it when the open
- * note can take the roll, showing a check for a moment once it sends, then
- * Burn Momentum, Reroll and Delete where they apply, and nothing for a roll
- * not saved to a game's log.
+ * note can take the roll, then Burn Momentum, Reroll and Delete where they
+ * apply, and nothing for a roll not saved to a game's log.
  */
-import { act, renderHook } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { PropsWithChildren } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAppState } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
@@ -38,6 +38,8 @@ vi.mock("pages/games/characterSheet/hooks/useCharacterId", () => ({
   useCharacterIdOptional: () => route.characterId,
   useCharacterId: () => route.characterId,
 }));
+const copyRollToClipboard = vi.hoisted(() => vi.fn());
+vi.mock("../copyRollToClipboard", () => ({ copyRollToClipboard }));
 // Which note the open note is, and adding to it, are useSendToNote's own.
 const openNote = vi.hoisted(() => ({
   canSend: false,
@@ -97,6 +99,8 @@ beforeEach(() => {
   route.characterId = undefined;
   openNote.canSend = false;
   openNote.send.mockReset();
+  copyRollToClipboard.mockReset();
+  useAppState.setState({ announcement: null });
   useAuthStore.setState({ uid: "me" });
   useGameStore.setState({ gamePermissions: GamePermission.Player });
   useGameCharactersStore.setState({ characters: {} });
@@ -191,68 +195,41 @@ describe("useRollCardActions", () => {
     });
   });
 
-  describe("once a roll is sent", () => {
-    beforeEach(() => {
-      vi.useFakeTimers();
-      openNote.canSend = true;
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-    });
+  it("tells the Copy button and a screen reader that the roll was copied", async () => {
+    copyRollToClipboard.mockResolvedValue("copied");
+    const { result } = renderActions();
+    const copy = result.current("log-1", statRoll())[0];
 
-    // The Send to Note action on a roll's card, as the hook gives it now.
-    const sendAction = (
-      result: { current: ReturnType<typeof useRollCardActions> },
-      rollId: string,
-    ) =>
-      result
-        .current(rollId, statRoll())
+    expect(copy.doneLabel).toBe("Copied");
+    expect(await copy.onClick()).toBe(true);
+    expect(useAppState.getState().announcement).toBe(
+      "Copied roll to clipboard",
+    );
+  });
+
+  it.each([
+    ["the roll type can't be copied", () => Promise.resolve("unsupported")],
+    ["the browser refuses", () => Promise.reject(new Error("denied"))],
+  ])("tells the Copy button nothing was copied when %s", async (_, outcome) => {
+    copyRollToClipboard.mockImplementation(outcome);
+    const { result } = renderActions();
+    const copy = result.current("log-1", statRoll())[0];
+
+    expect(await copy.onClick()).toBe(false);
+  });
+
+  it.each([true, false])(
+    "tells the Send to Note button whether the roll went in (%s)",
+    (wentIn) => {
+      openNote.canSend = true;
+      openNote.send.mockReturnValue(wentIn);
+      const { result } = renderActions();
+      const action = result
+        .current("log-1", statRoll())
         .find((action) => action.id === "send-to-note");
 
-    it("shows Sent to Note on that roll's button for two seconds, then Send to Note again", () => {
-      openNote.send.mockReturnValue(true);
-      const { result } = renderActions();
-      act(() => sendAction(result, "log-1")?.onClick());
-
-      expect(sendAction(result, "log-1")?.label).toBe("Sent to Note");
-      expect(sendAction(result, "log-2")?.label).toBe("Send to Note");
-
-      act(() => vi.advanceTimersByTime(1999));
-      expect(sendAction(result, "log-1")?.label).toBe("Sent to Note");
-      act(() => vi.advanceTimersByTime(1));
-      expect(sendAction(result, "log-1")?.label).toBe("Send to Note");
-    });
-
-    it("keeps Send to Note when nothing went in", () => {
-      openNote.send.mockReturnValue(false);
-      const { result } = renderActions();
-      act(() => sendAction(result, "log-1")?.onClick());
-
-      expect(sendAction(result, "log-1")?.label).toBe("Send to Note");
-    });
-
-    it("starts the two seconds again when the same roll goes in again", () => {
-      openNote.send.mockReturnValue(true);
-      const { result } = renderActions();
-      act(() => sendAction(result, "log-1")?.onClick());
-      act(() => vi.advanceTimersByTime(1500));
-      act(() => sendAction(result, "log-1")?.onClick());
-
-      act(() => vi.advanceTimersByTime(1999));
-      expect(sendAction(result, "log-1")?.label).toBe("Sent to Note");
-      act(() => vi.advanceTimersByTime(1));
-      expect(sendAction(result, "log-1")?.label).toBe("Send to Note");
-    });
-
-    it("leaves no timer running once the cards go", () => {
-      openNote.send.mockReturnValue(true);
-      const { result, unmount } = renderActions();
-      act(() => sendAction(result, "log-1")?.onClick());
-      act(() => sendAction(result, "log-2")?.onClick());
-      expect(vi.getTimerCount()).toBe(2);
-
-      unmount();
-      expect(vi.getTimerCount()).toBe(0);
-    });
-  });
+      expect(action?.doneLabel).toBe("Sent");
+      expect(action?.onClick()).toBe(wentIn);
+    },
+  );
 });
