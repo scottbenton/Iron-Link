@@ -1,11 +1,12 @@
 import { Node, ReactNodeViewRenderer, nodePasteRule } from "@tiptap/react";
 
 import { LogEntryNode } from "./LogEntryNode";
+import { LOG_ENTRY_NODE_NAME } from "./logEntryNodeName";
 
 const logEntryRegex = new RegExp(/iron-link-logid:(?<logId>[\S]+)/g);
 
 export const LogEntryNodeExtension = Node.create({
-  name: "logEntryNode",
+  name: LOG_ENTRY_NODE_NAME,
 
   isolating: true,
   group: "block",

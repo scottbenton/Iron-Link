@@ -9,8 +9,10 @@ import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissi
 
 import { createId } from "lib/id.lib";
 
+import { GameType } from "repositories/game.repository";
 import { EditPermissions, ReadPermissions } from "repositories/shared.types";
 
+import { GamePlayerRole } from "services/game.service";
 import { INoteFolder, NoteFoldersService } from "services/noteFolders.service";
 import { INote, INoteContent, NotesService } from "services/notes.service";
 import type { RichTextContentStore } from "services/richTextContent.service";
@@ -634,6 +636,36 @@ export function getPlayerNotesFolder(
   return Object.values(folders).find((folder) => {
     return folder.creator === playerId && folder.isRootPlayerFolder;
   });
+}
+
+/**
+ * Whether nobody but the game's Guides can read a note, by the rule the notes
+ * policy reads (`note_permission_allows_read`). Every member of a solo or
+ * co-op game counts as a Guide (`is_game_guide`); in a guided game a player
+ * may join at any time, so a note for all players never qualifies. A
+ * Guide-only log entry may go only into such a note.
+ */
+export function onlyGuidesCanReadNote(
+  note: Pick<INote, "readPermissions">,
+  gameType: GameType,
+  authorRole: GamePlayerRole | undefined,
+): boolean {
+  const everyMemberIsAGuide = gameType !== GameType.Guided;
+  const authorIsAGuide = everyMemberIsAGuide
+    ? authorRole !== undefined
+    : authorRole === GamePlayerRole.Guide;
+
+  switch (note.readPermissions) {
+    case ReadPermissions.OnlyGuides:
+      return true;
+    case ReadPermissions.OnlyAuthor:
+    case ReadPermissions.GuidesAndAuthor:
+      return authorIsAGuide;
+    case ReadPermissions.AllPlayers:
+      return everyMemberIsAGuide;
+    default:
+      return false;
+  }
 }
 
 function getPermissions(
