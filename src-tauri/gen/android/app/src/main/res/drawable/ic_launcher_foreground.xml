@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Iron Link mark in white: the circle and crossguard sit inside the
+     adaptive icon's safe zone, and the sword's blade runs on past the icon's
+     bottom edge, so every launcher shape cuts it off there. Also the themed
+     (monochrome) icon. The paths are the favicon's, with the blade extended. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+    <group
+        android:pivotX="64"
+        android:pivotY="69"
+        android:scaleX="0.7"
+        android:scaleY="0.7"
+        android:translateY="-5">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M64.1222 44.2444C70.8171 44.2444 76.2444 38.8171 76.2444 32.1222C76.2444 25.4273 70.8171 20 64.1222 20C57.4273 20 52 25.4273 52 32.1222C52 38.8171 57.4273 44.2444 64.1222 44.2444Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M35.0935 57.884C33.6421 57.884 32.6895 59.3714 33.3043 60.6862C34.453 63.1426 36.0884 66.6302 37.1322 68.8575C37.4615 69.5602 38.1661 70.0062 38.9422 70.0062H90.2414C91.0175 70.0062 91.7221 69.5602 92.0515 68.8575C93.0958 66.6303 94.7325 63.1426 95.8822 60.6862C96.4975 59.3715 95.5452 57.884 94.0937 57.884H35.0935Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M62.0024 180H50.15L54.3452 77.8362C54.4331 75.6926 56.1964 74 58.3418 74H62.0024V180Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M66 180V74H69.6606C71.806 74 73.5694 75.6926 73.6572 77.8362L77.85 180H66Z" />
+    </group>
+</vector>

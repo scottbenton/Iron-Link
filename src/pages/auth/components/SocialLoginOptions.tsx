@@ -11,6 +11,8 @@ import { Stack } from "ui/primitives";
 
 import { useAuthStore } from "stores/auth.store";
 
+import { isNativeApp } from "lib/nativeApp.lib";
+
 import { OAuthProvider } from "services/auth.service";
 
 import { useOAuthRedirectError } from "../hooks/useOAuthRedirectError";
@@ -41,16 +43,27 @@ export function SocialLoginOptions() {
     (provider: OAuthProvider) => {
       setLoadingProvider(provider);
       setStartErrorMessage(undefined);
-      // On success the browser navigates to the provider, so the buttons stay
-      // disabled until the page unloads.
-      signInWithOAuth(provider).catch((e) => {
-        setLoadingProvider(undefined);
-        setStartErrorMessage(
-          t("auth.oauth-start-error", "Could not start sign in: {{message}}", {
-            message: e.message,
-          }),
-        );
-      });
+      // On the web, success navigates the browser to the provider, so the
+      // buttons stay disabled until the page unloads. The native app opens the
+      // provider in the system browser and stays on this page.
+      signInWithOAuth(provider)
+        .then(() => {
+          if (isNativeApp()) {
+            setLoadingProvider(undefined);
+          }
+        })
+        .catch((e) => {
+          setLoadingProvider(undefined);
+          setStartErrorMessage(
+            t(
+              "auth.oauth-start-error",
+              "Could not start sign in: {{message}}",
+              {
+                message: e.message,
+              },
+            ),
+          );
+        });
     },
     [signInWithOAuth, t],
   );

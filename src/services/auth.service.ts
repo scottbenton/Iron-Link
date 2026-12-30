@@ -1,5 +1,7 @@
 import { pathConfig } from "pages/pathConfig";
 
+import { isNativeApp } from "lib/nativeApp.lib";
+import { buildNativeOAuthRedirectUrl } from "lib/nativeOAuth.lib";
 import { buildOAuthRedirectUrl } from "lib/oauthRedirect.lib";
 import { supabase } from "lib/supabase.lib";
 
@@ -66,11 +68,14 @@ export class AuthService {
   }
 
   /**
-   * Starts an OAuth sign in by redirecting the browser to the provider. The
-   * provider sends the user back to the auth page on this origin, keeping the
-   * in-app continuePath so they land where they were headed.
+   * Starts an OAuth sign in. On the web the browser is redirected to the
+   * provider, which sends the user back to the auth page on this origin,
+   * keeping the in-app continuePath so they land where they were headed.
    */
   public static async signInWithOAuth(provider: OAuthProvider): Promise<void> {
+    if (isNativeApp()) {
+      return AuthService.signInWithOAuthInSystemBrowser(provider);
+    }
     try {
       const result = await supabase.auth.signInWithOAuth({
         provider,
@@ -88,6 +93,46 @@ export class AuthService {
     } catch (e) {
       console.error(e);
       throw e;
+    }
+  }
+
+  /**
+   * The native app's OAuth sign in. Providers refuse to sign in inside an
+   * embedded webview, so the provider's page opens in the system browser,
+   * which hands the result back to the app through the `iron-link://auth`
+   * deep link (see `completeNativeOAuth`). Resolves once the browser opens.
+   */
+  private static async signInWithOAuthInSystemBrowser(
+    provider: OAuthProvider,
+  ): Promise<void> {
+    try {
+      const result = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: buildNativeOAuthRedirectUrl(
+            window.location.origin,
+            window.location.search,
+          ),
+          skipBrowserRedirect: true,
+        },
+      });
+      if (result.error) {
+        throw result.error;
+      }
+      const { openUrl } = await import("@tauri-apps/plugin-opener");
+      await openUrl(result.data.url);
+    } catch (e) {
+      console.error(e);
+      throw e;
+    }
+  }
+
+  /** Finishes a native OAuth sign in with the code from the deep link. */
+  public static async completeNativeOAuth(code: string): Promise<void> {
+    const result = await supabase.auth.exchangeCodeForSession(code);
+    if (result.error) {
+      console.error(result.error);
+      throw result.error;
     }
   }
 

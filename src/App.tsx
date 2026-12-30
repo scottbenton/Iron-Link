@@ -13,6 +13,8 @@ import { useCheckAdminStatus } from "stores/admin.store";
 import { useLoadAppTheme } from "stores/appTheme.store";
 import { useListenToAuth } from "stores/auth.store";
 
+import { isNativeApp } from "lib/nativeApp.lib";
+
 const HomePage = lazy(() => import("./pages/home/HomePage"));
 const GameSelectPage = lazy(
   () => import("./pages/games/selectPage/GameSelectPage"),
@@ -48,6 +50,10 @@ const GameCharacterCreatePage = lazy(
   () => import("./pages/games/addCharacter/AddCharacter"),
 );
 
+const NativeAuthCallbackListener = lazy(
+  () => import("./components/NativeApp/NativeAuthCallbackListener"),
+);
+
 const GameSecondScreenPage = lazy(
   () => import("./pages/games/secondScreenPage/SecondScreenPage"),
 );
@@ -59,6 +65,11 @@ export function App() {
 
   return (
     <>
+      {isNativeApp() && (
+        <Suspense>
+          <NativeAuthCallbackListener />
+        </Suspense>
+      )}
       <Suspense fallback={<Progress />}>
         <Routes>
           <Route ErrorBoundary={ErrorRoute}>
