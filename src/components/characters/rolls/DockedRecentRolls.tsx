@@ -49,6 +49,9 @@ export function DockedRecentRolls(props: DockedRecentRollsProps) {
         id: card.id,
         roll: card.roll,
         actions: card.actions,
+        practice: card.practice,
+        eyebrow: card.eyebrow,
+        summaryPrefix: card.summaryPrefix,
         dismissLabel: card.dismissLabel,
       }))}
       aboveModals={aboveModals}

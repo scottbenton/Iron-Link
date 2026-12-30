@@ -1,6 +1,7 @@
-import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAppState } from "stores/appState.store";
 import { useMenuState } from "stores/menuState";
 
 import { useGameSettingsContribution } from "../useGameSettingsContribution";
@@ -19,6 +20,8 @@ const state = vi.hoisted(() => ({
   setPlaySoundOnLog: vi.fn(),
   deleteCharacter: vi.fn(),
   deleteGame: vi.fn(),
+  tier: "wide",
+  onCreatePage: false,
 }));
 
 vi.mock("stores/game.store", () => ({
@@ -40,6 +43,12 @@ vi.mock("repositories/game.repository", () => ({
 }));
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
   useGameIdOptional: () => state.gameId,
+}));
+vi.mock("pages/games/gamePageLayout/hooks/useGamePageTier", () => ({
+  useGamePageTier: () => state.tier,
+}));
+vi.mock("pages/games/gamePageLayout/hooks/useIsOnCharacterCreatePage", () => ({
+  useIsOnCharacterCreatePage: () => state.onCreatePage,
 }));
 vi.mock("pages/games/gamePageLayout/hooks/usePermissions", () => ({
   useGamePermissions: () => ({
@@ -85,11 +94,18 @@ beforeEach(() => {
   state.characterId = undefined;
   state.canEdit = false;
   state.isOwner = false;
+  state.tier = "wide";
+  state.onCreatePage = false;
   useMenuState.setState({
     isThemeDialogOpen: false,
     isGameNameDialogOpen: false,
     isSecondScreenDialogOpen: false,
   });
+});
+
+afterEach(() => {
+  cleanup();
+  useAppState.setState({ practiceRolls: false });
 });
 
 describe("useGameSettingsContribution", () => {
@@ -156,6 +172,26 @@ describe("useGameSettingsContribution", () => {
     const { result } = renderHook(() => useGameSettingsContribution());
     expect(result.current?.character).toBeUndefined();
     expect(result.current?.game?.isGuide).toBe(false);
+  });
+
+  it("carries Practice Rolls on a phone, outside Add Character", () => {
+    state.tier = "phone";
+    const { result, rerender } = renderHook(() =>
+      useGameSettingsContribution(),
+    );
+    expect(result.current?.practiceRolls).toBe(false);
+    act(() => result.current?.onPracticeRollsChange?.(true));
+    expect(useAppState.getState().practiceRolls).toBe(true);
+    expect(result.current?.practiceRolls).toBe(true);
+
+    // Wider, the page tabs have it. Nothing on Add Character rolls.
+    state.tier = "compact";
+    rerender();
+    expect(result.current?.practiceRolls).toBeUndefined();
+    state.tier = "phone";
+    state.onCreatePage = true;
+    rerender();
+    expect(result.current?.practiceRolls).toBeUndefined();
   });
 
   it("keeps the same contribution across renders", () => {

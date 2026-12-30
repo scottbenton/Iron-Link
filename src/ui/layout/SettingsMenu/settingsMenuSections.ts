@@ -66,6 +66,12 @@ export interface SettingsMenuContext {
    * game the app has no theme of its own yet.
    */
   hideTheme?: boolean;
+  /**
+   * Whether practice rolls are on: offers Practice Rolls in the game's
+   * section, for everyone in the game. Leave out where the page shows its
+   * own practice setting, as the game page does at the end of its tabs.
+   */
+  practiceRolls?: boolean;
 }
 
 export type SettingsMenuItemId =
@@ -76,6 +82,7 @@ export type SettingsMenuItemId =
   | "gameName"
   | "gameRulesets"
   | "logSound"
+  | "practiceRolls"
   | "secondScreen"
   | "deleteGame"
   | "theme"
@@ -88,14 +95,19 @@ export type SettingsMenuItemId =
 
 /**
  * An item the caller handles. Deletes go through the menu's own confirm
- * (`onDeleteCharacter`, `onDeleteGame`), the two checkboxes through
- * `onColorModeChange` and `onLogSoundChange`, and Game Layout opens the
- * menu's own dialog and reports through `onGamePageLayoutChange`, so they
- * are not actions.
+ * (`onDeleteCharacter`, `onDeleteGame`), the checkboxes through
+ * `onColorModeChange`, `onLogSoundChange` and `onPracticeRollsChange`, and
+ * Game Layout opens the menu's own dialog and reports through
+ * `onGamePageLayoutChange`, so they are not actions.
  */
 export type SettingsMenuAction = Exclude<
   SettingsMenuItemId,
-  "deleteCharacter" | "deleteGame" | "colorMode" | "logSound" | "gamePageLayout"
+  | "deleteCharacter"
+  | "deleteGame"
+  | "colorMode"
+  | "logSound"
+  | "practiceRolls"
+  | "gamePageLayout"
 >;
 
 export type SettingsMenuSectionId = "character" | "game" | "theme" | "app";
@@ -118,11 +130,19 @@ export function getCharacterItems(
   return items;
 }
 
-/** The game's items, Delete Game last. Empty for a non-Guide in a solo game. */
-export function getGameItems(game: SettingsMenuGame): SettingsMenuItemId[] {
+/**
+ * The game's items, Delete Game last, with Practice Rolls beside the log
+ * sound where `practiceRolls` offers it. Otherwise empty for a non-Guide in
+ * a solo game.
+ */
+export function getGameItems(
+  game: SettingsMenuGame,
+  options: { practiceRolls?: boolean } = {},
+): SettingsMenuItemId[] {
   const items: SettingsMenuItemId[] = [];
   if (game.isGuide) items.push("gameName", "gameRulesets");
   if (!game.solo) items.push("logSound");
+  if (options.practiceRolls) items.push("practiceRolls");
   if (game.secondScreen) items.push("secondScreen");
   if (game.isGuide) items.push("deleteGame");
   return items;
@@ -143,6 +163,7 @@ export function getSettingsMenuSections(
     hideColorMode,
     hideTheme,
     gamePageLayout,
+    practiceRolls,
   } = context;
   const sections: SettingsMenuSection[] = [];
 
@@ -153,7 +174,9 @@ export function getSettingsMenuSections(
     });
   }
   if (game) {
-    const items = getGameItems(game);
+    const items = getGameItems(game, {
+      practiceRolls: practiceRolls !== undefined,
+    });
     if (items.length > 0) sections.push({ id: "game", items });
   }
   if (!hideTheme) sections.push({ id: "theme", items: ["theme"] });

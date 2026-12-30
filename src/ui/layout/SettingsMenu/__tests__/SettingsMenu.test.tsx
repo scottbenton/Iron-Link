@@ -55,6 +55,19 @@ describe("getSettingsMenuSections", () => {
     expect(itemsOf({ game }, "game")).toEqual(["logSound", "secondScreen"]);
   });
 
+  it("offers Practice Rolls to everyone, after the log sound, where asked", () => {
+    const player = { ...archive, isGuide: false, secondScreen: true };
+    expect(itemsOf({ game: player, practiceRolls: false }, "game")).toEqual([
+      "logSound",
+      "practiceRolls",
+      "secondScreen",
+    ]);
+    const soloPlayer = { ...archive, isGuide: false, solo: true };
+    expect(itemsOf({ game: soloPlayer, practiceRolls: true }, "game")).toEqual([
+      "practiceRolls",
+    ]);
+    expect(itemsOf({ game: archive }, "game")).not.toContain("practiceRolls");
+  });
   it("leaves the log sound and Edit Access out of a solo game", () => {
     const game = { ...archive, solo: true };
     expect(itemsOf({ character: kira, game }, "game")).toEqual([
@@ -179,6 +192,52 @@ describe("SettingsMenu", () => {
     expect(item).toHaveTextContent("On this device only");
     await userEvent.click(item);
     expect(onLogSoundChange).toHaveBeenCalledWith(false);
+  });
+
+  it("shows Practice Rolls as a checkbox that says what it does", async () => {
+    const onPracticeRollsChange = vi.fn();
+    render(
+      <SettingsMenu
+        {...baseProps}
+        game={archive}
+        practiceRolls={false}
+        onPracticeRollsChange={onPracticeRollsChange}
+      />,
+    );
+    const item = await screen.findByRole("menuitemcheckbox", {
+      name: /Practice Rolls/,
+    });
+    expect(item).toHaveAttribute("aria-checked", "false");
+    expect(item).toHaveTextContent(
+      "While this is on, your rolls are not saved to the Game Log and are shown only to you.",
+    );
+    await userEvent.click(item);
+    expect(onPracticeRollsChange).toHaveBeenCalledWith(true);
+  });
+
+  it("hangs a Practice Rolls On chip from the gear while practice is on", async () => {
+    const closed = { ...baseProps, defaultOpen: false };
+    const { rerender } = render(
+      <SettingsMenu {...closed} game={archive} practiceRolls={false} />,
+    );
+    expect(screen.getByRole("button", { name: "Settings" })).toBeVisible();
+    expect(screen.queryByText("Practice Rolls On")).not.toBeInTheDocument();
+
+    // Outside a game the menu has no practice item to stand for.
+    rerender(<SettingsMenu {...closed} practiceRolls />);
+    expect(screen.getByRole("button", { name: "Settings" })).toBeVisible();
+    expect(screen.queryByText("Practice Rolls On")).not.toBeInTheDocument();
+
+    rerender(<SettingsMenu {...closed} game={archive} practiceRolls />);
+    const gear = screen.getByRole("button", {
+      name: "Settings, Practice Rolls On",
+    });
+    // The chip is part of the gear's button, so tapping it opens the menu.
+    const chip = within(gear).getByText("Practice Rolls On");
+    await userEvent.click(chip);
+    expect(
+      await screen.findByRole("menuitemcheckbox", { name: /Practice Rolls/ }),
+    ).toHaveAttribute("aria-checked", "true");
   });
 
   it("chooses the game page layout in its dialog", async () => {

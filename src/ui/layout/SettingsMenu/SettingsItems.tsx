@@ -1,6 +1,7 @@
 import {
   BookOpenIcon,
   ChartBarIcon,
+  DiceFiveIcon,
   IdentificationCardIcon,
   LayoutIcon,
   LightningIcon,
@@ -36,6 +37,7 @@ const itemIcons: Record<SettingsMenuItemId, ReactNode> = {
   gameName: <PencilSimpleIcon />,
   gameRulesets: <BookOpenIcon />,
   logSound: <SpeakerHighIcon />,
+  practiceRolls: <DiceFiveIcon />,
   secondScreen: <ProjectorScreenIcon />,
   deleteGame: <TrashIcon />,
   theme: <PaletteIcon />,
@@ -48,7 +50,10 @@ const itemIcons: Record<SettingsMenuItemId, ReactNode> = {
 };
 
 const itemLabels: Record<
-  Exclude<SettingsMenuItemId, "colorMode" | "logSound" | "gamePageLayout">,
+  Exclude<
+    SettingsMenuItemId,
+    "colorMode" | "logSound" | "practiceRolls" | "gamePageLayout"
+  >,
   keyof SettingsMenuStrings
 > = {
   characterDetails: "characterDetails",
@@ -76,6 +81,8 @@ interface ItemsProps {
   onColorModeChange?: (mode: SettingsMenuColorMode) => void;
   logSound?: boolean;
   onLogSoundChange?: (on: boolean) => void;
+  practiceRolls?: boolean;
+  onPracticeRollsChange?: (on: boolean) => void;
   gamePageLayout?: SettingsMenuGamePageLayout;
   /** Opens the Game Layout dialog; only menus offering that item pass it. */
   onOpenGameLayout?: () => void;
@@ -92,6 +99,8 @@ export function SettingsItems(props: ItemsProps) {
     onColorModeChange,
     logSound,
     onLogSoundChange,
+    practiceRolls,
+    onPracticeRollsChange,
     gamePageLayout,
     onOpenGameLayout,
   } = props;
@@ -122,6 +131,19 @@ export function SettingsItems(props: ItemsProps) {
           onCheckedChange={(checked) => onLogSoundChange?.(checked)}
         >
           {strings.logSound}
+        </MenuCheckboxItem>
+      );
+    }
+    if (id === "practiceRolls") {
+      return (
+        <MenuCheckboxItem
+          key={id}
+          icon={itemIcons[id]}
+          description={strings.practiceRollsDescription}
+          checked={practiceRolls ?? false}
+          onCheckedChange={(checked) => onPracticeRollsChange?.(checked)}
+        >
+          {strings.practiceRolls}
         </MenuCheckboxItem>
       );
     }

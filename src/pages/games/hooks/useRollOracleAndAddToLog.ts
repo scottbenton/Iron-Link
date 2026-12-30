@@ -15,6 +15,7 @@ import { IOracleTableRoll } from "services/gameLog.service";
 import { useCanEditCharacter } from "../characterSheet/hooks/useCanEditCharacter";
 import { useCharacterIdOptional } from "../characterSheet/hooks/useCharacterId";
 import { useGameIdOptional } from "../gamePageLayout/hooks/useGameId";
+import { useIsPracticeRoll } from "./useIsPracticeRoll";
 
 export interface RollOracleOptions {
   // Leave the announcement to the caller, which reads the result with more.
@@ -26,6 +27,7 @@ export function useRollOracleAndAddToLog() {
   const uid = useUID() ?? "";
   const characterId = useCharacterIdOptional();
   const gameId = useGameIdOptional();
+  const practice = useIsPracticeRoll();
 
   const canEditCharacter = useCanEditCharacter();
 
@@ -57,9 +59,14 @@ export function useRollOracleAndAddToLog() {
         // The full result, as its roll card reads it. A caller that says more
         // about the roll (a clock's progress) announces it with its own news.
         if (options.announce !== false) {
-          announce(getRollAnnouncement(resultWithAdditions, t));
+          announce(getRollAnnouncement(resultWithAdditions, t, { practice }));
         }
 
+        // A practice roll is never saved, so its card has no log id.
+        if (practice) {
+          addRollSnackbar(undefined, resultWithAdditions, { practice });
+          return { id: undefined, result: resultWithAdditions };
+        }
         if (gameId) {
           addRoll(resultWithAdditions.id, resultWithAdditions).catch(() => {});
           addRollSnackbar(resultWithAdditions.id, resultWithAdditions);
@@ -87,6 +94,7 @@ export function useRollOracleAndAddToLog() {
       uid,
       characterId,
       gameId,
+      practice,
       rollOracle,
       error,
       t,

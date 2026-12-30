@@ -28,7 +28,7 @@ export const Default: Story = {};
 export const Variants: Story = {
   render: () => (
     <Stack gap="3">
-      {(["outline", "soft"] as const).map((variant) => (
+      {(["outline", "soft", "strong"] as const).map((variant) => (
         <HStack key={variant} gap="2" flexWrap="wrap">
           <Chip variant={variant}>Neutral</Chip>
           <Chip variant={variant} tone="accent" icon={<CompassIcon />}>
@@ -52,6 +52,24 @@ export const Variants: Story = {
         </HStack>
       ))}
     </Stack>
+  ),
+};
+
+/**
+ * The extra small size is 20px, for labels that are not controls, such as
+ * the one the settings gear wears while practice rolls are on.
+ */
+export const ExtraSmall: Story = {
+  render: () => (
+    <HStack gap="2" flexWrap="wrap">
+      <Chip size="xs">Ironsworn</Chip>
+      <Chip size="xs" variant="soft" tone="success">
+        Fulfilled
+      </Chip>
+      <Chip size="xs" variant="strong" tone="accent">
+        Practice Rolls On
+      </Chip>
+    </HStack>
   ),
 };
 

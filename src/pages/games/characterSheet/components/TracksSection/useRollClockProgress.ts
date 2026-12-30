@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useIsPracticeRoll } from "pages/games/hooks/useIsPracticeRoll";
 import { useRollOracleAndAddToLog } from "pages/games/hooks/useRollOracleAndAddToLog";
 
 import { getRollAnnouncement } from "hooks/useRollSummary";
@@ -19,7 +20,8 @@ import { getClockOracle } from "./trackMappings";
  * yes, fills one segment (two on a match). One announcement carries both the
  * oracle's answer and what it did, since a second would replace the first.
  * It starts from the clock's value on screen, which may not have saved yet,
- * and hands the new value to `advance` to show and save.
+ * and hands the new value to `advance` to show and save. A practice roll
+ * fills nothing.
  */
 export function useRollClockProgress(
   shownValue: (clockId: string, saved: number) => number,
@@ -27,6 +29,7 @@ export function useRollClockProgress(
 ) {
   const { t } = useTranslation();
   const announce = useSetAnnouncement();
+  const practice = useIsPracticeRoll();
   const rollOracle = useRollOracleAndAddToLog();
 
   return useCallback(
@@ -37,6 +40,10 @@ export function useRollClockProgress(
 
       const oracleId = askTheOracleEnumMap[getClockOracle(clock.oracleKey)]._id;
       const { result } = rollOracle(oracleId, false, { announce: false });
+      if (practice) {
+        if (result) announce(getRollAnnouncement(result, t, { practice }));
+        return;
+      }
       const rolled = result ? getRollAnnouncement(result, t) + " " : "";
 
       if (result?.result === "Yes") {
@@ -66,6 +73,6 @@ export function useRollClockProgress(
         );
       }
     },
-    [announce, rollOracle, t, shownValue, advance],
+    [announce, rollOracle, practice, t, shownValue, advance],
   );
 }

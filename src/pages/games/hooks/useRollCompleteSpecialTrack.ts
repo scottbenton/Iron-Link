@@ -17,6 +17,7 @@ import { ISpecialTrackProgressRoll, LogType } from "services/gameLog.service";
 import { useCanEditCharacter } from "../characterSheet/hooks/useCanEditCharacter";
 import { useCharacterIdOptional } from "../characterSheet/hooks/useCharacterId";
 import { useGameId } from "../gamePageLayout/hooks/useGameId";
+import { useIsPracticeRoll } from "./useIsPracticeRoll";
 import { getRoll } from "./useRollStatAndAddToLog";
 
 export function useRollCompleteSpecialTrack() {
@@ -32,6 +33,7 @@ export function useRollCompleteSpecialTrack() {
   const addRoll = useGameLogStore((store) => store.createLog);
   const addRollToScreen = useAddRollSnackbar();
   const announce = useSetAnnouncement();
+  const practice = useIsPracticeRoll();
 
   const rollSpecialTrack = useCallback(
     (
@@ -69,10 +71,15 @@ export function useRollCompleteSpecialTrack() {
         moveId,
       };
 
-      addRollToScreen(trackProgressRoll.id, trackProgressRoll);
-      addRoll(trackProgressRoll.id, trackProgressRoll).catch(() => {});
+      // A practice card has no log id, so it offers no saved roll's actions.
+      if (practice) {
+        addRollToScreen(undefined, trackProgressRoll, { practice });
+      } else {
+        addRollToScreen(trackProgressRoll.id, trackProgressRoll);
+        addRoll(trackProgressRoll.id, trackProgressRoll).catch(() => {});
+      }
 
-      announce(getRollAnnouncement(trackProgressRoll, t));
+      announce(getRollAnnouncement(trackProgressRoll, t, { practice }));
 
       return result;
     },
@@ -83,6 +90,7 @@ export function useRollCompleteSpecialTrack() {
       characterId,
       uid,
       canEditCharacter,
+      practice,
       t,
       addRoll,
     ],

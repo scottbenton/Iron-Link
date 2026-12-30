@@ -17,6 +17,7 @@ import { IStatRoll, LogType } from "services/gameLog.service";
 
 import { useCharacterIdOptional } from "../characterSheet/hooks/useCharacterId";
 import { useGameIdOptional } from "../gamePageLayout/hooks/useGameId";
+import { useIsPracticeRoll } from "./useIsPracticeRoll";
 
 interface StatRollConfig {
   statId: string;
@@ -35,6 +36,7 @@ export function useRollStatAndAddToLog() {
 
   const characterId = useCharacterIdOptional();
   const gameId = useGameIdOptional();
+  const practice = useIsPracticeRoll();
 
   const { t } = useTranslation();
 
@@ -56,16 +58,22 @@ export function useRollStatAndAddToLog() {
         resolvedCharacterId,
       );
 
-      if (gameId) {
+      if (gameId && !practice) {
         addLog(result.id, result).catch(() => {});
       }
-      announce(getRollAnnouncement(result, t));
+      announce(getRollAnnouncement(result, t, { practice }));
 
       if (!config.hideSnackbar) {
-        addRollSnackbar(result.id, result);
+        // A practice card has no log id, so it offers no saved roll's actions.
+        if (practice) {
+          addRollSnackbar(undefined, result, { practice });
+        } else {
+          addRollSnackbar(result.id, result);
+        }
       }
 
-      if (resolvedCharacterId && result.adds !== 0) {
+      // A practice roll leaves Adds for the real roll.
+      if (resolvedCharacterId && result.adds !== 0 && !practice) {
         updateCharacterAdds(resolvedCharacterId, 0).catch(() => {});
       }
 
@@ -75,6 +83,7 @@ export function useRollStatAndAddToLog() {
       uid,
       characterId,
       gameId,
+      practice,
       t,
       announce,
       addRollSnackbar,

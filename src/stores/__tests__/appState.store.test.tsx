@@ -1,5 +1,7 @@
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { IGameLogRoll } from "services/gameLog.service";
 
 import {
   useAppState,
@@ -32,6 +34,20 @@ describe("useIsActiveRollCardHost", () => {
     dialog.rerender();
     expect(dialog.result.current).toBe(true);
     expect(page.result.current).toBe(false);
+  });
+});
+
+describe("the recent roll cards", () => {
+  afterEach(() => useAppState.getState().clearAllRolls());
+
+  it("marks a practice roll's card, and only that one", () => {
+    const roll = { id: "edge" } as IGameLogRoll;
+    useAppState.getState().addRoll("edge", roll);
+    useAppState.getState().addRoll(undefined, roll, { practice: true });
+
+    const [saved, practice] = useAppState.getState().visibleRolls;
+    expect(saved.practice).toBeFalsy();
+    expect(practice).toEqual({ id: undefined, roll, practice: true });
   });
 });
 

@@ -69,8 +69,15 @@ export function getRollSummaryNames(roll: IGameLogRoll): RollSummaryNames {
 }
 
 // What a screen reader hears when a roll is made: everything its card shows.
-export function getRollAnnouncement(roll: IGameLogRoll, t: TFunction): string {
-  return t("datasworn.a11y.rolled", "Rolled {{summary}}", {
-    summary: getRollSummary(roll, getRollSummaryNames(roll), t),
-  });
+export function getRollAnnouncement(
+  roll: IGameLogRoll,
+  t: TFunction,
+  options: { practice?: boolean } = {},
+): string {
+  const summary = getRollSummary(roll, getRollSummaryNames(roll), t);
+  return options.practice
+    ? t("datasworn.a11y.practice-rolled", "Practice roll: {{summary}}", {
+        summary,
+      })
+    : t("datasworn.a11y.rolled", "Rolled {{summary}}", { summary });
 }

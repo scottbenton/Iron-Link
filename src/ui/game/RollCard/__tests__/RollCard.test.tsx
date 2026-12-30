@@ -5,6 +5,18 @@ import { describe, expect, it, vi } from "vitest";
 import { RollCard } from "../RollCard";
 import { withstandDamageMissMatch } from "../RollCard.fixtures";
 
+describe("a practice RollCard", () => {
+  it("carries the practice outline's mark, and other cards do not", () => {
+    const { container, rerender } = render(
+      <RollCard roll={withstandDamageMissMatch} practice />,
+    );
+    expect(container.firstElementChild).toHaveAttribute("data-practice");
+
+    rerender(<RollCard roll={withstandDamageMissMatch} />);
+    expect(container.firstElementChild).not.toHaveAttribute("data-practice");
+  });
+});
+
 describe("RollCard actions", () => {
   it("keeps the common actions in the row and the rest in its menu", async () => {
     const user = userEvent.setup();
