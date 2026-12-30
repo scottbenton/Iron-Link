@@ -71,6 +71,7 @@ export function useRollCardActions(): (
         {
           id: "copy",
           label: t("datasworn.roll-card.copy", "Copy"),
+          doneLabel: t("datasworn.roll-card.copied", "Copied"),
           icon: <CopyIcon />,
           onClick: () => runner.copy(roll),
         },

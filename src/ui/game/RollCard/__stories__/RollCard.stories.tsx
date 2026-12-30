@@ -332,7 +332,13 @@ export const CinderAndWraith: Story = {
 const actions = [
   { id: "reroll", label: "Reroll", icon: <ArrowsClockwise />, onClick: fn() },
   { id: "burn", label: "Burn Momentum", icon: <Flame />, onClick: fn() },
-  { id: "copy", label: "Copy", icon: <Copy />, onClick: fn() },
+  {
+    id: "copy",
+    label: "Copy",
+    doneLabel: "Copied",
+    icon: <Copy />,
+    onClick: () => true,
+  },
   {
     id: "send-to-note",
     label: "Send to Note",
@@ -343,8 +349,8 @@ const actions = [
 ];
 
 /**
- * Full cards keep labelled action buttons; compact ones use icons. Press Send
- * to Note: it has a `doneLabel`, so it shows a check for a moment.
+ * Full cards keep labelled action buttons; compact ones use icons. Press Copy
+ * or Send to Note: each has a `doneLabel`, so it shows a check for a moment.
  */
 export const WithActions: Story = {
   render: () => (

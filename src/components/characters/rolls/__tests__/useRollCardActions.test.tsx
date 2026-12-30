@@ -8,6 +8,7 @@ import { renderHook } from "@testing-library/react";
 import { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAppState } from "stores/appState.store";
 import { useAuthStore } from "stores/auth.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
@@ -37,6 +38,8 @@ vi.mock("pages/games/characterSheet/hooks/useCharacterId", () => ({
   useCharacterIdOptional: () => route.characterId,
   useCharacterId: () => route.characterId,
 }));
+const copyRollToClipboard = vi.hoisted(() => vi.fn());
+vi.mock("../copyRollToClipboard", () => ({ copyRollToClipboard }));
 // Which note the open note is, and adding to it, are useSendToNote's own.
 const openNote = vi.hoisted(() => ({
   canSend: false,
@@ -96,6 +99,8 @@ beforeEach(() => {
   route.characterId = undefined;
   openNote.canSend = false;
   openNote.send.mockReset();
+  copyRollToClipboard.mockReset();
+  useAppState.setState({ announcement: null });
   useAuthStore.setState({ uid: "me" });
   useGameStore.setState({ gamePermissions: GamePermission.Player });
   useGameCharactersStore.setState({ characters: {} });
@@ -188,6 +193,29 @@ describe("useRollCardActions", () => {
       guidesOnly: true,
       name: "Edge",
     });
+  });
+
+  it("tells the Copy button and a screen reader that the roll was copied", async () => {
+    copyRollToClipboard.mockResolvedValue("copied");
+    const { result } = renderActions();
+    const copy = result.current("log-1", statRoll())[0];
+
+    expect(copy.doneLabel).toBe("Copied");
+    expect(await copy.onClick()).toBe(true);
+    expect(useAppState.getState().announcement).toBe(
+      "Copied roll to clipboard",
+    );
+  });
+
+  it.each([
+    ["the roll type can't be copied", () => Promise.resolve("unsupported")],
+    ["the browser refuses", () => Promise.reject(new Error("denied"))],
+  ])("tells the Copy button nothing was copied when %s", async (_, outcome) => {
+    copyRollToClipboard.mockImplementation(outcome);
+    const { result } = renderActions();
+    const copy = result.current("log-1", statRoll())[0];
+
+    expect(await copy.onClick()).toBe(false);
   });
 
   it.each([true, false])(
