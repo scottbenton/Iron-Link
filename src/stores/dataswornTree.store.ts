@@ -13,14 +13,18 @@ import { sortRulesPackages } from "lib/expansionDependencies";
 
 import { PlaysetConfig } from "repositories/game.repository";
 
+import { parseChallengeRankRules } from "./dataswornTreeHelpers/challengeRankRules";
 import { parseConditionMeterRules } from "./dataswornTreeHelpers/conditionMetersRules";
 import { parseImpactRules } from "./dataswornTreeHelpers/impactRules";
+import { parseMomentumRule } from "./dataswornTreeHelpers/momentumRule";
 import {
   RootCollections,
   parseCollectionsIntoMaps,
 } from "./dataswornTreeHelpers/parseCollectionsIntoMaps";
+import { parsePositionRule } from "./dataswornTreeHelpers/positionRule";
 import { parseSpecialTrackRules } from "./dataswornTreeHelpers/specialTrackRules";
 import { parseStatRules } from "./dataswornTreeHelpers/statRules";
+import { parseTrackRules } from "./dataswornTreeHelpers/trackRules";
 
 export type CollectionMap<T> = {
   [rulesetKey: string]: {
@@ -76,6 +80,10 @@ interface DataswornTreeStoreState {
     impacts: Record<string, Datasworn.ImpactRule>;
   };
   specialTrackRules: Record<string, Datasworn.SpecialTrackRule>;
+  trackRules: Record<string, Datasworn.TrackRule>;
+  challengeRankRules: Record<string, Datasworn.ChallengeRankRule>;
+  positionRule: Datasworn.PositionRule | null;
+  momentumRule: Datasworn.MomentumRule | null;
 }
 
 interface DataswornTreeStoreActions {
@@ -123,6 +131,10 @@ export const useDataswornTreeStore = createWithEqualityFn<
       impacts: {},
     },
     specialTrackRules: {},
+    trackRules: {},
+    challengeRankRules: {},
+    positionRule: null,
+    momentumRule: null,
 
     setActiveRules: (tree, playset) => {
       set((store) => {
@@ -207,6 +219,10 @@ export const useDataswornTreeStore = createWithEqualityFn<
         store.conditionMeterRules = parseConditionMeterRules(store.activeRules);
         store.impactRules = parseImpactRules(store.activeRules);
         store.specialTrackRules = parseSpecialTrackRules(store.activeRules);
+        store.trackRules = parseTrackRules(store.activeRules);
+        store.challengeRankRules = parseChallengeRankRules(store.activeRules);
+        store.positionRule = parsePositionRule(store.activeRules);
+        store.momentumRule = parseMomentumRule(store.activeRules);
       });
     },
     setRulesError: (error: string | null) => {
@@ -341,4 +357,22 @@ export function useSpecialTrackRules() {
 
 export function useStatRules() {
   return useDataswornTreeStore((state) => state.statRules);
+}
+
+export function useTrackRules() {
+  return useDataswornTreeStore((state) => state.trackRules);
+}
+
+export function useChallengeRankRules() {
+  return useDataswornTreeStore((state) => state.challengeRankRules);
+}
+
+/** Null when the active rules have no position, as Elegy's don't. */
+export function usePositionRule() {
+  return useDataswornTreeStore((state) => state.positionRule);
+}
+
+/** Null when the active rules have no momentum. */
+export function useMomentumRule() {
+  return useDataswornTreeStore((state) => state.momentumRule);
 }

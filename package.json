@@ -32,17 +32,17 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@datasworn-community/core": "^0.4.1",
-    "@datasworn-community/elegy": "^0.4.0",
-    "@datasworn-community/fe-runners": "^0.4.0",
-    "@datasworn-community/ironsworn-classic": "^0.4.1",
-    "@datasworn-community/ironsworn-classic-delve": "^0.4.0",
-    "@datasworn-community/ironsworn-classic-giveaways": "^0.4.0",
-    "@datasworn-community/ironsworn-classic-lodestar": "^0.4.0",
-    "@datasworn-community/starforged": "^0.4.0",
-    "@datasworn-community/starforged-giveaways": "^0.4.0",
-    "@datasworn-community/starsmith": "^0.4.0",
-    "@datasworn-community/sundered-isles": "^0.4.1",
+    "@datasworn-community/core": "0.4.1-experimental.71.53a187944acc",
+    "@datasworn-community/elegy": "0.5.0-experimental.11.00b3c70b7cd6",
+    "@datasworn-community/fe-runners": "0.5.0-experimental.32.747e44b173db",
+    "@datasworn-community/ironsworn-classic": "0.5.0-experimental.30.9bd1dbe1d9da",
+    "@datasworn-community/ironsworn-classic-delve": "0.5.0-experimental.30.9bd1dbe1d9da",
+    "@datasworn-community/ironsworn-classic-giveaways": "0.5.0-experimental.30.9bd1dbe1d9da",
+    "@datasworn-community/ironsworn-classic-lodestar": "0.5.0-experimental.30.9bd1dbe1d9da",
+    "@datasworn-community/starforged": "0.5.0-experimental.30.9bd1dbe1d9da",
+    "@datasworn-community/starforged-giveaways": "0.5.0-experimental.30.9bd1dbe1d9da",
+    "@datasworn-community/starsmith": "0.5.0-experimental.32.747e44b173db",
+    "@datasworn-community/sundered-isles": "0.5.0-experimental.30.9bd1dbe1d9da",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
@@ -115,5 +115,9 @@
     "vite-plugin-svgr": "^4.2.0",
     "vite-tsconfig-paths": "^5.0.1",
     "vitest": "^3.1.2"
+  },
+  "overrides": {
+    "@datasworn-community/core": "$@datasworn-community/core",
+    "@datasworn-community/starforged": "$@datasworn-community/starforged"
   }
 }

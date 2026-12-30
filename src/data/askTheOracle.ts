@@ -218,7 +218,7 @@ export const askTheOracleEnumMap: Record<
 
 export const ironLinkAskTheOracleRulesPackage: Datasworn.Ruleset = {
   _id: "ironlink",
-  datasworn_version: "0.4.0",
+  datasworn_version: "0.5.0",
   title: "Iron Link Ask the Oracle Oracles",
   type: "ruleset",
   authors: [],
@@ -235,6 +235,8 @@ export const ironLinkAskTheOracleRulesPackage: Datasworn.Ruleset = {
     condition_meters: {},
     impacts: {},
     special_tracks: {},
+    tracks: {},
+    challenge_ranks: {},
     tags: {},
   },
 };
