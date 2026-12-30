@@ -18,6 +18,8 @@ import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useWorldEntryBondsStore } from "stores/worldEntryBonds.store";
 
+import { RULESETS } from "tests/datasworn/rulesets";
+
 import { CharacterEditPermissions } from "repositories/character.repository";
 
 import { CharacterService, ICharacter } from "services/character.service";
@@ -77,8 +79,8 @@ function character(
     position: null,
     momentum: 2,
     specialTracks: {
-      bonds: { value: bonds, completed: false } as never,
-      bonds_legacy: { value: bonds, completed: false } as never,
+      bonds: { value: bonds },
+      bonds_legacy: { value: bonds },
     },
     debilities: {},
     adds: 0,
@@ -90,9 +92,8 @@ function character(
 }
 
 function rules(key: "bonds" | "bonds_legacy") {
-  return {
-    [key]: { label: "bonds", optional: false },
-  } as unknown as Record<string, Datasworn.SpecialTrackRule>;
+  const ruleset = key === "bonds" ? "classic" : "starforged";
+  return { [key]: RULESETS[ruleset][0].rules!.special_tracks![key] };
 }
 
 function bond(

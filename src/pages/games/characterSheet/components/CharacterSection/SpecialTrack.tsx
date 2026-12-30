@@ -1,3 +1,4 @@
+import { Datasworn } from "@datasworn-community/core";
 import { useCallback } from "react";
 
 import { ProgressTrack } from "ui/game/ProgressTrack";
@@ -5,10 +6,12 @@ import { capitalize } from "ui/game/shared";
 
 import { useDebouncedSync } from "hooks/useDebouncedSync";
 
+import { getExperiencePerBox, rollsOver } from "lib/specialTracks.lib";
+
 interface SpecialTrackProps {
   trackKey: string;
-  label: string;
-  legacy: boolean;
+  rule: Datasworn.SpecialTrackRule;
+  /** From `getSpecialTrackTicks`: past 40 on a legacy that has filled. */
   ticks: number;
   /** Saves a change. Without it the track is read-only. */
   onChange?: (key: string, ticks: number) => void;
@@ -16,7 +19,7 @@ interface SpecialTrackProps {
 
 // One special track, saved after a pause so several marks are one save.
 export function SpecialTrack(props: SpecialTrackProps) {
-  const { trackKey, label, legacy, ticks, onChange } = props;
+  const { trackKey, rule, ticks, onChange } = props;
 
   const persist = useCallback(
     (next: number) => onChange?.(trackKey, next),
@@ -26,9 +29,10 @@ export function SpecialTrack(props: SpecialTrackProps) {
 
   return (
     <ProgressTrack
-      label={capitalize(label)}
+      label={capitalize(rule.label)}
       ticks={value}
-      legacy={legacy}
+      legacy={rollsOver(rule)}
+      experiencePerBox={getExperiencePerBox(value, rule)}
       onChange={onChange ? setValue : undefined}
     />
   );

@@ -77,7 +77,7 @@ function character(id: string, name: string, uid: string): ICharacter {
     uid,
     gameId: "game",
     name,
-    specialTracks: { bonds_legacy: { value: 0, completed: false } },
+    specialTracks: { bonds_legacy: { value: 0 } },
     editPermissions: CharacterEditPermissions.OnlyOwner,
   } as unknown as ICharacter;
 }

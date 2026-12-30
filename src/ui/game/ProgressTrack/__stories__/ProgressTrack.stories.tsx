@@ -10,6 +10,7 @@ import { sampleMoves } from "../../../docs/fixtures/datasworn";
 import { sampleRanks } from "../../../docs/fixtures/ranks";
 import { RollButton } from "../../RollButton";
 import { ProgressTrack } from "../ProgressTrack";
+import { MAX_TICKS } from "../progress";
 
 const meta = {
   title: "Game/ProgressTrack",
@@ -186,12 +187,13 @@ export const ReadOnly: Story = {
 };
 
 /**
- * Legacy tracks carry no experience pips any more: experience is one meter
- * (XPMeter), since Ironsworn and Starforged earn it so differently.
+ * Quests is two ticks from filling, which marks its 10 box and clears the
+ * track. Each box earns less from then on. Experience itself is one meter
+ * (XPMeter).
  */
 export const LegacyTracks: Story = {
   render: function Render() {
-    const [quests, setQuests] = useState(18);
+    const [quests, setQuests] = useState(38);
     return (
       <Stack gap="3">
         <ProgressTrack
@@ -199,9 +201,21 @@ export const LegacyTracks: Story = {
           legacy
           ticks={quests}
           onChange={setQuests}
+          experiencePerBox={quests < MAX_TICKS ? 2 : 1}
         />
-        <ProgressTrack label="Bonds" legacy ticks={9} onChange={fn()} />
-        <ProgressTrack label="Discoveries" legacy ticks={40} onChange={fn()} />
+        <ProgressTrack
+          label="Bonds"
+          legacy
+          ticks={9}
+          experiencePerBox={2}
+          onChange={fn()}
+        />
+        <ProgressTrack
+          label="Discoveries"
+          legacy
+          ticks={MAX_TICKS + 6}
+          experiencePerBox={1}
+        />
       </Stack>
     );
   },

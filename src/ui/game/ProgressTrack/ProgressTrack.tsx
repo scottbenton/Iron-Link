@@ -8,13 +8,16 @@ import { css, cx } from "styled-system/css";
 
 import { useAnnounce } from "../../components/Announcer";
 import { Link } from "../../components/Link";
+import { LegacyTenBox } from "./LegacyTenBox";
 import { ProgressBoxes } from "./ProgressBoxes";
 import { TrackCardHeader } from "./TrackCardHeader";
 import { TrackCardStepper } from "./TrackCardStepper";
 import {
   MAX_TICKS,
   ProgressRank,
+  clampLegacyTicks,
   clampTicks,
+  getLegacyProgress,
   getProgressValueText,
 } from "./progress";
 import {
@@ -29,10 +32,23 @@ import {
   trackCardTitleStyles as titleStyles,
 } from "./trackCardStyles";
 
+const boxesRowStyles = css({
+  display: "flex",
+  alignItems: "center",
+  gap: "2",
+});
+
+// Up to the boxes' own widest, so a 10 box stands right after them.
+const boxesStyles = css({
+  flex: "1",
+  minWidth: "0",
+  maxWidth: "var(--progress-boxes-max-width, 420px)",
+});
+
 export interface ProgressTrackProps extends CssProp {
   /** The vow, journey, fight or connection, such as "Recover the Hollow Crown". */
   label: string;
-  /** Ticks, 0 to 40. */
+  /** Ticks, 0 to 40. A legacy track counts on to 79; see `legacy`. */
   ticks: number;
   /** Changes the ticks. Without it the track is read-only. */
   onChange?: (ticks: number) => void;
@@ -46,10 +62,15 @@ export interface ProgressTrackProps extends CssProp {
   /** A completed track: a Completed badge and no mark buttons. */
   completed?: boolean;
   /**
-   * A legacy track (Quests, Bonds, Discoveries): no rank. Experience is kept
-   * in its own meter (see XPMeter), not on the track.
+   * A legacy track (Quests, Bonds, Discoveries): no rank, and a 10 box at
+   * its end. The tick that fills the track marks the 10 box and clears the
+   * track, and removing progress from 0 undoes both, so its ticks count on
+   * past 40: 45 is a marked 10 box and 5 ticks. Experience is kept in its own
+   * meter (see XPMeter), not on the track.
    */
   legacy?: boolean;
+  /** What each full box earns, shown as "2 XP per box". */
+  experiencePerBox?: number;
   /** Extra actions under the boxes, such as a Fulfill Your Vow roll button. */
   actions?: ReactNode;
   /**
@@ -92,6 +113,7 @@ export function ProgressTrack(props: ProgressTrackProps) {
     step: stepProp,
     completed,
     legacy,
+    experiencePerBox,
     actions,
     headerAction,
     titleHref,
@@ -107,17 +129,29 @@ export function ProgressTrack(props: ProgressTrackProps) {
   const titleId = useId();
   const announce = useAnnounce();
 
-  const ticks = clampTicks(rawTicks);
+  const clamp = legacy ? clampLegacyTicks : clampTicks;
+  const total = clamp(rawTicks);
+  const { tenBox, ticks } = legacy
+    ? getLegacyProgress(total)
+    : { tenBox: false, ticks: total };
   const step = stepProp ?? (rank && !legacy ? rank.ticks : 1);
   const valueText = getProgressValueText(ticks, strings);
   const editable = !!onChange && !completed;
 
   const change = (delta: number) => {
     if (!onChange) return;
-    const next = clampTicks(ticks + delta);
-    if (next === ticks) return;
+    const next = clamp(total + delta);
+    if (next === total) return;
     onChange(next);
-    announce(strings.updated(label, getProgressValueText(next, strings)));
+    if (!legacy) {
+      announce(strings.updated(label, getProgressValueText(next, strings)));
+      return;
+    }
+    const after = getLegacyProgress(next);
+    const text = getProgressValueText(after.ticks, strings);
+    if (after.tenBox === tenBox) announce(strings.updated(label, text));
+    else if (after.tenBox) announce(strings.filled(label, text));
+    else announce(strings.tenBoxCleared(label, text));
   };
 
   const eyebrow: ReactNode[] = [];
@@ -125,6 +159,9 @@ export function ProgressTrack(props: ProgressTrackProps) {
   else if (typeLabel) eyebrow.push(typeLabel);
   if (rank && !legacy) eyebrow.push(rank.label);
   if (editable && !legacy && rank) eyebrow.push(strings.markDescription(step));
+  if (experiencePerBox) {
+    eyebrow.push(strings.experiencePerBox(experiencePerBox));
+  }
 
   return (
     <div
@@ -179,8 +216,8 @@ export function ProgressTrack(props: ProgressTrackProps) {
                 <TrackCardStepper
                   minusLabel={strings.eraseLabel(label)}
                   plusLabel={strings.markLabel(label)}
-                  minusDisabled={ticks === 0}
-                  plusDisabled={ticks >= MAX_TICKS}
+                  minusDisabled={total === 0}
+                  plusDisabled={!legacy && total >= MAX_TICKS}
                   onMinus={() => change(-step)}
                   onPlus={() => change(step)}
                 />
@@ -191,15 +228,29 @@ export function ProgressTrack(props: ProgressTrackProps) {
         }
       />
 
-      <div
-        role="progressbar"
-        aria-labelledby={titleId}
-        aria-valuemin={0}
-        aria-valuemax={MAX_TICKS}
-        aria-valuenow={ticks}
-        aria-valuetext={valueText}
-      >
-        <ProgressBoxes ticks={ticks} complete={completed} />
+      <div className={boxesRowStyles}>
+        <div
+          role="progressbar"
+          aria-labelledby={titleId}
+          aria-valuemin={0}
+          aria-valuemax={MAX_TICKS}
+          aria-valuenow={ticks}
+          aria-valuetext={valueText}
+          className={boxesStyles}
+        >
+          <ProgressBoxes ticks={ticks} complete={completed} />
+        </div>
+        {legacy && (
+          <LegacyTenBox
+            label={strings.tenBoxLabel(label)}
+            checked={tenBox}
+            onChange={
+              editable
+                ? (checked) => change(checked ? MAX_TICKS : -MAX_TICKS)
+                : undefined
+            }
+          />
+        )}
       </div>
 
       {actions && (

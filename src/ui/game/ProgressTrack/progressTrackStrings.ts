@@ -9,6 +9,14 @@ export interface ProgressTrackStrings extends ProgressTextStrings {
   eraseLabel: (label: string) => string;
   completedLabel: string;
   legacyLabel: string;
+  /** The 10 box's name: "Quests 10 box". */
+  tenBoxLabel: (label: string) => string;
+  /** What a full box earns: "2 XP per box". */
+  experiencePerBox: (experience: number) => string;
+  /** "Marked the 10 box of Quests. It is now at 0 of 10 boxes filled" */
+  filled: (label: string, valueText: string) => string;
+  /** "Cleared the 10 box of Quests. It is now at 9 of 10 boxes filled" */
+  tenBoxCleared: (label: string, valueText: string) => string;
   /** What a mark adds, such as "2 boxes per mark". */
   markDescription: (ticks: number) => string;
   /** "Updated Recover the Hollow Crown to 3 of 10 boxes filled" */
@@ -26,6 +34,24 @@ export function getDefaultProgressTrackStrings(
       t("ui.progress-track.erase", "Remove progress from {{label}}", { label }),
     completedLabel: t("ui.progress-track.completed", "Completed"),
     legacyLabel: t("ui.progress-track.legacy", "Legacy"),
+    tenBoxLabel: (label) =>
+      t("ui.progress-track.ten-box", "{{label}} 10 box", { label }),
+    experiencePerBox: (experience) =>
+      t("ui.progress-track.experience-per-box", "{{experience}} XP per box", {
+        experience,
+      }),
+    filled: (label, text) =>
+      t(
+        "ui.progress-track.filled",
+        "Marked the 10 box of {{label}}. It is now at {{text}}",
+        { label, text },
+      ),
+    tenBoxCleared: (label, text) =>
+      t(
+        "ui.progress-track.ten-box-cleared",
+        "Cleared the 10 box of {{label}}. It is now at {{text}}",
+        { label, text },
+      ),
     markDescription: (ticks) => describeMark(t, ticks),
     updated: (label, text) =>
       t("ui.progress-track.updated", "Updated {{label}} to {{text}}", {

@@ -6,7 +6,7 @@ import { createWithEqualityFn } from "zustand/traditional";
 import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useCharacterId";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
-import { ColorScheme } from "repositories/shared.types";
+import { ColorScheme, SpecialTrack } from "repositories/shared.types";
 
 import { CharacterService, ICharacter } from "services/character.service";
 
@@ -62,10 +62,10 @@ interface GameCharactersStoreActions {
     impactKey: string,
     checked: boolean,
   ) => Promise<void>;
-  updateSpecialTrackValue: (
+  updateSpecialTrack: (
     characterId: string,
     specialTrackKey: string,
-    value: number,
+    track: SpecialTrack,
   ) => Promise<void>;
   updateExperience: (characterId: string, experience: number) => Promise<void>;
   deleteCharacter: (characterId: string) => Promise<void>;
@@ -221,12 +221,12 @@ export const useGameCharactersStore = createWithEqualityFn<
         throw error;
       });
     },
-    updateSpecialTrackValue: (characterId, specialTrackKey, value) => {
+    updateSpecialTrack: (characterId, specialTrackKey, track) => {
       return new Promise((resolve, reject) => {
         set((store) => {
           store.characters[characterId].specialTracks[specialTrackKey] = {
             ...store.characters[characterId].specialTracks[specialTrackKey],
-            value,
+            ...track,
           };
           CharacterService.updateSpecialTracks(
             characterId,

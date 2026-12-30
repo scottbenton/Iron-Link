@@ -14,6 +14,8 @@ import {
 
 import { ironswornRulesetConfig } from "data/package.config";
 
+import { rollsOver } from "lib/specialTracks.lib";
+
 import { referenceDetailMaxWidth } from "../../data/referenceLayout";
 import { getReferenceSectionHref } from "../../data/referencePaths";
 import { ReferenceImpactCategory } from "./ReferenceImpactCategory";
@@ -63,10 +65,9 @@ export function ReferenceRules(props: ReferenceRulesProps) {
     tabId === ironswornRulesetConfig.id
       ? t("reference.rules.debilities", "Debilities")
       : t("reference.rules.impacts", "Impacts");
-  // Starforged's special tracks are its legacies. Ironsworn's bonds and
-  // Elegy's elegies are not.
+  // Starforged's special tracks are its legacies. Ironsworn's bonds are not.
   const tracksTitle =
-    tracks.length > 0 && tracks.every(([key]) => key.endsWith("_legacy"))
+    tracks.length > 0 && tracks.every(([, rule]) => rollsOver(rule))
       ? t("reference.rules.legacy-tracks", "Legacy Tracks")
       : t("reference.rules.special-tracks", "Special Tracks");
 
