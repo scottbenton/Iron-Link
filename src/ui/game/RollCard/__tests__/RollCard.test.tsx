@@ -43,6 +43,36 @@ describe("RollCard actions", () => {
     expect(reroll).toHaveBeenCalledOnce();
   });
 
+  it.each(["default", "compact"] as const)(
+    "shows an action's done label, named by the roll, once it works (%s)",
+    async (variant) => {
+      const user = userEvent.setup();
+      render(
+        <RollCard
+          roll={withstandDamageMissMatch}
+          variant={variant}
+          actions={[
+            {
+              id: "send",
+              label: "Send to Note",
+              doneLabel: "Sent to Note",
+              icon: <svg />,
+              onClick: () => true,
+            },
+          ]}
+        />,
+      );
+      await user.click(
+        screen.getByRole("button", { name: "Send to Note Withstand Damage" }),
+      );
+      expect(
+        await screen.findByRole("button", {
+          name: "Sent to Note Withstand Damage",
+        }),
+      ).toHaveFocus();
+    },
+  );
+
   it("moves focus on when a used action goes from the row", async () => {
     const user = userEvent.setup();
     const copy = { id: "copy", label: "Copy", onClick: vi.fn() };

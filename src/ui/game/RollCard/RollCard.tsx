@@ -21,6 +21,7 @@ import { css, cx } from "styled-system/css";
 
 import { Button } from "../../components/Button";
 import { collapsiblePanelStyles } from "../../components/Collapsible/collapsibleStyles";
+import { FeedbackButton } from "../../components/FeedbackButton";
 import { IconButton } from "../../components/IconButton";
 import {
   Menu,
@@ -457,13 +458,12 @@ const actionsStyles = css({
   "&:empty": { display: "none" },
 });
 
-export interface RollCardAction {
+interface RollCardActionBase {
   /** A stable key. */
   id: string;
   /** The button's label, such as "Reroll", "Burn Momentum" or "Copy". */
   label: string;
   icon?: ReactNode;
-  onClick: () => void;
   disabled?: boolean;
   /**
    * Puts the action in the card's ⋯ menu instead of the row, for the
@@ -474,6 +474,25 @@ export interface RollCardAction {
   /** `danger` for a destructive action such as Delete. */
   tone?: "default" | "danger";
 }
+
+/** An action whose result shows elsewhere, such as in a toast or on the card. */
+interface PlainRollCardAction extends RollCardActionBase {
+  onClick: () => void;
+  doneLabel?: undefined;
+}
+
+/**
+ * An action whose row button says it worked: `onClick` returns whether it
+ * did, and the button shows a check and `doneLabel` for a moment
+ * (`FeedbackButton`). In the ⋯ menu, which closes once used, it shows neither.
+ */
+interface FeedbackRollCardAction extends RollCardActionBase {
+  onClick: () => boolean | Promise<boolean>;
+  /** Such as "Sent to Note". */
+  doneLabel: string;
+}
+
+export type RollCardAction = PlainRollCardAction | FeedbackRollCardAction;
 
 /**
  * How much of the dice a card draws: `dice` draws them bare, `captions`
@@ -639,9 +658,9 @@ export function RollCard(props: RollCardProps) {
       return itemAtOrBefore(buttons, index);
     },
   });
-  const actionName = (action: RollCardAction) =>
+  const actionName = (label: string) =>
     t("ui.roll-card.action-name", "{{action}} {{title}}", {
-      action: action.label,
+      action: label,
       title,
     });
 
@@ -795,11 +814,25 @@ export function RollCard(props: RollCardProps) {
   const actionRow = actions && actions.length > 0 && (
     <div className={actionsStyles} data-roll-card-actions="">
       {rowActions.map((action) =>
-        compact && action.icon ? (
+        action.doneLabel !== undefined ? (
+          <FeedbackButton
+            key={action.id}
+            label={action.label}
+            doneLabel={action.doneLabel}
+            icon={action.icon}
+            iconOnly={compact && !!action.icon}
+            getName={actionName}
+            data-roll-card-action={action.id}
+            size="sm"
+            variant="ghost"
+            disabled={action.disabled}
+            onAction={action.onClick}
+          />
+        ) : compact && action.icon ? (
           <IconButton
             key={action.id}
             label={action.label}
-            aria-label={actionName(action)}
+            aria-label={actionName(action.label)}
             data-roll-card-action={action.id}
             size="sm"
             disabled={action.disabled}
@@ -810,7 +843,7 @@ export function RollCard(props: RollCardProps) {
         ) : (
           <Button
             key={action.id}
-            aria-label={actionName(action)}
+            aria-label={actionName(action.label)}
             data-roll-card-action={action.id}
             size="sm"
             variant="ghost"

@@ -1,4 +1,4 @@
-import { ArrowsClockwise, Copy, Flame } from "@phosphor-icons/react";
+import { ArrowsClockwise, Copy, FileText, Flame } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import i18next from "i18next";
 import { ReactNode, useState } from "react";
@@ -333,9 +333,19 @@ const actions = [
   { id: "reroll", label: "Reroll", icon: <ArrowsClockwise />, onClick: fn() },
   { id: "burn", label: "Burn Momentum", icon: <Flame />, onClick: fn() },
   { id: "copy", label: "Copy", icon: <Copy />, onClick: fn() },
+  {
+    id: "send-to-note",
+    label: "Send to Note",
+    doneLabel: "Sent to Note",
+    icon: <FileText />,
+    onClick: () => true,
+  },
 ];
 
-/** Full cards keep labelled action buttons; compact ones use icons. */
+/**
+ * Full cards keep labelled action buttons; compact ones use icons. Press Send
+ * to Note: it has a `doneLabel`, so it shows a check for a moment.
+ */
 export const WithActions: Story = {
   render: () => (
     <Stack gap="4">
