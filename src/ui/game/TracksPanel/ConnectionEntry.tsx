@@ -14,21 +14,13 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../../components/Menu";
-import { ProgressRank, ProgressTrack, getRankLabels } from "../ProgressTrack";
+import { ProgressRank, ProgressTrack } from "../ProgressTrack";
 import { RollButton } from "../RollButton";
 import {
   TracksPanelStrings,
   getDefaultTracksPanelStrings,
 } from "./tracksPanelStrings";
 import type { ConnectionItem, TrackMove } from "./tracksPanelTypes";
-
-const ranks: ProgressRank[] = [
-  "troublesome",
-  "dangerous",
-  "formidable",
-  "extreme",
-  "epic",
-];
 
 const bondedNoteStyles = css({
   fontSize: "sm",
@@ -45,10 +37,12 @@ export interface ConnectionEntryProps {
   moves?: TrackMove[];
   onTicksChange?: (id: string, ticks: number) => void;
   onBondedChange?: (id: string, bonded: boolean) => void;
-  onRankChange?: (id: string, rank: ProgressRank) => void;
+  /** The ranks its menu offers, with `onRankChange`. */
+  ranks?: ProgressRank[];
+  /** Changes the rank to the one with this key. */
+  onRankChange?: (id: string, rank: string) => void;
   onAction?: (id: string, key: string) => void;
   onRoll?: (id: string, moveId: string) => void;
-  rankLabels?: Partial<Record<ProgressRank, string>>;
   strings?: Partial<TracksPanelStrings>;
 }
 
@@ -64,15 +58,14 @@ export function ConnectionEntry(props: ConnectionEntryProps) {
     moves = [],
     onTicksChange,
     onBondedChange,
+    ranks = [],
     onRankChange,
     onAction,
     onRoll,
-    rankLabels: rankLabelsProp,
     strings: stringsProp,
   } = props;
   const { t } = useTranslation();
   const strings = { ...getDefaultTracksPanelStrings(t), ...stringsProp };
-  const rankLabels = { ...getRankLabels(t), ...rankLabelsProp };
   const editable = !readOnly && connection.editable !== false;
   const menuActions = connection.menuActions ?? [];
   const label = connection.label;
@@ -138,14 +131,12 @@ export function ConnectionEntry(props: ConnectionEntryProps) {
         {onRankChange && (
           <MenuRadioGroup
             label={strings.rank}
-            value={connection.rank}
-            onValueChange={(rank) =>
-              onRankChange(connection.id, rank as ProgressRank)
-            }
+            value={connection.rank.key}
+            onValueChange={(rank) => onRankChange(connection.id, rank)}
           >
             {ranks.map((rank) => (
-              <MenuRadioItem key={rank} value={rank} closeOnClick>
-                {rankLabels[rank]}
+              <MenuRadioItem key={rank.key} value={rank.key} closeOnClick>
+                {rank.label}
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
@@ -184,7 +175,6 @@ export function ConnectionEntry(props: ConnectionEntryProps) {
           : undefined
       }
       headerAction={menu || undefined}
-      rankLabels={rankLabelsProp}
       actions={
         (roll || bonded) && (
           <>

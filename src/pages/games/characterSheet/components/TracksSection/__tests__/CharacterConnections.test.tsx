@@ -1,4 +1,5 @@
 import { Datasworn } from "@datasworn-community/core";
+import starforged from "@datasworn-community/starforged/json/starforged.json";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -22,7 +23,6 @@ import { useWorldEntryBondsStore } from "stores/worldEntryBonds.store";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
 import { WorldPermission } from "repositories/shared.types";
-import { Difficulty } from "repositories/tracks.repository";
 
 import { ICharacter } from "services/character.service";
 import { WorldEntriesService } from "services/worldEntries.service";
@@ -92,7 +92,7 @@ function connection(
     gameId: "game",
     characterId: "kira",
     worldId: category.worldId,
-    rank: Difficulty.Dangerous,
+    rank: "dangerous",
     ticks: 0,
     bonded: false,
     ...extra,
@@ -114,6 +114,7 @@ beforeEach(() => {
     state.specialTrackRules = {
       bonds_legacy: { label: "bonds", optional: false },
     } as unknown as Record<string, Datasworn.SpecialTrackRule>;
+    state.challengeRankRules = starforged.rules.challenge_ranks;
     state.moves.moveMap = {
       "move:forge_a_bond": {
         _id: "move:forge_a_bond",
@@ -231,7 +232,7 @@ describe("character connections on the Tracks tab", () => {
       entryId: pilot.id,
       gameId: "game",
       characterId: null,
-      rank: Difficulty.Formidable,
+      rank: "formidable",
     });
   });
 
@@ -277,7 +278,7 @@ describe("character connections on the Tracks tab", () => {
       entryId: "new-npc",
       gameId: "game",
       characterId: "kira",
-      rank: Difficulty.Troublesome,
+      rank: "troublesome",
     });
   });
 
@@ -299,7 +300,7 @@ describe("character connections on the Tracks tab", () => {
       screen.getByRole("button", { name: "Options for Captain" }),
     );
     await user.click(screen.getByRole("menuitemradio", { name: "Formidable" }));
-    expect(update).toHaveBeenCalledWith("a", { rank: Difficulty.Formidable });
+    expect(update).toHaveBeenCalledWith("a", { rank: "formidable" });
 
     await user.click(
       screen.getByRole("button", { name: "Options for Captain" }),

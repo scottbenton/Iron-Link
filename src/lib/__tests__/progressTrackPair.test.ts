@@ -16,14 +16,12 @@ import {
   getProgressScore as getLibraryProgressScore,
   getProgressText,
   getProgressValueText,
-  ticksPerMark,
 } from "ui/game/ProgressTrack/progress";
 import { getRollOutcome } from "ui/game/RollCard/rollTypes";
 
 import { i18n } from "i18n/config";
 
 import { RollResult } from "repositories/shared.types";
-import { Difficulty } from "repositories/tracks.repository";
 
 import {
   MAX_PROGRESS_SCORE,
@@ -33,7 +31,6 @@ import {
   getProgressRollResult,
   getProgressScore,
 } from "../progressTrack.lib";
-import { CONNECTION_PROGRESS_TICKS } from "../worldBonds.lib";
 
 const t = i18n.t.bind(i18n);
 
@@ -95,13 +92,5 @@ describe("progress maths, app and library", () => {
     }
     expect(result.current(10)).toBe("2 of 10 boxes filled, and 2 of 4 ticks");
     expect(result.current(12)).toBe("3 of 10 boxes filled");
-  });
-
-  it("mark progress by the same ticks at every rank", () => {
-    for (const difficulty of Object.values(Difficulty)) {
-      expect(CONNECTION_PROGRESS_TICKS[difficulty]).toBe(
-        ticksPerMark[difficulty],
-      );
-    }
   });
 });

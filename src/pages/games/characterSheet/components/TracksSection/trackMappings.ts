@@ -1,6 +1,6 @@
-import type { ProgressRank } from "ui/game/ProgressTrack";
 import type { OracleOdds, TrackItem, TrackType } from "ui/game/TracksPanel";
 
+import { ChallengeRankRules, getChallengeRank } from "lib/challengeRanks.lib";
 import {
   CONNECTION_TRACK_TYPE,
   TrackRules,
@@ -8,11 +8,7 @@ import {
   getTrackTypeLabel,
 } from "lib/trackTypes.lib";
 
-import {
-  AskTheOracle,
-  Difficulty,
-  TrackStatus,
-} from "repositories/tracks.repository";
+import { AskTheOracle, TrackStatus } from "repositories/tracks.repository";
 
 import { ITrack } from "services/tracks.service";
 
@@ -45,15 +41,6 @@ export function getClockOracle(oracleKey: AskTheOracle | undefined) {
   return oracleKey ?? AskTheOracle.Likely;
 }
 
-// The app's difficulties and the library's ranks share their values.
-export function getRank(difficulty: Difficulty): ProgressRank {
-  return difficulty as ProgressRank;
-}
-
-export function getDifficulty(rank: ProgressRank): Difficulty {
-  return rank as Difficulty;
-}
-
 /** A type of track as the panel offers and names it. */
 export function toTrackType(
   key: string,
@@ -84,7 +71,11 @@ export function getAddableTrackTypes(rules: TrackRules): TrackType[] {
 }
 
 /** A stored track as a panel item. */
-export function toTrackItem(track: ITrack, rules: TrackRules): TrackItem {
+export function toTrackItem(
+  track: ITrack,
+  rules: TrackRules,
+  rankRules: ChallengeRankRules,
+): TrackItem {
   const type = getTrackTypeKey(track.type, rules);
   const base = {
     id: track.id,
@@ -108,7 +99,7 @@ export function toTrackItem(track: ITrack, rules: TrackRules): TrackItem {
       return {
         ...base,
         kind: track.kind,
-        rank: getRank(track.difficulty),
+        rank: getChallengeRank(track.rank, rankRules),
         ticks: track.value,
         segments: track.segments,
         tension: track.segmentsFilled,
@@ -117,7 +108,7 @@ export function toTrackItem(track: ITrack, rules: TrackRules): TrackItem {
       return {
         ...base,
         kind: track.kind,
-        rank: getRank(track.difficulty),
+        rank: getChallengeRank(track.rank, rankRules),
         ticks: track.value,
       };
   }
@@ -127,8 +118,9 @@ export function toTrackItem(track: ITrack, rules: TrackRules): TrackItem {
 export function toTrackItems(
   tracks: Record<string, ITrack>,
   rules: TrackRules,
+  rankRules: ChallengeRankRules,
 ): TrackItem[] {
   return Object.values(tracks)
     .sort((a, b) => b.createdDate.getTime() - a.createdDate.getTime())
-    .map((track) => toTrackItem(track, rules));
+    .map((track) => toTrackItem(track, rules, rankRules));
 }

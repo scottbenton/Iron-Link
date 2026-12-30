@@ -1,4 +1,5 @@
 import { Datasworn } from "@datasworn-community/core";
+import starforged from "@datasworn-community/starforged/json/starforged.json";
 import {
   cleanup,
   render,
@@ -18,7 +19,6 @@ import { useGameCharactersStore } from "stores/gameCharacters.store";
 import { useWorldEntryBondsStore } from "stores/worldEntryBonds.store";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
-import { Difficulty } from "repositories/tracks.repository";
 
 import { CharacterService, ICharacter } from "services/character.service";
 import {
@@ -117,7 +117,7 @@ function connection(
     gameId: "game",
     characterId: "kira",
     worldId: entry.worldId,
-    rank: Difficulty.Dangerous,
+    rank: "dangerous",
     ticks: 0,
     bonded: false,
     ...extra,
@@ -130,6 +130,7 @@ const FORGE_A_BOND = "move:starforged/connection/forge_a_bond";
 function useConnectionRules() {
   useDataswornTreeStore.setState((state) => {
     state.specialTrackRules = rules("bonds_legacy");
+    state.challengeRankRules = starforged.rules.challenge_ranks;
     state.moves.moveMap = {
       [FORGE_A_BOND]: {
         _id: FORGE_A_BOND,
@@ -365,7 +366,7 @@ describe("world entry bonds", () => {
     useConnectionRules();
     const add = vi
       .spyOn(WorldEntryBondsService, "addConnection")
-      .mockResolvedValue(connection("a", { rank: Difficulty.Formidable }));
+      .mockResolvedValue(connection("a", { rank: "formidable" }));
     const user = userEvent.setup();
     renderBonds();
 
@@ -385,7 +386,7 @@ describe("world entry bonds", () => {
       entryId: "captain",
       gameId: "game",
       characterId: "kira",
-      rank: Difficulty.Formidable,
+      rank: "formidable",
     });
     expect(
       await screen.findByRole("button", { name: "Forge a Bond for Kira" }),
@@ -413,7 +414,7 @@ describe("world entry bonds", () => {
       entryId: "captain",
       gameId: "game",
       characterId: null,
-      rank: Difficulty.Dangerous,
+      rank: "dangerous",
     });
   });
 
@@ -435,7 +436,7 @@ describe("world entry bonds", () => {
     expect(add).toHaveBeenCalledWith(
       expect.objectContaining({
         characterId: "kira",
-        rank: Difficulty.Extreme,
+        rank: "extreme",
       }),
     );
   });
@@ -457,7 +458,7 @@ describe("world entry bonds", () => {
 
     await user.click(screen.getByRole("button", { name: "Options for Kira" }));
     await user.click(screen.getByRole("menuitemradio", { name: "Epic" }));
-    expect(update).toHaveBeenCalledWith("a", { rank: Difficulty.Epic });
+    expect(update).toHaveBeenCalledWith("a", { rank: "epic" });
 
     await user.click(screen.getByRole("button", { name: "Options for Kira" }));
     await user.click(

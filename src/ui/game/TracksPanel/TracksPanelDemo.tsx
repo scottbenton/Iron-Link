@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 
+import { sampleRankList, sampleRanks } from "../../docs/fixtures/ranks";
 import { MAX_TICKS } from "../ProgressTrack";
 import { TrackDialog, TrackDialogValues } from "./TrackDialog";
 import { TracksPanel, TracksPanelProps } from "./TracksPanel";
@@ -33,6 +34,9 @@ const yesAtOrBelow: Record<OracleOdds, number> = {
   unlikely: 25,
   smallChance: 10,
 };
+
+const findRank = (key?: string) =>
+  sampleRankList.find((rank) => rank.key === key);
 
 interface DialogState {
   open: boolean;
@@ -97,7 +101,7 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
               ...current,
               label: values.label,
               description: values.description,
-              rank: values.rank ?? current.rank,
+              rank: findRank(values.rank) ?? current.rank,
               ticks: values.resetProgress ? 0 : current.ticks,
             },
       );
@@ -123,7 +127,7 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
               kind: type.kind,
               label: values.label,
               description: values.description,
-              rank: values.rank ?? "dangerous",
+              rank: findRank(values.rank) ?? sampleRanks.dangerous,
               ticks: 0,
               segments: values.segments,
               tension: type.kind === "hybrid" ? 0 : undefined,
@@ -210,7 +214,10 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
         onConnectionBondedChange={(id, bonded) =>
           updateConnection(id, { bonded })
         }
-        onConnectionRankChange={(id, rank) => updateConnection(id, { rank })}
+        ranks={sampleRankList}
+        onConnectionRankChange={(id, rank) =>
+          updateConnection(id, { rank: findRank(rank) })
+        }
         onConnectionAction={(id, key) => {
           if (key === "remove") {
             setConnections(
@@ -235,6 +242,7 @@ export function TracksPanelDemo(props: TracksPanelDemoProps) {
         onClose={() => setDialog((current) => ({ ...current, open: false }))}
         type={dialog.type}
         track={dialog.track}
+        ranks={sampleRankList}
         onSave={save}
       />
     </>

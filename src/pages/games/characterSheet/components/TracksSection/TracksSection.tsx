@@ -11,7 +11,10 @@ import { useRollCompleteProgressTrack } from "pages/games/hooks/useRollCompleteP
 
 import { useSecondScreenFeature } from "hooks/advancedFeatures/useSecondScreenFeature";
 
-import { useTrackRules } from "stores/dataswornTree.store";
+import {
+  useChallengeRankRules,
+  useTrackRules,
+} from "stores/dataswornTree.store";
 import { GamePermission } from "stores/game.store";
 import { useSecondScreenStore } from "stores/secondScreen.store";
 import { useTracksStore } from "stores/tracks.store";
@@ -70,6 +73,7 @@ export function TracksSection() {
 
   const tracks = useTracksStore((store) => store.tracks);
   const trackRules = useTrackRules();
+  const rankRules = useChallengeRankRules();
   const loading = useTracksStore((store) => store.loading);
   const showCompleted = useTracksStore((store) => store.showCompletedTracks);
   const setShowCompleted = useTracksStore(
@@ -97,7 +101,7 @@ export function TracksSection() {
     (id, field) => savedValue(tracks[id], field),
   );
   const { valueOf, change, changeNow } = pending;
-  const items = toTrackItems(tracks, trackRules).map((item) => {
+  const items = toTrackItems(tracks, trackRules, rankRules).map((item) => {
     if (item.kind === "clock") {
       return { ...item, value: valueOf(item.id, "segments", item.value) };
     }
@@ -179,7 +183,7 @@ export function TracksSection() {
           onEdit={(id) => {
             const track = tracks[id];
             if (!track) return;
-            const { type, kind } = toTrackItem(track, trackRules);
+            const { type, kind } = toTrackItem(track, trackRules, rankRules);
             openDialog(toTrackType(type, kind, trackRules), id);
           }}
           onCompletedChange={(id, completed) =>

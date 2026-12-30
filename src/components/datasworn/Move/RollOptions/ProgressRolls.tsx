@@ -5,10 +5,13 @@ import { Stack } from "ui/primitives";
 
 import { useRollCompleteProgressTrack } from "pages/games/hooks/useRollCompleteProgressTrack";
 
-import { useTrackRules } from "stores/dataswornTree.store";
+import {
+  useChallengeRankRules,
+  useTrackRules,
+} from "stores/dataswornTree.store";
 import { useTracksStore } from "stores/tracks.store";
 
-import { getProgressRank } from "lib/progressTrack.lib";
+import { getChallengeRank } from "lib/challengeRanks.lib";
 import {
   CONNECTION_TRACK_TYPE,
   getTrackTypeKey,
@@ -34,6 +37,7 @@ export function ProgressRolls(props: ProgressRollsProps) {
   const { t } = useTranslation();
   const rollTrackProgress = useRollCompleteProgressTrack();
   const trackRules = useTrackRules();
+  const rankRules = useChallengeRankRules();
 
   const tracks = useTracksStore((store) =>
     Object.entries(store.tracks)
@@ -84,8 +88,8 @@ export function ProgressRolls(props: ProgressRollsProps) {
           label: track.label,
           ticks: track.value,
           rank:
-            "difficulty" in track
-              ? getProgressRank(track.difficulty)
+            track.kind !== "clock"
+              ? getChallengeRank(track.rank, rankRules)
               : undefined,
           type: track.type,
         }))}

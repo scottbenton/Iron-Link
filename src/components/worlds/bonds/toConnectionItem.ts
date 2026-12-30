@@ -7,11 +7,11 @@ import type { IWorldEntryConnection } from "services/worldEntryBonds.service";
 
 import type { WorldConnectionMenuAction } from "./worldConnectionMenuAction";
 
-// A connection as the library's connection track shows it. The app's
-// difficulties and the library's ranks share their values.
+// A connection as the library's connection track shows it.
 export function toConnectionItem(
   connection: IWorldEntryConnection,
   options: {
+    rank: ProgressRank;
     // The track's name: who shares it, or the entry.
     label: string;
     description?: string;
@@ -26,7 +26,7 @@ export function toConnectionItem(
     label: options.label,
     description: options.description,
     linkRender: options.linkRender,
-    rank: connection.rank as ProgressRank,
+    rank: options.rank,
     ticks: connection.ticks,
     bonded: connection.bonded,
     editable: options.editable,

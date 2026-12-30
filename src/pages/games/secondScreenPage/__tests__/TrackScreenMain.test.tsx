@@ -5,7 +5,7 @@ import { useTracksStore } from "stores/tracks.store";
 
 import { TestWrapper } from "tests/TestWrapper";
 
-import { Difficulty, TrackStatus } from "repositories/tracks.repository";
+import { TrackStatus } from "repositories/tracks.repository";
 
 import { ITrack } from "services/tracks.service";
 
@@ -44,7 +44,7 @@ describe("TrackScreenMain", () => {
       label: "Find the lost ship",
       type: "vow",
       kind: "progress",
-      difficulty: Difficulty.Dangerous,
+      rank: "dangerous",
       value: 14,
     });
     expect(
@@ -85,7 +85,7 @@ describe("TrackScreenMain", () => {
       type: "scene_challenge",
       kind: "hybrid",
       segments: 4,
-      difficulty: Difficulty.Formidable,
+      rank: "formidable",
       value: 8,
       segmentsFilled: 3,
     });

@@ -173,14 +173,6 @@ export enum TrackStatus {
   Completed = "completed",
 }
 
-export enum Difficulty {
-  Troublesome = "troublesome",
-  Dangerous = "dangerous",
-  Formidable = "formidable",
-  Extreme = "extreme",
-  Epic = "epic",
-}
-
 export enum AskTheOracle {
   AlmostCertain = "almost_certain",
   Likely = "likely",

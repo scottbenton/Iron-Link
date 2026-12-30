@@ -4,30 +4,12 @@ export const TICKS_PER_BOX = 4;
 export const PROGRESS_BOXES = 10;
 export const MAX_TICKS = TICKS_PER_BOX * PROGRESS_BOXES;
 
-export type ProgressRank =
-  | "troublesome"
-  | "dangerous"
-  | "formidable"
-  | "extreme"
-  | "epic";
-
-/** Ticks one Mark Progress adds at each rank. */
-export const ticksPerMark: Record<ProgressRank, number> = {
-  troublesome: 12,
-  dangerous: 8,
-  formidable: 4,
-  extreme: 2,
-  epic: 1,
-};
-
-export function getRankLabels(t: TFunction): Record<ProgressRank, string> {
-  return {
-    troublesome: t("ui.progress.rank-troublesome", "Troublesome"),
-    dangerous: t("ui.progress.rank-dangerous", "Dangerous"),
-    formidable: t("ui.progress.rank-formidable", "Formidable"),
-    extreme: t("ui.progress.rank-extreme", "Extreme"),
-    epic: t("ui.progress.rank-epic", "Epic"),
-  };
+/** A track's rank, from the game's rules: its name and what a mark adds. */
+export interface ProgressRank {
+  key: string;
+  label: string;
+  /** Ticks one Mark Progress adds. */
+  ticks: number;
 }
 
 /** Clamps a tick count to a track, 0 to 40. */

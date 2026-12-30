@@ -6,6 +6,7 @@ import { Stack } from "ui/primitives";
 import { css } from "styled-system/css";
 
 import { classicRules } from "../../docs/fixtures/datasworn";
+import { sampleRanks } from "../../docs/fixtures/ranks";
 import { getOutcome } from "../../docs/fixtures/rollDice";
 import { ProgressTrack } from "../../game/ProgressTrack";
 import { getProgressScore } from "../../game/ProgressTrack/progress";
@@ -48,7 +49,7 @@ function ProgressTrackPreview() {
         <ProgressTrack
           label={label}
           typeLabel="Vow"
-          rank="dangerous"
+          rank={sampleRanks.dangerous}
           description="Sworn on the ashes of Thornwall, before the elders."
           ticks={ticks}
           onChange={setTicks}

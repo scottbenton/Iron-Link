@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Difficulty } from "repositories/tracks.repository";
-
 import {
   IWorldEntryBond,
   IWorldEntryBondKey,
@@ -41,7 +39,7 @@ const connection = (
   gameId: "game",
   characterId: "kira",
   worldId: "world",
-  rank: Difficulty.Dangerous,
+  rank: "dangerous",
   ticks: 0,
   bonded: false,
   ...extra,
@@ -195,7 +193,7 @@ describe("world entry bonds store", () => {
       entryId: "captain",
       gameId: "game",
       characterId: "kira",
-      rank: Difficulty.Dangerous,
+      rank: "dangerous",
     });
     expect(id).toBe("a");
     await store().updateConnection("a", { characterId: null });

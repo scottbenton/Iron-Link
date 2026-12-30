@@ -11,9 +11,7 @@ import {
 } from "ui/components/Menu";
 import { PlusIcon } from "ui/icons";
 
-import { Difficulty } from "repositories/tracks.repository";
-
-import { CONNECTION_RANKS, getRankLabel } from "./worldBondLabels";
+import { useChallengeRanks } from "hooks/datasworn/useChallengeRanks";
 
 export type ConnectionTarget = { characterId: string | null; label: string };
 
@@ -26,14 +24,18 @@ export function CreateConnectionButton({
 }: {
   targets: ConnectionTarget[];
   askTarget: boolean;
-  onCreate: (characterId: string | null, rank: Difficulty) => void;
+  onCreate: (characterId: string | null, rank: string) => void;
 }) {
   const { t } = useTranslation();
+  const challengeRanks = useChallengeRanks();
   const ranks = (target: ConnectionTarget) => (
     <MenuGroup label={t("worlds.bonds.rank", "Rank")}>
-      {CONNECTION_RANKS.map((rank) => (
-        <MenuItem key={rank} onClick={() => onCreate(target.characterId, rank)}>
-          {getRankLabel(rank, t)}
+      {challengeRanks.map((rank) => (
+        <MenuItem
+          key={rank.key}
+          onClick={() => onCreate(target.characterId, rank.key)}
+        >
+          {rank.label}
         </MenuItem>
       ))}
     </MenuGroup>

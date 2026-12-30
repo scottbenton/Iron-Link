@@ -27,11 +27,7 @@ import { RULESETS, loadRules } from "tests/datasworn/rulesets";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
 import { GameType } from "repositories/game.repository";
-import {
-  AskTheOracle,
-  Difficulty,
-  TrackStatus,
-} from "repositories/tracks.repository";
+import { AskTheOracle, TrackStatus } from "repositories/tracks.repository";
 
 import { ICharacter } from "services/character.service";
 import { ITrack } from "services/tracks.service";
@@ -93,7 +89,7 @@ const vow = {
   type: "vow",
   kind: "progress",
   label: "Find the Hollow Crown",
-  difficulty: Difficulty.Dangerous,
+  rank: "dangerous",
   value: 8,
   status: TrackStatus.Active,
   createdDate: new Date(2026, 0, 1),
@@ -113,7 +109,7 @@ const finished = {
   type: "combat",
   kind: "progress",
   label: "Bandit Ambush",
-  difficulty: Difficulty.Formidable,
+  rank: "formidable",
   value: 40,
   status: TrackStatus.Completed,
   createdDate: new Date(2026, 0, 3),
@@ -353,7 +349,7 @@ describe("progress tracks", () => {
         "vow",
         "Avenge Kai",
         "",
-        Difficulty.Dangerous,
+        "dangerous",
       ),
     );
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
@@ -393,7 +389,7 @@ describe("the game's rules", () => {
         type: "scene_challenge",
         kind: "hybrid",
         label: "Escape the hold",
-        difficulty: Difficulty.Dangerous,
+        rank: "dangerous",
         value: 8,
         segments: 4,
         segmentsFilled: 1,

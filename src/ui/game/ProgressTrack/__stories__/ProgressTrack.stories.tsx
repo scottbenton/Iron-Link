@@ -7,6 +7,7 @@ import { Box, HStack, Stack } from "ui/primitives";
 
 import { IconButton } from "../../../components/IconButton";
 import { sampleMoves } from "../../../docs/fixtures/datasworn";
+import { sampleRanks } from "../../../docs/fixtures/ranks";
 import { RollButton } from "../../RollButton";
 import { ProgressTrack } from "../ProgressTrack";
 
@@ -16,13 +17,14 @@ const meta = {
   args: {
     label: "Recover the Hollow Crown",
     typeLabel: "Vow",
-    rank: "formidable",
+    rank: sampleRanks.formidable,
     ticks: 14,
   },
   argTypes: {
     rank: {
       control: "select",
-      options: ["troublesome", "dangerous", "formidable", "extreme", "epic"],
+      options: Object.keys(sampleRanks),
+      mapping: sampleRanks,
     },
     ticks: { control: { type: "range", min: 0, max: 40 } },
   },
@@ -54,7 +56,7 @@ export const Vow: Story = {
       <ProgressTrack
         label="Recover the Hollow Crown"
         typeLabel="Vow"
-        rank="formidable"
+        rank={sampleRanks.formidable}
         description="Taken at the gates of Thornhold, before the elders."
         ticks={ticks}
         onChange={setTicks}
@@ -88,7 +90,7 @@ export const ManyActions: Story = {
             <ProgressTrack
               label="Defeat the Iron Wraith"
               typeLabel="Combat"
-              rank="extreme"
+              rank={sampleRanks.extreme}
               ticks={ticks}
               onChange={setTicks}
               headerAction={
@@ -118,35 +120,35 @@ export const EveryRank: Story = {
       <ProgressTrack
         label="Escape the Wreck"
         typeLabel="Combat"
-        rank="troublesome"
+        rank={sampleRanks.troublesome}
         ticks={24}
         onChange={fn()}
       />
       <ProgressTrack
         label="Cross the Shattered Wastes"
         typeLabel="Journey"
-        rank="dangerous"
+        rank={sampleRanks.dangerous}
         ticks={16}
         onChange={fn()}
       />
       <ProgressTrack
         label="Duel with the Blood Raider"
         typeLabel="Combat"
-        rank="formidable"
+        rank={sampleRanks.formidable}
         ticks={8}
         onChange={fn()}
       />
       <ProgressTrack
         label="Unmask the Iron Prophet"
         typeLabel="Vow"
-        rank="extreme"
+        rank={sampleRanks.extreme}
         ticks={6}
         onChange={fn()}
       />
       <ProgressTrack
         label="End the Long Winter"
         typeLabel="Vow"
-        rank="epic"
+        rank={sampleRanks.epic}
         ticks={3}
         onChange={fn()}
       />
@@ -158,7 +160,7 @@ export const EpicVow: Story = {
   args: {
     label: "Find the Lost Fleet of the Exodus",
     typeLabel: "Background Vow",
-    rank: "epic",
+    rank: sampleRanks.epic,
     ticks: 7,
     onChange: fn(),
   },
@@ -168,7 +170,7 @@ export const Completed: Story = {
   args: {
     label: "Rescue Orrin from the Iron Pits",
     typeLabel: "Vow",
-    rank: "dangerous",
+    rank: sampleRanks.dangerous,
     ticks: 40,
     completed: true,
   },
@@ -178,7 +180,7 @@ export const ReadOnly: Story = {
   args: {
     label: "Track the Wyvern",
     typeLabel: "Journey",
-    rank: "extreme",
+    rank: sampleRanks.extreme,
     ticks: 11,
   },
 };
@@ -210,7 +212,7 @@ export const Plain: Story = {
     plain: true,
     label: "Map the Drowned Halls",
     typeLabel: "Delve",
-    rank: "dangerous",
+    rank: sampleRanks.dangerous,
     ticks: 20,
     onChange: fn(),
   },
@@ -244,7 +246,7 @@ export const InSidebar: Story = {
             <ProgressTrack
               label="Recover the Hollow Crown"
               typeLabel="Vow"
-              rank="formidable"
+              rank={sampleRanks.formidable}
               ticks={vow}
               onChange={setVow}
               headerAction={
@@ -261,7 +263,7 @@ export const InSidebar: Story = {
             <ProgressTrack
               label="Cross the Shattered Wastes to the Iron Spire of Kael"
               typeLabel="Journey"
-              rank="dangerous"
+              rank={sampleRanks.dangerous}
               description="Through the Flooded Lands, before the first snow."
               ticks={journey}
               onChange={setJourney}
@@ -270,7 +272,7 @@ export const InSidebar: Story = {
             <ProgressTrack
               label="Rescue Orrin from the Iron Pits"
               typeLabel="Vow"
-              rank="dangerous"
+              rank={sampleRanks.dangerous}
               ticks={40}
               completed
             />
@@ -299,21 +301,21 @@ export const TickAnimationOnTracks: Story = {
         <ProgressTrack
           label="End the Long Winter"
           typeLabel="Vow"
-          rank="epic"
+          rank={sampleRanks.epic}
           ticks={epic}
           onChange={setEpic}
         />
         <ProgressTrack
           label="Duel with the Blood Raider"
           typeLabel="Combat"
-          rank="formidable"
+          rank={sampleRanks.formidable}
           ticks={formidable}
           onChange={setFormidable}
         />
         <ProgressTrack
           label="Escape the Wreck"
           typeLabel="Combat"
-          rank="troublesome"
+          rank={sampleRanks.troublesome}
           ticks={troublesome}
           onChange={setTroublesome}
         />

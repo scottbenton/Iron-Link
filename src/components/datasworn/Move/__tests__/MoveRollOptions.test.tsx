@@ -29,7 +29,7 @@ import { TestWrapper } from "tests/TestWrapper";
 import { RULESETS, loadRules } from "tests/datasworn/rulesets";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
-import { Difficulty, TrackStatus } from "repositories/tracks.repository";
+import { TrackStatus } from "repositories/tracks.repository";
 
 import { IAsset } from "services/asset.service";
 import { ICharacter } from "services/character.service";
@@ -100,7 +100,7 @@ function track(
     kind: "progress",
     value: created * 4,
     status: TrackStatus.Active,
-    difficulty: Difficulty.Dangerous,
+    rank: "dangerous",
     createdDate: new Date(2026, 0, created),
   } as unknown as ITrack;
 }

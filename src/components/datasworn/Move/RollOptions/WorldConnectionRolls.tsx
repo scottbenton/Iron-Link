@@ -13,13 +13,14 @@ import { useCharacterIdOptional } from "pages/games/characterSheet/hooks/useChar
 import { useGameIdOptional } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useRollCompleteProgressTrack } from "pages/games/hooks/useRollCompleteProgressTrack";
 
+import { useChallengeRankRules } from "stores/dataswornTree.store";
 import { useWorldEntriesStore } from "stores/worldEntries.store";
 import {
   useCharacterConnections,
   useListenToGameConnections,
 } from "stores/worldEntryBonds.store";
 
-import { getProgressRank } from "lib/progressTrack.lib";
+import { getChallengeRank } from "lib/challengeRanks.lib";
 import { CONNECTION_TRACK_TYPE } from "lib/trackTypes.lib";
 
 import { TrackRollPicker } from "./TrackRollPicker";
@@ -50,6 +51,7 @@ export function WorldConnectionRolls(props: WorldConnectionRollsProps) {
     .sort((a, b) =>
       entries[a.entryId].name.localeCompare(entries[b.entryId].name),
     );
+  const rankRules = useChallengeRankRules();
   const rollTrackProgress = useRollCompleteProgressTrack();
   const characters = useWorldBondCharacters();
   const actions = useWorldBondActions(useWorldBondMechanics());
@@ -64,7 +66,7 @@ export function WorldConnectionRolls(props: WorldConnectionRollsProps) {
         id: connection.entryId,
         label: entries[connection.entryId].name,
         ticks: connection.ticks,
-        rank: getProgressRank(connection.rank),
+        rank: getChallengeRank(connection.rank, rankRules),
         connection,
       }))}
       onRoll={(choice) =>

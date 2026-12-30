@@ -14,6 +14,8 @@ import {
 import { Select } from "ui/components/Select";
 import { Stack } from "ui/primitives";
 
+import { useChallengeRanks } from "hooks/datasworn/useChallengeRanks";
+
 import { useUID } from "stores/auth.store";
 import { useWorldPermission } from "stores/world.store";
 import { useWorldCategoriesStore } from "stores/worldCategories.store";
@@ -21,12 +23,10 @@ import { useWorldEntriesStore } from "stores/worldEntries.store";
 import { useWorldEntryConnections } from "stores/worldEntryBonds.store";
 
 import { WorldPermission } from "repositories/shared.types";
-import { Difficulty } from "repositories/tracks.repository";
 
 import { IWorldConnectionNew } from "services/worldEntryBonds.service";
 
 import { getWorldEntryVisibilityPermissions } from "../entries/worldEntryPermissions";
-import { CONNECTION_RANKS, getRankLabel } from "./worldBondLabels";
 
 const PARTY = "party";
 // The NPC field's value while it holds a name to create.
@@ -60,6 +60,7 @@ export function NewConnectionDialog({
 }: NewConnectionDialogProps) {
   const { t } = useTranslation();
   const uid = useUID();
+  const ranks = useChallengeRanks();
   const permission = useWorldPermission();
   const canCreateEntry =
     !!uid &&
@@ -84,7 +85,7 @@ export function NewConnectionDialog({
   const [input, setInput] = useState("");
   const [categoryId, setCategoryId] = useState(bondCategories[0]?.id ?? "");
   const [owner, setOwner] = useState(characterId);
-  const [rank, setRank] = useState<Difficulty | null>(null);
+  const [rank, setRank] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const npcRef = useRef<HTMLInputElement>(null);
 
@@ -259,12 +260,12 @@ export function NewConnectionDialog({
               }}
             />
           )}
-          <Select<Difficulty>
+          <Select<string>
             required
             label={t("worlds.bonds.rank", "Rank")}
-            options={CONNECTION_RANKS.map((option) => ({
-              value: option,
-              label: getRankLabel(option, t),
+            options={ranks.map((option) => ({
+              value: option.key,
+              label: option.label,
             }))}
             value={rank}
             onValueChange={setRank}

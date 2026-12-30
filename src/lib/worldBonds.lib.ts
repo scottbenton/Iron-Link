@@ -1,8 +1,5 @@
 import { Datasworn } from "@datasworn-community/core";
 
-import { Difficulty } from "repositories/tracks.repository";
-
-import { getTicksPerMark } from "./progressTrack.lib";
 import { CONNECTION_TRACK_TYPE } from "./trackTypes.lib";
 
 // Bonds follow the game's rules packages, homebrew included, so nothing is
@@ -71,19 +68,10 @@ export const IRONLANDS_BOND_TICKS = 1;
 
 // Starforged Forge a Bond: "Mark a reward on your bonds legacy track per the
 // connection's rank".
-export const CONNECTION_BOND_REWARD_TICKS: Record<Difficulty, number> = {
-  [Difficulty.Troublesome]: 1,
-  [Difficulty.Dangerous]: 2,
-  [Difficulty.Formidable]: 4,
-  [Difficulty.Extreme]: 8,
-  [Difficulty.Epic]: 12,
-};
-
-// Mark progress on a connection, as on any progress track of its rank.
-export const CONNECTION_PROGRESS_TICKS: Record<Difficulty, number> = {
-  [Difficulty.Troublesome]: getTicksPerMark(Difficulty.Troublesome),
-  [Difficulty.Dangerous]: getTicksPerMark(Difficulty.Dangerous),
-  [Difficulty.Formidable]: getTicksPerMark(Difficulty.Formidable),
-  [Difficulty.Extreme]: getTicksPerMark(Difficulty.Extreme),
-  [Difficulty.Epic]: getTicksPerMark(Difficulty.Epic),
+export const CONNECTION_BOND_REWARD_TICKS: Record<string, number> = {
+  troublesome: 1,
+  dangerous: 2,
+  formidable: 4,
+  extreme: 8,
+  epic: 12,
 };

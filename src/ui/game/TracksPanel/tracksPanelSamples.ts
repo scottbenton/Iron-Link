@@ -3,6 +3,7 @@
  * nothing in the app may import it.
  */
 import { classicMove, starforgedMove } from "../../docs/fixtures/datasworn";
+import { sampleRanks } from "../../docs/fixtures/ranks";
 import type {
   BondItem,
   ConnectionItem,
@@ -84,7 +85,7 @@ export const sampleTracks: TrackItem[] = [
     typeLabel: "Scene Challenge",
     kind: "hybrid",
     label: "Talk the dock guild into opening the flood gates",
-    rank: "dangerous",
+    rank: sampleRanks.dangerous,
     ticks: 8,
     segments: 4,
     tension: 1,
@@ -106,7 +107,7 @@ export const sampleTracks: TrackItem[] = [
     typeLabel: "Combat",
     kind: "progress",
     label: "Drive off the salvagers at the Drowned Archive",
-    rank: "troublesome",
+    rank: sampleRanks.troublesome,
     ticks: 20,
   },
   {
@@ -115,7 +116,7 @@ export const sampleTracks: TrackItem[] = [
     typeLabel: "Expedition",
     kind: "progress",
     label: "Cross the Shattered Reach to Bleakhold",
-    rank: "dangerous",
+    rank: sampleRanks.dangerous,
     ticks: 16,
     description: "Through the drift, before the relay goes dark.",
   },
@@ -135,7 +136,7 @@ export const sampleTracks: TrackItem[] = [
     typeLabel: "Vow",
     kind: "progress",
     label: "Recover the Hollow Crown",
-    rank: "formidable",
+    rank: sampleRanks.formidable,
     ticks: 12,
     description: "Sworn at the gates of Thornhold, before the elders.",
   },
@@ -145,7 +146,7 @@ export const sampleTracks: TrackItem[] = [
     typeLabel: "Vow",
     kind: "progress",
     label: "Find the missing courier",
-    rank: "dangerous",
+    rank: sampleRanks.dangerous,
     ticks: 40,
     completed: true,
   },
@@ -155,7 +156,7 @@ export const sampleTracks: TrackItem[] = [
     typeLabel: "Vow",
     kind: "progress",
     label: "Find the Lost Fleet of the Exodus",
-    rank: "epic",
+    rank: sampleRanks.epic,
     ticks: 7,
     description: "Kira's background vow.",
   },
@@ -170,7 +171,7 @@ export const manySampleTracks: TrackItem[] = [
     typeLabel: "Vow",
     kind: "progress",
     label: "Unmask the Iron Prophet before the Havens of Ashfall fall",
-    rank: "extreme",
+    rank: sampleRanks.extreme,
     ticks: 6,
   },
   {
@@ -190,7 +191,7 @@ export const manySampleTracks: TrackItem[] = [
     typeLabel: "Expedition",
     kind: "progress",
     label: "Track the wyvern to its roost",
-    rank: "extreme",
+    rank: sampleRanks.extreme,
     ticks: 11,
   },
   {
@@ -199,7 +200,7 @@ export const manySampleTracks: TrackItem[] = [
     typeLabel: "Combat",
     kind: "progress",
     label: "Duel with the Blood Raider",
-    rank: "formidable",
+    rank: sampleRanks.formidable,
     ticks: 8,
   },
   {
@@ -218,7 +219,7 @@ export const manySampleTracks: TrackItem[] = [
     typeLabel: "Vow",
     kind: "progress",
     label: "Rescue Orrin from the Iron Pits",
-    rank: "dangerous",
+    rank: sampleRanks.dangerous,
     ticks: 40,
     completed: true,
   },
@@ -231,7 +232,7 @@ export const sampleConnections: ConnectionItem[] = [
     label: "Sera Kade",
     description: "Dock salvager at the Drowned Archive",
     href: "#sera-kade",
-    rank: "troublesome",
+    rank: sampleRanks.troublesome,
     ticks: 9,
     bonded: false,
     menuActions: [
@@ -244,7 +245,7 @@ export const sampleConnections: ConnectionItem[] = [
     label: "Archivist Vell",
     description: "Shared with the party",
     href: "#archivist-vell",
-    rank: "dangerous",
+    rank: sampleRanks.dangerous,
     ticks: 16,
     bonded: false,
     menuActions: [
@@ -258,7 +259,7 @@ export const sampleConnections: ConnectionItem[] = [
     label: "Mother Ash",
     description: "Keeper of the Bleakhold relay",
     href: "#mother-ash",
-    rank: "formidable",
+    rank: sampleRanks.formidable,
     ticks: 28,
     bonded: true,
     menuActions: [
@@ -288,7 +289,7 @@ export const classicTracks: TrackItem[] = [
     typeLabel: "Journey",
     kind: "progress",
     label: "Track the wyvern to its roost in the Veiled Mountains",
-    rank: "dangerous",
+    rank: sampleRanks.dangerous,
     ticks: 12,
   },
   {
@@ -297,7 +298,7 @@ export const classicTracks: TrackItem[] = [
     typeLabel: "Vow",
     kind: "progress",
     label: "Recover the Hollow Crown",
-    rank: "formidable",
+    rank: sampleRanks.formidable,
     ticks: 14,
     description: "Sworn at the gates of Thornhold, before the elders.",
   },

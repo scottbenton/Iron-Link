@@ -5,7 +5,6 @@ import { TrackKind } from "lib/trackTypes.lib";
 import { RepositoryError } from "repositories/errors/RepositoryErrors";
 import {
   AskTheOracle,
-  Difficulty,
   TrackDTO,
   TrackStatus,
   TracksRepository,
@@ -26,14 +25,15 @@ export interface IBaseTrack {
 
 export interface IProgressTrack extends IBaseTrack {
   kind: "progress";
-  difficulty: Difficulty;
+  /** A key of the game's `rules.challenge_ranks`. */
+  rank: string;
 }
 
 export interface IHybridTrack extends IBaseTrack {
   kind: "hybrid";
   segments: number;
   segmentsFilled: number;
-  difficulty: Difficulty;
+  rank: string;
 }
 
 export interface IClock extends IBaseTrack {
@@ -90,7 +90,7 @@ export class TracksService {
     trackType: string,
     label: string,
     description: string | undefined,
-    difficulty: Difficulty,
+    rank: string,
   ): Promise<string> {
     return TracksRepository.createTrack({
       game_id: gameId,
@@ -99,7 +99,7 @@ export class TracksService {
       track_type: trackType,
       label,
       description,
-      track_difficulty: difficulty,
+      track_difficulty: rank,
     });
   }
   public static async createClock(
@@ -124,7 +124,7 @@ export class TracksService {
     trackType: string,
     label: string,
     description: string | undefined,
-    difficulty: Difficulty,
+    rank: string,
     segments: number,
   ) {
     return TracksRepository.createTrack({
@@ -133,7 +133,7 @@ export class TracksService {
       track_type: trackType,
       label,
       description,
-      track_difficulty: difficulty,
+      track_difficulty: rank,
       total_clock_segments: segments,
     });
   }
@@ -142,13 +142,13 @@ export class TracksService {
     trackId: string,
     label: string,
     description: string | undefined,
-    difficulty: Difficulty,
+    rank: string,
     resetProgress: boolean,
   ): Promise<void> {
     return TracksRepository.updateTrack(trackId, {
       label,
       description,
-      track_difficulty: difficulty,
+      track_difficulty: rank,
       completed_ticks: resetProgress ? 0 : undefined,
     });
   }
@@ -247,12 +247,6 @@ export class TracksService {
       };
     }
 
-    const difficulty = Object.values(Difficulty).includes(
-      trackDTO.track_difficulty as Difficulty,
-    )
-      ? (trackDTO.track_difficulty as Difficulty)
-      : Difficulty.Troublesome;
-
     if (trackDTO.type === "scene_challenge") {
       return {
         ...base,
@@ -260,14 +254,14 @@ export class TracksService {
         segments: trackDTO.total_clock_segments || DEFAULT_HYBRID_SEGMENTS,
         segmentsFilled: trackDTO.completed_clock_segments,
         value: trackDTO.completed_ticks,
-        difficulty,
+        rank: trackDTO.track_difficulty,
       };
     }
     return {
       ...base,
       kind: "progress",
       value: trackDTO.completed_ticks,
-      difficulty,
+      rank: trackDTO.track_difficulty,
     };
   }
 }

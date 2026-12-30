@@ -3,11 +3,7 @@ import { useEffect } from "react";
 import { immer } from "zustand/middleware/immer";
 import { createWithEqualityFn } from "zustand/traditional";
 
-import {
-  AskTheOracle,
-  Difficulty,
-  TrackStatus,
-} from "repositories/tracks.repository";
+import { AskTheOracle, TrackStatus } from "repositories/tracks.repository";
 
 import { ITrack, TracksService } from "services/tracks.service";
 
@@ -27,13 +23,13 @@ interface TracksStoreActions {
     trackType: string,
     label: string,
     description: string | undefined,
-    difficulty: Difficulty,
+    rank: string,
   ) => Promise<string>;
   updateProgressTrack: (
     trackId: string,
     label: string,
     description: string | undefined,
-    difficulty: Difficulty,
+    rank: string,
     resetProgress: boolean,
   ) => Promise<void>;
 
@@ -56,7 +52,7 @@ interface TracksStoreActions {
     trackType: string,
     label: string,
     description: string | undefined,
-    difficulty: Difficulty,
+    rank: string,
     segments: number,
   ) => Promise<string>;
 
@@ -122,27 +118,21 @@ export const useTracksStore = createWithEqualityFn<
       });
     },
 
-    addProgressTrack: (gameId, trackType, label, description, difficulty) => {
+    addProgressTrack: (gameId, trackType, label, description, rank) => {
       return TracksService.createProgressTrack(
         gameId,
         trackType,
         label,
         description,
-        difficulty,
+        rank,
       );
     },
-    updateProgressTrack: (
-      trackId,
-      label,
-      description,
-      difficulty,
-      resetProgress,
-    ) => {
+    updateProgressTrack: (trackId, label, description, rank, resetProgress) => {
       return TracksService.updateProgressTrack(
         trackId,
         label,
         description,
-        difficulty,
+        rank,
         resetProgress,
       );
     },
@@ -160,20 +150,13 @@ export const useTracksStore = createWithEqualityFn<
       return TracksService.updateClock(clockId, label, description, segments);
     },
 
-    addHybridTrack: (
-      gameId,
-      trackType,
-      label,
-      description,
-      difficulty,
-      segments,
-    ) => {
+    addHybridTrack: (gameId, trackType, label, description, rank, segments) => {
       return TracksService.createHybridTrack(
         gameId,
         trackType,
         label,
         description,
-        difficulty,
+        rank,
         segments,
       );
     },

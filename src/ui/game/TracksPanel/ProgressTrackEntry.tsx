@@ -3,7 +3,7 @@ import { ElementType, ReactNode } from "react";
 import { css } from "styled-system/css";
 
 import { Clock } from "../Clock";
-import { ProgressRank, ProgressTrack } from "../ProgressTrack";
+import { ProgressTrack } from "../ProgressTrack";
 import { RollButton } from "../RollButton";
 import { CompleteButton } from "./CompleteButton";
 import type { TracksPanelStrings } from "./tracksPanelStrings";
@@ -34,7 +34,6 @@ export interface ProgressTrackEntryProps {
   /** Shows Complete at the end of the actions while the track is open. */
   onComplete?: () => void;
   titleAs?: ElementType;
-  rankLabels?: Partial<Record<ProgressRank, string>>;
   strings: TracksPanelStrings;
 }
 
@@ -54,7 +53,6 @@ export function ProgressTrackEntry(props: ProgressTrackEntryProps) {
     onRollMove,
     onComplete,
     titleAs,
-    rankLabels,
     strings,
   } = props;
   const active = editable && !track.completed;
@@ -91,7 +89,6 @@ export function ProgressTrackEntry(props: ProgressTrackEntryProps) {
       onChange={editable ? onTicksChange : undefined}
       headerAction={menu}
       titleAs={titleAs}
-      rankLabels={rankLabels}
       actions={
         (tension || rolls.length > 0 || complete) && (
           <>

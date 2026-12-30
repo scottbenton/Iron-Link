@@ -2,9 +2,12 @@ import { ReactElement } from "react";
 
 import { ConnectionEntry } from "ui/game/TracksPanel";
 
-import { WorldBondMove } from "lib/worldBonds.lib";
+import { useChallengeRanks } from "hooks/datasworn/useChallengeRanks";
 
-import { Difficulty } from "repositories/tracks.repository";
+import { useChallengeRankRules } from "stores/dataswornTree.store";
+
+import { getChallengeRank } from "lib/challengeRanks.lib";
+import { WorldBondMove } from "lib/worldBonds.lib";
 
 import type { IWorldEntryConnection } from "services/worldEntryBonds.service";
 
@@ -41,13 +44,16 @@ export function WorldConnectionRow({
   onRollMove: (moveId: string) => void;
   onTicksChange: (ticks: number) => void;
   onBondedChange: (bonded: boolean) => void;
-  onRankChange: (rank: Difficulty) => void;
+  onRankChange: (rank: string) => void;
   // Who shares it and removing it, shown above the rank in the menu.
   menuActions: WorldConnectionMenuAction[];
 }) {
+  const ranks = useChallengeRanks();
+  const rankRules = useChallengeRankRules();
   return (
     <ConnectionEntry
       connection={toConnectionItem(connection, {
+        rank: getChallengeRank(connection.rank, rankRules),
         label,
         description,
         linkRender,
@@ -58,8 +64,9 @@ export function WorldConnectionRow({
       onRoll={(_, moveId) => onRollMove(moveId)}
       onTicksChange={(_, ticks) => onTicksChange(ticks)}
       onBondedChange={(_, bonded) => onBondedChange(bonded)}
+      ranks={ranks}
       onRankChange={(_, rank) => {
-        if (rank !== connection.rank) onRankChange(rank as Difficulty);
+        if (rank !== connection.rank) onRankChange(rank);
       }}
       onAction={(_, key) =>
         menuActions.find((action) => action.key === key)?.onClick()
