@@ -80,7 +80,7 @@ export function useRollCardActions(): (
         actions.push({
           id: "send-to-note",
           label: t("datasworn.roll-card.send-to-note", "Send to Note"),
-          doneLabel: t("datasworn.roll-card.sent-to-note", "Sent to Note"),
+          doneLabel: t("datasworn.roll-card.sent", "Sent"),
           icon: <FileTextIcon />,
           onClick: () =>
             sendToNote({

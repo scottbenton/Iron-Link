@@ -336,7 +336,7 @@ const actions = [
   {
     id: "send-to-note",
     label: "Send to Note",
-    doneLabel: "Sent to Note",
+    doneLabel: "Sent",
     icon: <FileText />,
     onClick: () => true,
   },

@@ -10,7 +10,7 @@ const meta: Meta<typeof FeedbackButton> = {
   component: FeedbackButton,
   args: {
     label: "Send to Note",
-    doneLabel: "Sent to Note",
+    doneLabel: "Sent",
     icon: <FileText />,
     onAction: () => true,
   },
@@ -19,7 +19,7 @@ const meta: Meta<typeof FeedbackButton> = {
 export default meta;
 type Story = StoryObj<typeof FeedbackButton>;
 
-/** Press it: the icon turns to a check and the label fades to "Sent to Note". */
+/** Press it: the icon turns to a check and the label fades to "Sent". */
 export const Playground: Story = {};
 
 export const IconOnly: Story = {

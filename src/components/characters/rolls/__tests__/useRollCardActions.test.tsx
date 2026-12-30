@@ -200,7 +200,7 @@ describe("useRollCardActions", () => {
         .current("log-1", statRoll())
         .find((action) => action.id === "send-to-note");
 
-      expect(action?.doneLabel).toBe("Sent to Note");
+      expect(action?.doneLabel).toBe("Sent");
       expect(action?.onClick()).toBe(wentIn);
     },
   );

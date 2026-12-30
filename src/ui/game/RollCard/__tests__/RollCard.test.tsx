@@ -55,7 +55,7 @@ describe("RollCard actions", () => {
             {
               id: "send",
               label: "Send to Note",
-              doneLabel: "Sent to Note",
+              doneLabel: "Sent",
               icon: <svg />,
               onClick: () => true,
             },
@@ -67,7 +67,7 @@ describe("RollCard actions", () => {
       );
       expect(
         await screen.findByRole("button", {
-          name: "Sent to Note Withstand Damage",
+          name: "Sent Withstand Damage",
         }),
       ).toHaveFocus();
     },

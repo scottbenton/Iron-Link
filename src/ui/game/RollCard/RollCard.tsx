@@ -488,7 +488,7 @@ interface PlainRollCardAction extends RollCardActionBase {
  */
 interface FeedbackRollCardAction extends RollCardActionBase {
   onClick: () => boolean | Promise<boolean>;
-  /** Such as "Sent to Note". */
+  /** Such as "Sent". */
   doneLabel: string;
 }
 
