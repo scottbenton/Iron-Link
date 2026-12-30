@@ -22,7 +22,7 @@ function renderDialog(onClose: () => void = () => {}) {
 
 beforeEach(() => {
   useAdvancedFeatureToggles.setState({
-    toggles: { secondScreen: false },
+    toggles: { secondScreen: false, slashCommands: false },
   });
 });
 

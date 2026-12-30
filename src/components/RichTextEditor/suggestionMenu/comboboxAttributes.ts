@@ -6,12 +6,12 @@ const COMBOBOX_ATTRIBUTES = [
 ] as const;
 
 /**
- * Makes the editor's text the combobox for an open mention list: it says the
+ * Makes the editor's text the combobox for an open suggestion list: it says the
  * list is open, which list it controls, and which option is highlighted.
  * With null, takes all of that off again, so a closed list leaves nothing
  * behind. ProseMirror ignores attribute changes on its own root.
  */
-export function setMentionComboboxAttributes(
+export function setComboboxAttributes(
   dom: HTMLElement,
   open: { listboxId: string; activeId: string } | null,
 ) {

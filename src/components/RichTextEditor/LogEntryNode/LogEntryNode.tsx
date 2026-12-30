@@ -15,6 +15,7 @@ import { RepositoryError } from "repositories/errors/RepositoryErrors";
 import { IGameLog, LogType } from "services/gameLog.service";
 
 import { LogEntryRoll } from "./LogEntryRoll";
+import { useLiveLog } from "./useLiveLog";
 
 type LogState =
   | { loading: true; error?: undefined; log?: undefined }
@@ -33,23 +34,27 @@ export function LogEntryNode(props: NodeViewProps) {
 
   const loadLog = useGameLogStore((store) => store.getGameLog);
 
-  const [logState, setLogState] = useState<LogState>({ loading: true });
+  const [loadedState, setLoadedState] = useState<LogState>({ loading: true });
+  const liveLog = useLiveLog(logEntryId);
+  const logState: LogState = liveLog
+    ? { loading: false, log: liveLog }
+    : loadedState;
 
   useEffect(() => {
     if (logEntryId) {
       loadLog(logEntryId)
         .then((log) => {
-          setLogState({ loading: false, log });
+          setLoadedState({ loading: false, log });
         })
         .catch((err) => {
           let errorMessage = t("gameLog.logFailedToLoad", "Failed to load log");
           if (err instanceof RepositoryError) {
             errorMessage = parseRepositoryErrorAndGetText(err);
           }
-          setLogState({ loading: false, error: errorMessage });
+          setLoadedState({ loading: false, error: errorMessage });
         });
     } else {
-      setLogState({
+      setLoadedState({
         loading: false,
         error: t("gameLog.logIdNotSet", "Log ID not set"),
       });

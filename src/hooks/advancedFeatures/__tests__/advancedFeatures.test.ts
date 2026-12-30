@@ -18,7 +18,10 @@ describe("useAdvancedFeatureToggles persistence", () => {
   });
 
   it("defaults every feature to disabled", async () => {
-    expect(await loadToggles()).toEqual({ secondScreen: false });
+    expect(await loadToggles()).toEqual({
+      secondScreen: false,
+      slashCommands: false,
+    });
   });
 
   it("fills in features missing from older persisted toggles", async () => {
@@ -26,7 +29,10 @@ describe("useAdvancedFeatureToggles persistence", () => {
       STORAGE_KEY,
       JSON.stringify({ state: { toggles: {} }, version: 0 }),
     );
-    expect(await loadToggles()).toEqual({ secondScreen: false });
+    expect(await loadToggles()).toEqual({
+      secondScreen: false,
+      slashCommands: false,
+    });
   });
 
   it("keeps persisted values for known features", async () => {
@@ -37,7 +43,10 @@ describe("useAdvancedFeatureToggles persistence", () => {
         version: 0,
       }),
     );
-    expect(await loadToggles()).toEqual({ secondScreen: true });
+    expect(await loadToggles()).toEqual({
+      secondScreen: true,
+      slashCommands: false,
+    });
   });
 
   it("drops toggles for features that no longer exist", async () => {
@@ -49,7 +58,10 @@ describe("useAdvancedFeatureToggles persistence", () => {
         version: 0,
       }),
     );
-    expect(await loadToggles()).toEqual({ secondScreen: true });
+    expect(await loadToggles()).toEqual({
+      secondScreen: true,
+      slashCommands: false,
+    });
   });
 
   it("ignores non-boolean persisted values", async () => {
@@ -60,6 +72,9 @@ describe("useAdvancedFeatureToggles persistence", () => {
         version: 0,
       }),
     );
-    expect(await loadToggles()).toEqual({ secondScreen: false });
+    expect(await loadToggles()).toEqual({
+      secondScreen: false,
+      slashCommands: false,
+    });
   });
 });

@@ -19,6 +19,9 @@ import { useGameIdOptional } from "../gamePageLayout/hooks/useGameId";
 export interface RollOracleOptions {
   // Leave the announcement to the caller, which reads the result with more.
   announce?: boolean;
+  // Told once the game's log has the roll, or that it couldn't be saved.
+  onSaved?: (logId: string) => void;
+  onSaveFailed?: () => void;
 }
 
 export function useRollOracleAndAddToLog() {
@@ -61,7 +64,10 @@ export function useRollOracleAndAddToLog() {
         }
 
         if (gameId) {
-          addRoll(resultWithAdditions.id, resultWithAdditions).catch(() => {});
+          addRoll(resultWithAdditions.id, resultWithAdditions).then(
+            () => options.onSaved?.(resultWithAdditions.id),
+            () => options.onSaveFailed?.(),
+          );
           addRollSnackbar(resultWithAdditions.id, resultWithAdditions);
           return {
             id: resultWithAdditions.id,

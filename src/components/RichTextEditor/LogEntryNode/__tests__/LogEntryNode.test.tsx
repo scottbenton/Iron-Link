@@ -1,9 +1,10 @@
 import { Datasworn } from "@datasworn-community/core";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NodeViewProps } from "@tiptap/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useAppState } from "stores/appState.store";
 import { useDataswornTreeStore } from "stores/dataswornTree.store";
 import { useGameLogStore } from "stores/gameLog.store";
 
@@ -214,6 +215,26 @@ describe("LogEntryNode", () => {
     expect(opened.getByText(weakHitText)).toBeInTheDocument();
     expect(opened.queryByText("Weak Hit")).toBeNull();
     expect(opened.queryByText("8")).toBeNull();
+  });
+
+  it("follows the open game's copy, and keeps the last one it held", async () => {
+    const roll = { ...base, ...reactUnderFireWeakHit, moveId: undefined };
+    renderNode("log-1", () => Promise.reject(new Error("offline")));
+    act(() => useAppState.getState().addRoll("log-1", roll));
+    expect((await screen.findAllByText(/Weak Hit/)).length).toBeGreaterThan(0);
+
+    act(() =>
+      useGameLogStore.setState({
+        logs: { "log-1": { ...roll, result: RollResult.StrongHit } },
+      }),
+    );
+    expect(screen.getAllByText(/Strong Hit/).length).toBeGreaterThan(0);
+
+    act(() => {
+      useGameLogStore.setState({ logs: {} });
+      useAppState.getState().clearAllRolls();
+    });
+    expect(screen.getAllByText(/Strong Hit/).length).toBeGreaterThan(0);
   });
 
   it("says when the roll can't load", async () => {

@@ -1,10 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { RtcRichTextEditorProps } from "components/RichTextEditor/RtcRichTextEditor";
 import { translate } from "components/worlds/categories/__tests__/fixtures";
+
+import { useAdvancedFeatureToggles } from "hooks/advancedFeatures/advancedFeatures";
 
 import { useNoteEditorsStore } from "stores/noteEditors.store";
 import { useNotesStore } from "stores/notes.store";
@@ -29,6 +31,7 @@ vi.mock("react-i18next", async (original) => ({
 }));
 vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
   useGameId: () => "game",
+  useGameIdOptional: () => "game",
 }));
 
 const fakeEditor = { id: "editor" } as unknown as Editor;
@@ -37,9 +40,9 @@ const fakeEditor = { id: "editor" } as unknown as Editor;
 vi.mock("components/RichTextEditor", async (original) => ({
   ...(await original<typeof import("components/RichTextEditor")>()),
   RtcRichTextEditor: (props: RtcRichTextEditorProps) => {
-    const { onEditor } = props;
+    const { onEditor, getRolls } = props;
     useEffect(() => onEditor?.(fakeEditor), [onEditor]);
-    return <p>Note editor</p>;
+    return <p>{getRolls ? "Note editor with rolls" : "Note editor"}</p>;
   },
 }));
 
@@ -96,5 +99,15 @@ describe("NoteView", () => {
 
     expect(await screen.findByText("Note editor")).toBeInTheDocument();
     expect(useNoteEditorsStore.getState().editors).toEqual({});
+  });
+
+  it("rolls from slash commands once their advanced feature is on", async () => {
+    openNote(true);
+    expect(await screen.findByText("Note editor")).toBeInTheDocument();
+
+    act(() =>
+      useAdvancedFeatureToggles.getState().updateToggle("slashCommands", true),
+    );
+    expect(screen.getByText("Note editor with rolls")).toBeInTheDocument();
   });
 });

@@ -27,6 +27,10 @@ interface StatRollConfig {
   momentum: number;
   hideSnackbar?: boolean;
   characterId?: string;
+  guidesOnly?: boolean;
+  // Told once the game's log has the roll, or that it couldn't be saved.
+  onSaved?: (logId: string) => void;
+  onSaveFailed?: () => void;
 }
 
 export function useRollStatAndAddToLog() {
@@ -57,7 +61,10 @@ export function useRollStatAndAddToLog() {
       );
 
       if (gameId) {
-        addLog(result.id, result).catch(() => {});
+        addLog(result.id, result).then(
+          () => config.onSaved?.(result.id),
+          () => config.onSaveFailed?.(),
+        );
       }
       announce(getRollAnnouncement(result, t));
 
@@ -125,7 +132,7 @@ function getStatRollResult(
     characterId: characterId || null,
     uid: uid,
     matchedNegativeMomentum,
-    guidesOnly: false,
+    guidesOnly: config.guidesOnly ?? false,
     moveId: moveId ?? undefined,
     statKey: statId,
     action,

@@ -9,7 +9,6 @@ import { useGameIdOptional } from "pages/games/gamePageLayout/hooks/useGameId";
 
 import { useAssetsStore } from "stores/assets.store";
 import { useUID } from "stores/auth.store";
-import { getCharacterAccess } from "stores/characterAccess";
 import { useDataswornTree } from "stores/dataswornTree.store";
 import { useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
@@ -19,9 +18,10 @@ import { filterObject } from "lib/filterObject";
 import { IAsset } from "services/asset.service";
 
 import { AssetEnhancements } from "./AssetEnhancements";
-import { CharacterRollOptionState, ProgressRolls } from "./RollOptions";
+import { ProgressRolls } from "./RollOptions";
 import { CharacterRollOptions } from "./RollOptions/CharacterRollOptions";
 import { extractRollOptions } from "./RollOptions/extractRollOptions";
+import { getRollableCharacters } from "./RollOptions/getRollableCharacters";
 
 export interface MoveRollOptions {
   move: Datasworn.AnyMove;
@@ -35,33 +35,14 @@ export function MoveRollOptions(props: MoveRollOptions) {
 
   const gamePermission = useGameStore((store) => store.gamePermissions);
 
-  // Off a sheet, rolls are offered for your own characters. On a sheet, for
-  // that character whenever you can edit it, including one shared with you.
-  const characterData = useGameCharactersStore((store) => {
-    const characterData: Record<string, CharacterRollOptionState> = {};
-    Object.entries(store.characters).forEach(([characterId, character]) => {
-      const canRoll = optionalCharacterId
-        ? characterId === optionalCharacterId &&
-          getCharacterAccess({
-            uid,
-            ownerId: character?.uid,
-            editPermissions: character?.editPermissions,
-            gamePermission,
-          }).canEdit
-        : !!uid && uid === character?.uid;
-      if (canRoll) {
-        characterData[characterId] = {
-          name: character?.name,
-          stats: character?.stats,
-          conditionMeters: character?.conditionMeters,
-          adds: character.adds,
-          momentum: character.momentum,
-          specialTracks: character?.specialTracks,
-        };
-      }
-    });
-    return characterData;
-  });
+  const characterData = useGameCharactersStore((store) =>
+    getRollableCharacters({
+      characters: store.characters,
+      uid,
+      gamePermission,
+      sheetCharacterId: optionalCharacterId,
+    }),
+  );
 
   const characterAssets = useAssetsStore((store) => {
     const characterAssets: Record<string, Record<string, IAsset>> = {};
