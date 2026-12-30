@@ -11,7 +11,6 @@ import { createId } from "lib/id.lib";
 import { getProgressRollResult, getProgressScore } from "lib/progressTrack.lib";
 
 import { RollType } from "repositories/shared.types";
-import { TrackTypes } from "repositories/tracks.repository";
 
 import { ITrackProgressRoll, LogType } from "services/gameLog.service";
 
@@ -36,7 +35,7 @@ export function useRollCompleteProgressTrack() {
 
   const rollProgressTrack = useCallback(
     (
-      trackType: TrackTypes,
+      trackType: string,
       trackLabel: string,
       trackTicks: number,
       moveId: string,

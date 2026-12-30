@@ -23,6 +23,7 @@ import { useTracksStore } from "stores/tracks.store";
 import { askTheOracleEnumMap } from "data/askTheOracle";
 
 import { TestWrapper } from "tests/TestWrapper";
+import { RULESETS, loadRules } from "tests/datasworn/rulesets";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
 import { GameType } from "repositories/game.repository";
@@ -30,7 +31,6 @@ import {
   AskTheOracle,
   Difficulty,
   TrackStatus,
-  TrackTypes,
 } from "repositories/tracks.repository";
 
 import { ICharacter } from "services/character.service";
@@ -58,12 +58,6 @@ vi.mock("pages/games/hooks/useRollOracleAndAddToLog", () => ({
 }));
 vi.mock("pages/games/hooks/useRollCompleteProgressTrack", () => ({
   useRollCompleteProgressTrack: () => rollCompletion,
-}));
-vi.mock("hooks/datasworn/useMove", () => ({
-  findMove: (_moves: unknown, id: string) =>
-    id === "move:starforged/quest/fulfill_your_vow"
-      ? { _id: id, name: "Fulfill Your Vow" }
-      : undefined,
 }));
 vi.mock("hooks/useRollSummary", async (importOriginal) => ({
   ...(await importOriginal<typeof import("hooks/useRollSummary")>()),
@@ -96,7 +90,8 @@ const initialSecondScreen = useSecondScreenStore.getState();
 
 const vow = {
   id: "vow",
-  type: TrackTypes.Vow,
+  type: "vow",
+  kind: "progress",
   label: "Find the Hollow Crown",
   difficulty: Difficulty.Dangerous,
   value: 8,
@@ -105,7 +100,8 @@ const vow = {
 } as ITrack;
 const clock = {
   id: "doom",
-  type: TrackTypes.Clock,
+  type: "clock",
+  kind: "clock",
   label: "Doom",
   segments: 6,
   value: 2,
@@ -114,7 +110,8 @@ const clock = {
 } as ITrack;
 const finished = {
   id: "fight",
-  type: TrackTypes.Fray,
+  type: "combat",
+  kind: "progress",
   label: "Bandit Ambush",
   difficulty: Difficulty.Formidable,
   value: 40,
@@ -134,6 +131,7 @@ function setTracks(tracks: ITrack[], showCompletedTracks = false) {
 beforeEach(() => {
   // jsdom has no PointerEvent, which Base UI's checkboxes press with.
   window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
+  loadRules(RULESETS.starforged.slice(0, 1));
   session.uid = "me";
   session.secondScreen = false;
   useGameStore.setState({
@@ -315,7 +313,7 @@ describe("progress tracks", () => {
     const roll = { name: "Fulfill Your Vow for Find the Hollow Crown" };
     await user.click(screen.getByRole("button", roll));
     expect(rollCompletion).toHaveBeenCalledWith(
-      TrackTypes.Vow,
+      "vow",
       "Find the Hollow Crown",
       8,
       "move:starforged/quest/fulfill_your_vow",
@@ -333,34 +331,90 @@ describe("progress tracks", () => {
     ).toBeInTheDocument();
   });
 
-  it("adds an iron vow from the Add Track menu", async () => {
+  it("adds a vow from the Add Track menu", async () => {
     const user = userEvent.setup();
     setTracks([]);
     renderTracks();
 
     await user.click(screen.getByRole("button", { name: "Add Track" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Iron Vow" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Vow" }));
     const dialog = await screen.findByRole("dialog", {
-      name: "Add Iron Vow",
+      name: "Add Vow",
     });
     await user.type(
       within(dialog).getByRole("textbox", { name: /title/i }),
       "Avenge Kai",
     );
     // Dangerous is the dialog's default rank.
-    await user.click(
-      within(dialog).getByRole("button", { name: "Add Iron Vow" }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: "Add Vow" }));
     await waitFor(() =>
       expect(actions.addProgressTrack).toHaveBeenCalledWith(
         "game",
-        TrackTypes.Vow,
+        "vow",
         "Avenge Kai",
         "",
         Difficulty.Dangerous,
       ),
     );
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+});
+
+describe("the game's rules", () => {
+  async function addableTypes() {
+    const user = userEvent.setup();
+    const { unmount } = renderTracks();
+    await user.click(screen.getByRole("button", { name: "Add Track" }));
+    const names = (await screen.findAllByRole("menuitem")).map(
+      (item) => item.textContent,
+    );
+    unmount();
+    return names;
+  }
+
+  it("offers the types each ruleset declares, and clocks in every game", async () => {
+    expect(await addableTypes()).toEqual([
+      "Vow",
+      "Expedition",
+      "Combat",
+      "Scene Challenge",
+      "Clock",
+    ]);
+    loadRules(RULESETS.elegy);
+    expect(await addableTypes()).toEqual(["Elegy", "Combat", "Clock"]);
+  });
+
+  it("keeps a scene challenge usable in rules without them", async () => {
+    const user = withFakeTimers();
+    loadRules(RULESETS.elegy);
+    setTracks([
+      {
+        id: "chase",
+        type: "scene_challenge",
+        kind: "hybrid",
+        label: "Escape the hold",
+        difficulty: Difficulty.Dangerous,
+        value: 8,
+        segments: 4,
+        segmentsFilled: 1,
+        status: TrackStatus.Active,
+        createdDate: new Date(2026, 0, 4),
+      },
+    ]);
+    renderTracks();
+
+    expect(screen.getByText("Scene Challenge")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Advance Tension for Escape the hold",
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Mark progress on Escape the hold" }),
+    );
+    waitOutSaveDelay();
+    expect(actions.updateClockFilledSegments).toHaveBeenCalledWith("chase", 2);
+    expect(actions.updateTrackValue).toHaveBeenCalledWith("chase", 16);
   });
 });
 

@@ -36,10 +36,9 @@ import type {
   BondItem,
   ConnectionItem,
   OracleOdds,
-  ProgressTrackKind,
   TrackItem,
-  TrackKind,
   TrackMove,
+  TrackType,
 } from "./tracksPanelTypes";
 
 const rootStyles = css({
@@ -64,14 +63,6 @@ const sectionsStyles = css({
   paddingBlockStart: "3",
 });
 
-const allKinds: TrackKind[] = [
-  "vow",
-  "journey",
-  "combat",
-  "sceneChallenge",
-  "clock",
-];
-
 export interface TracksPanelProps extends CssProp {
   /** Vows, journeys, fights, scene challenges and clocks, in display order. */
   tracks: TrackItem[];
@@ -82,16 +73,16 @@ export interface TracksPanelProps extends CssProp {
   defaultShowCompleted?: boolean;
   onShowCompletedChange?: (show: boolean) => void;
 
-  /** Add Track's menu; the button shows when given. */
-  onAdd?: (kind: TrackKind) => void;
-  /** The kinds Add Track offers; Ironsworn has no scene challenges. */
-  addKinds?: TrackKind[];
+  /** The types Add Track offers, from the game's rules. */
+  addTypes?: TrackType[];
+  /** Add Track's menu; the button shows when given with `addTypes`. */
+  onAdd?: (type: TrackType) => void;
 
   onTicksChange?: (id: string, ticks: number) => void;
-  /** A clock's filled segments, or a scene challenge's tension. */
+  /** A clock's filled segments, or a hybrid track's tension. */
   onClockChange?: (id: string, value: number) => void;
-  /** The moves that finish each kind of track, by the game's rules. */
-  completionMoves?: Partial<Record<ProgressTrackKind, TrackMove[]>>;
+  /** The moves that finish each type of track, by its key. */
+  completionMoves?: Partial<Record<string, TrackMove[]>>;
   onRollMove?: (id: string, moveId: string) => void;
   /** Rolls a clock's progress on its odds. */
   onRollClock?: (id: string) => void;
@@ -143,7 +134,7 @@ export function TracksPanel(props: TracksPanelProps) {
     defaultShowCompleted = false,
     onShowCompletedChange,
     onAdd,
-    addKinds = allKinds,
+    addTypes = [],
     onTicksChange,
     onClockChange,
     completionMoves = {},
@@ -257,16 +248,16 @@ export function TracksPanel(props: TracksPanelProps) {
           checked={showCompleted}
           onCheckedChange={setShowCompleted}
         />
-        {!readOnly && onAdd && (
+        {!readOnly && onAdd && addTypes.length > 0 && (
           <Menu>
             <MenuTrigger render={<Button size="sm" startIcon={<PlusIcon />} />}>
               {strings.addTrack}
             </MenuTrigger>
             <MenuContent align="end">
               <MenuGroup label={strings.addTrackMenu}>
-                {addKinds.map((kind) => (
-                  <MenuItem key={kind} onClick={() => onAdd(kind)}>
-                    {strings.kindLabels[kind]}
+                {addTypes.map((type) => (
+                  <MenuItem key={type.key} onClick={() => onAdd(type)}>
+                    {type.label}
                   </MenuItem>
                 ))}
               </MenuGroup>
@@ -336,7 +327,7 @@ export function TracksPanel(props: TracksPanelProps) {
                 track={track}
                 editable={!readOnly}
                 menu={menuFor(track)}
-                moves={completionMoves[track.kind] ?? []}
+                moves={completionMoves[track.type] ?? []}
                 onTicksChange={
                   onTicksChange
                     ? (ticks) => onTicksChange(track.id, ticks)

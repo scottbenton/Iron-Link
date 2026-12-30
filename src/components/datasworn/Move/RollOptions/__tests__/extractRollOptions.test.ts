@@ -11,8 +11,6 @@ import { useDataswornTreeStore } from "stores/dataswornTree.store";
 
 import { RULESETS, loadRules } from "tests/datasworn/rulesets";
 
-import { TrackTypes } from "repositories/tracks.repository";
-
 import { IAsset } from "services/asset.service";
 
 import { CharacterRollOptionState } from "../common.types";
@@ -172,10 +170,10 @@ describe("extractRollOptions", () => {
   });
 
   it.each([
-    ["move:starforged/quest/fulfill_your_vow", TrackTypes.Vow],
-    ["move:starforged/exploration/finish_an_expedition", TrackTypes.Journey],
-    ["move:starforged/combat/take_decisive_action", TrackTypes.Fray],
-    ["move:starforged/connection/forge_a_bond", TrackTypes.BondProgress],
+    ["move:starforged/quest/fulfill_your_vow", "vow"],
+    ["move:starforged/exploration/finish_an_expedition", "expedition"],
+    ["move:starforged/combat/take_decisive_action", "combat"],
+    ["move:starforged/connection/forge_a_bond", "connection"],
   ])("rolls %s against %s tracks", (moveId, trackType) => {
     expect(extract(moveId).visibleProgressTrack).toBe(trackType);
   });

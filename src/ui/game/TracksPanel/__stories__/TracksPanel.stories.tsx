@@ -10,14 +10,19 @@ import { TracksPanel } from "../TracksPanel";
 import { TracksPanelDemo } from "../TracksPanelDemo";
 import {
   classicCompletionMoves,
+  classicTrackTypes,
   classicTracks,
+  clockType,
   manySampleTracks,
   sampleBonds,
   sampleConnections,
   sampleTracks,
+  sceneChallengeType,
   starforgedCompletionMoves,
+  starforgedTrackTypes,
+  vowType,
 } from "../tracksPanelSamples";
-import type { TrackKind } from "../tracksPanelTypes";
+import type { TrackType } from "../tracksPanelTypes";
 
 /** The character column's width at its default, on the sheet's surface. */
 function Column(props: { width?: number; children: ReactNode }) {
@@ -51,9 +56,9 @@ type Story = StoryObj<typeof meta>;
 /**
  * Every control the live Tracks tab has, in the new style and all live:
  *
- * - **Show Completed** and **Add Track**, whose menu lists the kinds by name
- *   alone (Vow, Journey, Combat, Scene Challenge, Clock) so rules data can
- *   supply them later. Each opens TrackDialog.
+ * - **Show Completed** and **Add Track**, whose menu lists the types the
+ *   game's rules have by name (Vow, Expedition, Combat, Scene Challenge,
+ *   Clock). Each opens TrackDialog.
  * - Each track: minus and plus by its rank beside its title, and under the
  *   boxes its completion roll (Fulfill Your Vow, Finish an Expedition, Take
  *   Decisive Action, Finish the Scene) and **Complete**, in view rather than
@@ -176,16 +181,7 @@ export const Ironsworn: Story = {
         initialConnections={null}
         initialBonds={sampleBonds}
         completionMoves={classicCompletionMoves}
-        addKinds={["vow", "journey", "combat", "clock"]}
-        strings={{
-          kindLabels: {
-            vow: "Iron Vow",
-            journey: "Journey",
-            combat: "Combat",
-            sceneChallenge: "Scene Challenge",
-            clock: "Clock",
-          },
-        }}
+        addTypes={classicTrackTypes}
       />
     </Column>
   ),
@@ -197,6 +193,7 @@ export const Callbacks: Story = {
     tracks: sampleTracks,
     connections: sampleConnections,
     completionMoves: starforgedCompletionMoves,
+    addTypes: starforgedTrackTypes,
     onAdd: fn(),
     onTicksChange: fn(),
     onClockChange: fn(),
@@ -222,50 +219,46 @@ export const Callbacks: Story = {
 };
 
 /**
- * TrackDialog on its own: adding each kind, and editing a vow (change its
+ * TrackDialog on its own: adding each type, and editing a vow (change its
  * rank to see Reset Progress). The title is required; Enter submits.
  */
 export const Dialogs: Story = {
   render: function Render() {
-    // Kind and edit stay set while it closes, so its text holds still.
+    // Type and edit stay set while it closes, so its text holds still.
     const [state, setState] = useState({
       open: false,
-      kind: "vow" as TrackKind,
+      type: vowType,
       edit: false,
       key: 0,
     });
-    const show = (kind: TrackKind, edit = false) =>
-      setState((current) => ({ open: true, kind, edit, key: current.key + 1 }));
+    const show = (type: TrackType, edit = false) =>
+      setState((current) => ({ open: true, type, edit, key: current.key + 1 }));
     const close = () => setState((current) => ({ ...current, open: false }));
     return (
       <HStack gap="2" flexWrap="wrap">
-        <Button size="sm" onClick={() => show("vow")}>
+        <Button size="sm" onClick={() => show(vowType)}>
           Add Vow
         </Button>
-        <Button size="sm" onClick={() => show("sceneChallenge")}>
+        <Button size="sm" onClick={() => show(sceneChallengeType)}>
           Add Scene Challenge
         </Button>
-        <Button size="sm" onClick={() => show("clock")}>
+        <Button size="sm" onClick={() => show(clockType)}>
           Add Clock
         </Button>
-        <Button size="sm" onClick={() => show("vow", true)}>
+        <Button size="sm" onClick={() => show(vowType, true)}>
           Edit Vow
         </Button>
-        <Button size="sm" onClick={() => show("clock", true)}>
+        <Button size="sm" onClick={() => show(clockType, true)}>
           Edit Clock
         </Button>
         <TrackDialog
           key={state.key}
           open={state.open}
           onClose={close}
-          kind={state.kind}
+          type={state.type}
           track={
             state.edit
-              ? sampleTracks.find((track) =>
-                  state.kind === "clock"
-                    ? track.kind === "clock"
-                    : track.kind === "vow",
-                )
+              ? sampleTracks.find((track) => track.type === state.type.key)
               : undefined
           }
           onSave={close}

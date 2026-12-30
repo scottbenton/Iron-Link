@@ -9,9 +9,8 @@ import {
   useListenToGameConnections,
 } from "stores/worldEntryBonds.store";
 
+import { CONNECTION_TRACK_TYPE } from "lib/trackTypes.lib";
 import { WorldBondMechanics } from "lib/worldBonds.lib";
-
-import { TrackTypes } from "repositories/tracks.repository";
 
 import { IWorldEntry } from "services/worldEntries.service";
 
@@ -126,7 +125,7 @@ export function WorldEntryConnections({
               connectionMoves={mechanics.connectionMoves}
               onRollMove={(moveId) =>
                 rollProgress(
-                  TrackTypes.BondProgress,
+                  CONNECTION_TRACK_TYPE,
                   t("worlds.bonds.roll-label", "{{character}} and {{entry}}", {
                     character: label,
                     entry: entry.name,

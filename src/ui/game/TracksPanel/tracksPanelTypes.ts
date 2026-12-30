@@ -2,11 +2,17 @@ import type { ReactElement } from "react";
 
 import type { ProgressRank } from "../ProgressTrack";
 
-/** Progress tracks the Tracks tab adds. */
-export type ProgressTrackKind = "vow" | "journey" | "combat" | "sceneChallenge";
+/** The parts a track has: progress boxes, both boxes and a clock, or a clock. */
+export type TrackKind = "progress" | "hybrid" | "clock";
 
-/** Everything the Tracks tab's Add Track menu offers. */
-export type TrackKind = ProgressTrackKind | "clock";
+/** A type of track the game's rules have, such as a vow or a clock. */
+export interface TrackType {
+  key: string;
+  label: string;
+  kind: TrackKind;
+  /** The clock sizes to choose from, when it has a clock. */
+  segmentOptions?: number[];
+}
 
 /** The Ask the Oracle odds a clock rolls its progress on. */
 export type OracleOdds =
@@ -32,19 +38,23 @@ export interface TrackMove {
 
 interface TrackBase {
   id: string;
+  /** The key of its type, and what the card calls it. */
+  type: string;
+  typeLabel: string;
   label: string;
   description?: string;
   /** Completed: hidden until Show Completed, and no longer marked. */
   completed?: boolean;
 }
 
-/** A vow, journey, fight or scene challenge. */
+/** A track with progress boxes: a vow, a fight, a scene challenge. */
 export interface ProgressTrackItem extends TrackBase {
-  kind: ProgressTrackKind;
+  kind: "progress" | "hybrid";
   rank: ProgressRank;
   /** Ticks, 0 to 40. */
   ticks: number;
-  /** A scene challenge's tension clock: filled segments of 4. */
+  /** A hybrid track's tension clock: its size and filled segments. */
+  segments?: number;
   tension?: number;
 }
 

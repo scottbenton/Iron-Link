@@ -26,9 +26,10 @@ import {
   useWorldEntryBondsStore,
 } from "stores/worldEntryBonds.store";
 
+import { CONNECTION_TRACK_TYPE } from "lib/trackTypes.lib";
 import { WorldBondMechanics } from "lib/worldBonds.lib";
 
-import { Difficulty, TrackTypes } from "repositories/tracks.repository";
+import { Difficulty } from "repositories/tracks.repository";
 
 import { useCanEditCharacter } from "../../hooks/useCanEditCharacter";
 import { useCharacterIdOptional } from "../../hooks/useCharacterId";
@@ -154,7 +155,7 @@ function CharacterConnectionsSection({
           const row = rowFor(id);
           if (!row) return;
           rollProgress(
-            TrackTypes.BondProgress,
+            CONNECTION_TRACK_TYPE,
             t("worlds.bonds.roll-label", "{{character}} and {{entry}}", {
               character: characterName,
               entry: row.entry.name,

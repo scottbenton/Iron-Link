@@ -6,9 +6,9 @@ import { classicMove, starforgedMove } from "../../docs/fixtures/datasworn";
 import type {
   BondItem,
   ConnectionItem,
-  ProgressTrackKind,
   TrackItem,
   TrackMove,
+  TrackType,
 } from "./tracksPanelTypes";
 
 const move = (data: { _id: string; name: string }): TrackMove => ({
@@ -16,19 +16,57 @@ const move = (data: { _id: string; name: string }): TrackMove => ({
   name: data.name,
 });
 
-/** Starforged's completion moves, as the live app picks them by rules. */
-export const starforgedCompletionMoves: Partial<
-  Record<ProgressTrackKind, TrackMove[]>
-> = {
-  vow: [move(starforgedMove("quest", "fulfill_your_vow"))],
-  journey: [move(starforgedMove("exploration", "finish_an_expedition"))],
-  combat: [move(starforgedMove("combat", "take_decisive_action"))],
-  sceneChallenge: [move(starforgedMove("scene_challenge", "finish_the_scene"))],
+export const vowType: TrackType = {
+  key: "vow",
+  label: "Vow",
+  kind: "progress",
+};
+const combatType: TrackType = {
+  key: "combat",
+  label: "Combat",
+  kind: "progress",
+};
+export const sceneChallengeType: TrackType = {
+  key: "scene_challenge",
+  label: "Scene Challenge",
+  kind: "hybrid",
+  segmentOptions: [4],
+};
+export const clockType: TrackType = {
+  key: "clock",
+  label: "Clock",
+  kind: "clock",
+  segmentOptions: [4, 6, 8, 10],
 };
 
-export const classicCompletionMoves: Partial<
-  Record<ProgressTrackKind, TrackMove[]>
-> = {
+/** The types of track Starforged's rules offer. */
+export const starforgedTrackTypes: TrackType[] = [
+  vowType,
+  { key: "expedition", label: "Expedition", kind: "progress" },
+  combatType,
+  sceneChallengeType,
+  clockType,
+];
+
+/** Ironsworn's: no scene challenges. */
+export const classicTrackTypes: TrackType[] = [
+  vowType,
+  { key: "journey", label: "Journey", kind: "progress" },
+  combatType,
+  clockType,
+];
+
+/** Starforged's completion moves, as the live app picks them by rules. */
+export const starforgedCompletionMoves: Record<string, TrackMove[]> = {
+  vow: [move(starforgedMove("quest", "fulfill_your_vow"))],
+  expedition: [move(starforgedMove("exploration", "finish_an_expedition"))],
+  combat: [move(starforgedMove("combat", "take_decisive_action"))],
+  scene_challenge: [
+    move(starforgedMove("scene_challenge", "finish_the_scene")),
+  ],
+};
+
+export const classicCompletionMoves: Record<string, TrackMove[]> = {
   vow: [move(classicMove("quest", "fulfill_your_vow"))],
   journey: [move(classicMove("adventure", "reach_your_destination"))],
   combat: [move(classicMove("combat", "end_the_fight"))],
@@ -42,14 +80,19 @@ export const starforgedConnectionMoves: TrackMove[] = [
 export const sampleTracks: TrackItem[] = [
   {
     id: "flood-gates",
-    kind: "sceneChallenge",
+    type: "scene_challenge",
+    typeLabel: "Scene Challenge",
+    kind: "hybrid",
     label: "Talk the dock guild into opening the flood gates",
     rank: "dangerous",
     ticks: 8,
+    segments: 4,
     tension: 1,
   },
   {
     id: "archive-floods",
+    type: "clock",
+    typeLabel: "Clock",
     kind: "clock",
     label: "The archive floods",
     description: "Advance when you Pay the Price inside the archive.",
@@ -59,14 +102,18 @@ export const sampleTracks: TrackItem[] = [
   },
   {
     id: "salvagers",
-    kind: "combat",
+    type: "combat",
+    typeLabel: "Combat",
+    kind: "progress",
     label: "Drive off the salvagers at the Drowned Archive",
     rank: "troublesome",
     ticks: 20,
   },
   {
     id: "bleakhold",
-    kind: "journey",
+    type: "expedition",
+    typeLabel: "Expedition",
+    kind: "progress",
     label: "Cross the Shattered Reach to Bleakhold",
     rank: "dangerous",
     ticks: 16,
@@ -74,6 +121,8 @@ export const sampleTracks: TrackItem[] = [
   },
   {
     id: "salvager-patience",
+    type: "clock",
+    typeLabel: "Clock",
     kind: "clock",
     label: "The salvagers' patience runs out",
     segments: 4,
@@ -82,7 +131,9 @@ export const sampleTracks: TrackItem[] = [
   },
   {
     id: "hollow-crown",
-    kind: "vow",
+    type: "vow",
+    typeLabel: "Vow",
+    kind: "progress",
     label: "Recover the Hollow Crown",
     rank: "formidable",
     ticks: 12,
@@ -90,7 +141,9 @@ export const sampleTracks: TrackItem[] = [
   },
   {
     id: "courier",
-    kind: "vow",
+    type: "vow",
+    typeLabel: "Vow",
+    kind: "progress",
     label: "Find the missing courier",
     rank: "dangerous",
     ticks: 40,
@@ -98,7 +151,9 @@ export const sampleTracks: TrackItem[] = [
   },
   {
     id: "lost-fleet",
-    kind: "vow",
+    type: "vow",
+    typeLabel: "Vow",
+    kind: "progress",
     label: "Find the Lost Fleet of the Exodus",
     rank: "epic",
     ticks: 7,
@@ -111,13 +166,17 @@ export const manySampleTracks: TrackItem[] = [
   ...sampleTracks,
   {
     id: "iron-prophet",
-    kind: "vow",
+    type: "vow",
+    typeLabel: "Vow",
+    kind: "progress",
     label: "Unmask the Iron Prophet before the Havens of Ashfall fall",
     rank: "extreme",
     ticks: 6,
   },
   {
     id: "long-winter",
+    type: "clock",
+    typeLabel: "Clock",
     kind: "clock",
     label: "The Long Winter",
     description: "Advance at the end of each session.",
@@ -127,20 +186,26 @@ export const manySampleTracks: TrackItem[] = [
   },
   {
     id: "wyvern",
-    kind: "journey",
+    type: "expedition",
+    typeLabel: "Expedition",
+    kind: "progress",
     label: "Track the wyvern to its roost",
     rank: "extreme",
     ticks: 11,
   },
   {
     id: "blood-raider",
-    kind: "combat",
+    type: "combat",
+    typeLabel: "Combat",
+    kind: "progress",
     label: "Duel with the Blood Raider",
     rank: "formidable",
     ticks: 8,
   },
   {
     id: "rumours",
+    type: "clock",
+    typeLabel: "Clock",
     kind: "clock",
     label: "Rumours spread",
     segments: 8,
@@ -149,7 +214,9 @@ export const manySampleTracks: TrackItem[] = [
   },
   {
     id: "orrin",
-    kind: "vow",
+    type: "vow",
+    typeLabel: "Vow",
+    kind: "progress",
     label: "Rescue Orrin from the Iron Pits",
     rank: "dangerous",
     ticks: 40,
@@ -217,14 +284,18 @@ export const sampleBonds: BondItem[] = [
 export const classicTracks: TrackItem[] = [
   {
     id: "wyvern",
-    kind: "journey",
+    type: "journey",
+    typeLabel: "Journey",
+    kind: "progress",
     label: "Track the wyvern to its roost in the Veiled Mountains",
     rank: "dangerous",
     ticks: 12,
   },
   {
     id: "hollow-crown",
-    kind: "vow",
+    type: "vow",
+    typeLabel: "Vow",
+    kind: "progress",
     label: "Recover the Hollow Crown",
     rank: "formidable",
     ticks: 14,
@@ -232,6 +303,8 @@ export const classicTracks: TrackItem[] = [
   },
   {
     id: "raiders",
+    type: "clock",
+    typeLabel: "Clock",
     kind: "clock",
     label: "Raiders reach the village",
     segments: 8,

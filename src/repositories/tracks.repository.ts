@@ -168,29 +168,6 @@ export class TracksRepository {
   }
 }
 
-export enum TrackTypes {
-  Vow = "vow",
-  Journey = "journey",
-  Fray = "fray",
-  BondProgress = "bondProgress",
-  Clock = "clock",
-  SceneChallenge = "sceneChallenge",
-}
-
-export type ProgressTracks =
-  | TrackTypes.BondProgress
-  | TrackTypes.Fray
-  | TrackTypes.Journey
-  | TrackTypes.Vow;
-export type TrackSectionProgressTracks =
-  | TrackTypes.Fray
-  | TrackTypes.Journey
-  | TrackTypes.Vow;
-export type TrackSectionTracks =
-  | TrackSectionProgressTracks
-  | TrackTypes.Clock
-  | TrackTypes.SceneChallenge;
-
 export enum TrackStatus {
   Active = "active",
   Completed = "completed",

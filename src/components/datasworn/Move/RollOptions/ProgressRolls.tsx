@@ -3,20 +3,26 @@ import { useTranslation } from "react-i18next";
 import { Text } from "ui/components/Text";
 import { Stack } from "ui/primitives";
 
-import { getTrackTypeLabel } from "pages/games/characterSheet/components/TracksSection/common";
 import { useRollCompleteProgressTrack } from "pages/games/hooks/useRollCompleteProgressTrack";
 
+import { useTrackRules } from "stores/dataswornTree.store";
 import { useTracksStore } from "stores/tracks.store";
 
 import { getProgressRank } from "lib/progressTrack.lib";
+import {
+  CONNECTION_TRACK_TYPE,
+  getTrackTypeKey,
+  getTrackTypeLabel,
+} from "lib/trackTypes.lib";
 
-import { TrackStatus, TrackTypes } from "repositories/tracks.repository";
+import { TrackStatus } from "repositories/tracks.repository";
 
 import { TrackRollPicker } from "./TrackRollPicker";
 import { WorldConnectionRolls } from "./WorldConnectionRolls";
 
 export interface ProgressRollsProps {
-  trackType: TrackTypes;
+  /** The key of `rules.tracks` that the move rolls. */
+  trackType: string;
   moveId: string;
   moveName: string;
 }
@@ -27,18 +33,20 @@ export function ProgressRolls(props: ProgressRollsProps) {
   const { trackType, moveId, moveName } = props;
   const { t } = useTranslation();
   const rollTrackProgress = useRollCompleteProgressTrack();
+  const trackRules = useTrackRules();
 
   const tracks = useTracksStore((store) =>
     Object.entries(store.tracks)
       .filter(
         ([, track]) =>
-          track.type === trackType && track.status === TrackStatus.Active,
+          getTrackTypeKey(track.type, trackRules) === trackType &&
+          track.status === TrackStatus.Active,
       )
       .sort(
         ([, t1], [, t2]) => t2.createdDate.getTime() - t1.createdDate.getTime(),
       ),
   );
-  const isConnectionMove = trackType === TrackTypes.BondProgress;
+  const isConnectionMove = trackType === CONNECTION_TRACK_TYPE;
   const emptyMessage = tracks.length === 0 && (
     <Text variant="bodySm" color="muted">
       {isConnectionMove
@@ -46,7 +54,7 @@ export function ProgressRolls(props: ProgressRollsProps) {
         : t(
             "datasworn.move.no-active-tracks",
             "No active {{trackType}} to roll.",
-            { trackType: getTrackTypeLabel(trackType, t) },
+            { trackType: getTrackTypeLabel(trackType, trackRules) },
           )}
     </Text>
   );
@@ -69,7 +77,7 @@ export function ProgressRolls(props: ProgressRollsProps) {
         label={
           isConnectionMove
             ? t("datasworn.track-types.bond-progress", "Connection Track")
-            : getTrackTypeLabel(trackType, t)
+            : getTrackTypeLabel(trackType, trackRules)
         }
         choices={tracks.map(([trackId, track]) => ({
           id: trackId,

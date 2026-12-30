@@ -29,11 +29,7 @@ import { TestWrapper } from "tests/TestWrapper";
 import { RULESETS, loadRules } from "tests/datasworn/rulesets";
 
 import { CharacterEditPermissions } from "repositories/character.repository";
-import {
-  Difficulty,
-  TrackStatus,
-  TrackTypes,
-} from "repositories/tracks.repository";
+import { Difficulty, TrackStatus } from "repositories/tracks.repository";
 
 import { IAsset } from "services/asset.service";
 import { ICharacter } from "services/character.service";
@@ -95,12 +91,13 @@ function track(
   id: string,
   label: string,
   created: number,
-  type = TrackTypes.Vow,
+  type = "vow",
 ): ITrack {
   return {
     id,
     label,
     type,
+    kind: "progress",
     value: created * 4,
     status: TrackStatus.Active,
     difficulty: Difficulty.Dangerous,
@@ -254,7 +251,7 @@ describe("MoveRollOptions", () => {
           ...track("done", "Done already", 3),
           status: TrackStatus.Completed,
         },
-        journey: track("journey", "To the Forge", 4, TrackTypes.Journey),
+        journey: track("journey", "To the Forge", 4, "expedition"),
       },
     });
     renderMove("move:starforged/quest/fulfill_your_vow");
@@ -263,7 +260,7 @@ describe("MoveRollOptions", () => {
     expect(
       screen.queryByRole("button", { name: /roll fulfill your vow/i }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("combobox", { name: "Iron Vow" }));
+    await user.click(screen.getByRole("combobox", { name: "Vow" }));
     expect(
       screen.getAllByRole("option").map((option) => option.textContent),
     ).toEqual(["Find the ship", "Avenge my kin"]);
@@ -279,7 +276,7 @@ describe("MoveRollOptions", () => {
       }),
     );
     expect(rollProgress).toHaveBeenLastCalledWith(
-      TrackTypes.Vow,
+      "vow",
       "Avenge my kin",
       4,
       "move:starforged/quest/fulfill_your_vow",
@@ -293,16 +290,16 @@ describe("MoveRollOptions", () => {
     });
     const { unmount } = renderMove("move:starforged/quest/fulfill_your_vow");
 
-    expect(
-      screen.getByRole("combobox", { name: "Iron Vow" }),
-    ).toHaveTextContent("Find the ship");
+    expect(screen.getByRole("combobox", { name: "Vow" })).toHaveTextContent(
+      "Find the ship",
+    );
     await user.click(
       screen.getByRole("button", {
         name: "Roll Fulfill Your Vow: Find the ship",
       }),
     );
     expect(rollProgress).toHaveBeenCalledWith(
-      TrackTypes.Vow,
+      "vow",
       "Find the ship",
       8,
       "move:starforged/quest/fulfill_your_vow",
@@ -311,7 +308,7 @@ describe("MoveRollOptions", () => {
 
     useTracksStore.setState({ tracks: {} });
     renderMove("move:starforged/quest/fulfill_your_vow");
-    expect(screen.getByText("No active Iron Vow to roll.")).toBeInTheDocument();
+    expect(screen.getByText("No active Vow to roll.")).toBeInTheDocument();
   });
 
   it("picks the legacy track a legacy move rolls", async () => {

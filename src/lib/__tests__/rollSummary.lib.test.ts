@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { i18n } from "i18n/config";
 
 import { RollResult, RollType } from "repositories/shared.types";
-import { TrackTypes } from "repositories/tracks.repository";
 
 import {
   IOracleTableRoll,
@@ -112,7 +111,7 @@ describe("getRollSummary", () => {
       ...base,
       type: RollType.TrackProgress,
       rollLabel: "Find the sword",
-      trackType: TrackTypes.Vow,
+      trackType: "vow",
       moveId: "move",
       trackProgress: 6,
       challenge1: 3,

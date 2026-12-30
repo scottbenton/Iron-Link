@@ -5,18 +5,22 @@ import { describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "../../../components/Announcer";
 import { TrackDialog } from "../TrackDialog";
 import { TracksPanel, TracksPanelProps } from "../TracksPanel";
-import type { ConnectionItem, TrackItem } from "../tracksPanelTypes";
+import type { ConnectionItem, TrackItem, TrackType } from "../tracksPanelTypes";
 
 const tracks: TrackItem[] = [
   {
     id: "crown",
-    kind: "vow",
+    type: "vow",
+    typeLabel: "Vow",
+    kind: "progress",
     label: "Recover the Hollow Crown",
     rank: "formidable",
     ticks: 12,
   },
   {
     id: "floods",
+    type: "clock",
+    typeLabel: "Clock",
     kind: "clock",
     label: "The archive floods",
     segments: 6,
@@ -24,7 +28,9 @@ const tracks: TrackItem[] = [
   },
   {
     id: "courier",
-    kind: "vow",
+    type: "vow",
+    typeLabel: "Vow",
+    kind: "progress",
     label: "Find the missing courier",
     rank: "dangerous",
     ticks: 40,
@@ -80,13 +86,14 @@ describe("TracksPanel", () => {
     expect(screen.getByText("Find the missing courier")).toBeInTheDocument();
   });
 
-  it("adds a kind of track from Add Track", async () => {
+  it("adds a type of track from Add Track", async () => {
     const user = userEvent.setup();
     const onAdd = vi.fn();
-    renderPanel({ onAdd });
+    const clock: TrackType = { key: "clock", label: "Clock", kind: "clock" };
+    renderPanel({ onAdd, addTypes: [clock] });
     await user.click(screen.getByRole("button", { name: "Add Track" }));
     await user.click(await screen.findByRole("menuitem", { name: "Clock" }));
-    expect(onAdd).toHaveBeenCalledExactlyOnceWith("clock");
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith(clock);
   });
 
   it("completes a track from its card and announces it", async () => {
@@ -191,7 +198,14 @@ describe("TrackDialog", () => {
   it("needs a title, then saves the form", async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    render(<TrackDialog open onClose={() => {}} kind="vow" onSave={onSave} />);
+    render(
+      <TrackDialog
+        open
+        onClose={() => {}}
+        type={{ key: "vow", label: "Vow", kind: "progress" }}
+        onSave={onSave}
+      />,
+    );
     await user.click(screen.getByRole("button", { name: "Add Vow" }));
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText("Give it a title.")).toBeInTheDocument();

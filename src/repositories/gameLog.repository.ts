@@ -16,7 +16,6 @@ import {
   getRepositoryError,
 } from "./errors/RepositoryErrors";
 import { RollResult } from "./shared.types";
-import { TrackTypes } from "./tracks.repository";
 
 type BaseGameLogDTO = Tables<"game_logs">;
 type StatRollGameLogDTO = Omit<BaseGameLogDTO, "log_data"> & {
@@ -146,7 +145,7 @@ export interface TrackProgressRollJSONData {
   challenge_2: number;
   track_progress: number;
   result: RollResult;
-  track_type: TrackTypes;
+  track_type: string;
   move_id: string;
   label: string;
 }

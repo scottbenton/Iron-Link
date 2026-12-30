@@ -82,7 +82,7 @@ export function ClockEntry(props: ClockEntryProps) {
     <Clock
       presentation="card"
       label={clock.label}
-      typeLabel={strings.kindLabels.clock}
+      typeLabel={clock.typeLabel}
       description={clock.description}
       segments={clock.segments}
       value={clock.value}
