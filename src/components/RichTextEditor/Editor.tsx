@@ -161,7 +161,7 @@ const textStyles = {
     fontFamily: "mono",
     paddingInline: "1",
     borderRadius: "xs",
-    background: "bg.muted",
+    background: "bg.emphasized",
     WebkitBoxDecorationBreak: "clone",
     boxDecorationBreak: "clone",
   },
