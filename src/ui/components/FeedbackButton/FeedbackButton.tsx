@@ -9,6 +9,9 @@ import { css } from "styled-system/css";
 const swapStyles = css({
   display: "inline-grid",
   placeItems: "center",
+  // Without a border there is nothing to be centred in, so the shorter label
+  // sits beside the icon, as it would in any other button.
+  "&[data-align=start]": { justifyItems: "start" },
   "& > *": {
     gridArea: "1 / 1",
     display: "inline-flex",
@@ -68,6 +71,7 @@ export function FeedbackButton(props: FeedbackButtonProps) {
     getName,
     iconOnly,
     resetAfter = 2000,
+    variant,
     ...rest
   } = props;
 
@@ -100,6 +104,7 @@ export function FeedbackButton(props: FeedbackButtonProps) {
     return (
       <IconButton
         label={shownLabel}
+        variant={variant}
         aria-label={getName?.(shownLabel) ?? shownLabel}
         onClick={press}
         {...rest}
@@ -110,9 +115,19 @@ export function FeedbackButton(props: FeedbackButtonProps) {
   }
 
   return (
-    <Button aria-label={getName?.(shownLabel)} onClick={press} {...rest}>
+    <Button
+      variant={variant}
+      aria-label={getName?.(shownLabel)}
+      onClick={press}
+      {...rest}
+    >
       {shownIcon}
-      <span className={swapStyles}>
+      <span
+        className={swapStyles}
+        data-align={
+          variant === "ghost" || variant === "text" ? "start" : undefined
+        }
+      >
         <span data-on={!done} aria-hidden={done || undefined}>
           {label}
         </span>
