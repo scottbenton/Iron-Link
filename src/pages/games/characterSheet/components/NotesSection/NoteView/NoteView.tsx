@@ -1,3 +1,4 @@
+import type { Editor as TTEditor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +16,7 @@ import { Box } from "ui/primitives";
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
+import { useNoteEditorsStore } from "stores/noteEditors.store";
 import { useNotesStore } from "stores/notes.store";
 
 import { useNoteRolls } from "../hooks/useNoteRolls";
@@ -90,6 +92,17 @@ export function NoteView(props: NoteViewProps) {
 
   const getRolls = useNoteRolls(openNoteId);
 
+  // Send to Note adds rolls through this editor, so only one that can save.
+  const setNoteEditor = useNoteEditorsStore((store) => store.setEditor);
+  const clearNoteEditor = useNoteEditorsStore((store) => store.clearEditor);
+  const shareEditor = useCallback(
+    (editor: TTEditor) => {
+      setNoteEditor(openNoteId, editor);
+      return () => clearNoteEditor(openNoteId, editor);
+    },
+    [setNoteEditor, clearNoteEditor, openNoteId],
+  );
+
   const isMobile = useIsMobile();
 
   const { gameType, gamePermission } = useGamePermissions();
@@ -164,6 +177,7 @@ export function NoteView(props: NoteViewProps) {
         contentStore={
           loading || !notePermissions.canEdit ? undefined : contentStore
         }
+        onEditor={notePermissions.canEdit ? shareEditor : undefined}
       />
     </NoteScroller>
   );

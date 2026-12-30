@@ -1,3 +1,4 @@
+import type { Editor as TTEditor } from "@tiptap/react";
 import {
   useCallback,
   useEffect,
@@ -81,6 +82,9 @@ export interface RtcRichTextEditorProps {
   // What typing "/" can roll. Keep it stable: a new function makes the
   // editor again. Without one, "/" is ordinary text.
   getRolls?: () => NoteRolls;
+  // Hands out the editor once it exists, so something elsewhere on the page
+  // can add to the text. What it returns runs when that editor goes.
+  onEditor?: (editor: TTEditor) => () => void;
 }
 
 export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
@@ -100,6 +104,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     secrets,
     rollTip = false,
     getRolls,
+    onEditor,
   } = props;
 
   const { t } = useTranslation();
@@ -222,6 +227,13 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     secrets: !!secrets?.canInsert,
     slashCommands: !!getRolls,
   });
+
+  // useEditor can render an editor it has already replaced and destroyed;
+  // only the one in use is handed out.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || !onEditor) return;
+    return onEditor(editor);
+  }, [editor, onEditor]);
 
   // An image from a secret pasted into the text gets a public copy, since
   // the private one is out of players' reach.
