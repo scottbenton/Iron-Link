@@ -43,26 +43,29 @@ export function useRollActionRunner() {
   );
   const deleteLog = useGameLogStore((store) => store.deleteLog);
 
+  // A copied roll is announced, and the result says so, for the button to
+  // show a check; one that isn't gets a toast saying why.
   const copy = useCallback(
-    (roll: IGameLogRoll) => {
-      copyRollToClipboard(roll)
-        .then((outcome) => {
-          if (outcome === "copied") {
-            success(t("game.log.roll-copied", "Copied roll to clipboard"));
-          } else {
-            error(
-              t(
-                "game.log.roll-copy-unsupported",
-                "Copying this roll type is not supported",
-              ),
-            );
-          }
-        })
-        .catch(() => {
-          error(t("game.log.roll-copy-failed", "Failed to copy roll"));
-        });
+    async (roll: IGameLogRoll): Promise<boolean> => {
+      try {
+        const outcome = await copyRollToClipboard(roll);
+        if (outcome === "unsupported") {
+          error(
+            t(
+              "game.log.roll-copy-unsupported",
+              "Copying this roll type is not supported",
+            ),
+          );
+          return false;
+        }
+        announce(t("game.log.roll-copied", "Copied roll to clipboard"));
+        return true;
+      } catch {
+        error(t("game.log.roll-copy-failed", "Failed to copy roll"));
+        return false;
+      }
     },
-    [t, success, error],
+    [t, announce, error],
   );
 
   const burnMomentum = useCallback(
