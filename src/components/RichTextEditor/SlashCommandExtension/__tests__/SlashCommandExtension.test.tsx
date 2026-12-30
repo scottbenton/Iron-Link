@@ -123,6 +123,9 @@ function getLines() {
   return lines;
 }
 
+/** What the note draws as code. */
+const getCode = () => editor.view.dom.querySelector("code")?.textContent;
+
 async function save(handlers: NoteRollHandlers, logId = "roll-1") {
   await act(async () => handlers.onSaved(logId));
 }
@@ -169,12 +172,14 @@ describe("the slash menu", () => {
     },
   );
 
-  it("closes on Escape for the rest of the command, and leaves its text", async () => {
+  it("draws the command as code until Escape closes the menu, and leaves its text", async () => {
     setup();
     await type("/act");
+    expect(getCode()).toBe("/act");
     await press("Escape");
     await type("ion");
     expect(screen.queryByRole("listbox")).toBeNull();
+    expect(getCode()).toBeUndefined();
     expect(getLines()).toEqual(["/action"]);
 
     await type(" /act");

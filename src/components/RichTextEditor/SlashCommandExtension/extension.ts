@@ -78,6 +78,9 @@ export const SlashCommandExtension = Extension.create<SlashCommandOptions>({
         editor,
         pluginKey: slashCommandKey,
         char: "/",
+        // Drawn as code while the menu is open; the note keeps plain text.
+        decorationTag: "code",
+        decorationClass: "slash-command",
         findSuggestionMatch: ({ $position }) => findSlashQuery($position),
         // With nothing to list, the text is just text and its keys are the
         // editor's.

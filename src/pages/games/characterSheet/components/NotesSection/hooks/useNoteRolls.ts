@@ -28,14 +28,13 @@ import {
 } from "stores/dataswornTree.store";
 import { GamePermission, useGameStore } from "stores/game.store";
 import { useGameCharactersStore } from "stores/gameCharacters.store";
-import { useNotesStore } from "stores/notes.store";
+import { onlyGuidesCanReadNote, useNotesStore } from "stores/notes.store";
 
 import { askTheOracleCollection } from "data/askTheOracle";
 
 import { filterObject } from "lib/filterObject";
 
 import { GameType } from "repositories/game.repository";
-import { ReadPermissions } from "repositories/shared.types";
 
 /**
  * What the open note can roll from its text: the game's moves, for the
@@ -58,16 +57,12 @@ export function useNoteRolls(noteId: string): () => NoteRolls {
 
   // A Guide's rolls follow the note: while no player can read it, they
   // don't see its rolls in the Game Log either.
-  const hiddenNote = useNotesStore((store) => {
-    const note = store.noteState.notes[noteId];
-    if (!note) return false;
-    return (
-      note.readPermissions === ReadPermissions.OnlyAuthor ||
-      note.readPermissions === ReadPermissions.OnlyGuides ||
-      (note.readPermissions === ReadPermissions.GuidesAndAuthor &&
-        note.creator === uid)
-    );
-  });
+  const note = useNotesStore((store) => store.noteState.notes[noteId]);
+  const authorRole = useGameStore((store) =>
+    note ? store.gamePlayers?.[note.creator]?.role : undefined,
+  );
+  const hiddenNote =
+    !!note && onlyGuidesCanReadNote(note, gameType, authorRole);
   const canHide =
     gameType === GameType.Guided && gamePermission === GamePermission.Guide;
 

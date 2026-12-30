@@ -155,6 +155,16 @@ const textStyles = {
     color: "border.default",
     borderColor: "currentColor",
   },
+  // A command being typed. It keeps the text's size, so typing "/" moves
+  // nothing around it.
+  "& .slash-command": {
+    fontFamily: "mono",
+    paddingInline: "1",
+    borderRadius: "xs",
+    background: "bg.muted",
+    WebkitBoxDecorationBreak: "clone",
+    boxDecorationBreak: "clone",
+  },
   // Tiptap draws it black, which disappears in dark mode.
   "& .ProseMirror-gapcursor:after": { borderTopColor: "currentColor" },
   "& p": { marginBlockStart: "1em", marginBottom: 0 },

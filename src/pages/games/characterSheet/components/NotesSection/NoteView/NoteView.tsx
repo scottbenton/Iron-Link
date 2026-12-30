@@ -16,6 +16,8 @@ import { Box } from "ui/primitives";
 import { useGameId } from "pages/games/gamePageLayout/hooks/useGameId";
 import { useGamePermissions } from "pages/games/gamePageLayout/hooks/usePermissions";
 
+import { useAdvancedFeatureToggle } from "hooks/advancedFeatures/advancedFeatures";
+
 import { useNoteEditorsStore } from "stores/noteEditors.store";
 import { useNotesStore } from "stores/notes.store";
 
@@ -90,6 +92,7 @@ export function NoteView(props: NoteViewProps) {
     [getNoteContentStore, openNoteId],
   );
 
+  const slashCommands = useAdvancedFeatureToggle("slashCommands");
   const getRolls = useNoteRolls(openNoteId);
 
   // Send to Note adds rolls through this editor, so only one that can save.
@@ -172,7 +175,7 @@ export function NoteView(props: NoteViewProps) {
         fill={isMobile}
         uploadImage={uploadImage}
         rollTip
-        getRolls={getRolls}
+        getRolls={slashCommands ? getRolls : undefined}
         onSaveError={onSaveError}
         contentStore={
           loading || !notePermissions.canEdit ? undefined : contentStore

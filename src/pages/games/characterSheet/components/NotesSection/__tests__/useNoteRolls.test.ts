@@ -17,6 +17,7 @@ import { GameType } from "repositories/game.repository";
 import { ReadPermissions } from "repositories/shared.types";
 
 import type { ICharacter } from "services/character.service";
+import { GamePlayerRole } from "services/game.service";
 import type { INote } from "services/notes.service";
 
 import { useNoteRolls } from "../hooks/useNoteRolls";
@@ -65,7 +66,15 @@ function setNote(readPermissions: ReadPermissions, creator = "me") {
 }
 
 function setRole(gameType: GameType, gamePermissions: GamePermission) {
-  useGameStore.setState({ game: { gameType } as never, gamePermissions });
+  const role =
+    gamePermissions === GamePermission.Guide
+      ? GamePlayerRole.Guide
+      : GamePlayerRole.Player;
+  useGameStore.setState({
+    game: { gameType } as never,
+    gamePermissions,
+    gamePlayers: { me: { role } } as never,
+  });
 }
 
 const getRolls = () =>

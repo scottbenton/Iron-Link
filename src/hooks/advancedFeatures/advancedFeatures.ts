@@ -12,7 +12,7 @@ interface AdvancedFeature {
   requiresGuideRole?: boolean;
 }
 
-export type FeatureKey = "secondScreen";
+export type FeatureKey = "secondScreen" | "slashCommands";
 
 export const advancedFeaturesLocalStorageKey =
   "iron-link-advanced-feature-toggles";
@@ -26,10 +26,18 @@ export const advancedFeatures: Record<FeatureKey, AdvancedFeature> = {
     ),
     requiresGuideRole: true,
   },
+  slashCommands: {
+    name: i18n.t("advanced-features.slash-commands", "Slash Commands in Notes"),
+    description: i18n.t(
+      "advanced-features.slash-commands-description",
+      "Type / in a game note to find a move or an oracle, roll it, and add the roll to the note.",
+    ),
+  },
 };
 
 const defaultToggles: Record<FeatureKey, boolean> = {
   secondScreen: false,
+  slashCommands: false,
 };
 
 export const useAdvancedFeatureToggles = create<{
