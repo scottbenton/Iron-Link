@@ -20,6 +20,11 @@ const DEFAULT_SCROLL_MARGIN = 5;
 // tight against the keyboard.
 const PHONE_CARET_ROOM = 32;
 
+// The fraction of --text-editing-height a note can scroll past its last line.
+// That is the visible height above a phone keyboard while editing, and the
+// window height (100dvh) otherwise.
+const SCROLL_PAST_END_FRACTION = 0.4;
+
 export interface EditorProps {
   outlined?: boolean;
   editable?: boolean;
@@ -44,6 +49,9 @@ export interface EditorProps {
   // step through every formatting button first. The editor's accessible
   // name is set where the editor is created.
   label?: string;
+  // Let an editable editor's text scroll past its last line, so the end of a
+  // long note can be brought up the screen.
+  scrollPastEnd?: boolean;
 }
 
 // Hidden until focused, like Skip to Content.
@@ -139,6 +147,10 @@ const textStyles = {
   "&:not([data-outlined]) .ProseMirror": { marginInline: "auto" },
   // Flex items shrink to their content around auto margins.
   "&[data-fill] .ProseMirror": { width: "100%", minHeight: "0" },
+  // Only the note's own text: each secret block holds an editor of its own.
+  "&[data-scroll-past-end] > div > .ProseMirror": {
+    paddingBottom: "var(--scroll-past-end-room)",
+  },
   "&[data-fill][data-editable] .ProseMirror": {
     minHeight: "var(--editor-min-height)",
   },
@@ -207,6 +219,7 @@ export function Editor(props: EditorProps) {
     inset,
     fill,
     label,
+    scrollPastEnd,
   } = props;
 
   const { t } = useTranslation();
@@ -235,6 +248,7 @@ export function Editor(props: EditorProps) {
   // What a phone toolbar covers at the top of what scrolls the text, while
   // the toolbar shows.
   const [clearance, setClearance] = useState(0);
+  const pastEnd = !!scrollPastEnd && !!editable;
   // Scrolling the caret into view keeps it below the toolbar, in the note and
   // in a secret block holding the caret. Always set, even at 0: ProseMirror
   // merges new props over old ones, so a prop left out would keep the last
@@ -309,10 +323,18 @@ export function Editor(props: EditorProps) {
           data-editable={flag(editable)}
           data-fill={flag(fill)}
           data-inset={flag(inset)}
+          data-scroll-past-end={flag(pastEnd)}
           {...{ [EDITOR_TEXT_ATTRIBUTE]: "" }}
           tabIndex={editable ? -1 : undefined}
           css={textStyles}
-          style={{ "--editor-min-height": `${minHeight}px` } as CSSProperties}
+          style={
+            {
+              "--editor-min-height": `${minHeight}px`,
+              ...(pastEnd && {
+                "--scroll-past-end-room": `calc(var(--text-editing-height, 100dvh) * ${SCROLL_PAST_END_FRACTION})`,
+              }),
+            } as CSSProperties
+          }
         >
           <EditorContent editor={editor} />
         </Box>

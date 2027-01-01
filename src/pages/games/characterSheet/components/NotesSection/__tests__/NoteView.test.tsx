@@ -32,12 +32,14 @@ vi.mock("pages/games/gamePageLayout/hooks/useGameId", () => ({
 }));
 
 const fakeEditor = { id: "editor" } as unknown as Editor;
+let editorProps: RtcRichTextEditorProps | undefined;
 // The live editor needs a room and a document; this one hands out a stand-in
 // editor the way the real one hands out its own.
 vi.mock("components/RichTextEditor", async (original) => ({
   ...(await original<typeof import("components/RichTextEditor")>()),
   RtcRichTextEditor: (props: RtcRichTextEditorProps) => {
     const { onEditor } = props;
+    editorProps = props;
     useEffect(() => onEditor?.(fakeEditor), [onEditor]);
     return <p>Note editor</p>;
   },
@@ -96,5 +98,11 @@ describe("NoteView", () => {
 
     expect(await screen.findByText("Note editor")).toBeInTheDocument();
     expect(useNoteEditorsStore.getState().editors).toEqual({});
+  });
+
+  it("lets the text scroll past its last line", async () => {
+    openNote(true);
+    expect(await screen.findByText("Note editor")).toBeInTheDocument();
+    expect(editorProps?.scrollPastEnd).toBe(true);
   });
 });

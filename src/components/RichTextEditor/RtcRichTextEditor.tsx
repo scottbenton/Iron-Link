@@ -71,6 +71,7 @@ export interface RtcRichTextEditorProps {
   // Side padding for the text, so the editor can scroll at its column's edge.
   inset?: EditorProps["inset"];
   fill?: EditorProps["fill"];
+  scrollPastEnd?: EditorProps["scrollPastEnd"];
   // Stores an image where everyone who reads this text can load it. An
   // image from a secret pasted into the text is copied there; without one
   // it is left out.
@@ -96,6 +97,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
     minHeight,
     inset,
     fill,
+    scrollPastEnd,
     uploadImage,
     secrets,
     rollTip = false,
@@ -329,6 +331,7 @@ export function RtcRichTextEditor(props: RtcRichTextEditorProps) {
         minHeight={minHeight}
         inset={inset}
         fill={fill}
+        scrollPastEnd={scrollPastEnd}
         label={noteTextLabel}
       />
       {blocks.map((block) => (
