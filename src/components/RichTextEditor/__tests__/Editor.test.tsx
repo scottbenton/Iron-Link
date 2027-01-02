@@ -120,4 +120,48 @@ describe("Editor", () => {
     expect(status).toHaveTextContent("Saved");
     expect(visible("Saved")).toBeNull();
   });
+
+  describe("scrolling past the end", () => {
+    const textBox = () => document.querySelector("[data-editor-text]");
+    const room = () =>
+      (textBox() as HTMLElement).style.getPropertyValue(
+        "--scroll-past-end-room",
+      );
+    // The padding rule lives in a generated stylesheet that jsdom does not
+    // load, so the attribute it matches and the variable it reads are checked.
+    const expectPadded = () => {
+      expect(textBox()).toHaveAttribute("data-scroll-past-end");
+      expect(room()).toBe("calc(var(--text-editing-height, 100dvh) * 0.4)");
+    };
+    const expectNotPadded = () => {
+      expect(textBox()).not.toHaveAttribute("data-scroll-past-end");
+      expect(room()).toBe("");
+    };
+
+    it("pads an editable text and stops when the prop goes", () => {
+      const { rerender } = setup({ scrollPastEnd: true });
+      expectPadded();
+      rerender({ scrollPastEnd: false });
+      expectNotPadded();
+    });
+
+    it("adds no padding without the prop or while read only", () => {
+      const { rerender } = setup();
+      expectNotPadded();
+      rerender({ scrollPastEnd: true, editable: false });
+      expectNotPadded();
+    });
+
+    it("leaves the editor's scroll threshold and margin at their defaults", () => {
+      const { editor } = setup({ scrollPastEnd: true });
+      const { scrollThreshold, scrollMargin } = editor.options.editorProps;
+      expect(scrollThreshold).toEqual({
+        top: 0,
+        right: 0,
+        left: 0,
+        bottom: 0,
+      });
+      expect(scrollMargin).toEqual({ top: 5, right: 5, left: 5, bottom: 5 });
+    });
+  });
 });

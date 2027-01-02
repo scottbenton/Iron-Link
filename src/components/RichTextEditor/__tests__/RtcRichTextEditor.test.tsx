@@ -40,4 +40,26 @@ describe("RtcRichTextEditor", () => {
     unmount();
     expect(takenBack).toContain(inUse[0].editor);
   });
+
+  it("lets the text scroll past its last line when asked to", async () => {
+    const { container } = render(
+      <RtcRichTextEditor
+        id="note"
+        roomPrefix="notes-game-"
+        roomKeySource={{ noteId: "note" }}
+        initialValue={new Uint8Array()}
+        Toolbar={() => null}
+        contentStore={{
+          read: async () => ({ updatedAt: "v1" }),
+          write: async () => "v2",
+          writeBeacon: () => {},
+        }}
+        scrollPastEnd
+      />,
+      { wrapper: TestWrapper },
+    );
+    await waitFor(() =>
+      expect(container.querySelector("[data-scroll-past-end]")).not.toBeNull(),
+    );
+  });
 });

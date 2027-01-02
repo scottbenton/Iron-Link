@@ -167,6 +167,7 @@ export function NoteView(props: NoteViewProps) {
         initialValue={noteContent}
         inset
         fill={isMobile}
+        scrollPastEnd
         uploadImage={uploadImage}
         rollTip
         onSaveError={onSaveError}
